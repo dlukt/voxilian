@@ -309,8 +309,8 @@ Slash L1 (melee hit), Punch L1, ShortSword L2 (Aim), Brawling L2 (Might),
 Sword L3 (Aim), Axe L3 (Might), Hammer L3 (Might), Mace (Might, most common
 starter), Scimitar L4 (Agi, quest-gated), Parry L4 (passive, needs weapon),
 Fire L4 (bow shot, Aim), Archery L5 (Aim), Dodge L1 (passive), Block L1
-(passive, needs shield), Disarm L1 (strip weapon), Second Wind L1 (vigor
-recovery, HP-gated teacher), Unarmed base, Thrust/Kick/Assess (level-50
+(passive, needs shield), Disarm L1 (strip weapon), Second Wind L4 (vigor
+recovery, skill 405, per `secwind.kod`), Unarmed base, Thrust/Kick/Assess (level-50
 sentinel = DM/special, not learnable ranks).
 
 ---

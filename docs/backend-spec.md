@@ -1,8 +1,11 @@
-# Voxilian Backend SPEC (v0.3.59 — documentation only, no implementation)
+# Voxilian Backend SPEC (v0.4.0)
 
-> Status: DRAFT for discussion. Normative keywords: MUST / SHOULD / MAY.
-> Companion doc: `docs/meridian59.md` (game-mechanics reference, source of all
-> numbers/formulas below). Nothing here is implemented yet.
+> Living backend contract. See [the implementation plan](implementation-plan.md)
+> for verified work, dependencies and release gates. Requirements describe
+> target behavior. A frozen interface alone does not establish that the
+> executable uses it. Earlier per-task exclusions apply to that task only.
+> [Mechanics reference](meridian59.md) supplies the source formulas.
+> Later numbered corrections take precedence over historical staging notes.
 
 ## 0. Locked decisions
 
@@ -43,7 +46,7 @@ server-reconcile, browser/web export specifics.
 | PostgreSQL | 18.x (local 18.6) | Source of truth |
 | pgx | `github.com/jackc/pgx/v5` **v5.10.0** | Driver + pool; supports PG14+, Go 1.25+ |
 | sqlc | **v1.31.1** | Generate typed queries from SQL; config `sqlc.yaml`, `pgx/v5` emit |
-| goose | `github.com/pressly/goose/v3` **v3.27.x** | `migrations/*.sql`, embed + `voxilian migrate` cobra subcommand |
+| goose | `github.com/pressly/goose/v3` **v3.28.0** | `migrations/*.sql`, embed + `voxilian migrate` cobra subcommand |
 | CLI | cobra (already `v1.10.2` in `go.mod`) | `voxilian serve / migrate / admin / seed` |
 | WS | `github.com/coder/websocket` **v1.8.15** | Pick over archived gorilla; single maintained dep |
 | OIDC/JWT | `github.com/lestrrat-go/jwx/v4` **v4.4.0** + `github.com/jwx-go/jwkfetch/v4` **v4.0.4** | Access-token validation against Keycloak JWKS (D6); Go 1.27 stdlib `encoding/json/v2`, no `GOEXPERIMENT=jsonv2` |
@@ -85,7 +88,7 @@ PG 18 (durable) · memory (ephemeral; rebuilt on restart) · /metrics /healthz
   may execute on the sim-owner goroutine; no persistence goroutine
   may directly mutate an entity. `sim -> persist` would create an
   import cycle and is forbidden.
-- Proposed repo layout (docs only):
+- Repository layout:
   `cmd/ (serve,migrate,admin,seed)` · `internal/{config,gateway,sim,store,session,auth,admin,observe,world}` ·
   `migrations/` · `queries/` · `sqlc.yaml` · `compose.yaml`.
 
@@ -2259,6 +2262,7 @@ The stable numeric registry is:
 10  bad_budget
 11  rate_limited
 12  invalid_handle
+13  action_denied
 ```
 
 Rules:
@@ -6816,7 +6820,7 @@ timers, world-object goroutines per effect,
 runtime/world integration uses deterministic sim
 ownership.
 
-#### 9.3c M5-T7 authoritative attack/cast runtime integration (deferred)
+#### 9.3c M5-T7 authoritative attack/cast runtime integration
 
 T7 owns: real C→S 103 attack routing; real C→S 104 cast
 routing; typed sim-owner combat commands; composition of
@@ -6832,7 +6836,7 @@ ownership: 103/104 attack/cast → M5-T7; T1/T2/T3a/T3b own
 pure mechanics only and MUST NOT implement 103/104
 handlers. The M5 exit gate sits after T7.
 
-#### 9.4 M5-T4a authoritative player-vitals state/mutation core (normative, v0.3.29)
+### 9.4 M5-T4a authoritative player-vitals state/mutation core (normative, v0.3.29)
 
 T4a OWNS: the canonical sim-domain player-vitals value; HP/BaseMaxHP/MaxHP
 mutation primitives; ordinary and over-max/vamp healing semantics; mana/
@@ -12995,6 +12999,143 @@ pending); normal → Pending default cost; composed through real
 `PlanDeathDisposition` + `PlanCorpse` + `PlanPendingDeath` (no
 impossible plans).
 
+### 9.6 Personal actions and chat (M5-T6)
+
+**Routing and outcomes.** After the §7.2.9 intent bucket, decode once using
+§6.3. Every command uses the current controller's EntityID, the bounded
+§5.2.10 mailbox and the Alive check. Sim owns all game decisions. A missing
+or stale item/target handle is 202/12, malformed input (including undefined
+union tags, states and channels) is 202/2, operational unavailability is
+202/6 and a legal request refused by game rules is 202/13. Keep 202/1 for
+session state. No rejection consumes an item or broadcasts success.
+Use the normal writer and ACK path. Never expose a database identifier.
+The following assignments are Voxilian wire decisions.
+
+* **115** accepts 1 to start and 0 to stop. Use the existing §9.4b.13
+  timer. Repetition is idempotent. Starting breaks an interruptible trance.
+  **119** toggles safety, initially on. Persist the inverse in bit 0 of
+  character flags, preserving all other bits. Safety protects against
+  initiating unlawful PvP, never supersedes a volume prohibition.
+* **105** kind 0 requires a learned, executable skill. Kind 1 resolves
+  a private inventory handle and dispatches by trusted prototype. Food
+  shares the **116** path. Reject unknown, passive-only or unowned uses.
+  Accepted actions mark acted-since-entry. Chat alone does not.
+* **Second Wind** uses skill 405, level **4** per the supplied
+  `secwind.kod` (correcting the earlier level-1 summary). Test automatically
+  after positive exertion and on explicit use. Require learned ability A,
+  inactive effect, and post-spend vigor strictly below 25. With effective
+  Stamina S, set threshold 10 and apply −10000 × (40 + S/2 + A) via §9.4.19.
+  Block food, negative exertion and rest recovery while active. Rest still
+  re-arms. Duration in simulated seconds is 600 − 3 × (S + (100−S)×A/100).
+  On expiry before that tick's rest recovery, restore 80 + (A+1)/5.
+  Integer divisions truncate. Preserve across handoff and bound recovery
+  across reconnect to prevent relog reactivation. Mint's mana-only effect
+  is exempt when defined in content.
+* **Food** requires a positive directly owned quantity. Apply the whole
+  seconds and capacity rules in §9.4.23 and §9.4b.15. On success add
+  filling and apply −10000 × nutrition through the general accumulator.
+  Charge exactly one unit. Commit character and item together (§9.8)
+  before publishing 211 or 206. Failure preserves possession and vitals.
+* **117** accepts 1 (speech within 50 m), 2 (yell within 96 m) or
+  6 (emote within 50 m), inclusive 3D distance. **118** selects 4
+  (same nonzero server-assigned group only). No membership means refusal.
+  All chat is proximity scoped to ready viewers with a visible sender,
+  including the sender. Never fall back from group to public. Text must
+  be nonblank valid UTF-8 of at most 512 bytes, with no control characters.
+  Preserve accepted text. Apply active mutes and the shared intent budget
+  before delivery. Send 209 with each viewer's own handle via TryCritical.
+* **HUD** uses 207/208 on the owner's own handle. Stat IDs 1–7 are HP,
+  mana, vigor, stomach, resting, safety and Second Wind respectively.
+  Flags use 0/1. Send initial state after the 219 and self-create barrier,
+  and publish changes during play. Use 211 for private inventory. Allocate
+  from the same non-reusing per-session counter as world handles, with a
+  separate lookup and no AOI subscriptions. Invalidate with 206 on removal.
+  Clear private mappings on teardown. Re-entry gets a fresh inventory.
+
+### 9.7 Live combat, progression and world population (M5-T7, M6, M7)
+
+1. Resolve a currently visible target at ingress. Validate existence,
+   ownership, alive state, volumes, safety, reach and line of sight again
+   on the owner. Use positions at processing time, inclusive 3D distance,
+   2 m default melee reach, content-defined ranged and spell reach. Sample
+   flags even at spawn. Use §9.1 cooldown order and §9.2 defenses, the
+   actual learned powers, equipment and six recovered attributes. Recheck
+   the target on trance completion. §9.3 payment precedes trance, including
+   failed-cast costs. Interruption never refunds payment. Emit 210 for
+   results only to viewers with valid local handles. Send changed HUD
+   values to owners. Never let the client choose damage or a roll.
+2. On lethal damage reserve bounded death work and compose §9.5 in the
+   same owner turn. An unavailable reservation must leave no live zero-HP
+   victim or published death. After commit expose the materialized corpse
+   and its eligible items. Release remains 120. Portal of Life and leaving
+   the Underworld invoke the distinct §9.5 durable transitions.
+3. Advancement uses mechanics reference §6 with deterministic injected rolls.
+   Persist points, remaining window, swing counters, school casts and
+   gain chance in the advancement object. Preserve unknown fields across
+   advancement, forget and death. Clamp effective stats to 1–70, ability
+   to 1–99 and base HP to 100 + Stamina (150 maximum). Advancement and
+   learning use write-through. Trainers validate current proximity, roster,
+   prior level, budget, prerequisites, duplicate and live-character status.
+   Atrophy defaults off. Forget removes only the resolved abilities.
+4. Spawn only validated prototypes, within configured volumes and caps.
+   Seed RNG once per simulation. Order simultaneous actions by owner
+   worklist and stable ID. A mob has one target, bounded path work and
+   explicit tick deadlines for movement, attack, casting and respawn.
+   Respect collision and handoff. Bind loot and advancement to one kill,
+   validate drop ranges, and materialize rolled items exactly once.
+   Age out corpses, enforce PK protection and invalidate stale handles.
+
+### 9.8 Inventory and economy (M5–M8)
+
+* Every externally referenced object has a typed handle. Sim checks
+  possession, target kind, consent, quantity, distance and any lock or
+  protection. Revalidate durable preconditions inside one PostgreSQL
+  transaction. No self-trade or container cycles. Never silently narrow
+  quantities or prices. Reject nonpositive quantities, arithmetic overflow,
+  insufficient funds, stale listings or unsupported operations.
+* Serialize affected roots in canonical order (§8.3.17). Freeze mutations
+  while work is pending. Execute on a bounded off-owner path. A single
+  commit covers CAS, affected locations and children, and the ledger.
+  Retire exhausted stacks from inventory. Only publish confirmed results.
+  On ambiguous completion fence affected state and reload from PG before
+  another mutation. Never replay a possibly committed purchase or transfer.
+* 110 opens a bilateral offer, 111 replaces the caller's entire side.
+  Empty sides are permitted, duplicate handles are rejected. Each change
+  clears both confirmations. Both peers must accept the same revision.
+  113, teardown, death, invalidated ownership or range loss cancels.
+  Publish 212 to both sides, 213 only for terminal results. Offer handles
+  shown to the other party never grant ownership. A race can commit once.
+* 114 names a visible vendor and a listing scoped to that vendor. Look
+  up item, unit price and lot size on the server. Multiply with checked
+  arithmetic. Coins, region-specific vault access and per-system bank
+  balances reconcile against ledger entries, including fees. Never route
+  a private banking operation via public chat.
+
+### 9.9 Executable composition and content (M9–M12)
+
+* Versioned seed files supply catalog rows and creation metadata. Validate
+  the complete set, unique IDs, references, creation policy and CHECKs
+  before a single registry transaction. Equal-version drift and downgrade
+  fail. Verify the running manifest against PG before admission.
+* `serve` composes configuration, schema checks, registry, world, cached
+  validator, account and character services, Saver, sim, persistence
+  workers, presence, fanout, liveness and handlers. No production fake
+  baseline, no generic-player fallback. Register character and item
+  revisions from the same recovery snapshot as their values. Snapshot
+  periodically and quiesce plus flush on logout, takeover and shutdown.
+  Keep the owner available until admitted completion work drains.
+* A playable baseline is centered on the recovered position. Order cells
+  and fragments deterministically, cap reliable streaming per session,
+  then physically write 219 before any live updates. Portal remaps retain
+  session identity and invalidate stale visibility. Reconnect starts a
+  new baseline. No partially streamed player may issue gameplay.
+* Release evidence is separate from build success. Run deterministic
+  tests with injected time and RNG, PG18 integration and race checks.
+  Record hardware, version, world, client count, duration and raw percentile
+  results. Require p99 tick work below one 50 ms period at 20 Hz, bounded
+  queues, zero lost/duplicated transfers and zero unaccounted coins.
+  A short smoke run cannot certify a 24-hour soak or a restore drill.
+
 ## 10. Config / deployment / ops
 
 - Config: env + file (`config.yaml` default, env override `VOX_*`); MUST
@@ -13092,7 +13233,7 @@ impossible plans).
   tests; cell-boundary handoff races; reconnect/full-resync tests;
   stale/duplicate intent tests.
 
-## 13. Open questions (please decide together)
+## 13. Decisions and remaining external dependencies
 
 1. **Chunk/cell constants**: DECIDED — voxel chunk **16³**, sim cell
    **32 m**, AOI radius **96 m** default (tunable to 128 m on min-spec
@@ -13121,8 +13262,9 @@ impossible plans).
    `TCPServer` loopback callback + `HTTPRequest` exchange + `HashingContext`
    S256; direct grants forbidden as insecure). Registration/reset/mails stay
    in Keycloak. Access JWT ~5 min + `reauth` over live WS; refresh via
-   `offline_access`. Still open: Keycloak realm/client names, access-token
-   TTL, age/rating handling.
+   `offline_access`. Default realm `voxilian`, public client `voxilian-game`,
+   API audience `voxilian-server`, access TTL 300 seconds. Age/rating
+   handling remains a product decision outside the token validator.
 5. **World authoring**: DECIDED — **two modes**: `classic` (hand-authored,
    M59-faithful regions for returning players; more work, ships incrementally
    starting with the starter region) and `procedural` (deterministic
@@ -13135,8 +13277,9 @@ impossible plans).
 6. **Prod target**: DECIDED — **single VPS + compose**; app image from
    **GHCR** (`ghcr.io/dlukt/voxilian`, CI-published); PG is the **existing
    prod instance** (dedicated database + owner user, external to compose).
-   Still open: TLS termination (reverse proxy vs Go); backups/PITR for PG
-   (may ride on the existing instance's policy — confirm).
+   Terminate TLS at the deployment reverse proxy. Keep the upstream
+   listener private. Confirmation of backup retention and a successful
+   point-in-time restore on the external PG service is a launch gate.
 7. **MVP content scope**: DECIDED — **all spell schools, all skills, all
    mobs** (full M59 data port per `meridian59.md` §§5/7/8, not the cut-down
    slice). Consequence: seed data must cover every school/skill/mob proto +
@@ -13150,6 +13293,10 @@ impossible plans).
    survives it.
 
 ## 14. Version history
+
+- v0.4.0 — align project status and goose pin with the repository.
+  Add §9.6–9.9, the 202/13 refusal code, executable and release
+  requirements, and deployment defaults. Existing wire layouts unchanged.
 
 - v0.3.59: correct M5-T5c4 reconnect bootstrap completeness
   (docs only; no schema/query/code change). New §9.5.1m

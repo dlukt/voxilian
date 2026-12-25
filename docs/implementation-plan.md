@@ -1,9 +1,31 @@
-# Voxilian Backend — Implementation Plan (v1.43)
+# Voxilian Backend — Implementation Plan (v1.44)
 
-> Source of truth for WHAT: `docs/backend-spec.md` (v0.3.59).
+> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.0).
 > This file is the WHAT-ORDER + WHO-DOES-IT tracker.
 > If implementation discovers the spec is wrong, change the SPEC first
 > (separate commit), then implement — never silently diverge.
+
+## Integration sequence and review gates
+
+The verified history through M5-T5c4 covers library and integration
+tests. The executable is a separate deliverable. Follow the dependency
+order below when it differs from milestone numbering. Keep each slice
+independently buildable. Local commits do not imply release or deployment.
+
+1. M5-T6a–d establish player commands, inventory persistence and delivery.
+   M9-T1 can start now, before M7 consumes real catalogs. Split seed into
+   format/validation, creation metadata, CLI and PG repeatability.
+2. M5-T7a–d integrate combat with the existing owner and death executor.
+   Verify the duel against PG. Test corpse contents now and player pickup
+   with M7-T4. M6 consumes the same accepted actions and kill events.
+3. M7 and M8 share the T6 transaction path. Divide each into owner rules,
+   PG transaction and delivery tests. Complete M9 content by batch.
+4. M10 and M11 supply world, baseline, identity and operator adapters.
+   Compose a running process incrementally alongside these tasks (R1–R4).
+   M12 verifies a built binary under normal and degraded operation.
+5. The client, external restore policy, hardware measurements and long
+   soak results require independent evidence. Keep these gates open
+   until tested. No launch claim follows from unit tests.
 
 ## Working directory rule (binding)
 
@@ -585,11 +607,28 @@ Exit: M59 combat/vitals/death playable against stub mobs; formulas golden-tested
   `ListCharacterInventoryItems` query, no migration;
   `effective = bound(base + 0, 1, 70)` from the real durable
   base stats, powers `0`, multiplier `1`, no magic constants;
-  all transport rules preserved). Reverted to `[ ]` by v1.43:
-  T5c4 must not be marked complete while the reconnect
-  implementation violates its own authoritative-state contract.
-- [ ] **M5-T6** Personal/world-light intents: `115 rest`, `116 eat` (hunger/vigor effects), `105 use` (skill/item dispatch incl. Second Wind), `119 safety_toggle`, `117/118 → 209` chat (+channel rules, length caps, rate limits). Owner of these opcodes: this task, no other. Spec: §6.3, §9.
-- [ ] **M5-T7** Authoritative attack/cast runtime integration (depends on
+  all transport rules preserved). The follow-up fix in `9050590`
+  completed this correction.
+- [ ] **M5-T6a** Owner commands for rest, safety, learned Second Wind,
+  timing, recovery gates and food preflight. Test thresholds, timer expiry,
+  failed use, death and handoff (§9.6).
+- [ ] **M5-T6b** Rate-gated 105/115–119 ingress, chat audiences, private
+  handles and 206/208/209/211 delivery. Test two viewers, group isolation,
+  hostile text and stale handles (§6.3, §9.6).
+- [ ] **M5-T6c** Atomic consumable payment plus character CAS and ledger,
+  owner completion, reconnect and rollback proof (§9.8).
+- [ ] **M5-T6d** Live HUD/inventory bootstrap and action updates. Exercise
+  the assembled WS path with PG including reconnect (§9.6, §9.9).
+- [ ] **M5-T7a** Resolve stats, loadout, target, reach, LOS, safety and
+  cooldown. Compose weapon attack and defense, test with fixed rolls.
+- [ ] **M5-T7b** Compose spell validation, costs, reagents, trance and
+  interruption. Test generic and special spell paths.
+- [ ] **M5-T7c** Owner damage, bounded lethal handoff, death, corpse,
+  hit effects and HUD. Test unavailable work and duplicate completion.
+- [ ] **M5-T7d** Route 103/104 and run a scripted duel through the real
+  handlers and PG. Cover 120 and materialized corpse contents.
+
+**M5-T7 scope.** Authoritative attack/cast runtime integration (depends on
   M5-T1, M5-T2, M5-T3a, M5-T3b, M5-T4a,   M5-T4b1, M5-T4b2,
   M5-T5-complete (T5a+T5b1a+T5b1b+T5b2a+T5b2b+T5c1+T5c2a+T5c2b+T5c3a+T5c3b+T5c3c1+T5c3c2+T5c3c3a+T5c3c3b+T5c3c3c1+T5c3c3c2+T5c3d1+T5c3d2a+T5c3d2b1+T5c3d2b2+T5c3d3a+T5c3d3b+T5c4), M5-T6). Owns real C→S 103
   attack routing, real C→S 104 cast routing, typed sim-owner combat
@@ -666,16 +705,27 @@ Exit: both `classic` (starter region) and `procedural` (seeded) playable; portal
 
 Exit: E2E login → WS → world against configured realm using a headless test OAuth client; admin role enforced.
 
-- [ ] **M11-T1** Realm/client config as code (realm export JSON in repo `deploy/keycloak/`): public client, PKCE S256, loopback redirect, `openid profile email offline_access`, `vox-admin` client role, token TTLs (decide here: propose access ~5 min; record decision in spec §13.4 via spec-edit commit). Spec: §11, §13.4.
+- [ ] **M11-T1** Realm/client config as code (realm export JSON in repo `deploy/keycloak/`): public client, PKCE S256, loopback redirect, `openid profile email offline_access`, `vox-admin` client role, token TTLs (300 s, §13.4). Spec: §11, §13.4.
 - [ ] **M11-T2** Backend JWKS validation hardening (upgrades the M3-T2 immutable startup key set, does not create the first validator): background cache + TTL, key rotation, retry/backoff, stale-key behavior, `iss/aud` pinning, pre-auth per-IP rate limits, expired/misissued → `202 error{session_expired}`. Expanded adversarial tests (none-alg, wrong iss, expired, garbage). Spec: §11.
 - [ ] **M11-T3** Admin path: `vox-admin` claim → WS admin role + `voxilian admin` CLI parity (kick/ban/save-now/spawn/give-logged). Negative tests (non-admin rejected). Spec: §10, §11.
 - [ ] **M11 exit criteria met** (headless test OAuth client: login against dev Keycloak container → enter_world → reauth → expiry → grace → disconnect; Godot handshake tracked in client plan, not here).
+
+## R — Production service integration (§9.9, §10)
+
+- [ ] **R1** Build live recovery, revision registration, periodic saves,
+  quiesce and logout adapters. Test movement and vitals after re-entry.
+- [ ] **R2** Replace the `serve` stub. Connect real services and observers,
+  require compatible migrations and content, supervise startup and shutdown.
+- [ ] **R3** Run a compiled-server WS smoke test from a clean database
+  through seeded creation, entry, actions, save, reconnect and shutdown.
+- [ ] **R4** Wire outage gating and admin authorization into the same
+  process. Verify graceful drain and operator actions under contention.
 
 ## M12 — Ops hardening + load + launch readiness
 
 Exit: prod compose deployable; outage/shutdown behaviors demonstrated; load gates pass.
 
-- [ ] **M12-T1** Prod compose + GHCR: prod profile verified (external PG DSN, migrate one-shot, TLS termination per §13.6 decision — STILL OPEN, decide here), backup/PITR confirmation recorded in §13.6 (spec edit). Spec: §10.
+- [ ] **M12-T1** Prod compose + GHCR: prod profile verified (external PG DSN, migrate one-shot, TLS termination per §13.6 decision — proxy selected, verify here), backup/PITR confirmation recorded in §13.6 (spec edit). Spec: §10.
 - [ ] **M12-T2** PG-outage + shutdown drills: `/readyz` flip test, login/critical-op rejection test, 60 s movement grace test, SIGTERM sequence test (flush deadline honored), panic-bypass recovery test (CAS invariants hold). Spec: §10.
 - [ ] **M12-T3** Load harness + gates: botnet (random-walk + attack + chatter) measuring tick p99, AOI bytes, saver lag, queue saturation on min-spec-shaped budget; gate numbers recorded; sharding decision data pack. Slow-client + reconnect-storm tests. Spec: §12.
 - [ ] **M12-T4** Launch checklist: seed counts, realm export, runbook (migrate/rollback, ban/kick, snapshot-now, log triage), nightly 24 h soak result RECORDED (manual/nightly job — not an LLM blocking task), `docs/` updated, spec version bumped to v1.0-frozen.
@@ -730,7 +780,8 @@ Exit: prod compose deployable; outage/shutdown behaviors demonstrated; load gate
 | M5-T5c3d3a | M5-T5c3d1, M5-T5c3d2a, M5-T5c3d2b2, M5-T5a | `backend/voxilian/internal/sim` (authoritative Underworld-exit penalty owner attempt + gameplay quiesce + frozen retryable capture + typed completion/retryable; no Store/persist/PG/Saver/queue/worker/gateway work) |
 | M5-T5c3d3b | M5-T5c3d3a, M5-T5c3d2b1, M5-T5b2b, M5-T5c2a, M5-T5c2b | `backend/voxilian/internal/persist` + Store-domain penalty mapper (bounded off-owner `CommitDeathPenalties` execution, in-critical-callback lost-ack proof; no gateway work) |
 | M5-T5c4 | M5-T5c3a, M5-T5c3b, M5-T5c3c1, M5-T5c3c2, M5-T5c3c3a, M5-T5c3c3b, M5-T5c3c3c1, M5-T5c3c3c2, M5-T5c3d1, M5-T5c3d2a, M5-T5c3d2b1, M5-T5c3d2b2, M5-T5c3d3a, M5-T5c3d3b + existing M4 gateway/presence/fanout foundation | `backend/voxilian/internal/{sim,gateway}` (death wire/state integration + reconnect E2E, existing 120/214/215 codecs) |
-| M5-T7 | M5-T1, M5-T2, M5-T3a, M5-T3b, M5-T4a, M5-T4b1, M5-T4b2, M5-T5a, M5-T5b1a, M5-T5b1b, M5-T5b2a, M5-T5b2b, M5-T5c1, M5-T5c2a, M5-T5c2b, M5-T5c3a, M5-T5c3b, M5-T5c3c1, M5-T5c3c2, M5-T5c3c3a, M5-T5c3c3b, M5-T5c3c3c1, M5-T5c3c3c2, M5-T5c3d1, M5-T5c3d2a, M5-T5c3d2b1, M5-T5c3d2b2, M5-T5c3d3a, M5-T5c3d3b, M5-T5c4, M5-T6 | `backend/voxilian/internal/{sim,gateway}` (authoritative 103/104 runtime integration) |
+| M5-T6a…d | M5-T5c4, M4-T4b | `internal/{sim,persist,store,gateway,proto}` |
+| M5-T7a…d | M5-T1, M5-T2, M5-T3a, M5-T3b, M5-T4a, M5-T4b1, M5-T4b2, M5-T5a, M5-T5b1a, M5-T5b1b, M5-T5b2a, M5-T5b2b, M5-T5c1, M5-T5c2a, M5-T5c2b, M5-T5c3a, M5-T5c3b, M5-T5c3c1, M5-T5c3c2, M5-T5c3c3a, M5-T5c3c3b, M5-T5c3c3c1, M5-T5c3c3c2, M5-T5c3d1, M5-T5c3d2a, M5-T5c3d2b1, M5-T5c3d2b2, M5-T5c3d3a, M5-T5c3d3b, M5-T5c4, M5-T6 | `backend/voxilian/internal/{sim,gateway}` (authoritative 103/104 runtime integration) |
 | M6-T1…T3 | M5-T1…T5 | `backend/voxilian/internal/sim` (progression) |
 | M7-T1 | M9-T1 (seed pipeline) + M1-T6b | `backend/voxilian/internal/sim`, `seed/` fixtures |
 | M7-T2a…c, T3, T4 | M4-T1…T3a, M1-T7b | `backend/voxilian/internal/sim` |
@@ -741,6 +792,7 @@ Exit: prod compose deployable; outage/shutdown behaviors demonstrated; load gate
 | M10-T3 | M10-T1 | generator only |
 | M10-T4 | M3-T4a/T4b (fake baseline), M10-T1…T2c | `backend/voxilian/internal/{gateway,world}` |
 | M11-T1…T3 | M3-T2 | `backend/voxilian/deploy/keycloak`, `internal/auth` |
+| R1…R4 | M5-T6, M9-T1, M10-T4, M11-T2 | `cmd/serve.go`, runtime services and smoke tests |
 | M12-T1…T4 | all | compose, docs, runbook |
 
 ## Appendix A — C→S opcode ownership (every gameplay opcode has exactly one owner)
@@ -760,6 +812,9 @@ Exit: prod compose deployable; outage/shutdown behaviors demonstrated; load gate
 | 125 ack | M3-T5b | flow control |
 
 ## Plan history
+
+- v1.44 — align with v0.4.0, reconcile M5-T5c4 history, split T6/T7,
+  order M9-T1 before its dependents and add executable integration R1–R4.
 
 - v1.43: correct M5-T5c4 reconnect bootstrap completeness
   (docs only, spec v0.3.58 -> v0.3.59 new §9.5.1m; no
