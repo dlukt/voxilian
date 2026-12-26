@@ -1,4 +1,4 @@
-# Voxilian Backend — Implementation Plan (v1.58)
+# Voxilian Backend — Implementation Plan (v1.59)
 
 > Source of truth for WHAT: `docs/backend-spec.md` (v0.4.10).
 > This file is the WHAT-ORDER + WHO-DOES-IT tracker.
@@ -785,8 +785,12 @@ Exit: atomic player trade + bank/vault with ledger audit; race tests green.
 - [x] **M8-T2b4** Handle private bank commands through the shared
   admission gate. Demonstrate isolation and no chat leakage on the wire.
 - [ ] **M8-T2c1** Scoped vault snapshots and tree verification in PG18.
-- [ ] **M8-T2c2** Vault fees, placement and correlated tree movement.
-  Verify PG rollback, races, handles and restart.
+- [ ] **M8-T2c2a** Stage vault trees and fees on the owner. Enforce
+  capacity, region and isolation of the prepared image.
+- [ ] **M8-T2c2b** Commit a whole tree and its payment in PostgreSQL.
+  Check descendants, fees, protection, rollback and contended retrieval.
+- [ ] **M8-T2c2c** Reconcile vault registrations and revisions, including
+  stale handles, refused moves and restart.
 - [ ] **M8-T2c3** Private vault commands, parent-first projection and
   invalidation across branches, including WebSocket tests.
 - [ ] **M8-T2d** Item vendor purchase through 114 with 220 listings.
