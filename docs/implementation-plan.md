@@ -1650,9 +1650,10 @@ Exit: prod compose deployable; outage/shutdown behaviors demonstrated; load gate
 - [x] **M12-T3e2a** Pace group admission and refresh within the
   shared authentication limit. Confirm renewal of every eligible
   active connection without interrupting play.
-- [ ] **M12-T3e2b** Sustain real play past the original five-minute
+- [x] **M12-T3e2b** Sustain real play past the original five-minute
   token and grace deadline, then reconcile the database. Record the
-  result. Independent measurement work may proceed during the drill.
+  [result](load-drills.md). All 16 clients stayed active for 402 s
+  with 353 ledger rows and 8,120 coins reconciled.
 - [x] **M12-T3f1** Enforce and verify isolated CPU and memory
   budgets on the compiled world. Report observed usage, throttling
   and memory pressure. Fail closed if controls are unavailable.
