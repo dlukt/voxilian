@@ -1107,7 +1107,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   and ranged damage signatures without altering shared templates.
 - [x] **M9-T14e4v** Implement Curse Weapon penalties and enforce
   wielded ownership through every item, trade and disarm path.
-- [ ] **M9-T14e4vi** Implement Shroud, Artifice, Identify and Reveal.
+- [x] **M9-T14e4vi** Implement Shroud, Artifice, Identify and Reveal.
   Test arbitrary metadata survival and practice eligibility.
 - [ ] **M9-T14e4vii** Expose private inspection, verify direct targeting
   against real seed and PostgreSQL and check post-reload effects.

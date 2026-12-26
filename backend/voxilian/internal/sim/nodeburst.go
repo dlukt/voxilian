@@ -106,6 +106,12 @@ func (e *Engine) finishRelease(p *entity, c *pendingCast, committed bool) {
 		e.combatEffect(EffectCastResolved, p.id, p, c.spell.ID, c.power)
 	}
 	e.schoolFeedback(p, c.spell)
+	if c.spell.Effect == "reveal" {
+		e.notify(p.id, c.equipment.description(true))
+		if !c.equipment.discovered {
+			return
+		}
+	}
 	if c.spell.Effect == "defile" && c.defiled == 0 {
 		return
 	}

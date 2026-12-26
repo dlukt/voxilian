@@ -42,7 +42,7 @@ func (t *equipmentTarget) enchantable() bool {
 	case 2008, 2010, 2012, 2013:
 		return false
 	}
-	return t.now >= 0
+	return t.now >= 0 && t.attrs["shroud"] == nil
 }
 
 func (t *equipmentTarget) setEffect(key string, value itemEffect, seconds int) error {

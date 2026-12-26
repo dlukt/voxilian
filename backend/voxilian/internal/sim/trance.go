@@ -130,6 +130,9 @@ func (e *Engine) stepTrance(a *entity, tick uint32) {
 		return
 	}
 	e.schoolFeedback(a, c.spell)
+	if c.spell.Effect == "reveal" {
+		return
+	}
 	if !b.bramble() && c.spell.Effect != "forget" && a.lifeState == PlayerLifeAlive && a.vitals.HP > 0 {
 		use := practiceUse{ref: AbilityRef{ID: c.spell.ID, Spell: true}}
 		if b.mob != nil {
