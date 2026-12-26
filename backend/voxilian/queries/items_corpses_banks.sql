@@ -74,10 +74,21 @@ INSERT INTO corpses (
     pos_x,
     pos_y,
     pos_z,
-    expires_at
+    expires_at,
+    was_good
 )
-VALUES ($1, $2, $3, $4, $5)
+VALUES ($1, $2, $3, $4, $5, $6)
 RETURNING *;
+
+-- name: ConsumeCorpse :execrows
+UPDATE corpses
+SET consumed = TRUE
+WHERE id = sqlc.arg(id) AND character_id = sqlc.arg(character_id)
+    AND NOT consumed AND expires_at > sqlc.arg(as_of)
+    AND (NOT sqlc.arg(require_good)::boolean OR was_good);
+
+-- name: LockUnconsumedCorpse :one
+SELECT id FROM corpses WHERE id = $1 AND NOT consumed FOR UPDATE;
 
 -- name: GetCorpseByID :one
 SELECT *

@@ -78,6 +78,8 @@ type Corpse struct {
 	PosZ        int64              `json:"pos_z"`
 	CreatedAt   pgtype.Timestamptz `json:"created_at"`
 	ExpiresAt   pgtype.Timestamptz `json:"expires_at"`
+	WasGood     bool               `json:"was_good"`
+	Consumed    bool               `json:"consumed"`
 }
 
 type ItemInstance struct {

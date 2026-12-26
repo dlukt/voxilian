@@ -141,3 +141,50 @@ func TestBankQueries(t *testing.T) {
 		t.Fatal("bad character accepted")
 	}
 }
+
+func TestCorpseConsumptionPredicate(t *testing.T) {
+	_, q := openQueries(t)
+	ctx := context.Background()
+	account, err := q.CreateAccount(ctx, gen.CreateAccountParams{KeycloakSub: "corpse-consumption"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	victim, err := createCharacter(ctx, q, validCharParams(account.ID, 0, "Still"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	at := func(n int64) pgtype.Timestamptz { return pgtype.Timestamptz{Time: time.Unix(n, 0), Valid: true} }
+	for _, good := range []bool{false, true} {
+		c, err := q.InsertCorpse(ctx, gen.InsertCorpseParams{CharacterID: victim.ID, ExpiresAt: at(60), WasGood: good})
+		if err != nil || c.WasGood != good || c.Consumed {
+			t.Fatal(c, err)
+		}
+		consume := func(who int64, when int64, requireGood bool, want int64) {
+			t.Helper()
+			n, err := q.ConsumeCorpse(ctx, gen.ConsumeCorpseParams{ID: c.ID, CharacterID: who, AsOf: at(when), RequireGood: requireGood})
+			if err != nil || n != want {
+				t.Fatal(n, err)
+			}
+		}
+		consume(victim.ID+1, 1, false, 0)
+		consume(victim.ID, 60, false, 0)
+		if !good {
+			consume(victim.ID, 1, true, 0)
+		}
+		live := func(want int) {
+			t.Helper()
+			all, err := q.ListLiveCorpses(ctx, gen.ListLiveCorpsesParams{AllPositions: true, AsOf: at(59)})
+			if err != nil || len(all) != want {
+				t.Fatal(all, err)
+			}
+		}
+		live(1)
+		consume(victim.ID, 59, good, 1)
+		consume(victim.ID, 59, false, 0)
+		live(0)
+		stored, err := q.GetCorpseByID(ctx, c.ID)
+		if err != nil || !stored.Consumed || stored.WasGood != good {
+			t.Fatal(stored, err)
+		}
+	}
+}

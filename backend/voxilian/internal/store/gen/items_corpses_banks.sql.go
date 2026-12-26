@@ -11,6 +11,34 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const consumeCorpse = `-- name: ConsumeCorpse :execrows
+UPDATE corpses
+SET consumed = TRUE
+WHERE id = $1 AND character_id = $2
+    AND NOT consumed AND expires_at > $3
+    AND (NOT $4::boolean OR was_good)
+`
+
+type ConsumeCorpseParams struct {
+	ID          int64              `json:"id"`
+	CharacterID int64              `json:"character_id"`
+	AsOf        pgtype.Timestamptz `json:"as_of"`
+	RequireGood bool               `json:"require_good"`
+}
+
+func (q *Queries) ConsumeCorpse(ctx context.Context, arg ConsumeCorpseParams) (int64, error) {
+	result, err := q.db.Exec(ctx, consumeCorpse,
+		arg.ID,
+		arg.CharacterID,
+		arg.AsOf,
+		arg.RequireGood,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const deleteCorpse = `-- name: DeleteCorpse :exec
 DELETE FROM corpses
 WHERE id = $1
@@ -62,7 +90,7 @@ func (q *Queries) GetBank(ctx context.Context, arg GetBankParams) (Bank, error) 
 }
 
 const getCorpseByID = `-- name: GetCorpseByID :one
-SELECT id, character_id, pos_x, pos_y, pos_z, created_at, expires_at
+SELECT id, character_id, pos_x, pos_y, pos_z, created_at, expires_at, was_good, consumed
 FROM corpses
 WHERE id = $1
 `
@@ -78,6 +106,8 @@ func (q *Queries) GetCorpseByID(ctx context.Context, id int64) (Corpse, error) {
 		&i.PosZ,
 		&i.CreatedAt,
 		&i.ExpiresAt,
+		&i.WasGood,
+		&i.Consumed,
 	)
 	return i, err
 }
@@ -170,10 +200,11 @@ INSERT INTO corpses (
     pos_x,
     pos_y,
     pos_z,
-    expires_at
+    expires_at,
+    was_good
 )
-VALUES ($1, $2, $3, $4, $5)
-RETURNING id, character_id, pos_x, pos_y, pos_z, created_at, expires_at
+VALUES ($1, $2, $3, $4, $5, $6)
+RETURNING id, character_id, pos_x, pos_y, pos_z, created_at, expires_at, was_good, consumed
 `
 
 type InsertCorpseParams struct {
@@ -182,6 +213,7 @@ type InsertCorpseParams struct {
 	PosY        int64              `json:"pos_y"`
 	PosZ        int64              `json:"pos_z"`
 	ExpiresAt   pgtype.Timestamptz `json:"expires_at"`
+	WasGood     bool               `json:"was_good"`
 }
 
 func (q *Queries) InsertCorpse(ctx context.Context, arg InsertCorpseParams) (Corpse, error) {
@@ -191,6 +223,7 @@ func (q *Queries) InsertCorpse(ctx context.Context, arg InsertCorpseParams) (Cor
 		arg.PosY,
 		arg.PosZ,
 		arg.ExpiresAt,
+		arg.WasGood,
 	)
 	var i Corpse
 	err := row.Scan(
@@ -201,6 +234,8 @@ func (q *Queries) InsertCorpse(ctx context.Context, arg InsertCorpseParams) (Cor
 		&i.PosZ,
 		&i.CreatedAt,
 		&i.ExpiresAt,
+		&i.WasGood,
+		&i.Consumed,
 	)
 	return i, err
 }
@@ -330,7 +365,7 @@ func (q *Queries) ListCharacterInventoryItems(ctx context.Context, characterID p
 }
 
 const listExpiredCorpses = `-- name: ListExpiredCorpses :many
-SELECT id, character_id, pos_x, pos_y, pos_z, created_at, expires_at
+SELECT id, character_id, pos_x, pos_y, pos_z, created_at, expires_at, was_good, consumed
 FROM corpses
 WHERE expires_at <= $1
 ORDER BY expires_at, id
@@ -353,6 +388,8 @@ func (q *Queries) ListExpiredCorpses(ctx context.Context, expiresAt pgtype.Times
 			&i.PosZ,
 			&i.CreatedAt,
 			&i.ExpiresAt,
+			&i.WasGood,
+			&i.Consumed,
 		); err != nil {
 			return nil, err
 		}
@@ -425,6 +462,17 @@ func (q *Queries) LockServiceCustomer(ctx context.Context, id int64) (int32, err
 	var flags int32
 	err := row.Scan(&flags)
 	return flags, err
+}
+
+const lockUnconsumedCorpse = `-- name: LockUnconsumedCorpse :one
+SELECT id FROM corpses WHERE id = $1 AND NOT consumed FOR UPDATE
+`
+
+func (q *Queries) LockUnconsumedCorpse(ctx context.Context, id int64) (int64, error) {
+	row := q.db.QueryRow(ctx, lockUnconsumedCorpse, id)
+	var id_2 int64
+	err := row.Scan(&id_2)
+	return id_2, err
 }
 
 const upsertItemLocation = `-- name: UpsertItemLocation :one

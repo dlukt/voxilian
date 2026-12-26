@@ -11,7 +11,7 @@ ORDER BY i.id;
 
 -- name: ListLiveCorpses :many
 SELECT * FROM corpses
-WHERE expires_at > sqlc.arg(as_of)
+WHERE NOT consumed AND expires_at > sqlc.arg(as_of)
   AND (sqlc.arg(all_positions)::boolean OR
        (pos_x = sqlc.arg(x)::bigint AND pos_y = sqlc.arg(y)::bigint AND pos_z = sqlc.arg(z)::bigint))
 ORDER BY id;

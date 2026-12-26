@@ -84,8 +84,8 @@ func (q *Queries) ListGroundItems(ctx context.Context, arg ListGroundItemsParams
 }
 
 const listLiveCorpses = `-- name: ListLiveCorpses :many
-SELECT id, character_id, pos_x, pos_y, pos_z, created_at, expires_at FROM corpses
-WHERE expires_at > $1
+SELECT id, character_id, pos_x, pos_y, pos_z, created_at, expires_at, was_good, consumed FROM corpses
+WHERE NOT consumed AND expires_at > $1
   AND ($2::boolean OR
        (pos_x = $3::bigint AND pos_y = $4::bigint AND pos_z = $5::bigint))
 ORDER BY id
@@ -122,6 +122,8 @@ func (q *Queries) ListLiveCorpses(ctx context.Context, arg ListLiveCorpsesParams
 			&i.PosZ,
 			&i.CreatedAt,
 			&i.ExpiresAt,
+			&i.WasGood,
+			&i.Consumed,
 		); err != nil {
 			return nil, err
 		}
