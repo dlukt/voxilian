@@ -181,3 +181,7 @@ WHERE (SELECT count(*) FROM pg_catalog.pg_class
                      'item_protos'::regclass, 'mob_protos'::regclass,
                      'shop_listings'::regclass)
          AND pg_catalog.pg_get_userbyid(relowner) = current_user) = 5;
+
+-- name: GetTransferPrototypes :many
+SELECT id, kind, slot FROM item_protos WHERE id=ANY(sqlc.arg(protos)::integer[])
+ORDER BY id;

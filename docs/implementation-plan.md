@@ -743,7 +743,7 @@ Exit: bestiary live with spawners, AI timers, caster mobs, loot rolls.
   Cover ranges, PK protection, gift consent, splits, slots and cycles.
 - [x] **M7-T4b2** Correlated holds, ground claims, admission and completion
   with cross-cell delivery, untrusted results and recovery fences.
-- [ ] **M7-T4c** PostgreSQL item transfers, source and destination checks,
+- [x] **M7-T4c** PostgreSQL item transfers, source and destination checks,
   graph locks, split inserts, CAS and audit. Verify racing pickups.
 - [ ] **M7-T4d** Bounded persistence and registration transfer through
   the Saver. Exercise real PG, simultaneous claims, stale CAS and rollback.

@@ -128,6 +128,37 @@ func (q *Queries) GetSpellProtoForUpdate(ctx context.Context, id int32) (SpellPr
 	return i, err
 }
 
+const getTransferPrototypes = `-- name: GetTransferPrototypes :many
+SELECT id, kind, slot FROM item_protos WHERE id=ANY($1::integer[])
+ORDER BY id
+`
+
+type GetTransferPrototypesRow struct {
+	ID   int32       `json:"id"`
+	Kind int16       `json:"kind"`
+	Slot pgtype.Text `json:"slot"`
+}
+
+func (q *Queries) GetTransferPrototypes(ctx context.Context, protos []int32) ([]GetTransferPrototypesRow, error) {
+	rows, err := q.db.Query(ctx, getTransferPrototypes, protos)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []GetTransferPrototypesRow
+	for rows.Next() {
+		var i GetTransferPrototypesRow
+		if err := rows.Scan(&i.ID, &i.Kind, &i.Slot); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const insertItemProtoIfAbsent = `-- name: InsertItemProtoIfAbsent :one
 INSERT INTO item_protos (id, kind, slot, base, version)
 VALUES ($1, $2, $3, $4, $5)
