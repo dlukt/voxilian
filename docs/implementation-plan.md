@@ -1,4 +1,4 @@
-# Voxilian Backend — Implementation Plan (v1.106)
+# Voxilian Backend — Implementation Plan (v1.107)
 
 > Source of truth for WHAT: `docs/backend-spec.md` (v0.4.47).
 > This file is the WHAT-ORDER + WHO-DOES-IT tracker.
@@ -1143,8 +1143,11 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   paths with private and world handles, tests for invalidation and
   durable activation receipts.
 - [ ] **M9-T14e7vi** Exercise the real linked items and special wands
-  in PG18 through recharge boundaries and recovery. Consume a newly
+  in PG18 through charge depletion and recovery. Consume a newly
   distilled potion. Verify ledger, power and caster costs.
+- [ ] **M9-T14e7vii** Verify all 53 seeded spell-bearing items and
+  special implements at the simulation boundary, including the
+  setup needed by conditional effects.
 - [ ] **M9-T14f** Audit spell coverage, validate all live school
   adapters and exercise representative learned casts on the wire.
 - [ ] **M9 exit criteria met** (`seed` from scratch reproduces full content; counts asserted in test).
