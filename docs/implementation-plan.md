@@ -1224,7 +1224,7 @@ Exit: both `classic` (starter region) and `procedural` (seeded) playable; portal
 - [x] **M10-T3c** Regenerate fixed seed and chunk vectors in headless
   Godot from the shared layout files and compare with the Go
   server, including high unsigned seed bits (§4.5).
-- [ ] **M10-T4a** Reserve player identity outside gameplay during the
+- [x] **M10-T4a** Reserve player identity outside gameplay during the
   baseline. Test duplicate admission, activation, disconnect and
   inactive timers, combat and gate triggers (§4.6, §7.3.5).
 - [ ] **M10-T4b** Capture coherent presentation cells, assign detached

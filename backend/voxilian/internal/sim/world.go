@@ -24,7 +24,7 @@ type cell struct {
 // structures may diverge: the cell map owns resident entities, the
 // locator only records which cell owns each ID. characters is the
 // player-identity index (spec §9.5.1d): CharacterID -> EntityID for
-// live player entities, resident and migrating alike. It is
+// reserved, resident and migrating player entities. It is
 // lifecycle/identity metadata only — not Presence, session binding,
 // NetEntityID mapping, or persistent storage. Cell handoff never
 // touches it (the same entity object keeps its binding); only
@@ -34,6 +34,7 @@ type registry struct {
 	cells           map[world.CellCoord]*cell
 	entityCell      map[EntityID]world.CellCoord
 	migrations      map[EntityID]*migrationRecord
+	staged          map[EntityID]*entity
 	characters      map[CharacterID]EntityID
 	historyCapacity int
 }
@@ -49,6 +50,7 @@ func newRegistry(historyCapacity int) *registry {
 		cells:           make(map[world.CellCoord]*cell),
 		entityCell:      make(map[EntityID]world.CellCoord),
 		migrations:      make(map[EntityID]*migrationRecord),
+		staged:          make(map[EntityID]*entity),
 		characters:      make(map[CharacterID]EntityID),
 		historyCapacity: historyCapacity,
 	}
@@ -73,11 +75,6 @@ func (r *registry) AddEntity(pos world.Vec3) (EntitySnapshot, error) {
 		return EntitySnapshot{}, fmt.Errorf("%w: allocator exhausted", ErrEntityIDExhausted)
 	}
 	id := r.nextEntityID
-	c, ok := r.cells[coord]
-	if !ok {
-		c = &cell{coord: coord, entities: make(map[EntityID]*entity)}
-		r.cells[coord] = c
-	}
 	// Movement state starts zeroed: yaw 0, speed 0, no accepted or
 	// processed input, zero held control (spec §5.3.7). Ownership
 	// starts at Generation 1 (spec §5.4.1). Volume flags default to
@@ -90,10 +87,28 @@ func (r *registry) AddEntity(pos world.Vec3) (EntitySnapshot, error) {
 		history:    newPositionHistory(r.historyCapacity),
 		generation: 1,
 	}
-	c.entities[id] = e
-	r.entityCell[id] = coord
+	r.attachResident(e)
 	r.nextEntityID++
 	return e.snapshot(), nil
+}
+
+func (r *registry) attachResident(e *entity) {
+	c := r.cells[e.cell]
+	if c == nil {
+		c = &cell{coord: e.cell, entities: make(map[EntityID]*entity)}
+		r.cells[e.cell] = c
+	}
+	c.entities[e.id] = e
+	r.entityCell[e.id] = e.cell
+}
+
+func (r *registry) detachResident(e *entity) {
+	c := r.cells[e.cell]
+	delete(c.entities, e.id)
+	delete(r.entityCell, e.id)
+	if len(c.entities) == 0 {
+		delete(r.cells, e.cell)
+	}
 }
 
 // RemoveEntity deletes the entity from its owning cell, deletes the
@@ -106,6 +121,11 @@ func (r *registry) AddEntity(pos world.Vec3) (EntitySnapshot, error) {
 // return ErrEntityNotFound and disturb no identity mapping. IDs are
 // never reused.
 func (r *registry) RemoveEntity(id EntityID) error {
+	if p := r.staged[id]; p != nil {
+		delete(r.characters, p.characterID)
+		delete(r.staged, id)
+		return nil
+	}
 	if rec, ok := r.migrations[id]; ok {
 		if rec.entity.isPlayer {
 			delete(r.characters, rec.entity.characterID)
@@ -128,11 +148,7 @@ func (r *registry) RemoveEntity(id EntityID) error {
 	if ent.isPlayer {
 		delete(r.characters, ent.characterID)
 	}
-	delete(c.entities, id)
-	delete(r.entityCell, id)
-	if len(c.entities) == 0 {
-		delete(r.cells, coord)
-	}
+	r.detachResident(ent)
 	return nil
 }
 
