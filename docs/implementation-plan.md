@@ -721,7 +721,7 @@ Exit: bestiary live with spawners, AI timers, caster mobs, loot rolls.
   materialization queries and CI migration gate.
 - [x] **M7-T3b1b** Atomic kill, loot, independent recovery and duplicate
   operation handling. Verify concurrent retries and rollback on PG18.
-- [ ] **M7-T3b2a** Owner admission, immutable kill intent, completion
+- [x] **M7-T3b2a** Owner admission, immutable kill intent, completion
   checks, ground publication, respawn and assistance rewards.
 - [ ] **M7-T3b2b** Bounded death work, Saver registration and recovery
   of in-flight or committed operations through PG18.

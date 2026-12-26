@@ -16,6 +16,7 @@ const (
 	KindNPC
 	KindGroundItem
 	KindCorpse
+	KindMobCorpse
 )
 
 type WorldEvent struct {
@@ -32,6 +33,7 @@ type WorldObserver func(WorldEvent)
 // GroundObject is the owner-only projection of an item or corpse.
 // Only its public presentation crosses the observation boundary.
 type GroundObject struct {
+	Mob                       uint16
 	Kind                      uint8
 	ID, Revision              int64
 	Position                  world.Vec3
@@ -60,7 +62,12 @@ func (o GroundObject) valid() bool {
 	if o.ID <= 0 || o.Revision < 0 || o.Victim < 0 || world.ValidatePosition(o.Position) != nil {
 		return false
 	}
+	if o.Kind != KindMobCorpse && o.Mob != 0 {
+		return false
+	}
 	switch o.Kind {
+	case KindMobCorpse:
+		return o.Mob != 0 && o.Victim == 0 && o.ExpiresAt > 0 && o.ProtectedUntil == 0 && o.Item.ID == 0 && o.Item.ProtoID == 0
 	case KindGroundItem:
 		return o.Item.ID == o.ID && o.Item.ProtoID > 0 && o.Item.ProtoID <= math.MaxUint16 && o.Item.Qty > 0 && o.Item.Qty <= math.MaxUint16 && o.Item.Slot == "" && json.Valid(o.Item.Enchants) && o.ExpiresAt == 0 && (o.Victim == 0) == (o.ProtectedUntil == 0)
 	case KindCorpse:
@@ -74,7 +81,11 @@ func (e *Engine) GroundObject(id EntityID) (GroundObject, bool) {
 }
 func (e *Engine) worldEvent(id EntityID, o GroundObject, removed bool) {
 	if e.worldEvents != nil {
-		e.worldEvents(WorldEvent{Entity: id, Kind: o.Kind, Proto: uint16(o.Item.ProtoID), Position: o.Position, Tick: e.CurrentTick(), Removed: removed})
+		proto := uint16(o.Item.ProtoID)
+		if o.Kind == KindMobCorpse {
+			proto = o.Mob
+		}
+		e.worldEvents(WorldEvent{Entity: id, Kind: o.Kind, Proto: proto, Position: o.Position, Tick: e.CurrentTick(), Removed: removed})
 	}
 }
 func (e *Engine) removeGround(id EntityID) {

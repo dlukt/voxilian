@@ -19,6 +19,8 @@ type spawnSlot struct {
 }
 
 type PopulationStats struct {
+	Pending                                          int
+	Defeats                                          uint64
 	BlockedMoves, PathExpansions, Abandoned          uint64
 	ChaseDecisions, WanderDecisions, AttackDecisions uint64
 	Active, Waiting                                  int
@@ -30,6 +32,7 @@ type population struct {
 	stats PopulationStats
 }
 type liveMob struct {
+	defeat                  *pendingMobDefeat
 	manaDue                 uint32
 	path                    mobPath
 	ai                      mobBrain

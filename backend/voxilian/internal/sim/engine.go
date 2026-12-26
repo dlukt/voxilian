@@ -44,6 +44,7 @@ type EngineConfig struct {
 // Movement, Anomaly, Vitals, and Death MAY be nil, which selects an
 // internal no-op (output observers must never stall the sim owner).
 type EngineDeps struct {
+	MobKills     MobKillReserve
 	Progression  Progression
 	Refresh      func(PlayerView)
 	WorldEvents  WorldObserver
@@ -88,6 +89,7 @@ type EngineDeps struct {
 // background ticker. The owner explicitly drives simulation with Run
 // (production) or Step (tests); both execute the SAME step core.
 type Engine struct {
+	mobKills      MobKillReserve
 	population    *population
 	progression   Progression
 	deferredGains map[EntityID]PlayerChange
@@ -142,6 +144,7 @@ func NewEngine(cfg EngineConfig, deps EngineDeps) (*Engine, error) {
 		return nil, fmt.Errorf("%w: nil run gate", ErrInvalidConfig)
 	}
 	return &Engine{
+		mobKills:     deps.MobKills,
 		progression:  deps.Progression,
 		refresh:      deps.Refresh,
 		worldEvents:  deps.WorldEvents,
@@ -638,7 +641,7 @@ func (e *Engine) RemoveEntity(id EntityID) error {
 		ent = rec.entity
 	}
 	if ent != nil {
-		if ent.change != nil {
+		if ent.change != nil || ent.mob != nil && ent.mob.defeat != nil {
 			return ErrPlayerBusy
 		}
 		e.breakTrance(ent)
@@ -661,6 +664,9 @@ func (e *Engine) RemoveEntity(id EntityID) error {
 func (e *Engine) SetPosition(id EntityID, pos world.Vec3) error {
 	if _, migrating := e.registry.migrations[id]; !migrating {
 		if ent, err := e.registry.lookup(id); err == nil {
+			if ent.mob != nil && ent.mob.defeat != nil {
+				return ErrPlayerBusy
+			}
 			if err := ent.changeError(); err != nil {
 				return err
 			}
