@@ -14,6 +14,7 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/lestrrat-go/jwx/v4/jwk"
 	"github.com/lestrrat-go/jwx/v4/jwt"
@@ -22,6 +23,7 @@ import (
 // Tokens never leave this test process except for the access token
 // sent to a test game server and refresh credential sent to its issuer.
 type Tokens struct {
+	received     time.Time
 	AccessToken  string `json:"access_token"`
 	RefreshToken string `json:"refresh_token"`
 	IDToken      string `json:"id_token"`
@@ -155,6 +157,7 @@ func (r *Realm) token(t *testing.T, form url.Values) Tokens {
 	if decoder.Decode(&tokens) != nil {
 		t.Fatal("invalid token response")
 	}
+	tokens.received = time.Now()
 	return tokens
 }
 func (r *Realm) keys(t *testing.T) jwk.Set {

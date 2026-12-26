@@ -80,7 +80,10 @@ func Start(t *testing.T, realmFile string) *Realm {
 	if err != nil {
 		t.Fatal(err)
 	}
-	ctx, cancel := context.WithTimeout(t.Context(), 2*time.Minute)
+	// The default strategy wrapper caps even a longer HTTP wait at 60s.
+	// Allow cold image pull and realm import on shared CI runners.
+	const startup = 3 * time.Minute
+	ctx, cancel := context.WithTimeout(t.Context(), startup+time.Minute)
 	defer cancel()
 	const discovery = "/realms/voxilian/.well-known/openid-configuration"
 	ctr, err := testcontainers.Run(ctx, image,
@@ -90,7 +93,7 @@ func Start(t *testing.T, realmFile string) *Realm {
 			h.PortBindings = network.PortMap{network.MustParsePort("8080/tcp"): {{HostIP: netip.MustParseAddr("127.0.0.1"), HostPort: "0"}}}
 		}),
 		testcontainers.WithCmd("start-dev", "--import-realm"),
-		testcontainers.WithWaitStrategy(wait.ForHTTP(discovery).WithPort("8080/tcp").WithStartupTimeout(90*time.Second)))
+		testcontainers.WithWaitStrategyAndDeadline(startup, wait.ForHTTP(discovery).WithPort("8080/tcp").WithStartupTimeout(startup)))
 	testcontainers.CleanupContainer(t, ctr)
 	if err != nil {
 		t.Fatal(err)

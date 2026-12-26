@@ -50,7 +50,7 @@ independently buildable. Local commits do not imply release or deployment.
 - [x] **V5** Compare both CI migration runs with the complete checked-in
   SQL set. Prove a stale or incomplete embedded schema fails the gate.
 
-- [ ] **V6** Make Keycloak tests account for real discovery startup
+- [x] **V6** Make Keycloak tests account for real discovery startup
   and response timing on hosted runners. Keep signed lifetime checks.
 
 - [ ] **V7** Verify server-side cancellation and retry when PostgreSQL

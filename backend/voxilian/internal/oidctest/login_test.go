@@ -10,6 +10,30 @@ import (
 	"github.com/lestrrat-go/jwx/v4/jwt"
 )
 
+// The signed lifetime is fixed. Keycloak computes expires_in later,
+// while preparing the response. Bound that second by issuance and
+// receipt on the same host, including across a second boundary.
+func validLifetime(iat, exp, received time.Time, remaining int) bool {
+	return exp.Sub(iat) == 5*time.Minute && remaining > 0 && remaining <= 300 &&
+		exp.Unix()-int64(remaining) <= received.Unix()
+}
+
+func TestRemainingLifetime(t *testing.T) {
+	for _, tc := range []struct {
+		expires, received int64
+		remaining         int
+		valid             bool
+	}{
+		{400, 100, 300, true}, {400, 101, 299, true}, {400, 102, 300, true},
+		{400, 100, 299, false}, {400, 103, 296, false}, {400, 101, 301, false},
+		{400, 400, 0, false}, {399, 101, 299, false}, {401, 101, 300, false},
+	} {
+		if valid := validLifetime(time.Unix(100, 0), time.Unix(tc.expires, 0), time.Unix(tc.received, 0), tc.remaining); valid != tc.valid {
+			t.Errorf("wrong lifetime check %+v", tc)
+		}
+	}
+}
+
 func verifyLogins(t *testing.T, r *Realm) {
 	verify := func(t *testing.T, tokens Tokens, operator bool) string {
 		t.Helper()
@@ -18,8 +42,8 @@ func verifyLogins(t *testing.T, r *Realm) {
 				t.Fatalf("missing scope %s", s)
 			}
 		}
-		if tokens.AccessToken == "" || tokens.RefreshToken == "" || tokens.ExpiresIn != 300 || tokens.TokenType != "Bearer" {
-			t.Fatal("missing token or incorrect lifetime", tokens.ExpiresIn)
+		if tokens.AccessToken == "" || tokens.RefreshToken == "" || tokens.TokenType != "Bearer" {
+			t.Fatal("missing token or incorrect type")
 		}
 		access, err := jwt.Parse([]byte(tokens.AccessToken), jwt.WithKeySet(r.keys(t)), jwt.WithIssuer(r.Issuer), jwt.WithAudience(Audience), jwt.WithRequiredClaim("sub"), jwt.WithRequiredClaim("exp"), jwt.WithClaimValue("azp", ClientID))
 		if err != nil {
@@ -28,7 +52,7 @@ func verifyLogins(t *testing.T, r *Realm) {
 		sub, _ := access.Subject()
 		iat, _ := access.IssuedAt()
 		exp, _ := access.Expiration()
-		if sub == "" || exp.Sub(iat) != 300*time.Second {
+		if sub == "" || !validLifetime(iat, exp, tokens.received, tokens.ExpiresIn) {
 			t.Fatal("access claims")
 		}
 		raw, _ := access.Field("resource_access")
