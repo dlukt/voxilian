@@ -86,6 +86,10 @@ func LoadPlayerBootstrap(
 		return sim.PlayerRecoveryBootstrap{}, fmt.Errorf(
 			"persist: player bootstrap character %d load: %w", characterID, err)
 	}
+	return mapBootstrap(rec, characterID)
+}
+
+func mapBootstrap(rec store.PlayerBootstrapRecoverySnapshot, characterID int64) (sim.PlayerRecoveryBootstrap, error) {
 	if rec.CharacterID != characterID {
 		return sim.PlayerRecoveryBootstrap{}, fmt.Errorf(
 			"persist: player bootstrap character %d, recovered %d: %w",

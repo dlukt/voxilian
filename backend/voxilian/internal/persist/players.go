@@ -1,0 +1,226 @@
+package persist
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"sync"
+	"time"
+
+	"github.com/dlukt/voxilian/internal/sim"
+	"github.com/dlukt/voxilian/internal/store"
+)
+
+// Players owns the lifetime of Saver registrations for admitted players.
+// Gateway callers perform I/O outside the owner. The existing per-account
+// lifecycle guard serializes load/release for one character. No registry
+// lock is held during I/O or owner admission.
+type Players struct {
+	store    *store.PGStore
+	engine   *sim.Engine
+	saver    *sim.Saver
+	permits  chan struct{}
+	mu       sync.Mutex
+	roots    map[int64][]sim.AggregateKey
+	retiring map[int64]bool
+	// Publish is installed before serving. It reports committed updates
+	// only. A presentation failure cannot cause a second debit.
+	Publish func(sim.PlayerView, []sim.StackDebit) error
+}
+
+func NewPlayers(st *store.PGStore, e *sim.Engine, saver *sim.Saver, capacity int) (*Players, error) {
+	if st == nil || e == nil || saver == nil || capacity <= 0 {
+		return nil, errors.New("persist: missing player service dependency or capacity")
+	}
+	return &Players{store: st, engine: e, saver: saver, permits: make(chan struct{}, capacity), roots: make(map[int64][]sim.AggregateKey), retiring: make(map[int64]bool)}, nil
+}
+
+// LoadPlayerBootstrap reads values and Saver revisions in the SAME
+// read-only transaction. Failed tracking rolls back just our own keys.
+func (p *Players) LoadPlayerBootstrap(ctx context.Context, id int64) (sim.PlayerRecoveryBootstrap, error) {
+	p.mu.Lock()
+	retry := p.retiring[id]
+	p.mu.Unlock()
+	if retry {
+		if err := p.Release(ctx, id); err != nil {
+			return sim.PlayerRecoveryBootstrap{}, err
+		}
+	}
+	rec, err := p.store.LoadPlayerBootstrapRecovery(ctx, id)
+	if err != nil {
+		return sim.PlayerRecoveryBootstrap{}, err
+	}
+	boot, err := mapBootstrap(rec, id)
+	if err != nil {
+		return sim.PlayerRecoveryBootstrap{}, err
+	}
+	keys := make([]sim.AggregateKey, 0, 1+len(rec.Items))
+	key := deathCharacterKey(id)
+	if err := p.saver.Track(key, rec.ExpectedRevision); err != nil {
+		return sim.PlayerRecoveryBootstrap{}, err
+	}
+	keys = append(keys, key)
+	for _, it := range rec.Items {
+		key = deathItemKey(it.ID)
+		if err := p.saver.Track(key, it.Revision); err != nil {
+			for _, added := range keys {
+				_ = p.saver.Untrack(added)
+			}
+			return sim.PlayerRecoveryBootstrap{}, err
+		}
+		keys = append(keys, key)
+	}
+	p.mu.Lock()
+	p.roots[id] = keys
+	p.mu.Unlock()
+	return boot, nil
+}
+
+// Release follows removal of the sim entity. Blocked writes are never
+// retried. Re-read authoritative revisions before retiring their jobs.
+// A fresh admission always hydrates the complete materialized state.
+func (p *Players) Release(ctx context.Context, id int64) error {
+	p.mu.Lock()
+	keys := p.roots[id]
+	if len(keys) > 0 {
+		p.retiring[id] = true
+	}
+	p.mu.Unlock()
+	for len(keys) > 0 {
+		key := keys[len(keys)-1]
+		state, err := p.saver.Inspect(key)
+		if err != nil {
+			return err
+		}
+		if state.Blocked {
+			var revision int64
+			if key.Kind == sim.AggregateItem {
+				revision, err = p.store.LoadItemRevision(ctx, key.ID)
+			} else {
+				var snap store.PlayerBootstrapRecoverySnapshot
+				snap, err = p.store.LoadPlayerBootstrapRecovery(ctx, id)
+				revision = snap.ExpectedRevision
+			}
+			if err != nil {
+				return err
+			}
+			if err := p.saver.ResolveReconciled(ctx, key, revision); err != nil {
+				return err
+			}
+		}
+		if err := p.saver.Untrack(key); err != nil {
+			return err
+		}
+		keys = keys[:len(keys)-1]
+		p.mu.Lock()
+		if len(keys) == 0 {
+			delete(p.roots, id)
+			delete(p.retiring, id)
+		} else {
+			p.roots[id] = keys
+		}
+		p.mu.Unlock()
+	}
+	return nil
+}
+
+// characterImage maps the complete, independent owner capture. No
+// live entity or wire identifiers enter a Store request.
+func characterImage(v sim.PlayerView) (store.CharacterSnapshot, error) {
+	pos := v.Entity.Position
+	x, y, z, err := storePosition(pos.X, pos.Y, pos.Z)
+	if err != nil {
+		return store.CharacterSnapshot{}, err
+	}
+	vitals, err := json.Marshal(v.Status.Vitals)
+	if err != nil {
+		return store.CharacterSnapshot{}, err
+	}
+	d := v.Durable
+	out := store.CharacterSnapshot{ID: int64(v.Entity.CharacterID), PosX: x, PosY: y, PosZ: z, Karma: d.Karma, Flags: d.Flags, Vitals: vitals, Advancement: d.Advancement}
+	for _, a := range d.Spells {
+		out.Spells = append(out.Spells, store.CharacterSpellSnapshot{SpellID: a.ID, Ability: a.Ability, AtrophyFlag: a.AtrophyFlag})
+	}
+	for _, a := range d.Skills {
+		out.Skills = append(out.Skills, store.CharacterSkillSnapshot{SkillID: a.ID, Ability: a.Ability, AtrophyFlag: a.AtrophyFlag})
+	}
+	return out, nil
+}
+
+// UseItem reserves bounded capacity before taking an owner hold. Once
+// admitted, a client disconnect can no longer abandon the completion.
+func (p *Players) UseItem(ctx context.Context, id sim.EntityID, item int64, foodOnly bool) error {
+	select {
+	case p.permits <- struct{}{}:
+		defer func() { <-p.permits }()
+	default:
+		return sim.ErrPlayerBusy
+	}
+	c, err := p.engine.EnqueueBeginItemUse(ctx, id, item, foodOnly)
+	if err != nil {
+		return err
+	}
+	work, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
+	defer cancel()
+	err = p.consume(work, c)
+	outcome := sim.ChangeCommitted
+	if err != nil {
+		outcome = sim.ChangeAborted
+		if errors.Is(err, sim.ErrSaverReconcileRequired) {
+			outcome = sim.ChangeUncertain
+		}
+	}
+	view, finishErr := p.finish(c.Token, outcome)
+	if finishErr != nil {
+		return errors.Join(err, finishErr)
+	}
+	if err != nil {
+		return fmt.Errorf("persist: item use: %w", err)
+	}
+	if p.Publish != nil {
+		return p.Publish(view, c.Debits)
+	}
+	return nil
+}
+
+func (p *Players) finish(token sim.ChangeToken, outcome sim.ChangeOutcome) (sim.PlayerView, error) {
+	for {
+		v, err := p.engine.EnqueueFinishPlayerChange(context.Background(), token, outcome)
+		if !errors.Is(err, sim.ErrSimIngressFull) {
+			return v, err
+		}
+		// Only retry a completion that was never admitted. The occupied
+		// permit bounds the number of callers waiting for owner capacity.
+		time.Sleep(time.Millisecond)
+	}
+}
+
+func (p *Players) consume(ctx context.Context, c sim.PlayerChange) error {
+	snap, err := characterImage(c.After)
+	if err != nil {
+		return err
+	}
+	keys := []sim.AggregateKey{deathCharacterKey(snap.ID)}
+	for _, d := range c.Debits {
+		keys = append(keys, deathItemKey(d.ItemID))
+	}
+	_, err = p.saver.WriteCriticalSet(ctx, keys, func(ctx context.Context, expected []sim.AggregateRevision) ([]sim.AggregateRevision, error) {
+		snap.ExpectedRevision = expected[0].Revision
+		debits := make([]store.ItemDebit, len(c.Debits))
+		for i, d := range c.Debits {
+			if expected[i+1].Key != keys[i+1] {
+				return nil, sim.ErrInvalidCriticalSet
+			}
+			debits[i] = store.ItemDebit{ID: d.ItemID, ExpectedRevision: expected[i+1].Revision, ProtoID: d.ProtoID, Before: d.Before, Amount: d.Amount}
+		}
+		if err := p.store.CommitConsumption(ctx, snap, debits); err != nil {
+			return nil, mapStale("consume", err)
+		}
+		for i := range expected {
+			expected[i].Revision++
+		}
+		return expected, nil
+	})
+	return err
+}
