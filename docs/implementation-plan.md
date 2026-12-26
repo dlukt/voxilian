@@ -1597,7 +1597,7 @@ Exit: prod compose deployable; outage/shutdown behaviors demonstrated; load gate
 - [ ] **M12-T1g** External evidence gate. Record the operator-confirmed
   retention and a successful external restore in §13.6. Continue the
   following drills while independent evidence is pending.
-- [ ] **M12-T2a** Disconnect a running binary from disposable PG18
+- [x] **M12-T2a** Disconnect a running binary from disposable PG18
   for the actual 60-second grace window. Verify liveness, readiness,
   login and transaction denial, walking, cutoff, hold and the same
   player's recovery. Check durable state and the ledger (§10.2).
