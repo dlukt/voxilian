@@ -1252,7 +1252,7 @@ Exit: both `classic` (starter region) and `procedural` (seeded) playable; portal
 - [x] **M10-T4eii** Wire coverage changes to movement and relocation.
   Order concurrent lifecycle and combat events with introductions,
   force remapped positions and test retained movement (§4.6, §7.4).
-- [ ] **M10-T4eiii** Exercise contiguous crossings, rapid remaps,
+- [x] **M10-T4eiii** Exercise contiguous crossings, rapid remaps,
   respawn and combat over the live world transport. Verify ordering
   under concurrent publication and teardown (§4.6, §7.4).
 - [ ] **M10-T4f** Stream entering classic chunks with bounded session
