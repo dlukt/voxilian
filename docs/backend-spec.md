@@ -1,4 +1,4 @@
-# Voxilian Backend SPEC (v0.4.16)
+# Voxilian Backend SPEC (v0.4.17)
 
 > Living backend contract. See [the implementation plan](implementation-plan.md)
 > for verified work, dependencies and release gates. Requirements describe
@@ -13741,6 +13741,35 @@ the later justice system.
   when strictly below power. Cures and dispels keep the original
   expiry on any surviving condition.
 
+#### 9.7.10 Poison and disease (M9-T14a4)
+
+After a damaging, nonlethal monster contact, test the ordered
+`exposures` of its current profile. Use one inclusive draw from
+1 through the authored `one_in` denominator for each absent effect.
+A one applies that condition via the normal target receiver. Do not
+stack, refresh or charge for a second instance. Use IDs 15 (poison),
+16 (palsy) and 69 (dementia) only as effect identities. No lessons.
+
+* Death Spider uses poison 1/10 at rate 5000 for 180 s. Dusk Rat uses
+  1/6 at 10000 for 30 s. Spider uses 1/30 at 2500 for 180 s and the
+  queen uses 1/15 at 2500 for 30 s. Lose 20 vigor on exposure with a
+  floor of one. Every ten seconds before expiry lose floor(rate/1000)
+  HP, never below one. Suppress pulses in safe-death or no-combat
+  areas. Preserve the cadence on a partial cure. No catch-up damage
+  after quiescence. Resist Poison lasts a uniform 450000–900000 ms
+  and resists when a 1–100 draw is strictly below clamp(power,10,99).
+* Battered Skeleton has separate 1/10 chances for palsy and dementia.
+  Evil Ent, Scorpion and Thrasher deliver palsy at 1/10, 1/5 and 1/20.
+  Zombie delivers dementia at 1/5. Each disease lasts 600 s and lowers
+  effective Might or Intellect respectively by up to 15. Keep the
+  natural attributes unchanged and clamp affected values to 1–70.
+* Require an appropriate condition to cast a cure. Roll 1–100 once.
+  A result strictly below power removes the poison or both diseases.
+  Otherwise reduce each matching penalty by floor(amount × power /
+  100). Clear a disease at two or less, and poison if the old rate was
+  at most 100 or the new rate is below 100 or below one tenth of the
+  old rate. Preserve all unrelated effects and original deadlines.
+
 ### 9.8 Inventory and economy (M5–M8)
 
 * Every externally referenced object has a typed handle. Sim checks
@@ -14152,6 +14181,7 @@ Use the player's own handle as the source for private 209 replies.
 
 ## 14. Version history
 
+- v0.4.17 — define on-hit poison and disease data, nonlethal pulses and cure thresholds.
 - v0.4.16 — specify live healing, resource transfers, personal status and dispel rules.
 - v0.4.15 — define bestiary, spawns, cast pools, loot normalization and service coverage.
 - v0.4.14 — project confirmed corpses independently of database clock skew.

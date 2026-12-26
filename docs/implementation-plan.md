@@ -1,6 +1,6 @@
-# Voxilian Backend — Implementation Plan (v1.67)
+# Voxilian Backend — Implementation Plan (v1.68)
 
-> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.16).
+> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.17).
 > This file is the WHAT-ORDER + WHO-DOES-IT tracker.
 > If implementation discovers the spec is wrong, change the SPEC first
 > (separate commit), then implement — never silently diverge.
@@ -879,8 +879,12 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   failed routing, expiry and competing changes.
 - [x] **M9-T14a3** Add timed personal effects, cancellation and Mana
   Focus. Check transaction, wrap, handoff and death boundaries.
-- [ ] **M9-T14a4** Resolve poison and disease exposure from monsters
-  and corresponding cures, with damage and expiry checks.
+- [ ] **M9-T14a4i** Carry on-hit poison and disease chances, rates
+  and durations in the validated creature catalog (§9.7.10).
+- [ ] **M9-T14a4ii** Apply resolved exposures from successful hits.
+  Test nonlethal poison pulses and reversible combat penalties.
+- [ ] **M9-T14a4iii** Implement Resist Poison, Cure Poison and Cure
+  Disease. Check partial reduction, immunity and original expiry.
 - [ ] **M9-T14a5** Integrate Purify and Purge with the shared status
   rules for players and enemy casters. Item curses belong to T14e.
 - [ ] **M9-T14b** Defenses, debuffs and movement or attack controls.
