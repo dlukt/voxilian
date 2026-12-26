@@ -1,4 +1,4 @@
-# Voxilian Backend SPEC (v0.4.25)
+# Voxilian Backend SPEC (v0.4.26)
 
 > Living backend contract. See [the implementation plan](implementation-plan.md)
 > for verified work, dependencies and release gates. Requirements describe
@@ -14016,6 +14016,33 @@ the new field has started. A dormant field cannot regain precedence
 after such a replacement. A pending transaction never creates two
 running performances for the same caster.
 
+#### 9.7.18 Combat and utility songs (M9-T14c3)
+
+All use §9.7.17. Sample the winning song on player entry, after
+movement, on change of performance and before a dependent action.
+No effect stacks through overlapping song areas.
+
+* For Mirth or Melancholy, roll 1–100 once per listening player
+  per entry. On a result strictly below power, add 100 offense
+  and a 1–5 raw damage roll against negative karma for Mirth,
+  positive karma for Melancholy. Zero karma never qualifies.
+  Resolve at actual attack time, after any ammunition payment.
+* Mana Convergence adds 25 + p/2 to local spell power before
+  equipment adjustments and the final bound. Exclude Antimagic Aura.
+* Warp Time stretches player trances by (100 + p)/100. At admission
+  use integer milliseconds before tick rounding. At release of the
+  debit and each owner tick, recheck area membership. On power
+  change rescale just the remaining ticks by the new factor divided
+  by the previous factor, rounding up. A completed deadline is due.
+  Do not reset progress or apply a second charge.
+* Jig suppresses monster combat for all occupants and item use
+  and equipment changes in the area. Nonperforming players dance
+  with hands free, temporarily suppressing hand and offhand gear
+  for combat without changing ownership or durable slots. Use
+  opcode 210 resolved Jig for dance entry. Remove these restrictions
+  as soon as the player is outside the winning song. Keep normal
+  player safety checks, movement and noncombat transfers.
+
 ### 9.8 Inventory and economy (M5–M8)
 
 * Every externally referenced object has a typed handle. Sim checks
@@ -14427,6 +14454,7 @@ Use the player's own handle as the source for private 209 replies.
 
 ## 14. Version history
 
+- v0.4.26 — specify jala combat modifiers, remaining trance time and jig restrictions.
 - v0.4.25 — distinguish instrument power and safe performance replacement from interruption policies.
 - v0.4.24 — specify sustained spell payments and jala performance and regeneration rules.
 - v0.4.23 — partition remaining room spells and specify bounded seamless area membership.

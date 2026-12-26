@@ -1,6 +1,6 @@
-# Voxilian Backend — Implementation Plan (v1.76)
+# Voxilian Backend — Implementation Plan (v1.77)
 
-> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.25).
+> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.26).
 > This file is the WHAT-ORDER + WHO-DOES-IT tracker.
 > If implementation discovers the spec is wrong, change the SPEC first
 > (separate commit), then implement — never silently diverge.
@@ -933,9 +933,12 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   and wire Invigorate, Restorate and Rejuvenate to timer creation.
 - [x] **M9-T14c2b2** Respect the equipped Jala necklace when
   processing damage, movement and physical attack interruptions.
-- [ ] **M9-T14c3** Integrate Mirth, Melancholy, Warp Time, Mana
-  Convergence and Jig. Crystalize Mana belongs to T14e. Keep the
-  six hinder-only spells at the explicit §1 phase-2 boundary.
+- [ ] **M9-T14c3i** Roll entry to Mirth and Melancholy and
+  resolve alignment-specific attacks from the current performance.
+- [ ] **M9-T14c3ii** Apply Mana Convergence and Warp Time to
+  player casts, including ongoing trance and replacement.
+- [ ] **M9-T14c3iii** Integrate Jig with monster combat and
+  player item actions, using temporary free hands for dancers.
 - [ ] **M9-T14c4** Apply Silence, Spellbane, school banes,
   Antimagic Aura and spell disruption at admission and release.
 - [ ] **M9-T14c5** Apply Truce, Killing Fields, Forces of Light,
