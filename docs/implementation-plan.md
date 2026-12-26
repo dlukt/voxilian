@@ -656,7 +656,7 @@ Exit: M59 combat/vitals/death playable against stub mobs; formulas golden-tested
   to owner completion. Verify placement and registration changes.
 - [x] **M5-T7c2b** Post-commit visibility, hit effects, HUD and release
   delivery using recipient-local handles.
-- [ ] **M5-T7d** Route 103/104 and run a scripted duel through the real
+- [x] **M5-T7d** Route 103/104 and run a scripted duel through the real
   handlers and PG. Cover 120, the corpse and separate ground drops.
 
 **M5-T7 scope.** Authoritative attack/cast runtime integration (depends on
