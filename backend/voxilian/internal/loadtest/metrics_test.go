@@ -191,3 +191,42 @@ func TestDetectHistogramReset(t *testing.T) {
 		t.Fatal("earlier bucket decreased")
 	}
 }
+
+func TestHealthyWindow(t *testing.T) {
+	r := fresh(t)
+	before := r.snapshot(t)
+	for range 20 {
+		r.owner.OwnerPulse(time.Millisecond, false)
+	}
+	r.owner.OwnerAdmission("accepted", 1)
+	r.RuntimeMetrics().Frame(true, 205, 36, 0)
+	r.OutboundMetrics().QueueDepth("critical", 1, 28)
+	r.OutboundMetrics().QueueDepth("state", 3, 108)
+	r.OutboundMetrics().StateCoalesced()
+	r.OutboundMetrics().AckLag(4)
+	calculate := func() loadtest.Window {
+		t.Helper()
+		w, err := loadtest.Between(before, r.snapshot(t), time.Second)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return w
+	}
+	w := calculate()
+	if len(w.Failures(1, false)) != 0 || len(w.Failures(1, true)) != 2 {
+		t.Fatal(w.Failures(1, true))
+	}
+	r.RuntimeMetrics().Persistence("checkpoint", true)
+	r.SaverMetrics().SaverLag("character", 50*time.Millisecond)
+	if problems := calculate().Failures(1, true); len(problems) != 0 {
+		t.Fatal(problems)
+	}
+	r.OutboundMetrics().AckLag(1025)
+	r.OutboundMetrics().QueueDepth("state", 1025, 262145)
+	r.owner.OwnerAdmission("full", 256)
+	r.RuntimeMetrics().Persistence("change", false)
+	r.drops++
+	if problems := calculate().Failures(1, true); len(problems) != 6 {
+		t.Fatal(problems)
+	}
+}

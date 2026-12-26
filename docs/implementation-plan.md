@@ -1656,7 +1656,7 @@ Exit: prod compose deployable; outage/shutdown behaviors demonstrated; load gate
 - [x] **M12-T3f1** Enforce and verify isolated CPU and memory
   budgets on the compiled world. Report observed usage, throttling
   and memory pressure. Fail closed if controls are unavailable.
-- [ ] **M12-T3f2** Test the health gates on measured and altered
+- [x] **M12-T3f2** Test the health gates on measured and altered
   windows. Distinguish missing observations, input or delivery
   failures, server saturation and incomplete reconciliation.
 - [ ] **M12-T3f3** Capture build, machine, entry, workload and
