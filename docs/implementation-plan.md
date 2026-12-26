@@ -1451,7 +1451,7 @@ Exit: E2E login → WS → world against configured realm using a headless test 
 - [x] **R2k2** Replace the Cobra serve stub. Handle TERM and INT, return
   nonzero on incomplete startup or shutdown, and exercise the compiled
   command with the real config loader and diagnostics.
-- [ ] **R2k3** Make the local development profile executable including
+- [x] **R2k3** Make the local development profile executable including
   migration, seed and Keycloak. Keep loopback-only development identity,
   document CLI and Compose startup, and verify an isolated stack.
 - [ ] **R2 complete** Rebuild, regenerate, run race and integration checks

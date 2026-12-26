@@ -1,7 +1,14 @@
 name: voxilian
 
-# Development stack. M1-T8: default `compose up` brings postgres (healthy)
-# then the migrate one-shot; app stays profile-gated until serve (M3).
+# A bare compose up retains the PostgreSQL + migration workflow.
+# The dev profile adds seed, a local realm and the game server.
+x-local-game: &local-game
+  image: "${COMPOSE_PROJECT_NAME:-voxilian}-game:dev"
+  pull_policy: never
+
+x-dev-db: &dev-db
+  VOX_PG_DSN: postgres://vox:voxdev@postgres:5432/voxilian?sslmode=disable
+
 services:
   postgres:
     image: postgres:18-alpine
@@ -10,42 +17,87 @@ services:
       POSTGRES_PASSWORD: voxdev
       POSTGRES_DB: voxilian
     volumes:
-      # PG18+ images refuse a mount directly on the data dir; mount the
-      # parent so versioned data subdirs are managed by the image.
       - pgdata:/var/lib/postgresql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U vox -d voxilian"]
-      interval: 5s
+      interval: 3s
       timeout: 3s
-      retries: 10
+      retries: 20
 
-  # Migration init (M1-T8): real `voxilian migrate up` one-shot against
-  # the compose postgres. Default startup so `compose up` always lands on
-  # a migrated database. The app service (serve stub until M3) stays
-  # profile-gated but correctly depends on this completing.
   migrate:
+    <<: *local-game
     build: .
     depends_on:
       postgres:
         condition: service_healthy
-    # ENTRYPOINT is the binary itself, so this is argv, not a shell line.
     command: ["migrate", "up"]
-    environment:
-      VOX_PG_DSN: postgres://vox:voxdev@postgres:5432/voxilian?sslmode=disable
+    environment: *dev-db
     restart: "no"
 
-  # Opt-in until serve exists (M3): the binary runs but `serve` is a
-  # fail-loud stub, so this service is NOT part of default startup.
-  app:
-    profiles: ["tools"]
-    build: .
+  seed:
+    <<: *local-game
+    profiles: [dev, tools]
     depends_on:
       migrate:
         condition: service_completed_successfully
+    environment: *dev-db
+    command: ["seed"]
+    restart: "no"
+
+  # Share loopback with app so the client and verifier see exactly
+  # the same issuer. Only the two loopback ports reach the host.
+  keycloak:
+    profiles: [dev, tools]
+    image: quay.io/keycloak/keycloak:26.8.3
+    command: ["start-dev", "--import-realm", "--http-port=${VOX_DEV_IDP_PORT:-8180}"]
     environment:
-      VOX_PG_DSN: postgres://vox:voxdev@postgres:5432/voxilian?sslmode=disable
+      - KC_HEALTH_ENABLED=true
+      - KC_BOOTSTRAP_ADMIN_USERNAME
+      - KC_BOOTSTRAP_ADMIN_PASSWORD
+    volumes:
+      - realmdata:/opt/keycloak/data
+      - ./deploy/keycloak/voxilian-realm.json:/opt/keycloak/data/import/voxilian-realm.json:ro
     ports:
-      - "8080:8080"
+      - "127.0.0.1:${VOX_DEV_IDP_PORT:-8180}:${VOX_DEV_IDP_PORT:-8180}"
+      - "127.0.0.1:${VOX_DEV_PORT:-8080}:8080"
+    healthcheck:
+      test:
+        - CMD
+        - /bin/bash
+        - -ec
+        - |
+          exec 3<>/dev/tcp/127.0.0.1/9000
+          printf 'HEAD /health/ready HTTP/1.0\r\n\r\n' >&3
+          IFS= read -r status <&3
+          [[ "$$status" = *" 200 "* ]]
+      interval: 3s
+      timeout: 3s
+      start_period: 30s
+      retries: 60
+
+  app:
+    <<: *local-game
+    profiles: [dev, tools]
+    network_mode: service:keycloak
+    depends_on:
+      seed:
+        condition: service_completed_successfully
+      keycloak:
+        condition: service_healthy
+    command: ["serve"]
+    environment:
+      <<: *dev-db
+      VOX_WS_BIND: ":8080"
+      VOX_OIDC_ISSUER: http://127.0.0.1:${VOX_DEV_IDP_PORT:-8180}/realms/voxilian
+      VOX_OIDC_JWKS_URL: http://127.0.0.1:${VOX_DEV_IDP_PORT:-8180}/realms/voxilian/protocol/openid-connect/certs
+      VOX_DEVELOPMENT: "true"
+    stop_grace_period: 40s
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "-", "http://127.0.0.1:8080/healthz"]
+      interval: 3s
+      timeout: 2s
+      retries: 10
 
 volumes:
   pgdata:
+  realmdata:
