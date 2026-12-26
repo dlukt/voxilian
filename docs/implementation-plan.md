@@ -1,6 +1,6 @@
-# Voxilian Backend — Implementation Plan (v1.55)
+# Voxilian Backend — Implementation Plan (v1.56)
 
-> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.9).
+> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.10).
 > This file is the WHAT-ORDER + WHO-DOES-IT tracker.
 > If implementation discovers the spec is wrong, change the SPEC first
 > (separate commit), then implement — never silently diverge.
@@ -768,12 +768,23 @@ Exit: atomic player trade + bank/vault with ledger audit; race tests green.
   acknowledgement barrier. Verify replacement, wraparound and isolation.
 - [x] **M8-T1e** Wire 110–113. Test late accepts, disconnects, cancellation
   and a complete trade over two WebSockets with real PostgreSQL.
-- [ ] **M8-T2a** Freeze banker and vendor contracts and validate per-region
-  services, lawful refusals, integer quotes and stable listings.
-- [ ] **M8-T2b** Bank balance, deposit and withdrawal. Test per-system
-  isolation, atomic funds transfers and audit on PG18.
-- [ ] **M8-T2c** Regional vault views, fee collection and container
-  ownership. Verify rollback and concurrent access.
+- [ ] **M8-T2a1** Catalog-backed service quotes, stable listings, checked
+  arithmetic, coin allocation and lawful refusals (§9.8.3).
+- [ ] **M8-T2a2** Reversible PG service audit fields, scoped queries and
+  migration gate. Verify current listing and bank creation semantics.
+- [ ] **M8-T2b1** Owner settlement and correlated issuance for banking
+  and purchases. Prove conservation, capacity and stale result handling.
+- [ ] **M8-T2b2** Atomic PG cash changes for banks and merchants.
+  Check costs, inventory, protected items, version drift and rollback.
+- [ ] **M8-T2b3** Bounded persistence and Saver registration lifetime
+  for bank changes and vendor purchases. Verify recovery against PG18.
+- [ ] **M8-T2b4** Handle private bank commands through the shared
+  admission gate. Demonstrate isolation and no chat leakage on the wire.
+- [ ] **M8-T2c1** Scoped vault snapshots and tree verification in PG18.
+- [ ] **M8-T2c2** Vault fees, placement and correlated tree movement.
+  Verify PG rollback, races, handles and restart.
+- [ ] **M8-T2c3** Private vault commands, parent-first projection and
+  invalidation across branches, including WebSocket tests.
 - [ ] **M8-T2d** Item vendor purchase through 114 with 220 listings.
   Verify pricing, receipts, capacity and inventory updates.
 - [ ] **M8-T3a** Trade fuzz and ledger reconciliation, including
@@ -939,6 +950,8 @@ Exit: prod compose deployable; outage/shutdown behaviors demonstrated; load gate
 | 125 ack | M3-T5b | flow control |
 
 ## Plan history
+
+- v1.56 — scope private NPC services, version checks, cash and audit.
 
 - v1.55 — split M8 delivery, acknowledgement, persistence and recovery tests.
 

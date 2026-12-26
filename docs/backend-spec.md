@@ -1,4 +1,4 @@
-# Voxilian Backend SPEC (v0.4.9)
+# Voxilian Backend SPEC (v0.4.10)
 
 > Living backend contract. See [the implementation plan](implementation-plan.md)
 > for verified work, dependencies and release gates. Requirements describe
@@ -2203,7 +2203,8 @@ injectable clock (tests never wait a real 90 s).
   binding; fixed prefix 19 bytes + slot UTF-8 bytes: 4+2+2+4+1+4+2;
   `location` 0 = directly owned by the current character with
   `container` ignored (senders emit 0), 1 = contained in another
-  inventory item named by `container`, 2 = read-only trade preview (§9.8.2).
+  inventory item named by `container`, 2 = read-only trade preview (§9.8.2),
+  3 = private regional vault (§9.8.3).
   Unknown `location` values are
   reserved for additive evolution and MUST NOT be rejected by the
   codec; `slot` = authoritative item-location slot label, general
@@ -3824,6 +3825,7 @@ Tables (D4; M59 property names in parens where ported):
   cpty_account_id/cpty_character_id NULLABLE FK (both NULL = system/mint,
   CHECK (num_nonnulls(cpty_account_id, cpty_character_id) <= 1)),
   amount BIGINT NULLABLE, qty INT NULLABLE, item_id NULLABLE FK,
+  service_id INT NULLABLE FK, service_scope TEXT NULLABLE, listing INT NULLABLE,
   created_at)` — append-only money/item movements (trade/bank/vault/loot).
 - `kills(id BIGINT, killer_kind SMALLINT (0=character,1=mob),
   killer_character_id NULLABLE FK, killer_mob_id INT NULLABLE FK →
@@ -13090,7 +13092,7 @@ The following assignments are Voxilian wire decisions.
   filling and apply −10000 × nutrition through the general accumulator.
   Charge exactly one unit. Commit character and item together (§9.8)
   before publishing 211 or 206. Failure preserves possession and vitals.
-* **117** accepts 1 (speech within 50 m), 2 (yell within 96 m) or
+* **117** uses 0 for private services (§9.8.3). Chat accepts 1 (speech within 50 m), 2 (yell within 96 m) or
   6 (emote within 50 m), inclusive 3D distance. **118** selects 4
   (same nonzero server-assigned group only). No membership means refusal.
   All chat is proximity scoped to ready viewers with a visible sender,
@@ -13660,6 +13662,88 @@ cancellation or proven rollback. An uncertain outcome fences both
 participants. Disconnect and reload, without asserting a rollback.
 Only the two controllers receive offer updates and terminal messages.
 
+#### 9.8.3 NPC services, bank and vault (M8)
+
+The sim owner validates a visible, stationary service NPC, the server's
+current role, a living customer without a pending action or trance,
+clear sight and distance ≤3 m. A lawful NPC refuses murderers, including
+for lessons and balance reads. Resolve the NPC's live prototype and
+immutable seed version on the server. Recheck both the NPC service and
+any listing version before committing. No prices, bank systems, regions,
+balances or database IDs come from the client. A stale service view
+cannot authorize a transaction after reseeding.
+
+Reserve channel 0 of 117/209 for private service requests and responses.
+This is never part of chat fanout. Apply the same intent budget and text
+limits. Reject unknown or malformed commands. Also intercept attempted
+bank/vault commands on speech, yell, emote or group channels before
+any public delivery. Keep 117's UTF-8 envelope and separate tokens by
+one ASCII space. Use positive unsigned decimal numbers without signs
+or leading zeros. Each `npc` and `item` is a session-local u32 handle.
+Use the player's own handle as the source for private 209 replies.
+
+```text
+/bank npc balance
+/bank npc deposit amount
+/bank npc withdraw amount
+/vault npc list
+/vault npc store item
+/vault npc retrieve item
+```
+
+* Banker definitions may name a `bank` system, a `vault` region or
+  both. Require at least one. Valid keys are `mainland` and `island`.
+  Banks are shared among branches of the same system. Vault regions
+  are independent. Refuse an unsupported service.
+* A bank command handles 1–65535 coins per change. Use nonnegative
+  signed BIGINT balances. Open a missing account at zero on first
+  authorized access without changing an existing account. Bank
+  deposits debit carried coins. Withdrawals insert a new pack stack.
+  The balance returned in 209 is the confirmed balance. No interest,
+  transfer, overdraft or implicit currency conversion.
+* Store and retrieve entire stacks with their trees. Vault placement
+  uses location 3, current character, region and slot `vault`. Limit
+  each private region view to 128 items including nested items.
+  Deposit charges are one coin per unit of bulk on the mainland and
+  two on the island. Sum each item's authored `bulk` (default 1,
+  max 65535) times quantity, counting descendants once. Retrieval is
+  free on the mainland and costs one coin on the island. Exclude the
+  deposited stack from payment. Refuse protected items. Retire direct
+  and nested inventory handles and registrations when storing. Restore
+  all of them on retrieval with newly allocated pack handles.
+* Listing the vault or completing a vault action replaces the previous
+  vault view. Send 206 for obsolete handles then parent-first 211 with
+  location 3 and a zero container for roots, a vault parent handle for
+  children. Only root handles from this view may be retrieved, at a
+  matching branch, after checking ownership, region, placement and
+  revision. Vault handles never resolve for ordinary item actions.
+  Reply on 209 even for an empty list. Clear the view on world exit.
+* A 114 merchant purchase is a positive u16 number of lots. 220 states
+  the lot price and quantity for a stable listing in that NPC's
+  catalog. Check the product fits one u16 item stack. Multiply price
+  in signed 64-bit arithmetic. Use fresh, unenchanted pack stacks with
+  catalog hits. Never sell currency. MVP item listings are repeatable
+  templates. Trainer listings keep their separate §9.7.6 rules.
+* Resolve the coin prototype from creation metadata. Spend from direct
+  pack stacks in ascending durable ID order. A charge may span stacks.
+  Exclude bags, occupied stacks, vault, ground and equipped items. Fail
+  without partial payment if the final stack or amount is unavailable.
+  Critical writes include character, spent and moved items and bank
+  balance where applicable. Use a single PG transaction, verify final
+  inventory limits and return inserted identities before releasing
+  holds. No speculative balance, item or fee updates.
+* Extend the ledger in migration 0008 with nullable `service_id`
+  (stable mob prototype), `service_scope` (system or region) and
+  `listing`. Keep historical entries intact. Kind 10 deposit and
+  11 withdrawal carry signed bank deltas (+deposit, −withdrawal).
+  Kind 12 storage and 13 retrieval record the root, positive quantity
+  and region. Kind 14 records a nonzero negative vault fee. Kind 15
+  records a purchase with negative amount, issued item, positive
+  quantity and listing. Record each coin stack debit as kind 16 with
+  negative quantity and no amount, including exhausted stacks. A bank
+  withdrawal names the newly issued stack. Reconcile money from bank
+  and inventory changes, never counting a fee or purchase twice.
+
 ### 9.9 Executable composition and content (M9–M12)
 
 * Versioned seed files supply catalog rows and creation metadata. Validate
@@ -13842,6 +13926,8 @@ Only the two controllers receive offer updates and terminal messages.
    survives it.
 
 ## 14. Version history
+
+- v0.4.10 — define private bank and vault controls, merchant pricing and audit.
 
 - v0.4.9 — bind trade acceptance to acknowledged terms and define peer previews.
 
