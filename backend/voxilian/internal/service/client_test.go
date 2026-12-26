@@ -16,12 +16,21 @@ import (
 	"github.com/dlukt/voxilian/internal/sim"
 )
 
+const fixtureAccessLifetime = 5 * time.Minute
+
 func (f *fixture) token(t *testing.T, sub string, operator bool) string {
 	t.Helper()
-	now := time.Now()
+	v, err := f.signToken(sub, operator, time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	return v
+}
+
+func (f *fixture) signToken(sub string, operator bool, now time.Time) (string, error) {
 	claims := map[string]any{
 		jwt.IssuerKey: f.cfg.OIDC.Issuer, jwt.SubjectKey: sub, jwt.AudienceKey: []string{f.cfg.OIDC.Audience},
-		jwt.IssuedAtKey: now, jwt.ExpirationKey: now.Add(5 * time.Minute), "typ": "Bearer", "azp": f.cfg.OIDC.ClientID,
+		jwt.IssuedAtKey: now, jwt.ExpirationKey: now.Add(fixtureAccessLifetime), "typ": "Bearer", "azp": f.cfg.OIDC.ClientID,
 	}
 	if operator {
 		claims["resource_access"] = map[string]any{f.cfg.OIDC.Audience: map[string]any{"roles": []string{"vox-admin"}}}
@@ -29,18 +38,18 @@ func (f *fixture) token(t *testing.T, sub string, operator bool) string {
 	tok := jwt.New()
 	for k, v := range claims {
 		if err := tok.Set(k, v); err != nil {
-			t.Fatal(err)
+			return "", err
 		}
 	}
 	hdr := jws.NewHeaders()
 	if err := hdr.Set(jws.KeyIDKey, "test"); err != nil {
-		t.Fatal(err)
+		return "", err
 	}
 	wire, err := jwt.Sign(tok, jwt.WithKey(jwa.RS256(), f.key, jws.WithProtectedHeaders(hdr)))
 	if err != nil {
-		t.Fatal(err)
+		return "", err
 	}
-	return string(wire)
+	return string(wire), nil
 }
 
 // binaryClient uses only the public wire protocol. Each receive verifies

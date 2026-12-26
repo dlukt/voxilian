@@ -21,6 +21,7 @@ type loadActivity struct {
 	ChatSent, ChatEchoes, ChatReceived  int
 	Swings, Hits, Misses, Rested        int
 	Transfers, Balances                 int
+	Renewals, Renewed                   int
 }
 
 type stageSlot struct {
@@ -149,6 +150,13 @@ func (g *loadGroup) drive(ctx context.Context, start time.Time, d time.Duration,
 	run, stop := context.WithCancelCause(ctx)
 	defer stop(nil)
 	var workers sync.WaitGroup
+	workers.Go(func() {
+		n, err := g.renew(run, start.Add(d))
+		w.Activity.Renewals = n
+		if err != nil {
+			stop(err)
+		}
+	})
 	for i := range w.slots {
 		workers.Go(func() {
 			row := &w.slots[i]
@@ -210,6 +218,7 @@ func (g *loadGroup) confirm(ctx context.Context, w *stageWork) error {
 		out.Hits += int(v.Hits - row.before.Hits)
 		out.Misses += int(v.Misses - row.before.Misses)
 		out.Balances += int(v.Balances - row.before.Balances)
+		out.Renewed += int(v.Reauths - row.before.Reauths)
 		out.ChatEchoes += int(v.OwnSpeech - row.before.OwnSpeech)
 		out.ChatReceived += int(v.Speech - row.before.Speech)
 		out.InputEchoes += int(v.InputEchoes - row.before.InputEchoes)
@@ -218,7 +227,7 @@ func (g *loadGroup) confirm(ctx context.Context, w *stageWork) error {
 			out.Moving++
 		}
 	}
-	if out.Swings != out.Hits+out.Misses || out.Transfers != out.Gifts.Attempted || out.Balances != out.Banking.Attempted {
+	if out.Renewals != out.Renewed || out.Swings != out.Hits+out.Misses || out.Transfers != out.Gifts.Attempted || out.Balances != out.Banking.Attempted {
 		return errors.Join(err, errors.New("unconfirmed operation"))
 	}
 	return err

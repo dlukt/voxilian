@@ -1647,7 +1647,7 @@ Exit: prod compose deployable; outage/shutdown behaviors demonstrated; load gate
 - [x] **M12-T3e1** Reconcile item identities, locations, transfers,
   balances and audit rows independently in PostgreSQL. Cover injection
   of discrepancies.
-- [ ] **M12-T3e2a** Pace group admission and refresh within the
+- [x] **M12-T3e2a** Pace group admission and refresh within the
   shared authentication limit. Confirm renewal of every eligible
   active connection without interrupting play.
 - [ ] **M12-T3e2b** Sustain real play past the original five-minute

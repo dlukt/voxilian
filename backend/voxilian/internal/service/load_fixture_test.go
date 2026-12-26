@@ -30,12 +30,14 @@ type loadActor struct {
 }
 
 type loadGroup struct {
-	fixture *fixture
-	game    executable
-	actors  []loadActor
-	gifts   int    // completed handoffs between slots 2 and 3
-	bankers int    // indices [4,4+bankers) use the local bank
-	target  uint32 // in player zero's session
+	fixture         *fixture
+	game            executable
+	actors          []loadActor
+	gifts           int    // completed handoffs between slots 2 and 3
+	bankers         int    // indices [4,4+bankers) use the local bank
+	target          uint32 // in player zero's session
+	auth            loadAuth
+	expiry, renewAt []time.Time
 }
 
 func modeLabel(mode uint8) string {
@@ -65,7 +67,10 @@ func prepareLoad(t *testing.T, ctx context.Context, mode uint8, n, snapshotSecon
 		t.Fatal(err)
 	}
 	defer db.Close()
-	g := &loadGroup{fixture: f, game: compileGame(t, f.cfg), actors: make([]loadActor, n), bankers: (n + 15) / 16}
+	g := &loadGroup{
+		fixture: f, game: compileGame(t, f.cfg), actors: make([]loadActor, n), bankers: (n + 15) / 16,
+		expiry: make([]time.Time, n), renewAt: make([]time.Time, n),
+	}
 	info := proto.WorldInfo{Mode: mode, Seed: f.cfg.World.Seed, Version: world.Version}
 	for i := range g.actors {
 		a := &g.actors[i]
@@ -135,18 +140,19 @@ func (a *loadActor) provision(ctx context.Context, db *store.PGStore, i int) err
 // was rejected so cleanup never races with publishing its client.
 func (g *loadGroup) join(t *testing.T, ctx context.Context, p *binaryProcess, lo, hi, limit int) {
 	t.Helper()
-	tokens := make([]string, hi-lo)
-	for i := range tokens {
-		tokens[i] = g.fixture.token(t, g.actors[lo+i].sub, false)
-	}
 	slots := make(chan struct{}, limit)
 	var wg sync.WaitGroup
-	errs := make([]error, len(tokens))
-	for i, token := range tokens {
+	errs := make([]error, hi-lo)
+	for i := range errs {
 		slots <- struct{}{}
 		wg.Go(func() {
 			defer func() { <-slots }()
 			a := &g.actors[lo+i]
+			token, err := g.credential(ctx, lo+i)
+			if err != nil {
+				errs[i] = err
+				return
+			}
 			start := time.Now()
 			a.client, errs[i] = loadtest.Connect(ctx, p.address, a.profile, token)
 			a.entry = time.Since(start)

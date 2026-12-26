@@ -71,6 +71,8 @@ func (s loadStage) delivery() error {
 	// Every measured operation has a distinct server admission, not
 	// necessarily a distinct state frame (movement can be coalesced).
 	for key, want := range map[string]int{
+		"voxilian_ws_frames_total/in/101":        a.Renewals,
+		"voxilian_ws_frames_total/out/201":       a.Renewed,
 		"voxilian_ws_frames_total/in/102":        a.Movement.Attempted,
 		"voxilian_ws_frames_total/in/103":        a.Swings,
 		"voxilian_ws_frames_total/in/109":        a.Transfers,
