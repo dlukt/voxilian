@@ -33,6 +33,7 @@ type CastPlan struct {
 	TranceTicks uint32
 }
 type pendingCast struct {
+	origin          CastOrigin
 	prism           EntityID
 	claim           OpID
 	glow            int
@@ -229,7 +230,7 @@ func (e *Engine) beginCast(source, target EntityID, item int64, id uint16) (Cast
 	if target == 0 && (!s.Harmful || s.selfCast()) {
 		target = source
 	}
-	pending := &pendingCast{spell: s, target: target, item: item, power: power}
+	pending := &pendingCast{origin: OriginPlayer, spell: s, target: target, item: item, power: power}
 	_, check, err := e.checkCast(a, pending)
 	if err != nil {
 		return plan, err

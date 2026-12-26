@@ -377,7 +377,12 @@ func (e *Engine) earthquake(a *entity, c *pendingCast) error {
 		if err != nil || percent == 0 {
 			continue
 		}
-		raw, err := RollEarthquakeDamage(e.rng, severity, percent)
+		var raw int
+		if b == a && c.origin == OriginItem {
+			raw, err = EarthquakeItemSelfDamage(severity)
+		} else {
+			raw, err = RollEarthquakeDamage(e.rng, severity, percent)
+		}
 		if err != nil {
 			return err
 		}

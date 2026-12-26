@@ -33,6 +33,8 @@ func (e *Engine) attackSpell(a, b *entity, c *pendingCast) error {
 	origin := OriginPlayer
 	if a.mob != nil {
 		origin = OriginMonster
+	} else if c.origin == OriginItem {
+		origin = OriginItem
 	}
 	focus := a.focusPower(e.CurrentTick())
 	bonus := 5

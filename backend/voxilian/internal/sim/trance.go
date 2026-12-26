@@ -126,7 +126,7 @@ func (e *Engine) stepTrance(a *entity, tick uint32) {
 		e.combatEffect(EffectCastFailed, a.id, a, c.spell.ID, 0)
 		return
 	}
-	if c.spell.ritualGoal() != 0 || a.change != nil && a.change.release == c {
+	if c.origin == OriginItem || c.spell.ritualGoal() != 0 || a.change != nil && a.change.release == c {
 		return
 	}
 	e.schoolFeedback(a, c.spell)

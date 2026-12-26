@@ -1129,7 +1129,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   circle. Test interruption, stale targets and rejected writes.
 - [x] **M9-T14e6iv** Verify ritual payments, ownership transfer and
   attribute recovery through PostgreSQL and the real catalog.
-- [ ] **M9-T14e7i** Carry item origin through damage, reflected
+- [x] **M9-T14e7i** Carry item origin through damage, reflected
   attacks, quake self-hits and deferred release. Verify no school
   feedback or practice. Spec §9.7.37.
 - [ ] **M9-T14e7ii** Resolve verified item profiles and use potions

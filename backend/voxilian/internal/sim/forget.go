@@ -77,6 +77,7 @@ func (e *Engine) stepForget(p *entity) {
 }
 
 type forgetApplication struct {
+	origin CastOrigin
 	state  forgetState
 	caster EntityID
 	spell  uint16
@@ -133,7 +134,7 @@ func (e *Engine) beginForget(caster, target *entity, c *pendingCast) error {
 	if err = e.submitGain(target, after); err != nil {
 		return err
 	}
-	target.change.forget = &forgetApplication{effect, caster.id, c.spell.ID}
+	target.change.forget = &forgetApplication{state: effect, caster: caster.id, spell: c.spell.ID, origin: c.origin}
 	return nil
 }
 
@@ -144,7 +145,7 @@ func (e *Engine) finishForget(p *entity, app *forgetApplication) {
 		e.breakTrance(p)
 	}
 	e.combatEffect(EffectCastResolved, app.caster, p, app.spell, 0)
-	if a, err := e.combatPlayer(app.caster); err == nil {
+	if a, err := e.combatPlayer(app.caster); err == nil && app.origin != OriginItem {
 		e.train(a, practiceUse{ref: AbilityRef{ID: app.spell, Spell: true}})
 	}
 }

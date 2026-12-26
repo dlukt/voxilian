@@ -105,6 +105,9 @@ func (e *Engine) finishRelease(p *entity, c *pendingCast, committed bool) {
 	} else {
 		e.combatEffect(EffectCastResolved, p.id, p, c.spell.ID, c.power)
 	}
+	if c.origin == OriginItem {
+		return
+	}
 	e.schoolFeedback(p, c.spell)
 	if c.spell.Effect == "reveal" {
 		e.notify(p.id, c.equipment.description(true))
