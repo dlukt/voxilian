@@ -1,6 +1,6 @@
-# Voxilian Backend — Implementation Plan (v1.124)
+# Voxilian Backend — Implementation Plan (v1.125)
 
-> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.62).
+> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.63).
 > This file is the WHAT-ORDER + WHO-DOES-IT tracker.
 > If implementation discovers the spec is wrong, change the SPEC first
 > (separate commit), then implement — never silently diverge.

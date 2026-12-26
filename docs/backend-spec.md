@@ -1,4 +1,4 @@
-# Voxilian Backend SPEC (v0.4.62)
+# Voxilian Backend SPEC (v0.4.63)
 
 > Living backend contract. See [the implementation plan](implementation-plan.md)
 > for verified work, dependencies and release gates. Requirements describe
@@ -478,7 +478,8 @@ dtSeconds = 1.0 / tickHz
 - The simulation is fixed-step. Production wall-clock scheduling
   decides WHEN a step runs; it does NOT decide the amount of simulated
   time represented by a step.
-- One delivered ticker pulse executes exactly one simulation step. M4
+- While gameplay is running, one delivered ticker pulse executes
+  exactly one simulation step. See §5.2.3 for operational holds. M4
   deliberately does NOT execute burst catch-up ticks based on elapsed
   wall time. If the process is overloaded and ticker delivery is
   delayed/coalesced, the simulation falls behind wall time rather than
@@ -516,10 +517,27 @@ type Clock interface {
   conceptually `Step()`. `Run` MUST call the SAME step core; there are
   no separate test and production simulation paths.
 - `Run(ctx)` creates exactly one ticker, waits for pulses, executes
-  one `Step` per pulse, stops the ticker on exit, and returns when
+  one `Step` per active pulse, stops the ticker on exit, and returns when
   `ctx` is cancelled. No ticker/goroutine leak. Cancellation does NOT
   execute an extra final tick. Graceful persistence/shutdown belongs
   to M4-T4, not here.
+
+- A service hold (§10) is the explicit exception to advancement.
+  Check the nonblocking runtime policy at the owner scheduling
+  boundary. On hold, consume pulses without changing tick, gameplay,
+  timer anchors or history. Keep serving the bounded mailbox so
+  admitted writes and lifecycle operations can complete. Never
+  replay skipped pulses. An acknowledged shutdown quiesce holds
+  for the remainder of this Run. A temporary outage hold can resume.
+  A restart creates a fresh run and ticker. Readiness is signalled
+  only after acquiring ownership and creating the ticker.
+- Wall time used to measure a step must never affect its inputs.
+  A service heartbeat follows each finished step or held pulse.
+  A gap of five seconds with no heartbeat fails both operational
+  health and readiness until the next pulse. Keep this check
+  independent of PG probes. Report work duration only for executed
+  steps, overrun against the configured period, held pulses,
+  ingress outcomes and observed queue depth.
 
 #### 5.2.4 Server geometry (`internal/world`)
 
@@ -15986,6 +16004,7 @@ give SUB SLOT PROTO QTY
 
 ## 14. Version history
 
+- v0.4.63 — define held owner pulses and distinguish a stalled owner from an intentional pause.
 - v0.4.62 — specify executable startup, bounded shutdown and service settings and split production integration.
 - v0.4.61 — specify live snapshot ordering and divide retirement and recovery verification.
 - v0.4.60 — specify gift stack sizes, catalog durability and capacity checks.
