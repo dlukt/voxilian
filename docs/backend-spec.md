@@ -1,4 +1,4 @@
-# Voxilian Backend SPEC (v0.4.4)
+# Voxilian Backend SPEC (v0.4.5)
 
 > Living backend contract. See [the implementation plan](implementation-plan.md)
 > for verified work, dependencies and release gates. Requirements describe
@@ -13463,7 +13463,10 @@ Take one draw per inclusive random range, even if both endpoints match.
   Use a separate mob_corpses row with unique operation UUID, unique
   kill reference, killer and mob IDs, position and timestamps. Persist
   the immutable request and minted item IDs for idempotent comparison
-  and reconciliation. Keep rows after visibility expiry. A duplicate
+  and reconciliation. Append one ledger entry of kind 2 for each new
+  loot root with killer character as actor, item ID and positive
+  quantity. Loot generation precedes possession. This does not change
+  the player death audit policy. Keep rows after visibility expiry. A duplicate
   operation with differing intent fails closed. Re-read only surviving
   original ground placements, never reissue a moved or spent stack.
   Completion is the only point that releases loot, credit and the
