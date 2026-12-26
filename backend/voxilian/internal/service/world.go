@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"errors"
+	"sync/atomic"
 	"time"
 
 	"github.com/dlukt/voxilian/internal/gateway"
@@ -15,18 +16,20 @@ import (
 // share the owner and Saver and are started only by the supervisor.
 type worldRuntime struct {
 	*environment
-	sessions  *session.Registry
-	presence  *gateway.PresenceRegistry
-	live      *gateway.PlayerFanout
-	deathWire *gateway.DeathWireRuntime
-	engine    *sim.Engine
-	saver     *sim.Saver
-	players   *persist.Players
-	deaths    *persist.DeathExecutor
-	portals   *persist.PortalExecutor
-	penalties *persist.PenaltyExecutor
-	mobs      *persist.MobWorker
-	fatal     chan error
+	sessions   *session.Registry
+	presence   *gateway.PresenceRegistry
+	live       *gateway.PlayerFanout
+	deathWire  *gateway.DeathWireRuntime
+	engine     *sim.Engine
+	saver      *sim.Saver
+	players    *persist.Players
+	deaths     *persist.DeathExecutor
+	portals    *persist.PortalExecutor
+	penalties  *persist.PenaltyExecutor
+	mobs       *persist.MobWorker
+	fatal      chan error
+	anomalies  chan anomalyRecord
+	suppressed atomic.Uint64
 }
 
 func (r *worldRuntime) fail(reason string) {
@@ -52,7 +55,7 @@ func assemble(ctx context.Context, b *environment) (*worldRuntime, error) {
 	if err != nil {
 		return nil, err
 	}
-	r := &worldRuntime{environment: b, sessions: reg, presence: presence, live: &gateway.PlayerFanout{FanoutRuntime: fan, Index: index}, fatal: make(chan error, 1)}
+	r := &worldRuntime{environment: b, sessions: reg, presence: presence, live: &gateway.PlayerFanout{FanoutRuntime: fan, Index: index}, fatal: make(chan error, 1), anomalies: make(chan anomalyRecord, 64)}
 	if err = r.setup(ctx); err != nil {
 		fan.Close()
 		return nil, err
@@ -108,7 +111,7 @@ func (r *worldRuntime) dependencies() sim.EngineDeps {
 		AllowStep: r.availability.AllowMovement,
 		// Real players use their Vigor. Generic fixtures cannot run.
 		RunGate:  sim.RunGateFunc(func(sim.EntityID) bool { return false }),
-		Movement: fan, Vitals: fan, Death: r.deathWire, Refresh: fan.OnPlayerRefresh,
+		Movement: fan, Anomaly: r, Vitals: fan, Death: r.deathWire, Refresh: fan.OnPlayerRefresh,
 		Notice: fan.OnNotice, TradeEvents: fan.OnTrade, WorldEvents: fan.OnWorldEvent, CombatEvents: fan.OnCombatEvent,
 		Food: c.Food, Equipment: c.Equipment, Spells: c.CastProfile, ItemSpell: c.ItemSpell, PotionRecipe: c.PotionRecipe,
 		Commerce: c.Commerce(), Container: c.Container,

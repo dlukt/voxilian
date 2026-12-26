@@ -1405,7 +1405,7 @@ Exit: E2E login → WS → world against configured realm using a headless test 
 - [x] **R2g3c** Connect actor-specific failures, readiness and fatal worker
   failures to session and service supervision. Verify durable callbacks,
   bounded metrics, precise disconnects and no owner-thread I/O.
-- [ ] **R2g3d** Forward movement anomalies through a bounded diagnostic
+- [x] **R2g3d** Forward movement anomalies through a bounded diagnostic
   queue. Verify counting, saturation, logging and operator attribution
   without blocking the owner (§5.3.8, §11).
 - [ ] **R2h** Compose the authenticated game edge, admin and all gameplay
