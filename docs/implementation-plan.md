@@ -1,4 +1,4 @@
-# Voxilian Backend — Implementation Plan (v1.158)
+# Voxilian Backend — Implementation Plan (v1.159)
 
 > Source of truth for WHAT: `docs/backend-spec.md` (v0.4.83).
 > This file is the WHAT-ORDER + WHO-DOES-IT tracker.
@@ -1626,15 +1626,23 @@ Exit: prod compose deployable; outage/shutdown behaviors demonstrated; load gate
 - [x] **M12-T3b2** Derive interval statistics from actual metrics.
   Test nearest-rank histogram bounds, missing data, resets, saturation,
   tick cadence, AOI attribution and lag. Preserve the raw counters.
-- [ ] **M12-T3c** Add a loopback-only load client for signed login,
-  sequenced traffic, world entry, handles, inventory, ACKs and reauth.
-  Test real connections, malformed order, cleanup and cancellation.
-- [ ] **M12-T3d** Run a repeatable mixed workload against a compiled
-  world on isolated PG18. Check fixed-rate movement, accepted attacks,
-  chat, economic writes, checkpoint progress and controlled shutdown.
-- [ ] **M12-T3e** Reconcile item identities, locations, transfers,
+- [ ] **M12-T3c1** Verify the load client's sequenced frames, classic
+  and procedural baselines, handles, live inventory and responses.
+  Test incomplete, malformed and stale updates.
+- [ ] **M12-T3c2** Run the client over loopback WebSockets against
+  the compiled application. Exercise signed login, ACKs, reauth,
+  concurrent writes, cancellation, timeout and cleanup.
+- [ ] **M12-T3d1** Prepare repeatable returning player groups on
+  isolated PG18. Check entry and bindings with the compiled world,
+  including the sparring pair, banker and concentrated walkers.
+- [ ] **M12-T3d2** Drive staggered movement, combat, chat and bank
+  actions. Verify the actual replies, fixed-rate progress, sustained
+  saves, failures, workload phases and controlled shutdown.
+- [ ] **M12-T3e1** Reconcile item identities, locations, transfers,
   balances and audit rows independently in PostgreSQL. Cover injection
-  of discrepancies and long-running authentication renewal.
+  of discrepancies.
+- [ ] **M12-T3e2** Renew signed access across the active cohort and
+  verify sustained play beyond the original token lifetime.
 - [ ] **M12-T3f** Capture repeatable CPU and memory budgets, observed
   usage, build and workload identity, warm-up, test interval and
   machine-readable results. Test the load gates on measured values.
