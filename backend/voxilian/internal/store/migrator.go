@@ -9,7 +9,7 @@ import (
 	"strings"
 
 	"github.com/dlukt/voxilian/migrations"
-	_ "github.com/jackc/pgx/v5/stdlib"
+	"github.com/jackc/pgx/v5/stdlib"
 	"github.com/pressly/goose/v3"
 )
 
@@ -68,10 +68,17 @@ func migrationError(stage string, err error) error {
 // Provider over the embedded migration FS. No global goose state is
 // touched. The DSN never appears in returned errors.
 func OpenMigrator(ctx context.Context, dsn string) (*Migrator, error) {
-	db, err := sql.Open("pgx", dsn)
+	return (Database{DSN: dsn}).OpenMigrator(ctx)
+}
+
+// OpenMigrator gives goose the exact pgx configuration checked for
+// deployment, including all failover hosts.
+func (source Database) OpenMigrator(ctx context.Context) (*Migrator, error) {
+	cfg, err := source.config()
 	if err != nil {
-		return nil, migrationError("migrate: open postgres", err)
+		return nil, err
 	}
+	db := stdlib.OpenDB(*cfg.ConnConfig)
 	if err := db.PingContext(ctx); err != nil {
 		_ = db.Close()
 		return nil, migrationError("migrate: connect postgres", err)
