@@ -1167,7 +1167,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   through WS and PG18. Check the shipped trainers, hunt targets,
   reconnect and actual purchases with authoritative unlocks.
   Verify current lesson prerequisites are all obtainable (§9.7.39).
-- [ ] **M9 exit criteria met** (`seed` from scratch reproduces full content; counts asserted in test).
+- [x] **M9 exit criteria met** (`seed` from scratch reproduces full content; counts asserted in test).
 
 ## M10 — World sources + streaming
 
