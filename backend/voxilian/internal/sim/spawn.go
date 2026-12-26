@@ -189,6 +189,9 @@ func (e *Engine) activateMob(s *spawnSlot, pos world.Vec3, tick uint32, binding 
 	}
 	if hp <= 0 {
 		hp, _ = RollMobHealth(e.rng, s.profile.Level)
+		if binding != nil && binding.kind == "apparition" {
+			hp = max(1, hp/5)
+		}
 	}
 	rating, _ := MonsterRating(s.profile.Level, s.profile.Difficulty)
 	s.occupant = ent.id

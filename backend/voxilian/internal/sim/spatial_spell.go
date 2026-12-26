@@ -24,7 +24,7 @@ func (s SpellProfile) targetsMob() bool {
 		return false
 	}
 	switch s.Effect {
-	case "ring_of_flames", "attack", "drain", "illusion", "enfeeble", "mark_of_dishonor", "hold", "blind", "dazzle":
+	case "apparition", "ring_of_flames", "attack", "drain", "illusion", "enfeeble", "mark_of_dishonor", "hold", "blind", "dazzle":
 		return true
 	}
 	return false
@@ -45,6 +45,13 @@ func (e *Engine) spellTarget(a, b *entity, s SpellProfile, power int) (TargetRes
 	}
 	var unlawful bool
 	switch s.Effect {
+	case "apparition":
+		if s.Target != "combatant" || !s.Harmful {
+			return TargetResolution{}, ErrActionDenied
+		}
+		if _, err := e.apparition(a, b, power, false); err != nil {
+			return TargetResolution{}, err
+		}
 	case "reflection", "evil_twin":
 		if s.Effect == "reflection" {
 			if s.Target != "self" || s.Harmful || !PKEligible(a.vitals.BaseMaxHP, a.durable.Flags) {

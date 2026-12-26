@@ -49,6 +49,12 @@ func (e *Engine) spawnSummon(p *entity, spec summonSpec) (*entity, error) {
 	proto := *e.population.profiles[spec.proto]
 	proto.Spawns, proto.Loot, proto.LootTID = nil, nil, ""
 	proto.Flags |= MobNoAdvancement
+	if spec.kind == "apparition" {
+		proto.Flags &^= mobBossControls | mobMissiles | MobRevenant
+		proto.Flags |= MobIllusion
+		proto.Spells, proto.Exposures = nil, nil
+		proto.EnchantChance, proto.EnchantStrength = 0, 0
+	}
 	if spec.level != 0 {
 		proto.Level, proto.Difficulty, proto.Karma = spec.level, spec.difficulty, spec.karma
 	}
