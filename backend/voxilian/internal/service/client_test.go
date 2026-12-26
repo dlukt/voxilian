@@ -149,14 +149,20 @@ func (c *binaryClient) list(name string) {
 }
 func (c *binaryClient) enter() proto.Position {
 	c.t.Helper()
+	return c.enterBaseline(2)
+}
+
+// Empty inventories have no upserts. The ability count follows all
+// private inventory batches, even when the player has no abilities.
+func (c *binaryClient) enterBaseline(minimum int) proto.Position {
+	c.t.Helper()
 	c.send(proto.OpcodeEnterWorld, proto.EnterWorld{}.Encode)
 	c.entities = make(map[uint32]proto.EntityEntry)
 	c.shops = make(map[uint32][]proto.ShopListingEntry)
 	c.items = nil
 	var pos proto.Position
-	var self, ready, items bool
-	var groups int
-	for !ready || !items || groups < 2 {
+	var self, ready, status, abilities bool
+	for !ready || !status || !abilities {
 		op, d := c.read()
 		switch op {
 		case proto.OpcodeError:
@@ -190,20 +196,32 @@ func (c *binaryClient) enter() proto.Position {
 			ready = true
 		case proto.OpcodeInventoryDelta:
 			m, err := proto.DecodeInventoryDelta(d)
-			if err != nil || !ready || len(m.Items) < 2 {
+			if err != nil || !ready || abilities {
 				c.t.Fatal("inventory", len(m.Items), err)
 			}
-			c.items = m.Items
-			items = true
+			c.items = append(c.items, m.Items...)
 		case proto.OpcodeStatGroup:
 			m, err := proto.DecodeStatGroup(d)
 			if err != nil {
 				c.t.Fatal(err)
 			}
 			if m.Entity == 1 {
-				groups++
+				for _, s := range m.Stats {
+					switch s.StatID {
+					case 1:
+						status = true
+					case 8:
+						if !ready || !status {
+							c.t.Fatal("ability list before private baseline")
+						}
+						abilities = true
+					}
+				}
 			}
 		}
+	}
+	if len(c.items) < minimum {
+		c.t.Fatal("incomplete inventory", len(c.items), minimum)
 	}
 	c.send(proto.OpcodeAck, proto.Ack{AckSeq: c.in}.Encode)
 	return pos

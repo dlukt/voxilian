@@ -1611,7 +1611,7 @@ Exit: prod compose deployable; outage/shutdown behaviors demonstrated; load gate
 - [x] **M12-T2d** Exercise process loss on both sides of trade commit.
   Reconnect both players and reconcile identities, quantities, owners,
   revisions and audit rows (§§8.1, 12).
-- [ ] **M12-T2e** Exercise process loss on both sides of death commit.
+- [x] **M12-T2e** Exercise process loss on both sides of death commit.
   Recover the character and reconcile belongings, corpse, kill and
   ledger state without replay (§§8.1, 9.5, 12).
 - [ ] **M12-T2f** Record repeatable outage, shutdown and crash drills
