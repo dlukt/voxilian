@@ -1336,7 +1336,7 @@ Exit: E2E login → WS → world against configured realm using a headless test 
 - [x] **R1e** Bind durable retirement to streaming entry, leave,
   takeover and disconnect. Test re-entry through actual WS with
   position, vitals, item and revision checks (§7.3, §9.9.1).
-- [ ] **R1f** Exercise save-now on the authenticated operator route.
+- [x] **R1f** Exercise save-now on the authenticated operator route.
   Test retirement during critical/death work and rerun recovery,
   reaper, periodic and takeover races on PG18 (§8.3, §9.9.1).
 - [ ] **R1 complete** Verify live recovery and registration, periodic

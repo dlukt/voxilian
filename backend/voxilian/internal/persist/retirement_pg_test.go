@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"time"
 
 	"github.com/dlukt/voxilian/internal/sim"
 	"github.com/dlukt/voxilian/internal/store"
@@ -92,6 +93,62 @@ func TestRetirePlayerFlushPG(t *testing.T) {
 	result, err := g.e.EnqueuePlayerView(ctx, fresh.ID)
 	if err != nil || result.Entity.Position != v.Entity.Position || result.Durable.Flags != v.Durable.Flags || len(result.Durable.Items) != len(v.Durable.Items) {
 		t.Fatal(result, err)
+	}
+}
+
+func TestRetirePlayerDuringTradePG(t *testing.T) {
+	g := liveTraders(t)
+	ctx := t.Context()
+	terms := g.terms(t)
+	tx, err := g.pool.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tx.Rollback(ctx)
+	if _, err = tx.Exec(ctx, "LOCK TABLE ledger IN ACCESS EXCLUSIVE MODE"); err != nil {
+		t.Fatal(err)
+	}
+	trade := make(chan error, 1)
+	go func() { trade <- g.p.Trade(ctx, terms) }()
+	waitBlockedBackend(t, g.pool, "%ledger%")
+	short, cancel := context.WithTimeout(ctx, 40*time.Millisecond)
+	defer cancel()
+	if err := g.p.RetirePlayer(short, g.a, g.x); !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatal(err)
+	}
+	done := make(chan error, 2)
+	go func() { done <- g.p.RetirePlayer(ctx, g.a, g.x) }()
+	go func() { done <- g.p.RetirePlayer(ctx, g.b, g.y) }()
+	if err = tx.Rollback(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if err = <-trade; err != nil {
+		t.Fatal(err)
+	}
+	for range 2 {
+		if err = <-done; err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, id := range []int64{g.a, g.b} {
+		if err = g.p.Release(ctx, id); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if n := g.p.saver.TrackedCount(); n != 0 {
+		t.Fatal(n)
+	}
+	a, err := g.p.LoadPlayerBootstrap(ctx, g.a)
+	if err != nil || len(a.Contents) != 0 || len(a.Durable.Items) != 2 || a.Durable.Items[1].ID != g.coins {
+		t.Fatal(a, err)
+	}
+	b, err := g.p.LoadPlayerBootstrap(ctx, g.b)
+	if err != nil || len(b.Contents) != 2 || len(b.Durable.Items) != 2 || b.Durable.Items[0].ID != g.bag {
+		t.Fatal(b, err)
+	}
+	var legs int
+	if err = g.pool.QueryRow(ctx, "SELECT count(*) FROM ledger WHERE kind=9").Scan(&legs); err != nil || legs != 2 {
+		t.Fatal(legs, err)
 	}
 }
 

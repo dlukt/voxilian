@@ -42,6 +42,7 @@ func TestDeathPublishesMaterializedGroundPG(t *testing.T) {
 			if _, err := pool.Exec(ctx, "UPDATE item_locations SET slot='pack' WHERE kind=0"); err != nil {
 				t.Fatal(err)
 			}
+			var players *Players
 			var executor *DeathExecutor
 			now := time.Now().Unix() - 3 // Owner sampled before the database transaction.
 			// Another corpse of the same victim at this exact position and
@@ -55,13 +56,18 @@ func TestDeathPublishesMaterializedGroundPG(t *testing.T) {
 			failed := make(chan sim.DeathAttemptToken, 1)
 			e, err := sim.NewEngine(sim.EngineConfig{TickHz: 20}, sim.EngineDeps{
 				Clock: captureTestClock{}, RNG: &captureTestRNG{}, Collision: liveDeathCollision{}, RunGate: captureTestRunGate{},
+				Progression: sim.Progression{
+					Lookup: func(sim.AbilityRef) (sim.AbilityProfile, bool) { return sim.AbilityProfile{}, false },
+					NowMS:  func() int64 { return now * 1000 },
+					Submit: func(change sim.PlayerChange) bool { return players.SubmitGain(change) },
+				},
 				WorldEvents: func(ev sim.WorldEvent) { ground <- ev }, Death: deaths, DeathRuntime: sim.DeathRuntime{Cost: 90, NowSeconds: func() int64 { return now }, Underworld: world.Vec3{X: 512}, Reserve: func() (sim.ImmediateDeathWorkReservation, error) { return executor.ReserveImmediateDeath() }},
 			})
 			if err != nil {
 				t.Fatal(err)
 			}
 			saver := mustSaverForPersist(t)
-			players, err := NewPlayers(st, e, saver, 2)
+			players, err = NewPlayers(st, e, saver, 2)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -108,9 +114,34 @@ func TestDeathPublishesMaterializedGroundPG(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
+			lock, err := pool.Begin(ctx)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer lock.Rollback(ctx)
+			if _, err = lock.Exec(ctx, "LOCK TABLE characters IN SHARE MODE"); err != nil {
+				t.Fatal(err)
+			}
 			r, err := e.EnqueuePlayerAttack(ctx, a, b)
 			if err != nil || !r.Killed {
 				t.Fatalf("attack %+v %v", r, err)
+			}
+			waitBlockedBackend(t, pool, "%UPDATE characters%")
+			// A logout cannot abandon the victim's transaction or the
+			// killer's awarded progression while that proof is pending.
+			for _, pair := range []struct {
+				id  sim.EntityID
+				cid int64
+			}{{a, killer}, {b, victim}} {
+				short, stop := context.WithTimeout(ctx, 40*time.Millisecond)
+				err = players.RetirePlayer(short, pair.cid, pair.id)
+				stop()
+				if !errors.Is(err, context.DeadlineExceeded) {
+					t.Fatalf("early exit %d: %v", pair.id, err)
+				}
+			}
+			if err = lock.Rollback(ctx); err != nil {
+				t.Fatal(err)
 			}
 			select {
 			case ev := <-deaths:
@@ -139,14 +170,19 @@ func TestDeathPublishesMaterializedGroundPG(t *testing.T) {
 				id  sim.EntityID
 				cid int64
 			}{{a, killer}, {b, victim}} {
-				if err := e.EnqueueRemoveEntity(ctx, pair.id); err != nil {
+				if err := players.RetirePlayer(ctx, pair.cid, pair.id); err != nil {
 					t.Fatal(err)
 				}
 				if err := players.Release(ctx, pair.cid); err != nil {
 					t.Fatal(err)
 				}
 			}
+			players.WaitChanges()
 			if !stale {
+				r, err := st.LoadPlayerBootstrapRecovery(ctx, victim)
+				if err != nil || r.ExpectedRevision != 1 || r.PosX != 512000 || len(r.Items) != 0 {
+					t.Fatal(r, err)
+				}
 				restartSaver := mustSaverForPersist(t)
 				restart, err := NewPlayers(st, mustSimEngine(t), restartSaver, 1)
 				if err != nil {
