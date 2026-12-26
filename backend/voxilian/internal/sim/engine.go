@@ -44,6 +44,7 @@ type EngineConfig struct {
 // Movement, Anomaly, Vitals, and Death MAY be nil, which selects an
 // internal no-op (output observers must never stall the sim owner).
 type EngineDeps struct {
+	OperationIDs *OpIDGenerator
 	MobKills     MobKillReserve
 	Progression  Progression
 	Refresh      func(PlayerView)
@@ -89,6 +90,8 @@ type EngineDeps struct {
 // background ticker. The owner explicitly drives simulation with Run
 // (production) or Step (tests); both execute the SAME step core.
 type Engine struct {
+	elapsedTicks  uint64
+	operations    *OpIDGenerator
 	mobKills      MobKillReserve
 	population    *population
 	progression   Progression
@@ -144,6 +147,7 @@ func NewEngine(cfg EngineConfig, deps EngineDeps) (*Engine, error) {
 		return nil, fmt.Errorf("%w: nil run gate", ErrInvalidConfig)
 	}
 	return &Engine{
+		operations:   deps.OperationIDs,
 		mobKills:     deps.MobKills,
 		progression:  deps.Progression,
 		refresh:      deps.Refresh,
@@ -228,6 +232,7 @@ func (e *Engine) RandUint64() uint64 { return e.rng.Uint64() }
 // systems insert their phase BEFORE history sampling; gameplay MUST
 // NOT run after the same tick's historical sample.
 func (e *Engine) Step() {
+	e.elapsedTicks++
 	tick := e.tick.Add(1)
 	e.expireGround()
 	e.stepSpawns(tick)

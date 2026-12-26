@@ -100,19 +100,9 @@ func (e *Engine) applyIllusion(a, b *entity, c *pendingCast, loss, ms int) error
 	}
 	// The absolute loss is already capped to current HP - 1. No extra
 	// floor, armor, resistance, or damage cap can be introduced here.
-	var result DamageResult
-	if b.mob != nil {
-		result, err = e.damageMob(a, b, loss, c.spell.ID)
-	} else {
-		result, err = e.damagePlayer(a, b, loss, c.spell.ID, c.unlawful)
-	}
-	if err != nil {
-		return err
-	}
-	if result.Applied > 0 {
-		b.illusions = append(b.illusions, timedSpell{source: a.id, spell: c.spell, amount: result.Applied, start: e.CurrentTick(), duration: uint32(ticks)})
-	}
-	return nil
+	lossState := &timedSpell{source: a.id, spell: c.spell, start: e.CurrentTick(), duration: uint32(ticks)}
+	_, err = e.routeDamage(a, b, damageIntent{amount: loss, spell: c.spell.ID, unlawful: c.unlawful, illusion: lossState})
+	return err
 }
 
 func (e *Engine) stepSpellEffects(p *entity, tick uint32) {

@@ -123,8 +123,11 @@ func (e *Engine) releaseMobCast(a *entity, tick uint32) {
 			e.healMob(a, a.id, s.ID, n)
 		}
 	case "purge":
-		b.touch = nil
-		e.combatEffect(EffectCastResolved, a.id, b, s.ID, 0)
+		err = e.routeEffect(a, b, func(target *entity) error {
+			target.touch = nil
+			e.combatEffect(EffectCastResolved, a.id, target, s.ID, 0)
+			return nil
+		})
 	default:
 		err = e.resolvePaidSpell(a, b, c)
 	}

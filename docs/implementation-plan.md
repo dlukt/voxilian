@@ -729,7 +729,7 @@ Exit: bestiary live with spawners, AI timers, caster mobs, loot rolls.
   Verify lethals, stale targets and retargeting through the live path.
 - [x] **M7-T3c2** Offensive spells, area effects, walls and nonlethal
   illusions on mobs. Exercise combat, loot and recovery end-to-end.
-- [ ] **M7-T3d** Route live combat through §5.5 on cell boundaries.
+- [x] **M7-T3d** Route live combat through §5.5 on cell boundaries.
   Exercise duplicate effect delivery and handoff with real combat.
 - [ ] **M7-T4** World item manipulation: `106 get`, `107 drop`, `108 put`, `109 give` (ownership transitions via item aggregate CAS, cross-cell via coordinator+opID). Stale-handle + race tests. Spec: §6.3, §8.1.
 - [ ] **M7 exit criteria met** (bounded CI smoke soak 5–15 min: spawners/AI/loot stable, no stuck mobs in metrics; 24 h soak recorded manually at launch per M12-T4).

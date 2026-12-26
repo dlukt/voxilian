@@ -143,20 +143,7 @@ func (e *Engine) PlayerAttack(source, target EntityID) (AttackResult, error) {
 		}
 		defer e.train(a, use)
 	}
-	if !swing.Hit.Landed {
-		if b.mob != nil {
-			e.retaliate(b, a)
-		} else {
-			b.recordFight(a.id, evadedAttack)
-		}
-		e.combatEffect(EffectMiss, source, b, 0, 0)
-		return out, nil
-	}
-	if b.mob != nil {
-		out.DamageResult, err = e.damageMob(a, b, swing.Damage, 0)
-	} else {
-		out.DamageResult, err = e.damagePlayer(a, b, swing.Damage, 0, swing.Unlawful)
-	}
+	out.DamageResult, err = e.routeDamage(a, b, damageIntent{amount: swing.Damage, miss: !swing.Hit.Landed, unlawful: swing.Unlawful})
 	return out, err
 }
 

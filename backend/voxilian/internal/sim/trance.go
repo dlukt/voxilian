@@ -92,7 +92,7 @@ func (e *Engine) resolvePaidSpell(a, b *entity, c *pendingCast) error {
 	s := c.spell
 	switch s.Effect {
 	case "forget":
-		return e.beginForget(a, b, c)
+		return e.routeEffect(a, b, func(target *entity) error { return e.beginForget(a, target, c) })
 	case "blink":
 		return e.blink(a, c)
 	case "earthquake":
@@ -114,10 +114,12 @@ func (e *Engine) resolvePaidSpell(a, b *entity, c *pendingCast) error {
 		return err
 	}
 	heal := max(0, roll+(c.power+1)/20+int(a.durable.Karma)/20)
-	_, gained, err := e.PlayerGainHealthNormal(b.id, heal)
-	if err != nil {
-		return err
-	}
-	e.combatEffect(EffectHeal, a.id, b, s.ID, gained)
-	return nil
+	return e.routeEffect(a, b, func(b *entity) error {
+		_, gained, err := e.PlayerGainHealthNormal(b.id, heal)
+		if err != nil {
+			return err
+		}
+		e.combatEffect(EffectHeal, a.id, b, s.ID, gained)
+		return nil
+	})
 }

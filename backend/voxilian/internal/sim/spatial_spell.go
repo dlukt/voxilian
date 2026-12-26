@@ -113,7 +113,7 @@ func (e *Engine) areaHit(a, b *entity, c *pendingCast, value int, sig DamageSign
 		if err != nil {
 			return DamageResult{}, err
 		}
-		return e.damageMob(a, b, damage, c.spell.ID)
+		return e.routeDamage(a, b, damageIntent{amount: damage, spell: c.spell.ID})
 	}
 	l, err := e.loadout(b)
 	if err != nil {
@@ -126,7 +126,7 @@ func (e *Engine) areaHit(a, b *entity, c *pendingCast, value int, sig DamageSign
 	if c.unlawful {
 		a.durable.Flags |= FlagOutlaw
 	}
-	return e.damagePlayer(a, b, damage, c.spell.ID, c.unlawful)
+	return e.routeDamage(a, b, damageIntent{amount: damage, spell: c.spell.ID, unlawful: c.unlawful})
 }
 
 func (e *Engine) earthquake(a *entity, c *pendingCast) error {

@@ -22,8 +22,7 @@ func (e *Engine) mobMelee(p, b *entity) {
 		return
 	}
 	if !hit.Landed {
-		b.recordFight(p.id, evadedAttack)
-		e.combatEffect(EffectMiss, p.id, b, 0, 0)
+		_, _ = e.routeDamage(p, b, damageIntent{miss: true})
 		return
 	}
 	m := p.mob.slot.profile
@@ -33,6 +32,6 @@ func (e *Engine) mobMelee(p, b *entity) {
 	}
 	damage, _, err := defense.mitigate(e.rng, b, raw, m.Attack)
 	if err == nil {
-		_, _ = e.damagePlayer(p, b, damage, 0, false)
+		_, _ = e.routeDamage(p, b, damageIntent{amount: damage})
 	}
 }
