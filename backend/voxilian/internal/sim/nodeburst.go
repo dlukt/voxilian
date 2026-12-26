@@ -91,7 +91,14 @@ func (e *Engine) finishRelease(p *entity, c *pendingCast, committed bool) {
 		e.combatEffect(EffectCastFailed, p.id, p, c.spell.ID, 0)
 		return
 	}
-	e.combatEffect(EffectCastResolved, p.id, p, c.spell.ID, c.power)
+	if c.spell.Effect == "feign_death" {
+		if err := e.playDead(p, c); err != nil {
+			e.combatEffect(EffectCastFailed, p.id, p, c.spell.ID, 0)
+			return
+		}
+	} else {
+		e.combatEffect(EffectCastResolved, p.id, p, c.spell.ID, c.power)
+	}
 	e.schoolFeedback(p, c.spell)
 	if p.lifeState == PlayerLifeAlive && p.vitals.HP > 0 {
 		e.train(p, practiceUse{ref: AbilityRef{ID: c.spell.ID, Spell: true}})

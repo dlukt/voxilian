@@ -56,3 +56,33 @@ func TestFeignedBodyAndChannel(t *testing.T) {
 		t.Fatal("interruption left a feigned corpse")
 	}
 }
+
+func TestFeignDropsOnlyOnCommit(t *testing.T) {
+	for _, outcome := range []ChangeOutcome{ChangeCommitted, ChangeAborted, ChangeUncertain} {
+		s := feignProfile()
+		var tr Transfer
+		resolved := 0
+		e, a, _ := spellPair(t, EngineDeps{Equipment: testEquipment, AutomaticTransfers: func(x Transfer) bool { tr = x; return true }, CombatEvents: func(ev CombatEvent) {
+			if ev.Effect == EffectCastResolved {
+				resolved++
+			}
+		}, DeathRuntime: DeathRuntime{KeepItem: func(id int32) bool { return id == 5 }}}, s)
+		p, _ := e.registry.lookup(a)
+		p.durable.Items = []PlayerInventoryItemState{gearItem(8, "pack"), gearItem(5, "pack"), gearItem(2009, "pack"), gearItem(1, "hand")}
+		payNow(t, e, a, a, s.ID)
+		if len(tr.Moves) != 2 || tr.Moves[0].Item.ID != 1 || tr.Moves[1].Item.ID != 8 || e.channel(a) != nil || len(e.ground.objects) != 0 || resolved != 0 {
+			t.Fatal(tr, resolved)
+		}
+		err := e.FinishTransfer(TransferReceipt{ID: tr.ID, GroundRevisions: map[int64]int64{1: 8, 8: 2}}, outcome)
+		if (outcome == ChangeUncertain) != (err != nil) {
+			t.Fatal(outcome, err)
+		}
+		if outcome == ChangeCommitted {
+			if len(e.ground.objects) != 2 || len(p.durable.Items) != 2 || e.channel(a) == nil || resolved != 1 {
+				t.Fatal(e.ground.objects, p.durable.Items, resolved)
+			}
+		} else if len(e.ground.objects) != 0 || len(p.durable.Items) != 4 || e.channel(a) != nil || resolved != 0 {
+			t.Fatal(outcome)
+		}
+	}
+}

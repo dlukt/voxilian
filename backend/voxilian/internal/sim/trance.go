@@ -165,6 +165,8 @@ func (e *Engine) resolvePaidSpell(a, b *entity, c *pendingCast) error {
 		return e.seance(a, c)
 	case "foresight":
 		return e.foresight(a, b, c)
+	case "feign_death":
+		return e.feign(a, c)
 	case "eavesdrop":
 		local := *c
 		local.spell.DrainMS += 100 * (c.power / 10)

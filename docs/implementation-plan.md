@@ -1039,7 +1039,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   ground revisions and rejection of missing receipts. Verify in PG.
 - [x] **M9-T14d4viA** Implement the interruptible Feign Death
   channel, corpse presentation, defense and AI avoidance.
-- [ ] **M9-T14d4viB** Enable Feign Death through atomic drops,
+- [x] **M9-T14d4viB** Enable Feign Death through atomic drops,
   retention rules and confirmed release.
 - [ ] **M9-T14d4vii** Resolve Dispel Illusion, including early
   refunds and retirement of affected walls and summons.

@@ -53,8 +53,19 @@ func (e *Engine) sweep(a *entity, c *pendingCast) error {
 		e.combatEffect(EffectCastResolved, a.id, a, c.spell.ID, 0)
 		return nil
 	}
-	if err := ValidateInventory(p.Players[0].Durable.Items, p.Players[0].Contents); err != nil {
-		return err
+	return e.beginSpellTransfer(a, c, p)
+}
+
+// A spell transfer can hold two participants. Only the original caster
+// receives its release and training event.
+func (e *Engine) beginSpellTransfer(a *entity, c *pendingCast, p itemPlan) error {
+	if e.automaticTransfers == nil {
+		return ErrPlayerBusy
+	}
+	for _, v := range p.Players {
+		if err := ValidateInventory(v.Durable.Items, v.Contents); err != nil {
+			return err
+		}
 	}
 	tr, err := e.holdTransfer(p)
 	if err != nil {
@@ -65,6 +76,7 @@ func (e *Engine) sweep(a *entity, c *pendingCast) error {
 		return ErrPlayerBusy
 	}
 	a.change.release = c
+	e.transfers[tr.ID].caster = a.id
 	e.transfers[tr.ID].release = c
 	return nil
 }

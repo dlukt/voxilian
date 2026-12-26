@@ -65,6 +65,10 @@ func (e *Engine) spellTarget(a, b *entity, s SpellProfile, power int) (TargetRes
 		if !s.Harmful || s.Target != "player" || !b.isPlayer || e.notice == nil {
 			return TargetResolution{}, ErrActionDenied
 		}
+	case "feign_death":
+		if s.Harmful || s.Target != "self" || s.Duration != 0 || s.Drain != 5 || s.DrainMS != 5000 || !e.areaReady(a, s) || len(a.durable.Items) != 0 && e.automaticTransfers == nil {
+			return TargetResolution{}, ErrActionDenied
+		}
 	case "eavesdrop":
 		if a != b || s.Harmful || s.Target != "self" || s.Drain != 1 || s.DrainMS != 500 || s.Duration != 0 || !e.areaReady(a, s) {
 			return TargetResolution{}, ErrActionDenied

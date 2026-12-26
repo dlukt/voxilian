@@ -22,6 +22,7 @@ type TransferReceipt struct {
 	GroundRevisions map[int64]int64
 }
 type pendingTransfer struct {
+	caster  EntityID
 	release *pendingCast
 	trade   *exchange
 	plan    itemPlan
@@ -218,7 +219,7 @@ func (e *Engine) FinishTransfer(r TransferReceipt, outcome ChangeOutcome) error 
 			if outcome == ChangeCommitted && e.refresh != nil {
 				e.refresh(ent.view())
 			}
-			if t.release != nil {
+			if t.release != nil && ent.id == t.caster {
 				e.finishRelease(ent, t.release, outcome == ChangeCommitted)
 			}
 			e.applyCredits(ent)
