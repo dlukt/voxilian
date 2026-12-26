@@ -41,6 +41,7 @@ type spell struct {
 	Damage   string
 }
 type item struct {
+	Bulk                         uint16
 	Range                        int
 	Record                       record `yaml:",inline"`
 	Kind                         string
@@ -70,6 +71,7 @@ type spawn struct {
 	Radius, Count, Respawn int
 }
 type mob struct {
+	Bank, Vault       string
 	MinDamage         int    `yaml:"min_damage"`
 	MaxDamage         int    `yaml:"max_damage"`
 	EnchantChance     int    `yaml:"enchant_chance"`
@@ -173,4 +175,19 @@ func (i item) kindID() int16 { return int16(slices.Index(kinds, i.Kind)) }
 // Container resolves immutable prototype metadata for the owner.
 func (c *Catalog) Container(id int32) bool {
 	return id > 0 && id <= 65535 && c.items[uint16(id)].Kind == "container"
+}
+
+// Commerce resolves all merchandise metadata from the same immutable
+// versioned source as character creation and the vendor's roster.
+func (c *Catalog) Commerce() sim.Commerce {
+	return sim.Commerce{Coins: int32(c.creation.Coins), Product: func(id int32) (sim.Product, bool) {
+		if id <= 0 || id > 65535 {
+			return sim.Product{}, false
+		}
+		it, ok := c.items[uint16(id)]
+		if !ok {
+			return sim.Product{}, false
+		}
+		return sim.Product{Currency: it.Kind == "currency", Version: it.Record.Version, Hits: it.Hits, Bulk: max(1, it.Bulk)}, true
+	}}
 }

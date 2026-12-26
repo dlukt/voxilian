@@ -42,7 +42,8 @@ type spellParams struct {
 }
 
 type mobParams struct {
-	MinDamage, MaxDamage, EnchantChance, EnchantStrength int `json:",omitempty"`
+	Bank, Vault                                          string `json:",omitempty"`
+	MinDamage, MaxDamage, EnchantChance, EnchantStrength int    `json:",omitempty"`
 	Role, Attack                                         string
 	Flags                                                []string
 	Mana                                                 int
@@ -77,6 +78,7 @@ func (c *Catalog) batch() store.CatalogBatch {
 	for _, id := range slices.Sorted(maps.Keys(c.items)) {
 		i := c.items[id]
 		params := struct {
+			Bulk                                                           uint16 `json:",omitempty"`
 			Key                                                            string
 			Family, Quality                                                int
 			Proficiency                                                    uint16
@@ -84,12 +86,12 @@ func (c *Catalog) batch() store.CatalogBatch {
 			Nutrition, Filling, Mana, Defense, Reduction, SpellMod, School int
 			Resists                                                        map[string]int
 			Range                                                          int `json:",omitempty"`
-		}{i.Record.Key, i.Family, i.Quality, i.Proficiency, i.Hits, i.Nutrition, i.Filling, i.Mana, i.Defense, i.Reduction, i.SpellMod, i.School, i.Resists, i.Range}
+		}{i.Bulk, i.Record.Key, i.Family, i.Quality, i.Proficiency, i.Hits, i.Nutrition, i.Filling, i.Mana, i.Defense, i.Reduction, i.SpellMod, i.School, i.Resists, i.Range}
 		b.Items = append(b.Items, store.ItemProtoRecord{ID: int32(id), Kind: i.kindID(), Slot: optional(i.Slot), Base: payload(params), Version: i.Record.Version})
 	}
 	for _, id := range slices.Sorted(maps.Keys(c.mobs)) {
 		m := c.mobs[id]
-		p := mobParams{MinDamage: m.MinDamage, MaxDamage: m.MaxDamage, EnchantChance: m.EnchantChance, EnchantStrength: m.EnchantStrength, Role: m.Role, Attack: m.Attack, Flags: m.Flags, Mana: m.Mana, Loot: m.Loot, Skills: m.Skills, Teach: m.Teach, Spawns: m.Spawns}
+		p := mobParams{Bank: m.Bank, Vault: m.Vault, MinDamage: m.MinDamage, MaxDamage: m.MaxDamage, EnchantChance: m.EnchantChance, EnchantStrength: m.EnchantStrength, Role: m.Role, Attack: m.Attack, Flags: m.Flags, Mana: m.Mana, Loot: m.Loot, Skills: m.Skills, Teach: m.Teach, Spawns: m.Spawns}
 		r := store.MobProtoRecord{ID: int32(id), Key: m.Record.Key, Level: m.Level, Difficulty: m.Difficulty, Karma: m.Karma, Atk: payload(p), Resists: payload(m.Resists), Spells: payload(m.Spells), LootTID: optional(m.LootTID), Version: m.Record.Version}
 		for _, l := range m.Listings {
 			r.Listings = append(r.Listings, store.ShopListingRecord{Listing: int32(l.ID), ItemProto: int32(l.Item), Price: int64(l.Price), Qty: int32(l.Qty)})

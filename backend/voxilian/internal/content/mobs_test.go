@@ -73,7 +73,8 @@ func TestMobCatalogPG(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer st.Close()
-	c, err := content.Load(manifest(t, sample+creature))
+	fixture := strings.Replace(sample, "kind: food", "kind: food, bulk: 2", 1) + creature + branches
+	c, err := content.Load(manifest(t, fixture))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -83,11 +84,53 @@ func TestMobCatalogPG(t *testing.T) {
 	if err = c.Verify(ctx, st); err != nil {
 		t.Fatal(err)
 	}
-	d, err := content.Load(manifest(t, sample+strings.Replace(creature, "max_damage: 5", "max_damage: 6", 1)))
+	d, err := content.Load(manifest(t, strings.Replace(fixture, "max_damage: 5", "max_damage: 6", 1)))
 	if err != nil {
 		t.Fatal(err)
 	}
 	if err = d.Verify(ctx, st); err == nil {
 		t.Fatal("drift undetected")
+	}
+	for _, pair := range [][2]string{{"vault: mainland", "vault: island"}, {"bulk: 2", "bulk: 3"}} {
+		changed, err := content.Load(manifest(t, strings.Replace(fixture, pair[0], pair[1], 1)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if changed.Verify(ctx, st) == nil {
+			t.Fatal("service drift", pair)
+		}
+	}
+}
+
+const branches = `  - {id: 82, key: port_bank, level: 1, difficulty: 1, version: 3, role: banker, bank: mainland, vault: mainland, flags: [lawful]}
+  - {id: 83, key: inland_bank, level: 1, difficulty: 1, version: 1, role: banker, bank: mainland}
+  - {id: 84, key: island_vault, level: 1, difficulty: 1, version: 1, role: banker, bank: island, vault: island}
+`
+
+func TestServiceCatalog(t *testing.T) {
+	text := strings.Replace(sample, "kind: food", "kind: food, bulk: 3", 1) + branches
+	c, err := content.Load(manifest(t, text))
+	if err != nil {
+		t.Fatal(err)
+	}
+	rows := c.Mobs()
+	if len(rows) != 4 || rows[0].Listings[0].ID != 1 || rows[1].Bank != "mainland" || rows[1].Version != 3 || rows[2].Bank != rows[1].Bank || rows[2].Vault != "" || rows[3].Vault != "island" || rows[1].Flags&sim.MobLawful == 0 {
+		t.Fatal(rows)
+	}
+	cfg := c.Commerce()
+	coin, ok := cfg.Product(cfg.Coins)
+	food, found := cfg.Product(3)
+	if !ok || !found || !coin.Currency || coin.Bulk != 1 || food.Bulk != 3 || food.Version != 1 {
+		t.Fatal(coin, food)
+	}
+	for _, id := range []int32{-1, 0, 65538, 8} {
+		if _, ok := cfg.Product(id); ok {
+			t.Fatal(id)
+		}
+	}
+	for _, change := range [][2]string{{"bank: mainland", "bank: foreign"}, {"role: banker", "role: priest"}, {", bank: mainland}", "}"}, {"bulk: 3", "bulk: 65536"}, {"item: 3", "item: 2"}} {
+		if _, err := content.Load(manifest(t, strings.Replace(text, change[0], change[1], 1))); err == nil {
+			t.Errorf("accepted %v", change)
+		}
 	}
 }

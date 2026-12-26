@@ -770,7 +770,7 @@ Exit: atomic player trade + bank/vault with ledger audit; race tests green.
   and a complete trade over two WebSockets with real PostgreSQL.
 - [x] **M8-T2a1a** Service quotes, integer arithmetic, coin allocation
   and lawful refusals for all NPC services (§9.8.3).
-- [ ] **M8-T2a1b** Validate the catalog, including bulk, stable listings,
+- [x] **M8-T2a1b** Validate the catalog, including bulk, stable listings,
   service scopes and round-trip data for multiple bank branches.
 - [ ] **M8-T2a2** Reversible PG service audit fields, scoped queries and
   migration gate. Verify current listing and bank creation semantics.

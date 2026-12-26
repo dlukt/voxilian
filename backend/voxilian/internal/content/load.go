@@ -188,7 +188,7 @@ func (c *Catalog) validateMob(m mob) error {
 	}
 	ids := make(map[uint16]bool)
 	for _, l := range m.Listings {
-		if l.ID == 0 || ids[l.ID] || l.Qty == 0 || l.Price == 0 || c.items[l.Item].Record.ID == 0 {
+		if l.ID == 0 || ids[l.ID] || l.Qty == 0 || l.Price == 0 || c.items[l.Item].Record.ID == 0 || c.items[l.Item].Kind == "currency" {
 			return fmt.Errorf("invalid listing %d", l.ID)
 		}
 		ids[l.ID] = true
