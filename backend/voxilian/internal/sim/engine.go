@@ -121,6 +121,7 @@ type Engine struct {
 	worldEvents   WorldObserver
 	ground        groundState
 	walls         map[EntityID][]wallElement
+	areas         areaIndex
 	deathRuntime  DeathRuntime
 	combatEvents  CombatObserver
 	spells        SpellResolver
@@ -262,6 +263,7 @@ func (e *Engine) Step() {
 	e.elapsedTicks++
 	tick := e.tick.Add(1)
 	e.expireGround()
+	e.stepAreas(tick)
 	e.stepSpawns(tick)
 	for _, item := range e.registry.residentWorklist() {
 		ent := e.registry.verifyResident(item)
@@ -694,6 +696,7 @@ func (e *Engine) RemoveEntity(id EntityID) error {
 	if err == nil {
 		e.cancelTrade(id)
 		delete(e.walls, id)
+		e.endAreas(id)
 		if ent != nil && ent.mob != nil {
 			e.retireMob(ent)
 		}

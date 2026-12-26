@@ -63,6 +63,7 @@ func (e *Engine) PlayerQuiesceForDeath(id EntityID) error {
 	}
 	ent.touch, ent.hold, ent.conditions, ent.illusions = nil, nil, nil, nil
 	ent.moveCost = movementCost{}
+	e.endAreas(id)
 	ent.refreshAttributes(e.CurrentTick())
 	ent.activeHeldDirs = 0
 	ent.activeRun = false

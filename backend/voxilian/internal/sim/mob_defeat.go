@@ -65,6 +65,7 @@ func (e *Engine) damageMob(a, b *entity, damage int, spell uint16) (DamageResult
 		e.combatEffect(EffectHit, a.id, b, spell, result.Applied)
 		return result, nil
 	}
+	e.endAreas(b.id)
 	// The profile and engine RNG were validated at installation.
 	proto := m.slot.profile
 	loot, _ := proto.loot(e.rng)

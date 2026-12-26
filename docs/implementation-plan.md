@@ -923,7 +923,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
 - [x] **M9-T14b7iv** Add counterattacks on paid directed spells
   and bow attacks. Verify target, timing and accounting. Yeti
   Discordance belongs to T14c, Shatter and Brittle to T14e.
-- [ ] **M9-T14c1** Implement bounded, indexed room enchantments
+- [x] **M9-T14c1** Implement bounded, indexed room enchantments
   in the seamless world. Verify boundaries, overlap, teardown and
   deterministic ordering across handoff and tick wrap (§9.7.16).
 - [ ] **M9-T14c2** Sustain Jala performances with instrument checks,
