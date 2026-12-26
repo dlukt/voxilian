@@ -1,4 +1,4 @@
-# Voxilian Backend — Implementation Plan (v1.117)
+# Voxilian Backend — Implementation Plan (v1.118)
 
 > Source of truth for WHAT: `docs/backend-spec.md` (v0.4.56).
 > This file is the WHAT-ORDER + WHO-DOES-IT tracker.
@@ -1255,13 +1255,18 @@ Exit: both `classic` (starter region) and `procedural` (seeded) playable; portal
 - [x] **M10-T4eiii** Exercise contiguous crossings, rapid remaps,
   respawn and combat over the live world transport. Verify ordering
   under concurrent publication and teardown (§4.6, §7.4).
-- [ ] **M10-T4f** Stream entering classic chunks with bounded session
-  state, cancel obsolete coverage and drain on teardown. Check slow
-  viewers, rapid swaps, respawn and reconnect (§4.6, §7.1).
-- [ ] **M10-T4g** Trace disconnect during a real stream, reconnection
-  and a complete portal round trip with population and listings in
-  both modes. Measure emitted bytes and cadence against the terrain
-  budget. Record reproducible evidence (§4.6, §12).
+- [ ] **M10-T4fi** Implement a bounded classic terrain sender with
+  progress per pending cell. Replace obsolete work, keep retained
+  progress and preserve the baseline budget (§4.6).
+- [ ] **M10-T4fii** Bind the sender to a single live epoch. Handle
+  coverage and respawn, isolate slow viewers, drain on exit and
+  shutdown, and restart on reconnect (§4.6, §7.1).
+- [ ] **M10-T4gi** Trace disconnect and re-entry during a real stream.
+  Test a complete portal round trip with population, PG-backed player
+  recovery and listings in both world modes (§4.6, §12).
+- [ ] **M10-T4gii** Measure complete terrain bytes and cadence over
+  the transport. Verify limits against §4.6 and record reproducible
+  evidence including release checks still outstanding (§12).
 - [ ] **M10 exit criteria met** (walk classic→portal→dungeon with zero session breaks, traced in test).
 
 ## M11 — Keycloak integration + auth hardening (backend-only; Godot PKCE handshake lives in a separate client plan)
