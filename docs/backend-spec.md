@@ -13231,6 +13231,28 @@ post-activation persistence result must fence that session, remove
 its live state and recover by the materialized reload path. It must
 never resubmit the same kill as a fresh operation.
 
+#### 9.7.4 Spatial spell choices
+
+Blink, touch, walls and earthquake use the caster as the initial
+target. Blink always succeeds on the payment roll. Choose a walkable
+point within 8 m in the same gameplay volume, including across a cell
+edge. Bound candidate tests to 16. Leave the player in place on failure.
+Move the owner and AOI together, clearing pre-teleport history and
+held movement. Touch replaces the effective attack until its timer
+expires. Death removes it and discards illusion refunds. Apply each
+live illusion refund once using the actual loss recorded at application.
+
+Earthquake applies the squared-distance falloff out to 20 m, including
+the caster. Exclude zero-percent targets. Check all other targets
+for hostility individually. Apply the caster's self-hit last. Center a
+wall 2 m forward, place nine points 1 m apart perpendicular to the
+caster's heading, alternating active and passive from the first point.
+Skip obstructed placements. Use 1 m inclusive reach and clear sight at
+each active point. A bounded owner pass checks occupancy after movement
+and shares the per-element, per-period suppression in §9.3b.12. Discard
+expired elements and remove a departing caster's walls. At most one
+formation per caster is active. Only due elements reroll intervals.
+
 ### 9.8 Inventory and economy (M5–M8)
 
 * Every externally referenced object has a typed handle. Sim checks
