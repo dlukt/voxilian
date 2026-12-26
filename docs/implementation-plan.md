@@ -56,7 +56,7 @@ independently buildable. Local commits do not imply release or deployment.
 - [x] **V7** Verify server-side cancellation and retry when PostgreSQL
   closes the blocked connection before the test can poll again.
 
-- [ ] **V8a** Reproduce and prevent stale movement after retirement
+- [x] **V8a** Reproduce and prevent stale movement after retirement
   when a second 205 is queued behind a matching write (§7.1.13).
   Verify sequence, capacity, physical order and streamed portal traces.
 

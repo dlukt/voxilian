@@ -167,7 +167,7 @@ const (
 	// removed (no sequence, no ACK debt, never written).
 	StateCancelCanceled
 	// StateCancelInFlight marks a matching item that already owns the
-	// physical writer: it is NOT cancelled and finishes first.
+	// physical writer and has no queued successor. It finishes first.
 	StateCancelInFlight
 	// StateCancelClosed marks cancellation against a closed queue.
 	StateCancelClosed
@@ -574,17 +574,17 @@ func (q *outboundQueue) CancelState(key StateKey) StateCancelResult {
 		q.mu.Unlock()
 		return StateCancelClosed
 	}
-	if q.writing != nil && q.writing.state && q.writing.key == key {
-		// The match already owns physical writer serialization: it
-		// MUST physically complete before any later 206 can write,
-		// so it is safe to let it finish.
-		q.mu.Unlock()
-		return StateCancelInFlight
-	}
+	// Dequeue removes the writing item from the map. A newer state for
+	// the same handle can already be queued behind it and must be
+	// discarded before a critical removal can overtake it.
 	elem, ok := q.state[key]
 	if !ok {
+		result := StateCancelNotQueued
+		if q.writing != nil && q.writing.state && q.writing.key == key {
+			result = StateCancelInFlight
+		}
 		q.mu.Unlock()
-		return StateCancelNotQueued
+		return result
 	}
 	q.removeStateElemLocked(elem)
 	q.broadcastCapacityLocked()

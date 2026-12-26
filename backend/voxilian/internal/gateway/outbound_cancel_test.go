@@ -108,6 +108,61 @@ func TestOutboundCancelStateInFlight(t *testing.T) {
 	}
 }
 
+func TestOutboundCancelStateWritingAndQueued(t *testing.T) {
+	f := newOutboundFixture(t, flowPolicy(8, 262144, 10*time.Second, 10*time.Second, 8))
+	f.enterWorld(t)
+	f.hold()
+	move := func(id uint32, angle uint16) {
+		t.Helper()
+		result, err := f.oc.TryState(f.sid, cancelKey(uint64(id)), proto.OpcodeEntityMove, proto.MessageVersion1, func(e *proto.Encoder) error {
+			proto.EntityMove{Entity: id, Angle: angle}.Encode(e)
+			return nil
+		})
+		if err != nil || result != StateQueued {
+			t.Fatal(result, err)
+		}
+	}
+	move(27, 1)
+	f.waitParked(t, 1)
+	move(27, 2)
+	move(28, 3)
+	if got := f.oc.CancelState(cancelKey(27)); got != StateCancelCanceled {
+		t.Errorf("queued successor survived: %v", got)
+	}
+	if got := f.oc.CancelState(cancelKey(27)); got != StateCancelInFlight {
+		t.Errorf("writing predecessor lost: %v", got)
+	}
+	if n, _ := f.resident(); n != 2 {
+		t.Errorf("resident=%d, want writing plus unrelated", n)
+	}
+	if err := f.oc.TryCritical(f.sid, proto.OpcodeEntityRemove, proto.MessageVersion1, func(e *proto.Encoder) error {
+		proto.EntityRemove{Entity: 27}.Encode(e)
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	f.releaseAll()
+	waitUntil(t, "writer drained", func() bool { n, _ := f.resident(); return n == 0 })
+	frames := f.tr.recorded()
+	if len(frames) != 3 || flowLag(t, f.reg, f.sid) != 3 {
+		var ops []uint16
+		for _, raw := range frames {
+			ops = append(ops, headerOf(t, raw).Opcode)
+		}
+		t.Fatalf("unexpected delivery or ACK debt, opcodes %v", ops)
+	}
+	for i, op := range []uint16{proto.OpcodeEntityMove, proto.OpcodeEntityRemove, proto.OpcodeEntityMove} {
+		h := headerOf(t, frames[i])
+		if h.Opcode != op || h.Seq != headerOf(t, frames[0]).Seq+uint32(i) || markerOf(t, frames[i]) != []uint32{27, 27, 28}[i] {
+			t.Fatal(i, h)
+		}
+	}
+	_, d, _ := proto.DecodeFrame(frames[0])
+	if first, err := proto.DecodeEntityMove(d); err != nil || first.Angle != 1 {
+		t.Fatal(first, err)
+	}
+}
+
 // TestOutboundCancelStateNotQueued proves an absent key reports
 // NotQueued without touching residency or metrics.
 func TestOutboundCancelStateNotQueued(t *testing.T) {
