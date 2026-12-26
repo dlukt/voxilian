@@ -1,6 +1,6 @@
-# Voxilian Backend — Implementation Plan (v1.89)
+# Voxilian Backend — Implementation Plan (v1.90)
 
-> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.36).
+> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.37).
 > This file is the WHAT-ORDER + WHO-DOES-IT tracker.
 > If implementation discovers the spec is wrong, change the SPEC first
 > (separate commit), then implement — never silently diverge.
@@ -1008,8 +1008,16 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   contribution and cleanup without exposing unfinished effects.
 - [x] **M9-T14d2ivC** Activate Shadow Rift, carrying the attunement
   on the same movable prism, with visible expiry and movement tests.
-- [ ] **M9-T14d3** Resolve senses, tracking, concealment, Foresight
-  and communication spells, including recipient-specific presentation.
+- [ ] **M9-T14d3i** Resolve Foresight and Eavesdrop through private
+  notices and validated chat audiences (§9.7.27).
+- [ ] **M9-T14d3ii** Implement Detect Good, Evil and Invisible,
+  Cloak, Fade and Invisibility. Compute per-observer visual cues.
+- [ ] **M9-T14d3iii** Project cues on existing handles during entry,
+  movement, expiry and observer changes. Test audience isolation.
+- [ ] **M9-T14d3iv** Recover character display names for spoken spell
+  targets. Resolve Seance from confirmed murders with Cloak checks.
+- [ ] **M9-T14d3v** Attach Hunt to a prism, a named live target and
+  the final contributors. Notify on cell changes and teardown.
 - [ ] **M9-T14d4** Resolve denial, disguises, Feign Death and Dispel
   Illusion with reversible stats, presentation and timer teardown.
 - [ ] **M9-T14d5** Resolve Reflection, Apparition, Evil Twin, Seduce

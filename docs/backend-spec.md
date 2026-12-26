@@ -1,4 +1,4 @@
-# Voxilian Backend SPEC (v0.4.36)
+# Voxilian Backend SPEC (v0.4.37)
 
 > Living backend contract. See [the implementation plan](implementation-plan.md)
 > for verified work, dependencies and release gates. Requirements describe
@@ -14394,6 +14394,55 @@ join a different ritual on an occupied prism.
   §9.7.25. Clear movement and history, keep identity and recheck both
   ends. Stationary occupants stay put.
 
+#### 9.7.27 Perception, communication and tracking (M9-T14d3)
+
+Use the supplied user, player and spell scripts for formulas.
+Only public character names participate in spoken targeting. Do not
+forward account names, tokens, private messages, precise coordinates,
+database keys, raw karma or hidden inventory. Use §9.7.25 private
+notices and retain the handle, visibility and mute rules in §9.6.
+
+- Foresight is hostile and player-only. Report up to clamp(p/4,1,10)
+  distinct learned spells and skills to the caster. Follow the source
+  interleaving and bounded random hops. Identify abilities by namespace
+  and catalog ID. Show bands separated at 16,32,48,64,80,90.
+- Eavesdrop is a self channel costing one mana every
+  500+100×floor(p/10) ms. While active, hear ordinary public speech
+  within yell reach (96 m) from visible senders. Never widen emote,
+  group, service or spoken-choice delivery.
+- Detect Good, Evil and Invisible each last half to all of
+  2400(100+p) ms. A positive viewer with Detect Evil highlights
+  enemies below −10 karma, and a negative viewer with Detect Good
+  highlights those above 10. For creatures require greater absolute
+  karma than the viewer. Detect Invisible replaces the hidden drawing
+  effect with a highlight. As in user.kod these are display flags.
+  Retain ordinary combat targeting and the same AOI handle.
+- Fade hides for 120+5p seconds until trance interruption. Invisibility
+  hides for half to all of 20+2p seconds and adds 25+p defense.
+  Cloak lasts half to all of 300+33p seconds, with a tracking
+  misdirection chance d100 < clamp(p/2+5,10,50).
+- Send viewer-specific 207 stat 14 as an appearance bit mask on the
+  subject's handle. Use hidden 1, detected invisible 2, evil 4, good
+  8, anonymous 16, feigned death 32, disguise 64 and morph 128. Use
+  stat 15 for an apparent prototype and 16 for an apparent kind.
+  Zero clears each override. Send nonzero cues after creation and
+  changes including clears to current viewers only. Recompute existing
+  subjects for changed observers. Render appearance independently
+  from authoritative kind, interactions and handles.
+- Seance requires the last confirmed player murderer to be online.
+  Report a 32 m cell, substituting a distinct cell on a failed check
+  or a successful Cloak roll. Success requires d100 ≤ clamp(p/2 +
+  karma/3 + min(MaxHP,100)/4,15,99). Cache a false reading for half
+  to all of clamp(300−7p/5−karma,60,300) seconds. Notify a located
+  target. Never change the tracked identity on an aborted death.
+- The first Hunt caster names a live player during a ten-second
+  private prompt. Later contributors join that prism's target.
+  Forbid self-hunts and contributions by the quarry. Require a live
+  target through ritual completion. For the next 1800 seconds
+  privately report its cell and changes to those contributors,
+  applying Cloak at each change. Notify the target and retire on
+  expiry, death or departure. A new session inherits no tracking.
+
 ### 9.8 Inventory and economy (M5–M8)
 
 * Every externally referenced object has a typed handle. Sim checks
@@ -14805,6 +14854,7 @@ Use the player's own handle as the source for private 209 replies.
 
 ## 14. Version history
 
+- v0.4.37 — define recipient-specific magical senses, eavesdropping and tracking.
 - v0.4.36 — specify the shared three-caster prism and temporary shadow rift.
 - v0.4.35 — specify delayed rescue, private spell choices and named travel sites.
 - v0.4.34 — distinguish movement clouds, mana transfers and the seven deferred catalog entries.
