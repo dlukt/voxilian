@@ -652,7 +652,7 @@ Exit: M59 combat/vitals/death playable against stub mobs; formulas golden-tested
   snapshot, full-world or position-scoped (§9.7.5).
 - [x] **M5-T7c2a2** Install validated world objects on the owner with
   stable identities, deduplication and deterministic expiry.
-- [ ] **M5-T7c2a3** Connect the executor, failure fencing and PG projection
+- [x] **M5-T7c2a3** Connect the executor, failure fencing and PG projection
   to owner completion. Verify placement and registration changes.
 - [ ] **M5-T7c2b** Post-commit visibility, hit effects, HUD and release
   delivery using recipient-local handles.

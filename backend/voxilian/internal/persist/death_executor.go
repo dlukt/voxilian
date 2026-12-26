@@ -126,6 +126,10 @@ const defaultDeathExecutorRetryDelay = 5 * time.Millisecond
 // ingress-full redelivery pause; non-positive selects the
 // default. Exact field names follow repository conventions.
 type DeathExecutorConfig struct {
+	// Materialized runs off-owner once the Store commit is proven, before
+	// release can be acknowledged. Failed must fence the affected session.
+	Materialized  func(context.Context, store.DeathEntryRequest) error
+	Failed        func(context.Context, sim.DeathAttemptToken, error)
 	Workers       int
 	QueueCapacity int
 	Store         DeathExecutionStore
@@ -164,12 +168,14 @@ type deathExecutorJob struct {
 // of unactivated live reservations plus jobs occupying the
 // bounded queue never exceeds QueueCapacity.
 type DeathExecutor struct {
-	store      DeathExecutionStore
-	saver      *sim.Saver
-	sink       ImmediateDeathCompletionSink
-	retryDelay time.Duration
-	queue      chan deathExecutorJob
-	permits    int
+	materialized func(context.Context, store.DeathEntryRequest) error
+	failed       func(context.Context, sim.DeathAttemptToken, error)
+	store        DeathExecutionStore
+	saver        *sim.Saver
+	sink         ImmediateDeathCompletionSink
+	retryDelay   time.Duration
+	queue        chan deathExecutorJob
+	permits      int
 
 	mu         sync.Mutex
 	running    bool
@@ -201,6 +207,7 @@ func NewDeathExecutor(cfg DeathExecutorConfig) (*DeathExecutor, error) {
 		delay = defaultDeathExecutorRetryDelay
 	}
 	return &DeathExecutor{
+		materialized: cfg.Materialized, failed: cfg.Failed,
 		store:      cfg.Store,
 		saver:      cfg.Saver,
 		sink:       cfg.Sink,
@@ -327,7 +334,11 @@ func (x *DeathExecutor) worker(ctx context.Context) {
 				job.res <- ImmediateDeathPersistenceResult{Err: ErrDeathExecutorShutdown}
 				return
 			}
-			job.res <- x.execute(ctx, job)
+			result := x.execute(ctx, job)
+			if result.Err != nil && x.failed != nil {
+				x.failed(ctx, job.completion.Token, result.Err)
+			}
+			job.res <- result
 		}
 	}
 }
@@ -357,7 +368,7 @@ func (x *DeathExecutor) execute(
 		if cerr != nil {
 			return ImmediateDeathPersistenceResult{Err: cerr}
 		}
-		return x.deliver(ctx, completion, false)
+		return x.publish(ctx, job.req, completion, false)
 	}
 	if !errors.Is(err, sim.ErrSaverReconcileRequired) {
 		// Failed entirely before the critical callback /
@@ -381,7 +392,7 @@ func (x *DeathExecutor) execute(
 	if cerr != nil {
 		return ImmediateDeathPersistenceResult{Err: cerr}
 	}
-	return x.deliver(ctx, completion, true)
+	return x.publish(ctx, job.req, completion, true)
 }
 
 // completionWithNormalPending attaches the authoritative
@@ -890,4 +901,16 @@ func (x *DeathExecutor) deliver(
 		case <-timer.C:
 		}
 	}
+}
+
+// Ready is closed once reservation admission is available.
+func (x *DeathExecutor) Ready() <-chan struct{} { return x.ready }
+
+func (x *DeathExecutor) publish(ctx context.Context, req store.DeathEntryRequest, c sim.ImmediateDeathCompletion, recovered bool) ImmediateDeathPersistenceResult {
+	if x.materialized != nil {
+		if err := x.materialized(ctx, req); err != nil {
+			return ImmediateDeathPersistenceResult{Recovered: recovered, Err: err}
+		}
+	}
+	return x.deliver(ctx, c, recovered)
 }

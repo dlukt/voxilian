@@ -172,6 +172,9 @@ func (e *Engine) classifyDeathCompletion(token DeathAttemptToken) (ent *entity, 
 	if !ent.isPlayer {
 		return nil, false, fmt.Errorf("%w: id %d not a player", ErrDeathAttemptMismatch, uint64(token.EntityID))
 	}
+	if ent.recoveryRequired {
+		return nil, false, ErrPlayerRecoveryRequired
+	}
 	if token.CharacterID != ent.characterID {
 		return nil, false, fmt.Errorf("%w: id %d character %d vs live %d", ErrDeathAttemptMismatch, uint64(token.EntityID), int64(token.CharacterID), int64(ent.characterID))
 	}
