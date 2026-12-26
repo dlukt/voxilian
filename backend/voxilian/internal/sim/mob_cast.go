@@ -101,7 +101,11 @@ func (e *Engine) tryMobCast(a, b *entity, tick uint32) bool {
 		if err != nil {
 			continue
 		}
-		r, err := rollBounded(e.rng, 1, 100)
+		base := 100
+		if candidate.Chance < 100 {
+			base = e.mobChanceBase(a, base)
+		}
+		r, err := rollBounded(e.rng, 1, base)
 		if err != nil || r > candidate.Chance {
 			continue
 		}

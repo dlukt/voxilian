@@ -105,6 +105,9 @@ func (e *Engine) stepTrance(a *entity, tick uint32) {
 
 func (e *Engine) resolvePaidSpell(a, b *entity, c *pendingCast) error {
 	s := c.spell
+	if limit, unit := s.finiteField(c.power); unit != 0 {
+		return e.castField(a, c, limit, unit)
+	}
 	if s.song() {
 		return e.performSong(a, c)
 	}

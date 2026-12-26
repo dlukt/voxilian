@@ -88,7 +88,10 @@ func (e *Engine) spellPower(a *entity, s SpellProfile, ability, wear int) int {
 	if p := e.songPower(a, "mana_convergence", 0); p != 0 && s.Effect != "antimagic_aura" {
 		base += 25 + p/2
 	}
-	return max(1, min(99, base+wear))
+	if f := e.roomAt(a, "antimagic_aura"); f != nil && s.Effect != "mana_convergence" {
+		base -= 25 + f.power/2
+	}
+	return max(1, min(99, max(0, base)+wear))
 }
 
 // debitReagents works on a detached proposed image. Multiple required

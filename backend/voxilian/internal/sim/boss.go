@@ -29,7 +29,7 @@ func (e *Engine) tryBossControl(a, b *entity) bool {
 		return false
 	}
 	if distanceSquared(a.position, b.position) <= 4 {
-		draw, err := rollBounded(e.rng, 1, action.chance)
+		draw, err := rollBounded(e.rng, 1, e.mobChanceBase(a, action.chance))
 		if err != nil || draw != 1 {
 			return false
 		}
@@ -54,7 +54,7 @@ func (e *Engine) bossCounter(attacker, boss *entity, school int) bool {
 		return false
 	}
 	if school != 2 || boss.mob.slot.profile.Flags&MobLich == 0 {
-		draw, err := rollBounded(e.rng, 1, action.counter)
+		draw, err := rollBounded(e.rng, 1, e.mobChanceBase(boss, action.counter))
 		if err != nil || draw != 1 {
 			return false
 		}

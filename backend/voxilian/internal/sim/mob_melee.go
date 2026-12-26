@@ -89,7 +89,7 @@ func (e *Engine) tryMobMissile(p, b *entity, tick uint32) bool {
 	if !e.clearSight(p.position, b.position, d2) {
 		return false
 	}
-	roll, err := rollBounded(e.rng, 1, upper)
+	roll, err := rollBounded(e.rng, 1, e.mobChanceBase(p, upper))
 	if err != nil || roll > success {
 		return false
 	}

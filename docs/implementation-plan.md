@@ -944,7 +944,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   interrupted casts, attack exceptions and maintenance.
 - [x] **M9-T14c4ii** Check monster casting and counters under
   Silence and Spellbane. Seed innate immunity for two species.
-- [ ] **M9-T14c4iii** Implement Antimagic Aura with equipment
+- [x] **M9-T14c4iii** Implement Antimagic Aura with equipment
   and song order, expiry and creature chance adjustments.
 - [ ] **M9-T14c4iv** Resolve opposing school banes on successful
   releases. Verify safety, damage, expiry and no recursion.

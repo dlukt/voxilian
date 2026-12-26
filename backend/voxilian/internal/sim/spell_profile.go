@@ -10,6 +10,8 @@ func (s SpellProfile) Executable() bool {
 		return true
 	}
 	switch s.Effect {
+	case "antimagic_aura":
+		return true
 	case "silence":
 		return true
 	case "mark_of_dishonor":
@@ -44,7 +46,7 @@ func KnownSpellEffect(effect string) bool {
 		return true
 	}
 	switch effect {
-	case "animate", "anonymity", "antimagic_aura", "apparition", "artifice",
+	case "animate", "anonymity", "apparition", "artifice",
 		"bait", "blood_inheritance", "bond", "bramble_wall",
 		"brittle", "civility", "cloak", "conciliation", "create_food", "create_weapon",
 		"crystalize_mana", "curse_weapon", "darkness",

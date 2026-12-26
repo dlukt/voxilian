@@ -34,6 +34,9 @@ func (e *Engine) spellTarget(a, b *entity, s SpellProfile, power int) (TargetRes
 	if e.magicBlocked(a, power) || s.song() && !e.canPerform(a, s, power) {
 		return TargetResolution{}, ErrActionDenied
 	}
+	if _, unit := s.finiteField(power); unit != 0 && (s.Target != "room" || s.Drain != 0 || !e.areaReady(a, s)) {
+		return TargetResolution{}, ErrActionDenied
+	}
 	var unlawful bool
 	switch s.Effect {
 	case "silence":
