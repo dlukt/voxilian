@@ -1,6 +1,6 @@
-# Voxilian Backend — Implementation Plan (v1.44)
+# Voxilian Backend — Implementation Plan (v1.45)
 
-> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.0).
+> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.1).
 > This file is the WHAT-ORDER + WHO-DOES-IT tracker.
 > If implementation discovers the spec is wrong, change the SPEC first
 > (separate commit), then implement — never silently diverge.
@@ -623,12 +623,20 @@ Exit: M59 combat/vitals/death playable against stub mobs; formulas golden-tested
   failure fencing and reconnect proof (§9.6.1, §9.8).
 - [x] **M5-T6d** Live HUD/inventory bootstrap and action updates. Exercise
   the assembled WS path with PG including reconnect (§9.6, §9.9).
-- [ ] **M5-T7a** Resolve stats, loadout, target, reach, LOS, safety and
-  cooldown. Compose weapon attack and defense, test with fixed rolls.
-- [ ] **M5-T7b** Compose spell validation, costs, reagents, trance and
-  interruption. Test generic and special spell paths.
-- [ ] **M5-T7c** Owner damage, bounded lethal handoff, death, corpse,
-  hit effects and HUD. Test unavailable work and duplicate completion.
+- [ ] **M5-T7a1** All six attributes on recovery, volume assignments
+  and owner range, sight and legality checks (§9.7.1).
+- [ ] **M5-T7a2** Immutable loadout, weapon and defense resolution,
+  swing cooldown, charges and deterministic roll tests (§9.1–2).
+- [ ] **M5-T7b1** Typed spell resolution, targets, failure costs, reagent
+  selection and owner staging. Verify cost and rejection boundaries.
+- [ ] **M5-T7b2** Atomic spell payment, trance, interruption and target
+  revalidation, including disconnect and stale completion tests.
+- [ ] **M5-T7b3** Generic and special effects using §9.3. Test cast
+  resolution and deterministic boundaries before delivery.
+- [ ] **M5-T7c1** Owner damage and bounded lethal handoff (§9.5).
+  Test unavailable work and duplicate completion.
+- [ ] **M5-T7c2** Post-commit corpse visibility, hit effects, HUD and
+  release delivery using recipient-local handles.
 - [ ] **M5-T7d** Route 103/104 and run a scripted duel through the real
   handlers and PG. Cover 120 and materialized corpse contents.
 

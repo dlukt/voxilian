@@ -1,4 +1,4 @@
-# Voxilian Backend SPEC (v0.4.0)
+# Voxilian Backend SPEC (v0.4.1)
 
 > Living backend contract. See [the implementation plan](implementation-plan.md)
 > for verified work, dependencies and release gates. Requirements describe
@@ -13141,6 +13141,52 @@ Player operations with item costs have three stages.
    Respect collision and handoff. Bind loot and advancement to one kill,
    validate drop ranges, and materialize rolled items exactly once.
    Age out corpses, enforce PK protection and invalidate stale handles.
+
+#### 9.7.1 Live resolutions and wire assignments (M5-T7, M10)
+
+Use one bit per world volume attribute. In ascending order starting at
+bit 0, assign safe death, no PK, no combat, sanctuary, triple heal,
+hometown, kill zone, no magic, no mob combat, Underworld, interior,
+dueling arena and newbie area. Multiple covering volumes contribute
+the union of flags. Triple heal takes precedence over sanctuary.
+No combat forbids hostile actions at either endpoint, no PK forbids
+player hostility, no magic forbids spell use and no mob combat protects
+against mob hostility in either direction. A fight crosses no restricted
+boundary by attacking a protected target from outside. Both endpoints
+must share an arena or kill zone for the corresponding exception.
+
+A player is PK-eligible at base HP 30 or above or with murderer 0x02,
+outlaw 0x08 or PK-enable 0x400. Outside an arena or kill zone, require
+both players eligible. Safety blocks aggression against a lawful target.
+An unlawful attack flags the aggressor as outlaw on execution, including
+a miss. An unlawful kill adds murderer. Arena and kill-zone opponents may
+fight without incurring these penalties. Safe death alone changes the
+death cost, never eligibility. Preserve the existing §9.5 flag masks.
+
+Resolve the six attributes from the character row. Missing combat
+attributes on older test fixtures permit personal actions only. Equipment
+comes only from a matching equipped location and prototype slot. The
+backpack confers no bonuses. Reject unknown, mismatched and duplicate
+equipped slots. Use Slash (421) for melee weapons, Fire (425) and Aim
+for bows and Punch (430) with Brawling (450) when unarmed. Punch costs
+5000 exertion and uses an inclusive d4 base. Use the §9.1 family range
+in meters including quality modifiers with 2 m as the unarmed default.
+Use a bounded segment against the same collision source as movement,
+sampled at most 0.25 m apart. Physical attacks require clear sight.
+Single-target spell sight changes chance per §9.3a unless a specific
+spell requires clear sight. Explicitly cap targeted reach at 96 m.
+Equip armor before shields in damage reduction order, with stable item
+ID order inside each category.
+
+Opcode 210 effect IDs 1–8 respectively mean miss, hit, lethal hit, spell
+started, spell failed, spell resolved, spell interrupted and heal. Use
+the authoritative target position, and the caster for start, failure
+and interruption. Deliver only to viewers of the corresponding entity.
+The target zero of 104 selects self for self-capable spells. A target
+required by a hostile spell must be visible and distinct from the caster.
+Trance starts only after payment. Accepted movement, rest, an executed
+swing, damage and departure break it. A committed cast pays once even
+if the target vanishes. No queued result may target a replacement entity.
 
 ### 9.8 Inventory and economy (M5–M8)
 
