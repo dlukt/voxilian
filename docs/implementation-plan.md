@@ -1142,7 +1142,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
 - [x] **M9-T14e7v** Expose authenticated 105 and targeted /apply
   paths with private and world handles, tests for invalidation and
   durable activation receipts.
-- [ ] **M9-T14e7vi** Exercise the real linked items and special wands
+- [x] **M9-T14e7vi** Exercise the real linked items and special wands
   in PG18 through charge depletion and recovery. Consume a newly
   distilled potion. Verify ledger, power and caster costs.
 - [ ] **M9-T14e7vii** Verify all 53 seeded spell-bearing items and

@@ -18,15 +18,16 @@ import (
 // Real seed, ingress, transfers, recovery and ledger. Ticks and UTC
 // advance independently so we can cross a deadline while offline.
 type magicPG struct {
-	e    *sim.Engine
-	c    *content.Catalog
-	pool *pgxpool.Pool
-	p    *Players
-	cid  int64
-	id   sim.EntityID
-	ctx  context.Context
-	now  atomic.Int64
-	clk  *grindClock
+	event atomic.Pointer[sim.CombatEvent]
+	e     *sim.Engine
+	c     *content.Catalog
+	pool  *pgxpool.Pool
+	p     *Players
+	cid   int64
+	id    sim.EntityID
+	ctx   context.Context
+	now   atomic.Int64
+	clk   *grindClock
 }
 
 func playCasterPG(t *testing.T, spells []uint16, items []store.NewCharacterItem, draws ...uint64) *magicPG {
@@ -64,6 +65,7 @@ func playCasterPG(t *testing.T, spells []uint16, items []store.NewCharacterItem,
 	rolls := make(grindRolls, 256)
 	copy(rolls, draws)
 	g.e, err = sim.NewEngine(sim.EngineConfig{TickHz: 20}, sim.EngineDeps{
+		CombatEvents: func(ev sim.CombatEvent) { g.event.Store(&ev) }, ItemSpell: g.c.ItemSpell,
 		Notice: func(sim.EntityID, string) {}, PotionRecipe: g.c.PotionRecipe, Commerce: g.c.Commerce(),
 		Clock: g.clk, RNG: &rolls, Collision: captureTestCollision{}, RunGate: captureTestRunGate{}, Equipment: g.c.Equipment, Spells: g.c.CastProfile, Food: g.c.Food, Container: g.c.Container, DeathRuntime: sim.DeathRuntime{NowSeconds: g.now.Load}, AutomaticTransfers: func(tr sim.Transfer) bool { return g.p.SubmitTransfer(tr) }})
 	if err != nil {
@@ -199,6 +201,16 @@ func TestDistillRecipePG(t *testing.T) {
 	}
 	if err = json.Unmarshal(boot.Durable.Items[1].Enchants, &attr); err != nil || attr.Potency != 34 || !attr.Labelled || attr.Maker != g.cid || attr.Skill != 80 {
 		t.Fatal(attr, err)
+	}
+	if err = g.p.UseItem(g.ctx, g.id, boot.Durable.Items[1].ID, false); err != nil {
+		t.Fatal(err)
+	}
+	if ev := g.event.Load(); ev == nil || ev.Spell != 116 || ev.Effect != sim.EffectCastResolved || ev.Amount != attr.Potency {
+		t.Fatal("brewed potency", ev)
+	}
+	used := g.reload(t)
+	if len(used.Durable.Items) != 1 || used.Durable.Items[0].Qty != 1 || used.Vitals.Stomach != 11 || used.Vitals.Mana != boot.Vitals.Mana || used.Vitals.Vigor != boot.Vitals.Vigor {
+		t.Fatal(used)
 	}
 }
 
