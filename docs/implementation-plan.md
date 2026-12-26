@@ -1537,7 +1537,7 @@ Exit: prod compose deployable; outage/shutdown behaviors demonstrated; load gate
 - [x] **M12-T1c2** Expose the grant command and expected runtime role
   setting. Refuse incorrect and overprivileged connections before
   world start. Test config, command and redacted errors.
-- [ ] **M12-T1c3** Exercise the compiled server with separate database
+- [x] **M12-T1c3** Exercise the compiled server with separate database
   owner and runtime credentials. Verify login, purchases, saves, audit
   and restart. Test forbidden DDL, seeding, audit updates and migrations.
 - [ ] **M12-T1d** Ship the isolated prod Compose profile with GHCR

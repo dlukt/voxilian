@@ -24,13 +24,13 @@ import (
 // VOX_* variables prevent accidental use of the developer's credentials
 // or database. Keep the ephemeral DSN out of both argv and the file.
 type executable struct {
-	dir, path, config, dsn string
+	dir, path, config, dsn, runtimeRole string
 }
 
 func compileGame(t *testing.T, c config.Config) executable {
 	t.Helper()
 	dir := t.TempDir()
-	e := executable{dir: dir, path: filepath.Join(dir, "voxilian"), config: filepath.Join(dir, "server.yaml"), dsn: c.PGDSN}
+	e := executable{dir: dir, path: filepath.Join(dir, "voxilian"), config: filepath.Join(dir, "server.yaml"), dsn: c.PGDSN, runtimeRole: c.PGRuntimeRole}
 	build := exec.CommandContext(t.Context(), "go", "build", "-o", e.path, ".")
 	build.Dir = "../.."
 	if out, err := build.CombinedOutput(); err != nil {
@@ -64,7 +64,7 @@ func (e executable) command(ctx context.Context, args ...string) *exec.Cmd {
 			cmd.Env = append(cmd.Env, v)
 		}
 	}
-	cmd.Env = append(cmd.Env, "VOX_PG_DSN="+e.dsn)
+	cmd.Env = append(cmd.Env, "VOX_PG_DSN="+e.dsn, "VOX_PG_RUNTIME_ROLE="+e.runtimeRole)
 	return cmd
 }
 
