@@ -85,7 +85,11 @@ func (e *Engine) damagePlayer(a, b *entity, damage int, spell uint16, unlawful b
 	}
 	var err error
 	if damage >= b.vitals.HP {
-		result, err = e.lethal(b, DeathKillerIdentity{Kind: DeathKillerCharacter, CharacterID: a.characterID})
+		killer := DeathKillerIdentity{Kind: DeathKillerCharacter, CharacterID: a.characterID}
+		if a.mob != nil {
+			killer = DeathKillerIdentity{Kind: DeathKillerMob, MobID: int32(a.mob.slot.profile.ID)}
+		}
+		result, err = e.lethal(b, killer)
 		if err != nil {
 			return result, err
 		}
@@ -99,12 +103,14 @@ func (e *Engine) damagePlayer(a, b *entity, damage int, spell uint16, unlawful b
 	effect := EffectHit
 	if result.Killed {
 		effect = EffectLethal
-		if unlawful {
+		if unlawful && a.isPlayer {
 			a.durable.Flags |= FlagMurderer
 		}
 	}
 	if result.Applied > 0 {
-		a.recordFight(b.id, dealtDamage)
+		if a.isPlayer {
+			a.recordFight(b.id, dealtDamage)
+		}
 		if !result.Killed {
 			b.recordFight(a.id, tookDamage)
 		}

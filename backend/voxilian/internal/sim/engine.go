@@ -236,6 +236,9 @@ func (e *Engine) Step() {
 		if ent.mob != nil {
 			decision := e.decideMob(ent, tick)
 			e.mobMove(ent, tick, decision)
+			if decision.attack {
+				e.mobMelee(ent, decision.target)
+			}
 			ent.history.Append(PositionSample{Tick: tick, Position: ent.position})
 			continue
 		}
