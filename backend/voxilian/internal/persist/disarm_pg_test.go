@@ -80,9 +80,32 @@ func TestAutomaticDisarmPG(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	lock, err := pool.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer lock.Rollback(ctx)
+	if _, err = lock.Exec(ctx, "LOCK TABLE ledger IN ACCESS EXCLUSIVE MODE"); err != nil {
+		t.Fatal(err)
+	}
 	attack, err := e.EnqueuePlayerAttack(ctx, x, y)
 	if err != nil || attack.Applied == 0 || attack.Killed {
 		t.Fatalf("swing %+v %v", attack, err)
+	}
+	waitBlockedBackend(t, pool, "%ledger%")
+	canceled, stop := context.WithCancel(ctx)
+	stop()
+	if err = players.DrainTransfers(canceled); !errors.Is(err, context.Canceled) {
+		t.Fatal(err)
+	}
+	if players.SubmitTransfer(sim.Transfer{}) {
+		t.Fatal("transfer admitted after drain")
+	}
+	if err = lock.Rollback(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if err = players.DrainTransfers(ctx); err != nil || len(players.permits) != 0 {
+		t.Fatal("drain", err)
 	}
 	players.WaitTransfers()
 	select {

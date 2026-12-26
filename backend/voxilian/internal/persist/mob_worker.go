@@ -5,7 +5,6 @@ import (
 	"crypto/rand"
 	"errors"
 	"slices"
-	"sync"
 	"sync/atomic"
 	"time"
 
@@ -22,9 +21,7 @@ type MobWorker struct {
 	complete func(context.Context, sim.MobDefeatToken, []sim.GroundObject) error
 	failed   func(sim.MobDefeatToken, error)
 	slots    chan struct{}
-	mu       sync.Mutex
-	closed   bool
-	work     sync.WaitGroup
+	work     workSet
 }
 
 func NewMobWorker(p *Players, capacity int, failed func(sim.MobDefeatToken, error)) (*MobWorker, error) {
@@ -34,19 +31,15 @@ func NewMobWorker(p *Players, capacity int, failed func(sim.MobDefeatToken, erro
 	return &MobWorker{saver: p.saver, commit: p.store.CommitMobKill, complete: p.engine.EnqueueMobDefeat, failed: failed, slots: make(chan struct{}, capacity)}, nil
 }
 func (w *MobWorker) Reserve() (sim.MobPermit, bool) {
-	if !w.mu.TryLock() {
-		return sim.MobPermit{}, false
-	}
-	defer w.mu.Unlock()
-	if w.closed {
-		return sim.MobPermit{}, false
-	}
 	select {
 	case w.slots <- struct{}{}:
 	default:
 		return sim.MobPermit{}, false
 	}
-	w.work.Add(1)
+	if !w.work.begin() {
+		<-w.slots
+		return sim.MobPermit{}, false
+	}
 	var id [16]byte
 	rand.Read(id[:])
 	id[6] = id[6]&0x0f | 0x40
@@ -58,7 +51,7 @@ func (w *MobWorker) Reserve() (sim.MobPermit, bool) {
 		}
 		d.Drops = slices.Clone(d.Drops)
 		go func() {
-			defer w.work.Done()
+			defer w.work.finish()
 			defer func() { <-w.slots }()
 			if d.Token.Operation != id {
 				w.failed(d.Token, store.ErrMobConflict)
@@ -74,12 +67,10 @@ func (w *MobWorker) Reserve() (sim.MobPermit, bool) {
 }
 
 // Drain closes admission before joining, while the owner still runs.
-func (w *MobWorker) Drain() {
-	w.mu.Lock()
-	w.closed = true
-	w.mu.Unlock()
-	w.work.Wait()
-}
+func (w *MobWorker) Drain() { _ = w.DrainContext(context.Background()) }
+
+// DrainContext never cancels a submitted kill or reopens admission.
+func (w *MobWorker) DrainContext(ctx context.Context) error { return w.work.drain(ctx) }
 
 func (w *MobWorker) run(ctx context.Context, d sim.MobDefeat) error {
 	x, y, z, err := storePosition(d.Position.X, d.Position.Y, d.Position.Z)

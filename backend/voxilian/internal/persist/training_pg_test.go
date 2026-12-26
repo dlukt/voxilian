@@ -145,7 +145,12 @@ func TestTrainingGrindPG(t *testing.T) {
 	}
 	// Replaying a full live image after all the automatic writes must
 	// preserve both the completed skill and the final practice window.
-	service.WaitGains()
+	if err := service.DrainChanges(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if service.SubmitGain(sim.PlayerChange{}) || len(service.permits) != 0 {
+		t.Fatal("automatic changes admitted or leaked capacity after drain")
+	}
 	if err := service.SaveNow(ctx); err != nil {
 		t.Fatal(err)
 	}

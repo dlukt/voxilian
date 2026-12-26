@@ -227,17 +227,11 @@ func (p *Players) commitTransfer(ctx context.Context, tr sim.Transfer) error {
 // SubmitTransfer admits a server-initiated transfer without blocking the
 // owner. A false result leaves rollback to the submitting owner turn.
 func (p *Players) SubmitTransfer(tr sim.Transfer) bool {
-	if !p.available() {
+	if !p.admitAutomatic(&p.automaticTransfers) {
 		return false
 	}
-	select {
-	case p.permits <- struct{}{}:
-	default:
-		return false
-	}
-	p.automaticTransfers.Add(1)
 	go func() {
-		defer p.automaticTransfers.Done()
+		defer p.automaticTransfers.finish()
 		defer func() { <-p.permits }()
 		// commitTransfer delivers every outcome to the owner, including a
 		// clean rollback. Only ambiguous failures require a recovery callback.
@@ -248,4 +242,7 @@ func (p *Players) SubmitTransfer(tr sim.Transfer) bool {
 
 // WaitTransfers joins automatic deliveries after admission stops and
 // before closing the simulation owner.
-func (p *Players) WaitTransfers() { p.automaticTransfers.Wait() }
+func (p *Players) WaitTransfers() { _ = p.automaticTransfers.join(context.Background(), false) }
+
+// DrainTransfers seals automatic transfer work and waits for owner receipts.
+func (p *Players) DrainTransfers(ctx context.Context) error { return p.automaticTransfers.drain(ctx) }

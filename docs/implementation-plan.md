@@ -1358,7 +1358,7 @@ Exit: E2E login → WS → world against configured realm using a headless test 
 - [x] **R2f1** Seal death, penalty and portal admission and await
   earlier reservations, queued work and active callbacks. Preserve
   existing error and shutdown outcomes. Add portal startup notification.
-- [ ] **R2f2** Give mob, automatic change and automatic transfer work
+- [x] **R2f2** Give mob, automatic change and automatic transfer work
   bounded joins and terminal admission. Test concurrent submission and
   seal, including completion after a caller timeout.
 - [ ] **R2f3** Finish earlier owner proposals during quiescence. Test

@@ -3,11 +3,14 @@ package persist
 import (
 	"context"
 	"errors"
+	"sync"
+	"sync/atomic"
+	"testing"
+	"time"
+
 	"github.com/dlukt/voxilian/internal/sim"
 	"github.com/dlukt/voxilian/internal/store"
 	"github.com/dlukt/voxilian/internal/world"
-	"testing"
-	"time"
 )
 
 func TestMobWorkerAmbiguousCommitAndReloadPG(t *testing.T) {
@@ -70,10 +73,17 @@ func TestMobWorkerAmbiguousCommitAndReloadPG(t *testing.T) {
 		}
 		return nil
 	}
+	canceled, stop := context.WithCancel(ctx)
+	stop()
+	if err = w.DrainContext(canceled); !errors.Is(err, context.Canceled) {
+		t.Fatal(err)
+	}
 	permit.Submit(req)
 	req.Drops[0].Qty = 10
 	permit.Submit(req)
-	w.Drain()
+	if err = w.DrainContext(ctx); err != nil {
+		t.Fatal(err)
+	}
 	if attempts != 3 || deliveries != 2 {
 		t.Fatal(attempts, deliveries)
 	}
@@ -91,6 +101,48 @@ func TestMobWorkerAmbiguousCommitAndReloadPG(t *testing.T) {
 	}
 	if len(events) != 2 || events[0].Kind != sim.KindGroundItem || events[1].Kind != sim.KindMobCorpse || events[1].Proto != 33 || fresh.TrackedCount() != 1 {
 		t.Fatal(events)
+	}
+}
+
+func TestMobWorkerConcurrentDrain(t *testing.T) {
+	var received, accepted atomic.Int64
+	w := &MobWorker{slots: make(chan struct{}, 8), failed: func(_ sim.MobDefeatToken, err error) {
+		if !errors.Is(err, store.ErrMobConflict) {
+			t.Error(err)
+		}
+		received.Add(1)
+	}}
+	first, ok := w.Reserve()
+	if !ok {
+		t.Fatal("missing reservation")
+	}
+	start := make(chan struct{})
+	var group sync.WaitGroup
+	for range 32 {
+		group.Go(func() {
+			<-start
+			if slot, ok := w.Reserve(); ok {
+				accepted.Add(1)
+				// Mismatched operation exercises the terminal failure callback.
+				slot.Submit(sim.MobDefeat{})
+			}
+		})
+	}
+	canceled, cancel := context.WithCancel(t.Context())
+	cancel()
+	close(start)
+	if err := w.DrainContext(canceled); !errors.Is(err, context.Canceled) {
+		t.Fatal(err)
+	}
+	group.Wait()
+	if _, ok = w.Reserve(); ok {
+		t.Fatal("admitted on closed worker")
+	}
+	first.Submit(sim.MobDefeat{})
+	ctx, stop := context.WithTimeout(t.Context(), 2*time.Second)
+	defer stop()
+	if err := w.DrainContext(ctx); err != nil || received.Load() != accepted.Load()+1 || len(w.slots) != 0 {
+		t.Fatal(err, received.Load(), accepted.Load(), len(w.slots))
 	}
 }
 

@@ -11,13 +11,14 @@ import (
 type workSet struct {
 	mu     sync.Mutex
 	active int
-	sealed chan struct{}
+	sealed bool
+	idle   chan struct{}
 }
 
 func (w *workSet) begin() bool {
 	w.mu.Lock()
 	defer w.mu.Unlock()
-	if w.sealed != nil {
+	if w.sealed {
 		return false
 	}
 	w.active++
@@ -31,25 +32,30 @@ func (w *workSet) finish() {
 		panic("persist: duplicate work completion")
 	}
 	w.active--
-	if w.active == 0 && w.sealed != nil {
-		close(w.sealed)
+	if w.active == 0 && w.idle != nil {
+		close(w.idle)
+		w.idle = nil
 	}
 }
 
-func (w *workSet) drain(ctx context.Context) error {
+func (w *workSet) drain(ctx context.Context) error { return w.join(ctx, true) }
+
+// join can also wait for a quiet point without sealing a live group.
+// A timed-out caller leaves no waiter goroutine or new admission path.
+func (w *workSet) join(ctx context.Context, seal bool) error {
 	w.mu.Lock()
-	if w.sealed == nil {
-		w.sealed = make(chan struct{})
-		if w.active == 0 {
-			close(w.sealed)
-		}
+	if seal {
+		w.sealed = true
 	}
-	done := w.sealed
-	idle := w.active == 0
-	w.mu.Unlock()
-	if idle {
+	if w.active == 0 {
+		w.mu.Unlock()
 		return nil
 	}
+	if w.idle == nil {
+		w.idle = make(chan struct{})
+	}
+	done := w.idle
+	w.mu.Unlock()
 	select {
 	case <-done:
 		return nil

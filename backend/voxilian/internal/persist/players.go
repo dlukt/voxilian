@@ -25,8 +25,8 @@ type Players struct {
 	acknowledged       map[int64]checkpointReceipt
 	TransferFailed     func(sim.Transfer, error)
 	Failed             func(sim.ChangeToken, error)
-	changes            sync.WaitGroup
-	automaticTransfers sync.WaitGroup
+	changes            workSet
+	automaticTransfers workSet
 	store              *store.PGStore
 	transfers          transferCommitter
 	engine             *sim.Engine
@@ -237,9 +237,10 @@ func (p *Players) change(ctx context.Context, begin func() (sim.PlayerChange, er
 // as other bounded owner-initiated debits.
 func (p *Players) SubmitGain(c sim.PlayerChange) bool { return p.SubmitChange(c) }
 
-// SubmitChange never waits on the owner. Its permit is held until the
-// terminal owner reply including any necessary recovery fence.
-func (p *Players) SubmitChange(c sim.PlayerChange) bool {
+// Reserve the same bounded capacity used by synchronous changes.
+// Acquire lifetime ownership before publishing the goroutine, so a
+// concurrent drain cannot observe an empty group and miss its work.
+func (p *Players) admitAutomatic(group *workSet) bool {
 	if !p.available() {
 		return false
 	}
@@ -248,9 +249,21 @@ func (p *Players) SubmitChange(c sim.PlayerChange) bool {
 	default:
 		return false
 	}
-	p.changes.Add(1)
+	if !group.begin() {
+		<-p.permits
+		return false
+	}
+	return true
+}
+
+// SubmitChange never waits on the owner. Its permit is held until the
+// terminal owner reply including any necessary recovery fence.
+func (p *Players) SubmitChange(c sim.PlayerChange) bool {
+	if !p.admitAutomatic(&p.changes) {
+		return false
+	}
 	go func() {
-		defer p.changes.Done()
+		defer p.changes.finish()
 		defer func() { <-p.permits }()
 		if err := p.commit(context.Background(), c); err != nil && p.Failed != nil {
 			p.Failed(c.Token, err)
@@ -260,8 +273,11 @@ func (p *Players) SubmitChange(c sim.PlayerChange) bool {
 }
 
 // WaitChanges joins accepted gains and debits once admission has stopped.
-func (p *Players) WaitChanges() { p.changes.Wait() }
-func (p *Players) WaitGains()   { p.WaitChanges() }
+func (p *Players) WaitChanges() { _ = p.changes.join(context.Background(), false) }
+
+// DrainChanges seals automatic changes after upstream producers exit.
+func (p *Players) DrainChanges(ctx context.Context) error { return p.changes.drain(ctx) }
+func (p *Players) WaitGains()                             { p.WaitChanges() }
 
 func (p *Players) commit(ctx context.Context, c sim.PlayerChange) error {
 	work, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
