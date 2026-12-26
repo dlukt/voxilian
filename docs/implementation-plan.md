@@ -1,6 +1,6 @@
-# Voxilian Backend — Implementation Plan (v1.66)
+# Voxilian Backend — Implementation Plan (v1.67)
 
-> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.15).
+> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.16).
 > This file is the WHAT-ORDER + WHO-DOES-IT tracker.
 > If implementation discovers the spec is wrong, change the SPEC first
 > (separate commit), then implement — never silently diverge.
@@ -873,8 +873,16 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   complete school and skill eligibility checks.
 - [x] **M9-T12b** Vendor inventories and prices, plus live 220 delivery
   and a purchase against the shipped catalog.
-- [ ] **M9-T14a** Core status timers, cleansing, healing and player
-  resource transfers. Check live prerequisites, cleanup and expiry.
+- [ ] **M9-T14a1** Implement the three healing formulas and full-health
+  gate. Check successful, denied and interrupted casts (§9.7.9).
+- [ ] **M9-T14a2** Route Breath of Life and Relay. Cover cap checks,
+  failed routing, expiry and competing changes.
+- [ ] **M9-T14a3** Add timed personal effects, cancellation and Mana
+  Focus. Check transaction, wrap, handoff and death boundaries.
+- [ ] **M9-T14a4** Resolve poison and disease exposure from monsters
+  and corresponding cures, with damage and expiry checks.
+- [ ] **M9-T14a5** Integrate Purify and Purge with the shared status
+  rules for players and enemy casters. Item curses belong to T14e.
 - [ ] **M9-T14b** Defenses, debuffs and movement or attack controls.
   Apply to mob and player targets where appropriate.
 - [ ] **M9-T14c** Room spells, sustained costs, walls, area effects

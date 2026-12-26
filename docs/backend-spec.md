@@ -1,4 +1,4 @@
-# Voxilian Backend SPEC (v0.4.15)
+# Voxilian Backend SPEC (v0.4.16)
 
 > Living backend contract. See [the implementation plan](implementation-plan.md)
 > for verified work, dependencies and release gates. Requirements describe
@@ -13686,6 +13686,61 @@ must preserve the OpID and refresh a stale route (§5.5). Never deliver
 to a new entity that occupies a retired slot. Before allocating an
 OpID, check same-cell locality. Local changes need no dedupe entry.
 
+#### 9.7.9 Restorative spells and personal effects (M9-T14a)
+
+Resolve eligibility before the success roll, then recheck on release.
+Only the payment receipt starts a cast. A new failure at release
+interrupts it without refund. Use the existing target, volume, sight,
+trance and combat rules and §9.7.8 receiver. Unspecified target types
+on earlier test catalogs keep their §8.2.3 behavior. Use integer
+division toward zero and inclusive random endpoints. Power is the
+accepted, snapshotted cast power. The karma and vitals in a target
+formula are the recipient's current values. Karma awards belong to
+the later justice system.
+
+* For player-targeted Minor Heal, Hospice and Major Heal require HP
+  below MaxHP. Use normal healing. Minor Heal gains 1–5 plus
+  (power + 1)/20 plus karma/20, bounded 1–10, then an extra 2–5 for
+  a player ineligible for PK. Hospice gains −3 to 3 plus power/5 plus
+  karma/10, bounded 0–25. Major Heal gains 7–13 plus power/5 plus
+  karma/5, bounded 0–50. Report the applied gain only.
+* Breath of Life requires another player and caster HP above 10.
+  Transfer floor(caster HP × clamp(karma, 10, 80) / 100), leaving at
+  least ten HP. The recipient gains floor(transfer × (75 + power/2)
+  / 100). Cap their HP at the lesser of 130 and 1.5 × MaxHP, or
+  MaxHP when marked with dishonor. Reject a recipient already at
+  their effective cap or a zero gain. Use §9.4.8 overcap healing.
+* Relay requires another player with vigor below 150, outside Second
+  Wind, and caster vigor above 15. Use the lowest of power, caster
+  vigor minus ten and 150 minus recipient vigor. Charge 10,000
+  exertion per unit and grant 12,500 negative exertion per unit,
+  with §9.4.19 conversion and residuals. Plan both sides of each
+  transfer before publishing either. A failed route changes neither.
+  Both are vitals changes subject to ordinary snapshot persistence.
+* Store transient personal effects on their owner across cell handoff.
+  Take no second cost for a duplicate nonstacking enchantment.
+  At most one active record per effect key. An explicit catalog
+  duration in seconds overrides a default duration for a timed
+  enchantment. Use unsigned tick differences with duration below
+  half range. Expire at equality. Zero-duration indefinite effects
+  terminate on the specified event. Discard these transient effects on
+  real death or removal. Preserve the separate durable Forget and
+  Second Wind rules. Trigger visible combat effects through 210.
+* Mana Focus is indefinite and cannot stack. Apply its power to the
+  existing mana regeneration and attack damage formulas. A move,
+  taking damage, resting, an ordinary swing or a paid non-attack
+  cast breaks it. A direct attack or drain spell retains it. Do not
+  restart armed regeneration timers or overwrite supplied base inputs.
+* For Purge choose beneficial personal enchantments on a hostile
+  player. For Purify choose harmful personal enchantments on self.
+  Reject an empty candidate set. Include Touch as beneficial and Hold
+  as harmful. Exclude room effects, durable suppression, item modifiers
+  and pending illusion refunds. Iterate in stable spell ID order. At
+  power ≥60 with at least two candidates, first remove one uniformly
+  chosen candidate. Roll 1–100 per remaining candidate and remove
+  when strictly below power. Cures and dispels keep the original
+  expiry on any surviving condition.
+
 ### 9.8 Inventory and economy (M5–M8)
 
 * Every externally referenced object has a typed handle. Sim checks
@@ -14097,6 +14152,7 @@ Use the player's own handle as the source for private 209 replies.
 
 ## 14. Version history
 
+- v0.4.16 — specify live healing, resource transfers, personal status and dispel rules.
 - v0.4.15 — define bestiary, spawns, cast pools, loot normalization and service coverage.
 - v0.4.14 — project confirmed corpses independently of database clock skew.
 
