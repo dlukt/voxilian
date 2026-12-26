@@ -8,6 +8,7 @@ import (
 )
 
 var (
+	ErrEquipmentUse           = errors.New("sim: use requires equipment transaction")
 	ErrConfirmPotion          = errors.New("sim: confirm permanent school removal")
 	ErrPlayerBusy             = errors.New("sim: player has pending work")
 	ErrStaleChange            = errors.New("sim: stale player change")
@@ -128,6 +129,11 @@ func (e *Engine) BeginItemUse(id EntityID, itemID int64, foodOnly bool) (PlayerC
 		return PlayerChange{}, ErrActionDenied
 	}
 	it := ent.durable.Items[idx]
+	if !foodOnly && e.equipment != nil {
+		if _, ok := e.equipment(it.ProtoID); ok {
+			return PlayerChange{}, ErrEquipmentUse
+		}
+	}
 	if !foodOnly && e.progression.ForgetSchool != nil {
 		if school, ok := e.progression.ForgetSchool(it.ProtoID); ok {
 			return e.beginPotion(ent, it, school)

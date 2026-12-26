@@ -17,15 +17,16 @@ import (
 // lifecycle guard serializes load/release for one character. No registry
 // lock is held during I/O or owner admission.
 type Players struct {
-	Failed   func(sim.ChangeToken, error)
-	gains    sync.WaitGroup
-	store    *store.PGStore
-	engine   *sim.Engine
-	saver    *sim.Saver
-	permits  chan struct{}
-	mu       sync.Mutex
-	roots    map[int64][]sim.AggregateKey
-	retiring map[int64]bool
+	TransferFailed func(sim.Transfer, error)
+	Failed         func(sim.ChangeToken, error)
+	gains          sync.WaitGroup
+	store          *store.PGStore
+	engine         *sim.Engine
+	saver          *sim.Saver
+	permits        chan struct{}
+	mu             sync.Mutex
+	roots          map[int64][]sim.AggregateKey
+	retiring       map[int64]bool
 	// Publish is installed before serving. It reports committed updates
 	// only. A presentation failure cannot cause a second debit.
 	Publish func(sim.PlayerView, []sim.StackDebit) error
@@ -158,9 +159,13 @@ func characterImage(v sim.PlayerView) (store.CharacterSnapshot, error) {
 // UseItem reserves bounded capacity before taking an owner hold. Once
 // admitted, a client disconnect can no longer abandon the completion.
 func (p *Players) UseItem(ctx context.Context, id sim.EntityID, item int64, foodOnly bool) error {
-	return p.change(ctx, func() (sim.PlayerChange, error) {
+	err := p.change(ctx, func() (sim.PlayerChange, error) {
 		return p.engine.EnqueueBeginItemUse(ctx, id, item, foodOnly)
 	})
+	if errors.Is(err, sim.ErrEquipmentUse) {
+		return p.MoveItem(ctx, sim.ItemAction{Kind: sim.EquipItem, Actor: id, Item: item})
+	}
+	return err
 }
 
 // Cast reserves scarce capacity before the owner can freeze live state.
