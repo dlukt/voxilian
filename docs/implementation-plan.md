@@ -801,7 +801,7 @@ Exit: atomic player trade + bank/vault with ledger audit; race tests green.
   for critical admission (§10). Exercise health response boundaries.
 - [x] **M8-T3b2** Apply the readiness gate before live item, trading
   and service holds. Keep cancellation and recovery available.
-- [ ] **M8-T3b3** Interrupt a real PG trade and simulate a lost
+- [x] **M8-T3b3** Interrupt a real PG trade and simulate a lost
   acknowledgement after commit. Verify materialized recovery and ledger
   after reconnect with no speculative retry.
 - [ ] **M8 exit criteria met** (trade fuzz: random interleavings never duplicate/lose items or coins — ledger reconciles).

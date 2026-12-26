@@ -24,6 +24,7 @@ type Players struct {
 	Failed         func(sim.ChangeToken, error)
 	gains          sync.WaitGroup
 	store          *store.PGStore
+	transfers      transferCommitter
 	engine         *sim.Engine
 	saver          *sim.Saver
 	permits        chan struct{}
@@ -40,7 +41,7 @@ func NewPlayers(st *store.PGStore, e *sim.Engine, saver *sim.Saver, capacity int
 	if st == nil || e == nil || saver == nil || capacity <= 0 {
 		return nil, errors.New("persist: missing player service dependency or capacity")
 	}
-	return &Players{store: st, engine: e, saver: saver, permits: make(chan struct{}, capacity), roots: make(map[int64][]sim.AggregateKey), retiring: make(map[int64]bool), servicing: make(map[sim.EntityID]bool)}, nil
+	return &Players{store: st, transfers: st, engine: e, saver: saver, permits: make(chan struct{}, capacity), roots: make(map[int64][]sim.AggregateKey), retiring: make(map[int64]bool), servicing: make(map[sim.EntityID]bool)}, nil
 }
 
 func (p *Players) available() bool { return p.Ready == nil || p.Ready() }

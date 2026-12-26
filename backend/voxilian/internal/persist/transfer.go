@@ -9,6 +9,12 @@ import (
 	"github.com/dlukt/voxilian/internal/store"
 )
 
+// Keep the receipt boundary explicit. A transport failure here cannot
+// establish whether the underlying transaction committed.
+type transferCommitter interface {
+	CommitTransfer(context.Context, store.TransferRequest) (store.TransferResult, error)
+}
+
 func (p *Players) MoveItem(ctx context.Context, r sim.ItemAction) error {
 	if !p.available() {
 		return sim.ErrPersistenceUnavailable
@@ -87,7 +93,7 @@ func (p *Players) writeTransfer(ctx context.Context, tr sim.Transfer) (sim.Trans
 				receipt.GroundRevision = m.ExpectedRevision + 1
 			}
 		}
-		res, err := p.store.CommitTransfer(ctx, req)
+		res, err := p.transfers.CommitTransfer(ctx, req)
 		if err != nil {
 			return nil, mapStale("transfer", err)
 		}
