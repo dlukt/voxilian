@@ -45,6 +45,8 @@ func actionError(err error) error {
 	switch {
 	case err == nil:
 		return nil
+	case errors.Is(err, sim.ErrConfirmPotion):
+		return &ClientError{Code: proto.ErrorCodeActionDenied, Message: "This permanently removes a school and may reduce maximum health. Use the same potion again to confirm."}
 	case errors.Is(err, sim.ErrEntityNotFound), errors.Is(err, sim.ErrEntityNotPlayer):
 		return invalidHandle()
 	case errors.Is(err, sim.ErrCombatCooldown), errors.Is(err, sim.ErrActionDenied), errors.Is(err, sim.ErrPlayerNotAlive):

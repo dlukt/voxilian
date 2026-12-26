@@ -692,7 +692,7 @@ Exit: skills/HP advance by use per M59 math; trainers gate by learn points.
 - [x] **M6-T3a** Expire training windows, including idle players and
   late recovery. Configurable atrophy defaults off. Check both schools
   and non-stacking marker reset (§9.7.6).
-- [ ] **M6-T3b** School potion validation, atomic debit and permanent
+- [x] **M6-T3b** School potion validation, atomic debit and permanent
   ability removal, including restart behavior.
 - [ ] **M6-T3c** Temporary Riija Forget suppression, eligibility,
   expiry, recovery and private presentation.

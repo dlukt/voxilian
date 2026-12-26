@@ -8,6 +8,7 @@ import (
 )
 
 var (
+	ErrConfirmPotion          = errors.New("sim: confirm permanent school removal")
 	ErrPlayerBusy             = errors.New("sim: player has pending work")
 	ErrStaleChange            = errors.New("sim: stale player change")
 	ErrPlayerRecoveryRequired = errors.New("sim: player requires materialized recovery")
@@ -104,13 +105,13 @@ func (ent *entity) holdChange(after PlayerView, anchor uint32, debits []StackDeb
 }
 
 // BeginItemUse stages use/eat against the owner's exact inventory.
-// Future non-food uses must be explicitly permitted for 105 only.
+// Opcode 116 cannot consume a school potion or confirm its warning.
 func (e *Engine) BeginItemUse(id EntityID, itemID int64, foodOnly bool) (PlayerChange, error) {
 	ent, err := e.resolveActivePlayer(id)
 	if err != nil {
 		return PlayerChange{}, err
 	}
-	if ent.durable == nil || e.food == nil {
+	if ent.durable == nil {
 		return PlayerChange{}, ErrActionDenied
 	}
 	idx := slices.IndexFunc(ent.durable.Items, func(i PlayerInventoryItemState) bool { return i.ID == itemID })
@@ -118,6 +119,14 @@ func (e *Engine) BeginItemUse(id EntityID, itemID int64, foodOnly bool) (PlayerC
 		return PlayerChange{}, ErrActionDenied
 	}
 	it := ent.durable.Items[idx]
+	if !foodOnly && e.progression.ForgetSchool != nil {
+		if school, ok := e.progression.ForgetSchool(it.ProtoID); ok {
+			return e.beginPotion(ent, it, school)
+		}
+	}
+	if e.food == nil {
+		return PlayerChange{}, ErrActionDenied
+	}
 	food, ok := e.food(it.ProtoID)
 	if !ok || it.Qty <= 0 {
 		return PlayerChange{}, ErrActionDenied
@@ -167,7 +176,7 @@ func (e *Engine) FinishPlayerChange(token ChangeToken, outcome ChangeOutcome) (P
 		if ent.vitals.Mana != before.Mana {
 			e.reconcileMana(ent, e.CurrentTick())
 		}
-		if ent.vitals.HP != before.HP {
+		if ent.vitals.HP != before.HP || ent.vitals.MaxHP != before.MaxHP {
 			e.reconcileHealth(ent, e.CurrentTick())
 		}
 	case ChangeAborted:
@@ -212,4 +221,58 @@ func (r finishChangeRequest) apply(e *Engine) (PlayerView, error) {
 }
 func (e *Engine) EnqueueFinishPlayerChange(ctx context.Context, token ChangeToken, outcome ChangeOutcome) (PlayerView, error) {
 	return submitOwner(ctx, e, finishChangeRequest{token, outcome})
+}
+
+// beginPotion stages removal on a private copy. The first request
+// cannot spend an item or draw the weaponcraft loss roll.
+func (e *Engine) beginPotion(p *entity, it PlayerInventoryItemState, school int) (PlayerChange, error) {
+	if e.progression.Lookup == nil || school < 1 || school > 7 || it.Qty < 1 || p.trance != nil || p.portalInFlight {
+		return PlayerChange{}, ErrActionDenied
+	}
+	view := p.view()
+	list := &view.Durable.Spells
+	if school == 7 {
+		list = &view.Durable.Skills
+	}
+	kept := (*list)[:0]
+	sum := 0
+	for _, row := range *list {
+		spec, ok := e.progression.Lookup(AbilityRef{uint16(row.ID), school != 7})
+		if !ok {
+			return PlayerChange{}, ErrActionDenied
+		}
+		if spec.Excluded || spec.School != school {
+			kept = append(kept, row)
+			continue
+		}
+		if school == 7 && (row.ID == 401 || row.ID == 421) {
+			sum += int(row.Ability)
+		}
+	}
+	if len(kept) == len(*list) {
+		return PlayerChange{}, ErrActionDenied
+	}
+	if p.potionWarning != it.ID {
+		p.potionWarning = it.ID
+		return PlayerChange{}, ErrConfirmPotion
+	}
+	p.potionWarning = 0
+	*list = kept
+	if school == 7 {
+		loss, err := rollBounded(e.rng, sum/40, sum/20)
+		if err != nil {
+			return PlayerChange{}, err
+		}
+		v, delta, err := AdjustBaseMaxHP(p.vitals, -max(1, loss), p.runtimeInputs.EffectiveStamina)
+		if err != nil {
+			return PlayerChange{}, err
+		}
+		view.Status.Vitals, _, err = AdjustMaxHP(v, delta)
+		if err != nil {
+			return PlayerChange{}, err
+		}
+	}
+	debits := []StackDebit{{ItemID: it.ID, ProtoID: it.ProtoID, Before: it.Qty, Amount: 1}}
+	applyDebits(&view.Durable, debits)
+	return p.holdChange(view, p.stomachAnchorTick, debits)
 }

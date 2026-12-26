@@ -1,0 +1,9 @@
+format: 1
+items:
+  - {id: 7001, key: forget_shalille, version: 1, kind: potion, school: 1}
+  - {id: 7002, key: forget_qor, version: 1, kind: potion, school: 2}
+  - {id: 7003, key: forget_kraanan, version: 1, kind: potion, school: 3}
+  - {id: 7004, key: forget_faren, version: 1, kind: potion, school: 4}
+  - {id: 7005, key: forget_riija, version: 1, kind: potion, school: 5}
+  - {id: 7006, key: forget_jala, version: 1, kind: potion, school: 6}
+  - {id: 7007, key: forget_weaponcraft, version: 1, kind: potion, school: 7}

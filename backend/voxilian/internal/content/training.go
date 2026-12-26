@@ -50,3 +50,11 @@ func (c *Catalog) Lessons(proto uint16) []sim.AbilityRef {
 	}
 	return roster
 }
+
+func (c *Catalog) ForgetSchool(proto int32) (int, bool) {
+	if proto < 1 || proto > 65535 {
+		return 0, false
+	}
+	i, ok := c.items[uint16(proto)]
+	return i.School, ok && i.Kind == "potion" && i.School > 0 && i.School <= 7
+}
