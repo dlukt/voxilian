@@ -3,7 +3,7 @@ package sim
 // A static corpse has an entity handle but no combatant or movement
 // history. Both preflight and release resolve the very same handle.
 func (e *Engine) castTarget(a *entity, id EntityID, s SpellProfile, power int) (*entity, TargetResolution, error) {
-	if s.Target == "corpse" || s.Effect == "animate" || s.Effect == "portal_of_life" {
+	if s.Target == "corpse" || s.Effect == "defile" || s.Effect == "animate" || s.Effect == "portal_of_life" {
 		check, err := e.corpseTarget(a, id, s, power)
 		return nil, check, err
 	}
@@ -33,6 +33,10 @@ func (e *Engine) corpseTarget(a *entity, id EntityID, s SpellProfile, power int)
 		return TargetResolution{}, ErrPlayerBusy
 	}
 	switch s.Effect {
+	case "defile":
+		if !e.canDefile(a, body) {
+			return TargetResolution{}, ErrActionDenied
+		}
 	case "animate":
 		if !e.canAnimate(a, body, power) {
 			return TargetResolution{}, ErrActionDenied
@@ -52,6 +56,9 @@ func (e *Engine) corpseTarget(a *entity, id EntityID, s SpellProfile, power int)
 
 func (e *Engine) castOnCorpse(a *entity, c *pendingCast) error {
 	body := e.ground.objects[c.target]
+	if c.spell.Effect == "defile" {
+		return e.defile(a, c, body)
+	}
 	if c.spell.Effect == "animate" {
 		return e.animate(a, c, body)
 	}
@@ -124,6 +131,9 @@ func (e *Engine) beginCorpseChange(a *entity, c *pendingCast, after PlayerView) 
 
 func (e *Engine) finishCorpseChange(held *heldChange, outcome ChangeOutcome) {
 	id := held.corpse
+	if held.release.defiled != 0 {
+		e.ground.defiles.finish(held.release.defiled, outcome == ChangeCommitted)
+	}
 	if held.release.risen != nil {
 		e.population.temporary--
 	}

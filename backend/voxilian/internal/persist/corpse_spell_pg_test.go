@@ -79,25 +79,8 @@ func TestPlayersPortalCastPG(t *testing.T) {
 	}
 	add(victim)
 	a, b := add(caster), add(other)
-	run, cancel := context.WithCancel(t.Context())
-	done := make(chan error, 1)
-	go func() { done <- e.Run(run) }()
-	t.Cleanup(func() { cancel(); <-done })
+	timeout := runCorpseOwner(t, e, a)
 	executor, _ = startPortalExecutor(t, PortalExecutorConfig{Store: st, Saver: saver, Sink: e, Workers: 1, QueueCapacity: 2})
-	timeout, stop := context.WithTimeout(ctx, 5*time.Second)
-	defer stop()
-	for {
-		_, err = e.EnqueuePlayerView(timeout, a)
-		if !errors.Is(err, sim.ErrEngineNotRunning) {
-			break
-		}
-		if timeout.Err() != nil {
-			t.Fatal(timeout.Err())
-		}
-	}
-	if err != nil {
-		t.Fatal(err)
-	}
 	if err = service.Cast(timeout, a, body, 110); err != nil {
 		t.Fatal(err)
 	}
@@ -125,5 +108,108 @@ func TestPlayersPortalCastPG(t *testing.T) {
 		if id == caster && (rec.Character.ExpectedRevision != 2 || after.Mana >= v.Mana) || id == other && (rec.Character.ExpectedRevision != 1 || after.Mana != v.Mana) {
 			t.Fatal(id, rec.Character, after)
 		}
+	}
+}
+
+func runCorpseOwner(t *testing.T, e *sim.Engine, a sim.EntityID) context.Context {
+	t.Helper()
+	run, cancel := context.WithCancel(t.Context())
+	done := make(chan error, 1)
+	go func() { done <- e.Run(run) }()
+	t.Cleanup(func() { cancel(); <-done })
+
+	timeout, stop := context.WithTimeout(t.Context(), 5*time.Second)
+	t.Cleanup(stop)
+	var err error
+	for {
+		_, err = e.EnqueuePlayerView(timeout, a)
+		if !errors.Is(err, sim.ErrEngineNotRunning) {
+			break
+		}
+		if timeout.Err() != nil {
+			t.Fatal(timeout.Err())
+		}
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	return timeout
+}
+
+func TestDefileOfflineVictimAndRecoverPG(t *testing.T) {
+	ctx, pool, q, st, deathSaver, victim := portalPGSetup(t, "defile-offline", "Undisturbed")
+	v := portalPGVitals(t)
+	d := portalPGDurable()
+	d.Karma = 20
+	id := portalPGDeathEntry(t, ctx, deathSaver, st, victim, v, d)
+	if _, err := pool.Exec(ctx, `INSERT INTO spell_protos (id,school,level,mana,exertion,cast_ms,min_hp,outlaw,harmful,reagents,params,version)
+ VALUES (49,2,3,0,2,0,0,false,false,'{}','{}',1)`); err != nil {
+		t.Fatal(err)
+	}
+	caster := pgAccountChar(t, q, "defile-caster", "Cleric")
+	raw, err := json.Marshal(v)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := st.SaveCharacterSnapshot(ctx, store.CharacterSnapshot{ID: caster, Karma: -40, Vitals: raw, Advancement: []byte("{}"), Spells: []store.CharacterSpellSnapshot{{SpellID: 49, Ability: 80}}}); err != nil {
+		t.Fatal(err)
+	}
+	var service *Players
+	var body sim.EntityID
+	e, err := sim.NewEngine(sim.EngineConfig{TickHz: 20}, sim.EngineDeps{
+		Clock: captureTestClock{}, RNG: &captureTestRNG{}, Collision: captureTestCollision{}, RunGate: captureTestRunGate{},
+		WorldEvents: func(ev sim.WorldEvent) {
+			if ev.Kind == sim.KindCorpse && !ev.Removed {
+				body = ev.Entity
+			}
+		},
+		DeathRuntime: sim.DeathRuntime{NowSeconds: func() int64 { return 1001 }},
+		Spells: func(id uint16) (sim.SpellProfile, bool) {
+			return sim.SpellProfile{ID: 49, School: 2, Level: 3, Range: 3, Target: "corpse", Effect: "defile"}, id == 49
+		},
+		AutomaticChanges: func(c sim.PlayerChange) bool { return service.SubmitChange(c) },
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	service, err = NewPlayers(st.PGStore, e, mustSaverForPersist(t), 4)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = service.LoadGround(ctx, time.Unix(1001, 0)); err != nil || body == 0 {
+		t.Fatal(err, body)
+	}
+	boot, err := service.LoadPlayerBootstrap(ctx, caster)
+	if err != nil {
+		t.Fatal(err)
+	}
+	a, err := e.AddPlayerEntityWithRecovery(boot)
+	if err != nil {
+		t.Fatal(err)
+	}
+	timeout := runCorpseOwner(t, e, a.ID)
+	if err = service.Cast(timeout, a.ID, body, 49); err != nil {
+		t.Fatal(err)
+	}
+	service.WaitChanges()
+	live, err := e.EnqueuePlayerView(timeout, a.ID)
+	if err != nil || live.Status.Vitals.Mana != v.Mana+24 {
+		t.Fatal(live, err)
+	}
+	rec, err := st.PGStore.LoadDeathCharacterRecovery(timeout, victim)
+	if err != nil || rec.Pending == nil || rec.Pending.PortalUsed || rec.Pending.CorpseID == nil || *rec.Pending.CorpseID != id || rec.Pending.EffectiveCost != 40 {
+		t.Fatal(rec, err)
+	}
+	g, err := st.LoadGround(timeout, nil, time.Unix(1002, 0))
+	if err != nil || len(g.Corpses) != 0 {
+		t.Fatal(g, err)
+	}
+	got, err := st.LoadPlayerBootstrapRecovery(timeout, caster)
+	if err != nil || got.ExpectedRevision != 3 {
+		t.Fatal(got, err)
+	}
+	saved, err := mapBootstrap(got, caster)
+	if err != nil || saved.Vitals.Mana != v.Mana+24 {
+		t.Fatal(err, saved.Vitals)
 	}
 }

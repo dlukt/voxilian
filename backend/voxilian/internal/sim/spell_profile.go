@@ -10,6 +10,8 @@ func (s SpellProfile) Executable() bool {
 		return true
 	}
 	switch s.Effect {
+	case "defile":
+		return true
 	case "animate":
 		return true
 	case "portal_of_life":
@@ -120,7 +122,7 @@ func KnownSpellEffect(effect string) bool {
 		"blood_inheritance", "bond",
 		"brittle", "civility", "conciliation", "create_food", "create_weapon",
 		"crystalize_mana", "curse_weapon",
-		"defile",
+
 		"disharmony", "distill",
 		"enchant_weapon",
 

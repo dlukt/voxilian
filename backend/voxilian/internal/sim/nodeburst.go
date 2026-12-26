@@ -106,6 +106,9 @@ func (e *Engine) finishRelease(p *entity, c *pendingCast, committed bool) {
 		e.combatEffect(EffectCastResolved, p.id, p, c.spell.ID, c.power)
 	}
 	e.schoolFeedback(p, c.spell)
+	if c.spell.Effect == "defile" && c.defiled == 0 {
+		return
+	}
 	if p.lifeState == PlayerLifeAlive && p.vitals.HP > 0 {
 		e.train(p, practiceUse{ref: AbilityRef{ID: c.spell.ID, Spell: true}})
 	}

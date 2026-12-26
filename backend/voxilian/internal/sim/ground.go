@@ -52,6 +52,7 @@ type groundKey struct {
 	id   int64
 }
 type groundState struct {
+	defiles    recentDefiles
 	cells      map[world.CellCoord]map[EntityID]struct{}
 	claims     map[EntityID]OpID
 	objects    map[EntityID]GroundObject

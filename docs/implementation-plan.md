@@ -1070,7 +1070,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   risen ally selection, deadlines, cleanup and neutral reversion.
 - [x] **M9-T14d6vi** Progress karma on confirmed eligible kills.
   Preserve fractional progress and exercise higher school gates.
-- [ ] **M9-T14d6vii** Cast Defile through corpse settlement. Check
+- [x] **M9-T14d6vii** Cast Defile through corpse settlement. Check
   mana, alignment, recent victims and failure paths.
 - [ ] **M9-T14e** Item creation and modification via the critical
   transaction path. Confirm quantities, revisions and ledger effects.

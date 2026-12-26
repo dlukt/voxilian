@@ -33,6 +33,7 @@ type CastPlan struct {
 	TranceTicks uint32
 }
 type pendingCast struct {
+	defiled         CharacterID
 	risen           *summonSpec
 	form            uint16
 	choice          *spokenChoice
