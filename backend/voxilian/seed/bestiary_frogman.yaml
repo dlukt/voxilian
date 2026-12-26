@@ -49,13 +49,13 @@ mobs:
 
   - id: 1026
     key: ghost
-    version: 1
+    version: 2
     role: hostile
     level: 200
     difficulty: 5
     karma: -100
     attack: hit
-    flags: [aggressive, flee, wizard_killer, incorporeal, fast, undead]
+    flags: [aggressive, flee, wizard_killer, incorporeal, fast, undead, web_immune]
     mana: 20
     spells: {5: 25}
     resists: {fire: 90, cold: 90, unholy: 90, acid: 90, mundane: 90, magic: -50, holy: -50}
@@ -216,13 +216,13 @@ mobs:
 
   - id: 1033
     key: kriipa
-    version: 1
+    version: 2
     role: hostile
     level: 160
     difficulty: 6
     karma: -50
     attack: slash
-    flags: [aggressive, hyperaggro, fast]
+    flags: [aggressive, hyperaggro, fast, web_immune]
     resists: {cold: 30, shock: -20, fire: 30, slash: -25, nerudite: -25}
     loot_tid: dragonfly
     enchant_chance: 3
@@ -239,13 +239,13 @@ mobs:
 
   - id: 1034
     key: lich
-    version: 2
+    version: 3
     role: hostile
     level: 200
     difficulty: 9
     karma: -100
     attack: hit+unholy
-    flags: [aggressive, flee, switch, wizard_killer, hyperaggro, fast, incorporeal, undead, lich]
+    flags: [aggressive, flee, switch, wizard_killer, hyperaggro, fast, incorporeal, undead, lich, web_immune]
     mana: 20
     resists: {spell: 60, weapon: 60, nerudite: -20, bludgeon: -20, silver: -60, cold: 90, unholy: 90, acid: 30, shock: -20, fire: -20, holy: -40, hunter: -90}
     loot_tid: lich
@@ -326,13 +326,13 @@ mobs:
 
   - id: 1037
     key: lupogg_king
-    version: 2
+    version: 3
     role: hostile
     level: 200
     difficulty: 9
     karma: 0
     attack: claw
-    flags: [aggressive, wizard_killer, hyperaggro, slow, king]
+    flags: [aggressive, wizard_killer, hyperaggro, slow, king, web_immune]
     mana: 20
     spells: {14: 10}
     resists: {weapon: 40, pierce: 90, cold: 90, shock: 90, acid: -20, fire: -20, nerudite: -40}

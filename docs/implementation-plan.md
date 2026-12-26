@@ -984,7 +984,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
 - [x] **M9-T14c8i** Give wall elements visible identities, atomic
   replacement and complete cleanup. Resolve Ring of Flames around its
   release target, observing immunity and per-cycle suppression (§9.7.23).
-- [ ] **M9-T14c8iiA** Map the source web immunity list to the 70
+- [x] **M9-T14c8iiA** Map the source web immunity list to the 70
   creature profiles. Validate the full set.
 - [ ] **M9-T14c8iiB** Place passive Fog, Poison Fog and movement-only
   Spider Web. Cover expiry, overlapping tiles, resistance and immunity.

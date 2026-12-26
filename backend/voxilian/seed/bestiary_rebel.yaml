@@ -49,13 +49,13 @@ mobs:
 
   - id: 1050
     key: revenant
-    version: 2
+    version: 3
     role: hostile
     level: 55
     difficulty: 5
     karma: 20
     attack: slash
-    flags: [aggressive, incorporeal, fast, revenant]
+    flags: [aggressive, incorporeal, fast, revenant, web_immune]
     resists: {spell: 40, magic: 40}
     spawns: [{x: -462, y: 0, z: -3, radius: 8, count: 1, respawn: 100}]
 
@@ -211,7 +211,7 @@ mobs:
 
   - id: 1057
     key: spider
-    version: 2
+    version: 3
     role: hostile
     level: 50
     difficulty: 4
@@ -219,7 +219,7 @@ mobs:
     attack: bite
     exposures:
       - {kind: poison, one_in: 30, amount: 2500, seconds: 180}
-    flags: [aggressive, regroup]
+    flags: [aggressive, regroup, web_immune]
     resists: {spell: 50, magic: 50, mundane: -15}
     loot_tid: medium_tough
     enchant_chance: 1
@@ -229,13 +229,13 @@ mobs:
 
   - id: 1058
     key: spider_baby
-    version: 1
+    version: 2
     role: hostile
     level: 25
     difficulty: 4
     karma: -10
     attack: bite
-    flags: [aggressive, slow]
+    flags: [aggressive, slow, web_immune]
     resists: {bludgeon: -15}
     loot_tid: wimpy
     loot: &wimpy
@@ -249,7 +249,7 @@ mobs:
 
   - id: 1059
     key: spider_queen
-    version: 2
+    version: 3
     role: hostile
     level: 165
     difficulty: 9
@@ -257,7 +257,7 @@ mobs:
     attack: bite
     exposures:
       - {kind: poison, one_in: 15, amount: 2500, seconds: 30}
-    flags: [aggressive, switch, immobile]
+    flags: [aggressive, switch, immobile, web_immune]
     resists: {spell: 85, magic: 85, bludgeon: 85, acid: -50, thrust: -20}
     loot_tid: spider_queen
     enchant_chance: 5
@@ -387,13 +387,13 @@ mobs:
 
   - id: 1064
     key: xeo_air
-    version: 1
+    version: 2
     role: hostile
     level: 150
     difficulty: 7
     karma: 0
     attack: magic
-    flags: [aggressive, switch, regroup, incorporeal, fast]
+    flags: [aggressive, switch, regroup, incorporeal, fast, web_immune]
     mana: 30
     spells: {1: 60, 25: 10, 113: 20, 140: 10}
     resists: {nerudite: -20, magic: -10, shock: 110, quake: 100}
@@ -427,13 +427,13 @@ mobs:
 
   - id: 1067
     key: xeo_fire
-    version: 1
+    version: 2
     role: hostile
     level: 170
     difficulty: 7
     karma: 0
     attack: magic
-    flags: [aggressive, switch, regroup, incorporeal, fast]
+    flags: [aggressive, switch, regroup, incorporeal, fast, web_immune]
     mana: 20
     spells: {5: 60, 64: 30, 128: 10}
     resists: {fire: 110, cold: -20, magic: -10, quake: 100}
@@ -455,13 +455,13 @@ mobs:
 
   - id: 1069
     key: yeti
-    version: 1
+    version: 2
     role: hostile
     level: 170
     difficulty: 9
     karma: 0
     attack: claw
-    flags: [aggressive, switch, optimal_range, slow]
+    flags: [aggressive, switch, optimal_range, slow, web_immune]
     mana: 20
     spells: {43: 50}
     resists: {cold: 90, shock: 90, thrust: 90, slash: 90, pierce: 90, fire: -45}

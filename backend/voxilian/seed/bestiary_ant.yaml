@@ -251,13 +251,13 @@ mobs:
 
   - id: 1011
     key: dark_angel
-    version: 2
+    version: 3
     role: hostile
     level: 200
     difficulty: 9
     karma: -100
     attack: magic+fire
-    flags: [aggressive, switch, regroup, optimal_range, fast, unsilenceable]
+    flags: [aggressive, switch, regroup, optimal_range, fast, unsilenceable, web_immune]
     mana: 20
     spells: {38: 10, 43: 10, 46: 20, 47: 10, 53: 10, 102: 20}
     resists: {cold: 50, fire: 50, shock: 50, nerudite: 75, magic: -5}
@@ -275,7 +275,7 @@ mobs:
 
   - id: 1012
     key: death_spider
-    version: 2
+    version: 3
     role: hostile
     level: 75
     difficulty: 5
@@ -283,7 +283,7 @@ mobs:
     attack: bite
     exposures:
       - {kind: poison, one_in: 10, amount: 5000, seconds: 180}
-    flags: [aggressive, regroup]
+    flags: [aggressive, regroup, web_immune]
     resists: {spell: 75, magic: 75, mundane: -15}
     loot_tid: black_spider
     enchant_chance: 2
@@ -322,13 +322,13 @@ mobs:
 
   - id: 1013
     key: dragonfly
-    version: 1
+    version: 2
     role: hostile
     level: 120
     difficulty: 6
     karma: 40
     attack: pierce
-    flags: [aggressive]
+    flags: [aggressive, web_immune]
     resists: {cold: 25, shock: 40, fire: -20, thrust: 40, nerudite: 25, magic: -10}
     loot_tid: dragonfly
     enchant_chance: 3
@@ -356,13 +356,13 @@ mobs:
 
   - id: 1015
     key: dragonfly_queen
-    version: 1
+    version: 2
     role: hostile
     level: 145
     difficulty: 6
     karma: 40
     attack: pierce
-    flags: [aggressive, fast]
+    flags: [aggressive, fast, web_immune]
     resists: {cold: 25, shock: 40, fire: -20, thrust: 40, nerudite: 25, magic: -10}
     loot_tid: dragonfly
     enchant_chance: 3
@@ -451,13 +451,13 @@ mobs:
 
   - id: 1020
     key: evil_fairy
-    version: 1
+    version: 2
     role: hostile
     level: 60
     difficulty: 5
     karma: -50
     attack: shock
-    flags: [regroup, karma_aggro, fast]
+    flags: [regroup, karma_aggro, fast, web_immune]
     resists: {holy: -30, spell: 30, magic: 30, unholy: 30}
     loot_tid: fairy
     loot: &fairy
@@ -484,13 +484,13 @@ mobs:
 
   - id: 1022
     key: fairy
-    version: 1
+    version: 2
     role: hostile
     level: 60
     difficulty: 5
     karma: 50
     attack: shock
-    flags: [regroup, karma_aggro, fast]
+    flags: [regroup, karma_aggro, fast, web_immune]
     resists: {holy: 30, spell: 30, magic: 30, unholy: -30}
     loot_tid: fairy
     loot: *fairy

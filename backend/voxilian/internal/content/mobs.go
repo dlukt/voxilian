@@ -21,6 +21,7 @@ var mobTraits = map[string]sim.MobTraits{
 	"chief_spear": sim.MobChiefSpear, "ice_spear": sim.MobIceSpear, "rock": sim.MobRock,
 	"lich": sim.MobLich, "king": sim.MobLupoggKing,
 	"unsilenceable": sim.MobUnsilenceable,
+	"web_immune":    sim.MobWebImmune,
 }
 
 func (c *Catalog) profile(m mob) (sim.MobProfile, error) {

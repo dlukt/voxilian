@@ -271,3 +271,16 @@ func TestInnateSilenceResistance(t *testing.T) {
 		}
 	}
 }
+
+func TestWebImmuneCreatures(t *testing.T) {
+	for id, m := range bestiaryBatch(t, 1001, 1070) {
+		immune := false
+		switch id {
+		case 1011, 1012, 1013, 1015, 1020, 1022, 1026, 1033, 1034, 1037, 1050, 1057, 1058, 1059, 1064, 1067, 1069:
+			immune = true
+		}
+		if (m.Flags&sim.MobWebImmune != 0) != immune {
+			t.Fatalf("creature %d has wrong web immunity", id)
+		}
+	}
+}
