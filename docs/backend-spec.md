@@ -1,4 +1,4 @@
-# Voxilian Backend SPEC (v0.4.5)
+# Voxilian Backend SPEC (v0.4.6)
 
 > Living backend contract. See [the implementation plan](implementation-plan.md)
 > for verified work, dependencies and release gates. Requirements describe
@@ -13471,6 +13471,24 @@ Take one draw per inclusive random range, even if both endpoints match.
   original ground placements, never reissue a moved or spent stack.
   Completion is the only point that releases loot, credit and the
   respawn timer. Stale and duplicate completions have no effect.
+
+#### 9.7.8 Cross-cell combat delivery (M7)
+
+Use the §5.5 generator and receiver on the live path. Production supplies
+a configured worker (single-process default 1) and the Unix millisecond
+clock. Deterministic simulation fixtures may use worker 1 and elapsed
+simulation time from the §5.5 epoch. Keep a single owner and deliver
+synchronously within its turn. The target cell and generation come from
+the resident registry. A source may validate, pay and compute a result
+using a resident snapshot, but remote damage, miss reactions, timed
+losses, healing, dispel and suppression apply through the target
+receiver. Do not retry a release as a new cast, recompute its hit roll
+or award the attacker twice. If a target is already migrating during
+intent admission, fail before applying any effect. Once delivery starts
+a handoff cannot interleave with a synchronous turn. Any redelivery
+must preserve the OpID and refresh a stale route (§5.5). Never deliver
+to a new entity that occupies a retired slot. Before allocating an
+OpID, check same-cell locality. Local changes need no dedupe entry.
 
 ### 9.8 Inventory and economy (M5–M8)
 
