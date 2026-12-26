@@ -1,4 +1,4 @@
-# Voxilian Backend — Implementation Plan (v1.65)
+# Voxilian Backend — Implementation Plan (v1.66)
 
 > Source of truth for WHAT: `docs/backend-spec.md` (v0.4.15).
 > This file is the WHAT-ORDER + WHO-DOES-IT tracker.
@@ -38,6 +38,10 @@ independently buildable. Local commits do not imply release or deployment.
 - [x] **V2** Fix the intermittent death materialization failure observed
   during M9-T13b3. Test a delayed transaction and two corpses at the
   same position. Use committed identity and proven recovery data (§9.5).
+
+- [ ] **V3** Synchronize downstream failure injection during WebSocket
+  teardown. Repeat the stale-session retry test and full race suite after
+  the race observed while verifying M9-T12b.
 
 ## Working directory rule (binding)
 
