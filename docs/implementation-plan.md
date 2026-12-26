@@ -1202,7 +1202,7 @@ Exit: both `classic` (starter region) and `procedural` (seeded) playable; portal
   destination in the penalty capture and remap on success only.
   Cover lock contention, delayed retries, stale deliveries, one
   penalty roll and destination history (§4.3, §9.5).
-- [ ] **M10-T2biv** Connect the penalty executor to the recovery
+- [x] **M10-T2biv** Connect the penalty executor to the recovery
   path and verify exit, disconnect and reconnect with real PG,
   including fail-closed error notification (§4.3, §9.5).
 - [ ] **M10-T2c** Classic first dungeon band + portal remaps/snapshot swaps (no-loading-screen guarantee testable via session continuity). Spec: §4, D1.

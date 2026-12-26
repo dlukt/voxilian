@@ -22,3 +22,24 @@ func (e *Engine) EnqueueFailedDeath(ctx context.Context, t DeathAttemptToken) er
 	_, err := submitOwner(ctx, e, failedDeath(t))
 	return err
 }
+
+type failedPenalty DeathPenaltyAttemptToken
+
+func (f failedPenalty) apply(e *Engine) (struct{}, error) {
+	p, err := e.resolvePlayerAnyLife(f.EntityID)
+	if err != nil {
+		return struct{}{}, err
+	}
+	if p.lifeState != PlayerLifeDeathPenaltyPersisting || p.penaltyAttempt == nil || !p.penaltyAttempt.persistenceActive || p.penaltyAttempt.capture.Token != DeathPenaltyAttemptToken(f) {
+		return struct{}{}, ErrDeathPenaltyAttemptMismatch
+	}
+	p.recoveryRequired = true
+	return struct{}{}, nil
+}
+
+// EnqueueFailedPenalty leaves the active attempt locked until recovery.
+// No other owner, epoch or completed release can be fenced by this token.
+func (e *Engine) EnqueueFailedPenalty(ctx context.Context, t DeathPenaltyAttemptToken) error {
+	_, err := submitOwner(ctx, e, failedPenalty(t))
+	return err
+}

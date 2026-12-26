@@ -677,6 +677,9 @@ func (e *Engine) PlayerMarkDeathPenaltyPersistenceRetryable(token DeathPenaltyAt
 	if ent.lifeState != PlayerLifeDeathPenaltyPersisting || ent.penaltyAttempt == nil {
 		return DeathPenaltyRetryApplied, fmt.Errorf("%w: id %d life %d", ErrDeathPenaltyAttemptMismatch, uint64(token.EntityID), uint8(ent.lifeState))
 	}
+	if ent.recoveryRequired {
+		return DeathPenaltyRetryApplied, ErrPlayerRecoveryRequired
+	}
 	if !ent.penaltyAttempt.persistenceActive {
 		return DeathPenaltyRetryDuplicate, nil
 	}
@@ -789,6 +792,9 @@ func (e *Engine) PlayerAcceptDeathPenaltyCompletion(completion DeathPenaltyCompl
 		attempt := ent.penaltyAttempt
 		if attempt == nil || !attempt.persistenceActive {
 			return DeathPenaltyCompletionApplied, fmt.Errorf("%w: id %d epoch %d not active", ErrDeathPenaltyAttemptMismatch, uint64(token.EntityID), token.Epoch)
+		}
+		if ent.recoveryRequired {
+			return DeathPenaltyCompletionApplied, ErrPlayerRecoveryRequired
 		}
 		stored := attempt.capture
 		if err := stored.Vitals.Validate(); err != nil {

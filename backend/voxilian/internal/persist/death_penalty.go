@@ -126,6 +126,9 @@ const defaultPenaltyRetryTimeout = 2 * time.Second
 // pre-Store retryable delivery; non-positive selects the
 // defaults. Exact field names follow repository conventions.
 type PenaltyExecutorConfig struct {
+	// Failed runs off the owner for a terminal, unproven result.
+	// Definitive pre-Store failures delivered for retry are excluded.
+	Failed        func(context.Context, sim.DeathPenaltyAttemptToken, error)
 	Workers       int
 	QueueCapacity int
 	Store         PenaltyExecutionStore
@@ -186,6 +189,8 @@ type penaltyExecutionJob struct {
 // currently occupying the bounded queue never exceeds
 // QueueCapacity.
 type PenaltyExecutor struct {
+	ready        chan struct{}
+	failed       func(context.Context, sim.DeathPenaltyAttemptToken, error)
 	store        PenaltyExecutionStore
 	saver        *sim.Saver
 	sink         PenaltyOwnerSink
@@ -227,6 +232,7 @@ func NewPenaltyExecutor(cfg PenaltyExecutorConfig) (*PenaltyExecutor, error) {
 		retryTimeout = defaultPenaltyRetryTimeout
 	}
 	return &PenaltyExecutor{
+		ready: make(chan struct{}), failed: cfg.Failed,
 		store:        cfg.Store,
 		saver:        cfg.Saver,
 		sink:         cfg.Sink,
@@ -261,6 +267,7 @@ func (x *PenaltyExecutor) Run(ctx context.Context) error {
 	}
 	x.running = true
 	x.started = true
+	close(x.ready)
 	x.mu.Unlock()
 
 	var wg sync.WaitGroup
@@ -290,7 +297,7 @@ func (x *PenaltyExecutor) Run(ctx context.Context) error {
 			if rerr != nil {
 				res.Err = errors.Join(ErrPenaltyExecutorShutdown, rerr)
 			}
-			job.res <- res
+			x.finish(ctx, job, res)
 		default:
 			wg.Wait()
 			return ctx.Err()
@@ -591,6 +598,18 @@ func (r *PenaltyExecutionReservation) Result() (<-chan PenaltyPersistenceResult,
 	return r.res, nil
 }
 
+// Ready closes once reservations can be admitted.
+func (x *PenaltyExecutor) Ready() <-chan struct{} { return x.ready }
+
+func (x *PenaltyExecutor) finish(ctx context.Context, job penaltyExecutionJob, result PenaltyPersistenceResult) {
+	if result.Err != nil && !result.RetryNotified && x.failed != nil {
+		report, cancel := context.WithTimeout(context.WithoutCancel(ctx), x.retryTimeout)
+		x.failed(report, job.capture.Token, result.Err)
+		cancel()
+	}
+	job.res <- result
+}
+
 func (x *PenaltyExecutor) worker(ctx context.Context) {
 	for {
 		select {
@@ -616,10 +635,10 @@ func (x *PenaltyExecutor) worker(ctx context.Context) {
 				if rerr != nil {
 					res.Err = errors.Join(ErrPenaltyExecutorShutdown, rerr)
 				}
-				job.res <- res
+				x.finish(ctx, job, res)
 				return
 			}
-			job.res <- x.execute(ctx, job)
+			x.finish(ctx, job, x.execute(ctx, job))
 		}
 	}
 }
@@ -997,4 +1016,9 @@ func mapPenaltyAbilities(
 		out = append(out, a)
 	}
 	return out, nil
+}
+
+// FencePenalty prevents an unproven exit from being saved or retried.
+func (p *Players) FencePenalty(ctx context.Context, t sim.DeathPenaltyAttemptToken) error {
+	return retryOwner(ctx, func() error { return p.engine.EnqueueFailedPenalty(ctx, t) })
 }

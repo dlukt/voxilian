@@ -6,6 +6,14 @@ import (
 	"github.com/dlukt/voxilian/internal/world"
 )
 
+// DeathPenaltyWorkFunc binds a nonblocking reservation after owner
+// construction, when the executor has a completion sink.
+type DeathPenaltyWorkFunc func(CharacterID) (DeathPenaltyWorkReservation, error)
+
+func (f DeathPenaltyWorkFunc) ReserveDeathPenaltyWork(id CharacterID) (DeathPenaltyWorkReservation, error) {
+	return f(id)
+}
+
 // Only the owner turns presence on a release gate into LeaveHold.
 // The actor may walk off the gate while waiting for a reservation.
 // Once the attempt is frozen the normal penalty life lock applies.
