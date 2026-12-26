@@ -780,7 +780,7 @@ Exit: atomic player trade + bank/vault with ledger audit; race tests green.
   and purchases. Prove conservation, capacity and stale result handling.
 - [x] **M8-T2b2** Atomic PG cash changes for banks and merchants.
   Check costs, inventory, protected items, version drift and rollback.
-- [ ] **M8-T2b3** Bounded persistence and Saver registration lifetime
+- [x] **M8-T2b3** Bounded persistence and Saver registration lifetime
   for bank changes and vendor purchases. Verify recovery against PG18.
 - [ ] **M8-T2b4** Handle private bank commands through the shared
   admission gate. Demonstrate isolation and no chat leakage on the wire.

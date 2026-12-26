@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"slices"
 	"sync"
 	"time"
 
@@ -28,6 +27,7 @@ type Players struct {
 	mu             sync.Mutex
 	roots          map[int64][]sim.AggregateKey
 	retiring       map[int64]bool
+	servicing      map[sim.EntityID]bool
 	// Publish is installed before serving. It reports committed updates
 	// only. A presentation failure cannot cause a second debit.
 	Publish func(sim.PlayerView, []sim.StackDebit) error
@@ -37,7 +37,7 @@ func NewPlayers(st *store.PGStore, e *sim.Engine, saver *sim.Saver, capacity int
 	if st == nil || e == nil || saver == nil || capacity <= 0 {
 		return nil, errors.New("persist: missing player service dependency or capacity")
 	}
-	return &Players{store: st, engine: e, saver: saver, permits: make(chan struct{}, capacity), roots: make(map[int64][]sim.AggregateKey), retiring: make(map[int64]bool)}, nil
+	return &Players{store: st, engine: e, saver: saver, permits: make(chan struct{}, capacity), roots: make(map[int64][]sim.AggregateKey), retiring: make(map[int64]bool), servicing: make(map[sim.EntityID]bool)}, nil
 }
 
 // LoadPlayerBootstrap reads values and Saver revisions in the SAME
@@ -104,9 +104,14 @@ func (p *Players) Release(ctx context.Context, id int64) error {
 		}
 		if state.Blocked {
 			var revision int64
-			if key.Kind == sim.AggregateItem {
+			switch key.Kind {
+			case sim.AggregateBank:
+				var b store.BankSnapshot
+				b, err = p.store.LoadBankBalance(ctx, key.ID, key.Scope)
+				revision = b.ExpectedRevision
+			case sim.AggregateItem:
 				revision, err = p.store.LoadItemRevision(ctx, key.ID)
-			} else {
+			default:
 				var snap store.PlayerBootstrapRecoverySnapshot
 				snap, err = p.store.LoadPlayerBootstrapRecovery(ctx, id)
 				revision = snap.ExpectedRevision
@@ -253,20 +258,7 @@ func (p *Players) retireConsumed(c sim.PlayerChange) error {
 		if d.Before != d.Amount {
 			continue
 		}
-		key := deathItemKey(d.ItemID)
-		p.mu.Lock()
-		keys := p.roots[id]
-		i := slices.Index(keys, key)
-		if i < 0 || p.retiring[id] {
-			p.mu.Unlock()
-			return sim.ErrStaleChange
-		}
-		err := p.saver.Untrack(key)
-		if err == nil {
-			p.roots[id] = slices.Delete(keys, i, i+1)
-		}
-		p.mu.Unlock()
-		if err != nil {
+		if err := p.retireKey(id, deathItemKey(d.ItemID)); err != nil {
 			return err
 		}
 	}

@@ -14,6 +14,7 @@ type BankAccount struct {
 // Settlement is a detached, uncommitted proposal. Issuance is absent
 // from After until the database assigns an identity to the new stack.
 type Settlement struct {
+	At      int64
 	Change  PlayerChange
 	Quote   Quote
 	Balance int64
@@ -68,7 +69,11 @@ func (e *Engine) BeginSettlement(q Quote, b BankAccount) (Settlement, error) {
 		return Settlement{}, err
 	}
 	ent.change.service = &q
-	return Settlement{Change: change, Quote: q, Balance: b.Balance}, nil
+	var now int64
+	if e.deathRuntime.NowSeconds != nil {
+		now = e.deathRuntime.NowSeconds()
+	}
+	return Settlement{Change: change, Quote: q, Balance: b.Balance, At: now}, nil
 }
 
 func (q Quote) issues() bool { return q.Input.Kind == Purchase || q.Input.Kind == BankWithdraw }

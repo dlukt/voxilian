@@ -14,7 +14,7 @@ func (p *Players) Buy(ctx context.Context, student, npc sim.EntityID, listing, q
 		return p.engine.EnqueueBeginLesson(ctx, sim.Lesson{Student: student, Teacher: npc, Listing: listing, Quantity: qty})
 	})
 	if errors.Is(err, sim.ErrNotTrainer) {
-		return sim.ErrActionDenied
+		_, err = p.cash(ctx, sim.ServiceRequest{Actor: student, NPC: npc, Kind: sim.Purchase, Listing: listing, Qty: qty})
 	}
 	return err
 }
