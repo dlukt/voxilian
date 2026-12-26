@@ -688,7 +688,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
 
 - [x] **M9-T1a** Strict versioned files and validation. Resolve all cross-file
   references and freeze creation metadata (§8.2.1).
-- [ ] **M9-T1b** Map to the Store registry, verify round-trip values and
+- [x] **M9-T1b** Map to the Store registry, verify round-trip values and
   expose typed runtime content. Test creation and version drift on PG18.
 - [ ] **M9-T1c** Wire `seed`, check-only mode, operator downgrade guard and
   packaged data. Test idempotent CLI reruns on a fresh database.
