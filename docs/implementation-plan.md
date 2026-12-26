@@ -1,4 +1,4 @@
-# Voxilian Backend — Implementation Plan (v1.59)
+# Voxilian Backend — Implementation Plan (v1.60)
 
 > Source of truth for WHAT: `docs/backend-spec.md` (v0.4.10).
 > This file is the WHAT-ORDER + WHO-DOES-IT tracker.
@@ -797,8 +797,13 @@ Exit: atomic player trade + bank/vault with ledger audit; race tests green.
   Verify pricing, receipts, capacity and inventory updates.
 - [x] **M8-T3a** Trade fuzz and ledger reconciliation, including
   interrupted trades and stale ownership.
-- [ ] **M8-T3b** PG loss during trade. Reject new work while unready,
-  resolve ambiguity and compare inventory and money after restart.
+- [ ] **M8-T3b1** Readiness, outage grace clock and irreversible drain
+  for critical admission (§10). Exercise health response boundaries.
+- [ ] **M8-T3b2** Apply the readiness gate before live item, trading
+  and service holds. Keep cancellation and recovery available.
+- [ ] **M8-T3b3** Interrupt a real PG trade and simulate a lost
+  acknowledgement after commit. Verify materialized recovery and ledger
+  after reconnect with no speculative retry.
 - [ ] **M8 exit criteria met** (trade fuzz: random interleavings never duplicate/lose items or coins — ledger reconciles).
 
 ## M9 — Seed data: full M59 content port (parallelizable after M9-T1; each school/bestiary batch ≈ one session)
