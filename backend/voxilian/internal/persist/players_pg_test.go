@@ -3,12 +3,66 @@ package persist
 import (
 	"context"
 	"errors"
+	"slices"
 	"testing"
 	"time"
 
 	"github.com/dlukt/voxilian/internal/sim"
 	"github.com/dlukt/voxilian/internal/store"
 )
+
+type observedWrite struct {
+	op string
+	ok bool
+}
+
+func TestPlayerWriteResultsPG(t *testing.T) {
+	g := liveTraders(t)
+	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+	defer cancel()
+	events := make(chan observedWrite, 10)
+	g.p.Observe = func(op string, ok bool) { events <- observedWrite{op, ok} }
+	terms := g.terms(t)
+	if len(events) != 0 {
+		t.Fatal("uncommitted offers counted")
+	}
+	if err := g.p.Trade(ctx, terms); err != nil {
+		t.Fatal(err)
+	}
+	if err := g.p.SaveNow(ctx); err != nil {
+		t.Fatal(err)
+	}
+	clk := &checkpointClock{make(chan time.Time, 1), make(chan struct{})}
+	periodic, stop := context.WithCancel(ctx)
+	defer stop()
+	done := make(chan error, 1)
+	go func() { done <- g.p.RunCheckpoints(periodic, clk, 17*time.Second, nil) }()
+	clk.tick <- time.Time{}
+	checkpointWait(t, "checkpoint outcome", func() bool { return len(events) >= 3 })
+	stop()
+	if err := <-done; err != nil {
+		t.Fatal(err)
+	}
+	if err := g.p.RetirePlayer(ctx, g.a, g.x); err != nil {
+		t.Fatal(err)
+	}
+	if err := g.p.Release(ctx, g.a); err != nil {
+		t.Fatal(err)
+	}
+	for _, op := range []string{"trade", "save_now", "checkpoint", "retirement", "release"} {
+		select {
+		case got := <-events:
+			if got != (observedWrite{op, true}) {
+				t.Fatal(op, got)
+			}
+		default:
+			t.Fatal("missing", op)
+		}
+	}
+	if len(events) != 0 {
+		t.Fatal("duplicate outcome")
+	}
+}
 
 func TestPlayerUseAndReloadPG(t *testing.T) {
 	ctx := t.Context()
@@ -34,6 +88,15 @@ func TestPlayerUseAndReloadPG(t *testing.T) {
 	service, err := NewPlayers(st, e, saver, 2)
 	if err != nil {
 		t.Fatal(err)
+	}
+	var results []observedWrite
+	var failures []sim.ChangeToken
+	service.Observe = func(op string, ok bool) { results = append(results, observedWrite{op, ok}) }
+	service.Failed = func(tok sim.ChangeToken, cause error) {
+		if !errors.Is(cause, sim.ErrPlayerRecoveryRequired) {
+			t.Error("wrong reason", cause)
+		}
+		failures = append(failures, tok)
 	}
 	boot, err := service.LoadPlayerBootstrap(ctx, cid)
 	if err != nil {
@@ -106,6 +169,10 @@ func TestPlayerUseAndReloadPG(t *testing.T) {
 	}
 	if _, err = e.EnqueuePlayerView(ctx, snap.ID); !errors.Is(err, sim.ErrPlayerRecoveryRequired) {
 		t.Fatalf("unfenced player: %v", err)
+	}
+	if len(failures) != 1 || failures[0].EntityID != snap.ID || failures[0].Epoch == 0 ||
+		!slices.Equal(results, []observedWrite{{"change", true}, {"release", true}, {"change", true}, {"change", false}}) {
+		t.Fatal("wrong write outcomes", failures, results)
 	}
 	if err := e.EnqueueRemoveEntity(ctx, snap.ID); err != nil {
 		t.Fatal(err)

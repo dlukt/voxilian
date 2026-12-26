@@ -36,7 +36,7 @@ func (p *Players) transfer(ctx context.Context, begin func() (sim.Transfer, erro
 	if err != nil {
 		return err
 	}
-	return p.commitTransfer(ctx, tr)
+	return p.commitTransfer(ctx, tr, "transfer")
 }
 
 func storePlace(p sim.ItemPlace) (store.Place, error) {
@@ -201,7 +201,7 @@ func (p *Players) adoptTransfer(tr sim.Transfer, r sim.TransferReceipt) error {
 	return nil
 }
 
-func (p *Players) commitTransfer(ctx context.Context, tr sim.Transfer) error {
+func (p *Players) commitTransfer(ctx context.Context, tr sim.Transfer, op string) error {
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
 	defer cancel()
 	receipt, err := p.writeTransfer(ctx, tr)
@@ -218,6 +218,7 @@ func (p *Players) commitTransfer(ctx context.Context, tr sim.Transfer) error {
 	delivery := context.Background()
 	finishErr := retryOwner(delivery, func() error { return p.engine.EnqueueFinishTransfer(delivery, receipt, outcome) })
 	err = errors.Join(err, finishErr)
+	p.observed(op, err)
 	if (outcome == sim.ChangeUncertain || finishErr != nil) && p.TransferFailed != nil {
 		p.TransferFailed(tr, err)
 	}
@@ -235,7 +236,7 @@ func (p *Players) SubmitTransfer(tr sim.Transfer) bool {
 		defer func() { <-p.permits }()
 		// commitTransfer delivers every outcome to the owner, including a
 		// clean rollback. Only ambiguous failures require a recovery callback.
-		_ = p.commitTransfer(context.Background(), tr)
+		_ = p.commitTransfer(context.Background(), tr, "transfer")
 	}()
 	return true
 }

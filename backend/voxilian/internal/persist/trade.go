@@ -25,7 +25,7 @@ func (p *Players) Trade(ctx context.Context, r sim.TradeRequest) error {
 	if err != nil || tr.ID == 0 {
 		return err
 	}
-	return p.commitTransfer(ctx, tr)
+	return p.commitTransfer(ctx, tr, "trade")
 }
 
 // A traded child stays in its original parent. It has no new revision

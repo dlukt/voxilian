@@ -18,6 +18,9 @@ import (
 // lifecycle guard serializes load/release for one character. No registry
 // lock is held during I/O or owner admission.
 type Players struct {
+	// Observe receives a terminal result off the owner and outside locks.
+	// Install observers and recovery hooks before admitting players.
+	Observe   func(operation string, ok bool)
 	quiescent atomic.Bool
 	// Ready is wired before the first admission and must be nonblocking.
 	// Admitted work and release still complete when readiness drops.
@@ -48,6 +51,12 @@ func NewPlayers(st *store.PGStore, e *sim.Engine, saver *sim.Saver, capacity int
 		return nil, errors.New("persist: missing player service dependency or capacity")
 	}
 	return &Players{checkpoints: make(chan struct{}, 1), acknowledged: make(map[int64]checkpointReceipt), store: st, transfers: st, engine: e, saver: saver, permits: make(chan struct{}, capacity), roots: make(map[int64][]sim.AggregateKey), retiring: make(map[int64]bool), servicing: make(map[sim.EntityID]bool)}, nil
+}
+
+func (p *Players) observed(operation string, err error) {
+	if p.Observe != nil {
+		p.Observe(operation, err == nil)
+	}
 }
 
 func (p *Players) available() bool { return !p.quiescent.Load() && (p.Ready == nil || p.Ready()) }
@@ -104,7 +113,8 @@ func (p *Players) LoadPlayerBootstrap(ctx context.Context, id int64) (sim.Player
 // Release follows removal of the sim entity. Blocked writes are never
 // retried. Re-read authoritative revisions before retiring their jobs.
 // A fresh admission always hydrates the complete materialized state.
-func (p *Players) Release(ctx context.Context, id int64) error {
+func (p *Players) Release(ctx context.Context, id int64) (result error) {
+	defer func() { p.observed("release", result) }()
 	p.mu.Lock()
 	keys := p.roots[id]
 	if len(keys) > 0 {
@@ -267,9 +277,7 @@ func (p *Players) SubmitChange(c sim.PlayerChange) bool {
 	go func() {
 		defer p.changes.finish()
 		defer func() { <-p.permits }()
-		if err := p.commit(context.Background(), c); err != nil && p.Failed != nil {
-			p.Failed(c.Token, err)
-		}
+		_ = p.commit(context.Background(), c)
 	}()
 	return true
 }
@@ -288,7 +296,7 @@ func (p *Players) commit(ctx context.Context, c sim.PlayerChange) error {
 	outcome := sim.ChangeCommitted
 	if err != nil {
 		outcome = sim.ChangeAborted
-		if errors.Is(err, sim.ErrSaverReconcileRequired) {
+		if errors.Is(err, sim.ErrSaverReconcileRequired) || errors.Is(err, sim.ErrAggregateNotTracked) {
 			outcome = sim.ChangeUncertain
 		}
 	}
@@ -298,14 +306,17 @@ func (p *Players) commit(ctx context.Context, c sim.PlayerChange) error {
 		}
 	}
 	view, finishErr := p.finish(c.Token, outcome)
-	if finishErr != nil {
-		return errors.Join(err, finishErr)
+	result := errors.Join(err, finishErr)
+	p.observed("change", result)
+	// A failed presentation cannot roll back a successful debit.
+	if result == nil && p.Publish != nil {
+		result = p.Publish(view, c.Debits)
 	}
-	if err != nil {
-		return fmt.Errorf("persist: player change: %w", err)
-	}
-	if p.Publish != nil {
-		return p.Publish(view, c.Debits)
+	if result != nil {
+		if p.Failed != nil && (outcome != sim.ChangeAborted || finishErr != nil) {
+			p.Failed(c.Token, result)
+		}
+		return fmt.Errorf("persist: player change: %w", result)
 	}
 	return nil
 }

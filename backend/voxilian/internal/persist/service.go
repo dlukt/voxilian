@@ -206,6 +206,7 @@ func (p *Players) finishService(s sim.Settlement, issued int64, err error) error
 		return err
 	})
 	err = errors.Join(err, finish)
+	p.observed("change", err)
 	if (outcome == sim.ChangeUncertain || finish != nil) && p.Failed != nil {
 		p.Failed(s.Change.Token, err)
 	}

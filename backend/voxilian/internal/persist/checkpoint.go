@@ -100,6 +100,11 @@ type checkpointJob struct {
 // independent keys while held players get another chance on the next
 // sweep. Only one pass can collect jobs. No worker outlives the pass.
 func (p *Players) SaveNow(parent context.Context) error {
+	return p.checkpointPass(parent, "save_now")
+}
+
+func (p *Players) checkpointPass(parent context.Context, op string) (result error) {
+	defer func() { p.observed(op, result) }()
 	if !p.available() {
 		return sim.ErrPersistenceUnavailable
 	}
@@ -181,7 +186,7 @@ func (p *Players) RunCheckpoints(ctx context.Context, clock sim.Clock, interval 
 		case <-ctx.Done():
 			return nil
 		case <-tick.C():
-			if err := p.SaveNow(ctx); err != nil && ctx.Err() == nil && report != nil {
+			if err := p.checkpointPass(ctx, "checkpoint"); err != nil && ctx.Err() == nil && report != nil {
 				report(err)
 			}
 		}

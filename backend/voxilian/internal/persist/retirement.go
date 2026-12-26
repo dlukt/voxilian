@@ -11,7 +11,8 @@ import (
 // RetirePlayer runs under the session account lock, including during
 // drain. The gateway must still remove presence and then call Release.
 // The owner's ticket protects this incarnation while disk I/O runs.
-func (p *Players) RetirePlayer(parent context.Context, id int64, entity sim.EntityID) error {
+func (p *Players) RetirePlayer(parent context.Context, id int64, entity sim.EntityID) (result error) {
+	defer func() { p.observed("retirement", result) }()
 	ctx, cancel := context.WithTimeout(parent, 10*time.Second)
 	defer cancel()
 

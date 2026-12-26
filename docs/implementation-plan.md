@@ -1396,7 +1396,7 @@ Exit: E2E login → WS → world against configured realm using a headless test 
 - [x] **R2g2b** Compose the release world, presence, fanout, simulation,
   Saver, content and persistence workers. Install population and
   durable ground before ticks. Exercise real PG18 recovery in both modes.
-- [ ] **R2g3a** Surface uncertain synchronous and automatic changes
+- [x] **R2g3a** Surface uncertain synchronous and automatic changes
   exactly once. Connect bounded outcomes for player writes, transfers,
   periodic checkpoints, operator saves, retirement and release.
 - [ ] **R2g3b** Report terminal executor outcomes once through drain.
