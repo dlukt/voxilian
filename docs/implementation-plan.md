@@ -1330,7 +1330,7 @@ Exit: E2E login → WS → world against configured realm using a headless test 
   registrations, coalesce unchanged images and handle conflicts.
   Verify PG18 revisions, timer cancellation, stale fencing, motion,
   vitals, automatic changes and per-player independence (§8.3, §9.9.1).
-- [ ] **R1d** Implement the persistent retirement adapter. Prove
+- [x] **R1d** Implement the persistent retirement adapter. Prove
   flush-before-removal, retry after transient failure, and materialized
   recovery after a conflicting writer (§9.9.1, PG18).
 - [ ] **R1e** Bind durable retirement to streaming entry, leave,

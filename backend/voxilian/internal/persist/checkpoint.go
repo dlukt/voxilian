@@ -60,15 +60,6 @@ func (p *Players) recordCheckpoint(v sim.CharacterCheckpoint) error {
 }
 
 func (p *Players) checkpointError(ctx context.Context, id int64, entity sim.EntityID, cause error) error {
-	if errors.Is(cause, sim.ErrAggregateNotTracked) {
-		// Retirement may already have flushed and unregistered this job.
-		p.mu.Lock()
-		released := p.retiring[id] || len(p.roots[id]) == 0
-		p.mu.Unlock()
-		if released {
-			return nil
-		}
-	}
 	if errors.Is(cause, sim.ErrSnapshotStale) || errors.Is(cause, sim.ErrSaverReconcileRequired) || errors.Is(cause, sim.ErrSaverRevisionInvariant) {
 		fence, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 		defer cancel()
@@ -133,6 +124,15 @@ func (p *Players) SaveNow(parent context.Context) error {
 					work, stop := context.WithTimeout(ctx, 5*time.Second)
 					err = p.saver.FlushKey(work, deathCharacterKey(id))
 					stop()
+				}
+				if errors.Is(err, sim.ErrAggregateNotTracked) {
+					// Retirement may already have flushed and unregistered this job.
+					p.mu.Lock()
+					released := p.retiring[id] || len(p.roots[id]) == 0
+					p.mu.Unlock()
+					if released {
+						continue
+					}
 				}
 				if err != nil {
 					results[job.index] = p.checkpointError(ctx, id, job.entity, err)

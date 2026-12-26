@@ -431,6 +431,29 @@ func (s *Saver) ResolveReconciled(ctx context.Context, key AggregateKey, authori
 	if authoritativeRevision < 0 {
 		return fmt.Errorf("%w: resolve %v revision %d", ErrInvalidDurableRevision, key, authoritativeRevision)
 	}
+	return s.withReconcileGate(ctx, key, func(e *saverEntry) error {
+		if authoritativeRevision < e.known {
+			return fmt.Errorf("%w: resolve %v revision %d below known %d",
+				ErrSaverRevisionInvariant, key, authoritativeRevision, e.known)
+		}
+		e.known = authoritativeRevision
+		e.blocked = false
+		e.pending = nil
+		return nil
+	})
+}
+
+// BlockForRecovery prevents a queued snapshot from being retried after
+// the owner has fenced an uncertain incarnation. Only a materialized
+// recovery read and ResolveReconciled may clear it.
+func (s *Saver) BlockForRecovery(ctx context.Context, key AggregateKey) error {
+	return s.withReconcileGate(ctx, key, func(e *saverEntry) error {
+		e.blocked = true
+		return nil
+	})
+}
+
+func (s *Saver) withReconcileGate(ctx context.Context, key AggregateKey, update func(*saverEntry) error) error {
 	s.mu.Lock()
 	e, ok := s.entries[key]
 	s.mu.Unlock()
@@ -453,14 +476,7 @@ func (s *Saver) ResolveReconciled(ctx context.Context, key AggregateKey, authori
 	if cur, ok := s.entries[key]; !ok || cur != e {
 		return fmt.Errorf("%w: %v", ErrAggregateNotTracked, key)
 	}
-	if authoritativeRevision < e.known {
-		return fmt.Errorf("%w: resolve %v revision %d below known %d",
-			ErrSaverRevisionInvariant, key, authoritativeRevision, e.known)
-	}
-	e.known = authoritativeRevision
-	e.blocked = false
-	e.pending = nil
-	return nil
+	return update(e)
 }
 
 // acquire waits for this entry's write ownership, context-aware. A
