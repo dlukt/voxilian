@@ -67,7 +67,7 @@ func (o *Operations) Execute(ctx context.Context, actor Actor, c Command) Result
 		r.Status = o.changeAccess(ctx, r.TargetAccount, c)
 	case Kick:
 		r.Status = o.kick(r.TargetAccount, c.Subject)
-	case Teleport:
+	case Teleport, Give:
 		target, err := o.Characters.FindBySlot(ctx, r.TargetAccount, c.Slot)
 		if err != nil {
 			r.Status = characterStatus(err)
@@ -75,6 +75,22 @@ func (o *Operations) Execute(ctx context.Context, actor Actor, c Command) Result
 		}
 		r.TargetCharacter = target.ID
 		s, ok := o.Registry.GetByCharacter(target.ID)
+		if c.Action == Give {
+			if ok {
+				r.Status = Conflict
+				break
+			}
+			_, err = o.Store.GiveItem(ctx, store.OperatorGift{Actor: actor.AccountID, Account: r.TargetAccount, Character: target.ID, ExpectedRevision: target.Revision, Proto: c.Proto, Quantity: c.Quantity})
+			switch {
+			case err == nil:
+				r.Status = Success
+			case errors.Is(err, store.ErrInvalidTransfer):
+				r.Status = Invalid
+			case errors.Is(err, store.ErrStaleRevision):
+				r.Status = Conflict
+			}
+			break
+		}
 		if !ok || s.AccountID != r.TargetAccount || s.State != session.StateInWorld {
 			r.Status = Conflict
 			break

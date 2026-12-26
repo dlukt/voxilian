@@ -1311,7 +1311,7 @@ Exit: E2E login → WS → world against configured realm using a headless test 
   multiple sockets, including login racing a ban (§11.3).
 - [x] **M11-T3h** Implement live owner-only spawn and teleport with
   bounds, movement, population and visibility checks (§11.3).
-- [ ] **M11-T3i** Persist development-only gifts with ledger evidence,
+- [x] **M11-T3i** Persist development-only gifts with ledger evidence,
   slot exclusion and reload checks (§8, §11.3).
 - [ ] **M11-T3j** Exercise the operator surface end-to-end using
   Keycloak, WS, PG and the owner. Test save-now through its flush

@@ -180,13 +180,9 @@ func (s *PGStore) CommitSettlement(ctx context.Context, r SettlementRequest) (in
 	var issued int64
 	var qty int32
 	if o.Kind != LedgerBankDeposit {
-		it, err := q.InsertItemInstance(ctx, gen.InsertItemInstanceParams{Proto: o.Proto, Hits: o.Hits, Qty: o.Qty, Enchants: []byte("{}")})
+		qty = o.Qty
+		issued, err = issuePackStack(ctx, q, o.CharacterID, o.Proto, qty, o.Hits)
 		if err != nil {
-			return 0, err
-		}
-		issued, qty = it.ID, o.Qty
-		slot := "pack"
-		if _, err = q.UpsertItemLocation(ctx, gen.UpsertItemLocationParams{Kind: 0, ItemID: issued, CharacterID: int8Null(&o.CharacterID), Slot: textNull(&slot)}); err != nil {
 			return 0, err
 		}
 	}

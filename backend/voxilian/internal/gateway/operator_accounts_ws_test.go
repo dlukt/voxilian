@@ -80,7 +80,7 @@ func TestOperatorAccountsAndBanRace(t *testing.T) {
 	f.validator.ids["operator"] = auth.Identity{Sub: "operator", Admin: true, ExpiresAt: f.exp1}
 	ops := admin.Operations{Store: st, Characters: chars, Registry: f.reg, Now: f.clock.Now}
 	issuing := make(chan struct{})
-	svc := admin.Service{Logger: slog.New(slog.NewTextHandler(io.Discard, nil)), Ready: func() bool { return true },
+	svc := admin.Service{Development: true, AllowGive: true, Logger: slog.New(slog.NewTextHandler(io.Discard, nil)), Ready: func() bool { return true },
 		Execute: func(ctx context.Context, a admin.Actor, c admin.Command) admin.Result {
 			if c.Action == admin.Revoke && c.Scope == admin.Access {
 				close(issuing)
@@ -184,4 +184,26 @@ func TestOperatorAccountsAndBanRace(t *testing.T) {
 	request(admin.Missing, "kick", "unknown")
 	request(admin.Missing, "teleport", "test-sub", "0", "10", "20")
 	request(admin.Conflict, "teleport", "test-sub", "1", "10", "20")
+	s := sessionOf(t, f, "test-sub")
+	if err := f.reg.BeginEnterWorld(s.ID, ch.ID); err != nil {
+		t.Fatal(err)
+	}
+	request(admin.Conflict, "give", "test-sub", "1", "3", "10")
+	if err := f.reg.CompleteEnterWorld(s.ID, ch.ID); err != nil {
+		t.Fatal(err)
+	}
+	request(admin.Conflict, "give", "test-sub", "1", "3", "10")
+	if err := f.reg.CompleteLeaveWorld(s.ID, ch.ID); err != nil {
+		t.Fatal(err)
+	}
+	request(admin.Invalid, "give", "test-sub", "1", "1", "2")
+	request(admin.Success, "give", "test-sub", "1", "3", "10")
+	reloaded, err := st.LoadPlayerBootstrapRecovery(ctx, ch.ID)
+	if err != nil || len(reloaded.Items) != len(player.Items)+1 || reloaded.ExpectedRevision != player.ExpectedRevision+1 {
+		t.Fatal("gift missing or duplicated", err)
+	}
+	item := reloaded.Items[len(reloaded.Items)-1]
+	if item.Slot != "pack" || item.Qty != 10 || item.ProtoID != 3 {
+		t.Fatal(item)
+	}
 }
