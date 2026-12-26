@@ -279,3 +279,54 @@ func TestGameplayClockPoison(t *testing.T) {
 		}
 	})
 }
+
+func TestGameplayClockForm(t *testing.T) {
+	for _, effect := range []string{"morph", "illusionary_form"} {
+		t.Run(effect, func(t *testing.T) {
+			s := formProfile(effect, 104)
+			s.Duration = 3
+			e, a, _ := spellPair(t, EngineDeps{}, s)
+			if err := e.InstallPopulation([]MobProfile{formBeast(7, "rat", 10)}); err != nil {
+				t.Fatal(err)
+			}
+			p := entOf(t, e, a)
+			startForm(t, e, a, s.ID)
+			pauseGameplay(e, 1200)
+			if !e.answerSpell(p, "Rat") || p.trance != nil {
+				t.Fatal("steering failed after grace")
+			}
+			steps(t, e, 59)
+			if p.look(e.gameTick()).Override.Proto != 7 {
+				t.Fatal("form expired too early")
+			}
+			e.Step()
+			if p.look(e.gameTick()).Override != (VisualState{}) || p.vitals.MaxHP != 40 {
+				t.Fatal(p.look(e.gameTick()), p.vitals)
+			}
+		})
+	}
+}
+func TestGameplayClockSeance(t *testing.T) {
+	var confused bool
+	s, cloak := fieldProfile("seance", 154), restoreProfile("cloak", 152)
+	cloak.Duration = 3
+	e, a, b := spellPair(t, EngineDeps{Notice: func(id EntityID, text string) {
+		if text == "Your cloak confused a seance." {
+			confused = true
+		}
+	}}, s, cloak)
+	p := entOf(t, e, b)
+	p.name = "Lyra"
+	e.lastMurderer = p.characterID
+	payNow(t, e, b, b, cloak.ID)
+	pauseGameplay(e, 1200)
+	steps(t, e, 59)
+	payNow(t, e, a, a, s.ID)
+	if !confused {
+		t.Fatal("seance ignored a live cloak")
+	}
+	e.Step()
+	if e.misdirect(p) {
+		t.Fatal("expired cloak still active")
+	}
+}

@@ -35,7 +35,7 @@ func (e *Engine) answerSpell(a *entity, text string) bool {
 	}
 	c.choice.answer = strings.TrimSpace(text)
 	c.duration = 0
-	e.stepTrance(a, e.CurrentTick())
+	e.stepTrance(a, e.gameTick())
 	return true
 }
 

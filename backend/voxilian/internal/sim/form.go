@@ -46,7 +46,7 @@ func (e *Engine) steerForm(a *entity, c *pendingCast, text string) {
 		}
 		c.form = m.ID
 		c.duration = 0
-		e.stepTrance(a, e.CurrentTick())
+		e.stepTrance(a, e.gameTick())
 		return
 	}
 }

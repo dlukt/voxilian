@@ -30,7 +30,7 @@ func (e *Engine) mobMeleeStats(p *entity, parry bool) (mobStroke, error) {
 		return out, err
 	}
 	if l.form != nil {
-		out.offense, err = l.form.formRating(original.battleOffense(e.CurrentTick()))
+		out.offense, err = l.form.formRating(original.battleOffense(e.gameTick()))
 		out.profile, out.sig = l.form, l.form.Attack
 		return out, err
 	}
@@ -39,7 +39,7 @@ func (e *Engine) mobMeleeStats(p *entity, parry bool) (mobStroke, error) {
 	}
 	s := l.stroke(original)
 	out.original, out.gear, out.stroke = original, l, s
-	out.offense, err = PlayerOffense(PlayerOffenseInput{Stroke: original.skill(s.ability), Proficiency: original.skill(s.proficiency), Aim: e.weatherAim(original), BaseMaxHP: original.vitals.BaseMaxHP, WeaponHitMod: l.hitMod, ExtraMods: original.battleOffense(e.CurrentTick())})
+	out.offense, err = PlayerOffense(PlayerOffenseInput{Stroke: original.skill(s.ability), Proficiency: original.skill(s.proficiency), Aim: e.weatherAim(original), BaseMaxHP: original.vitals.BaseMaxHP, WeaponHitMod: l.hitMod, ExtraMods: original.battleOffense(e.gameTick())})
 	out.sig = l.signature(s.tag)
 	return out, err
 }

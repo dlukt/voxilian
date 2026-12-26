@@ -1487,7 +1487,7 @@ Exit: E2E login → WS → world against configured realm using a headless test 
   nodes and transfers. Check expiry and event timestamps.
 - [x] **R4c5** Check temporary combat conditions and their removal using
   the gameplay clock, including immunity and control deadlines.
-- [ ] **R4c6** Preserve form, illusion and detection timers. Test
+- [x] **R4c6** Preserve form, illusion and detection timers. Test
   detection, concealment and temporary transformation against pause.
 - [ ] **R4c7** Freeze mob and spawn timers and verify respawn delay
   and decision timing. Keep public creation and movement ticks current.

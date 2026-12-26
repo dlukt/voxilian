@@ -49,7 +49,7 @@ func (e *Engine) poisonFog(a, b *entity, c *pendingCast) {
 	if err != nil || r >= min(90, 50+c.power/2) {
 		return
 	}
-	tick := e.CurrentTick()
+	tick := e.gameTick()
 	existing := b.condition("poison", tick)
 	if existing != nil {
 		refresh, err := rollBounded(e.rng, 1, 30)

@@ -12,8 +12,8 @@ func (e *Engine) playDead(p *entity, c *pendingCast) error {
 	if err != nil {
 		return err
 	}
-	e.endCondition(p, "morph", e.CurrentTick())
-	e.endCondition(p, "illusionary_form", e.CurrentTick())
+	e.endCondition(p, "morph", e.gameTick())
+	e.endCondition(p, "illusionary_form", e.gameTick())
 	if p.conditions == nil {
 		p.conditions = make(map[string]*timedSpell)
 	}

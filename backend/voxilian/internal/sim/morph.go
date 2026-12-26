@@ -29,9 +29,9 @@ func (e *Engine) applyMorph(p *entity, c *pendingCast, m *MobProfile) error {
 		return err
 	}
 	p.conditions["morph"].form = m
-	e.endCondition(p, "illusionary_form", e.CurrentTick())
+	e.endCondition(p, "illusionary_form", e.gameTick())
 	e.commitRuntimeVitals(p, after, "morph")
-	e.reconcileHealth(p, e.CurrentTick())
+	e.reconcileHealth(p, e.gameTick())
 	e.notify(p.id, "You transform into "+m.Key+".")
 	return nil
 }

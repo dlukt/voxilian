@@ -29,7 +29,7 @@ func (e *Engine) murderer() *entity {
 }
 
 func (e *Engine) misdirect(p *entity) bool {
-	if c := p.condition("cloak", e.CurrentTick()); c != nil {
+	if c := p.condition("cloak", e.gameTick()); c != nil {
 		roll, _ := RollD100(e.rng)
 		return roll < c.amount
 	}
@@ -80,7 +80,7 @@ func (e *Engine) seance(a *entity, c *pendingCast) error {
 			duration := min(300, max(60, 300-7*c.power/5-a.karma()))
 			seconds, _ := rollBounded(e.rng, duration/2, duration)
 			a.seance = falseReading{p.characterID, a.deathEpoch, e.elapsedTicks + uint64(e.tickHz*seconds), cell}
-			if p.condition("cloak", e.CurrentTick()) != nil {
+			if p.condition("cloak", e.gameTick()) != nil {
 				e.notify(p.id, "Your cloak confused a seance.")
 			}
 		} else {
