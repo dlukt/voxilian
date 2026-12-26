@@ -193,6 +193,35 @@ type PendingDeath struct {
 	CreatedAt        pgtype.Timestamptz `json:"created_at"`
 }
 
+type ServiceListing struct {
+	VendorID  int32 `json:"vendor_id"`
+	Listing   int32 `json:"listing"`
+	ItemProto int32 `json:"item_proto"`
+	Price     int64 `json:"price"`
+	Qty       int32 `json:"qty"`
+}
+
+type ServiceNpc struct {
+	ID         int32       `json:"id"`
+	Key        string      `json:"key"`
+	Level      int16       `json:"level"`
+	Difficulty int16       `json:"difficulty"`
+	Karma      int32       `json:"karma"`
+	Atk        []byte      `json:"atk"`
+	Resists    []byte      `json:"resists"`
+	Spells     []byte      `json:"spells"`
+	LootTid    pgtype.Text `json:"loot_tid"`
+	Version    int32       `json:"version"`
+}
+
+type ServiceProduct struct {
+	ID      int32       `json:"id"`
+	Kind    int16       `json:"kind"`
+	Slot    pgtype.Text `json:"slot"`
+	Base    []byte      `json:"base"`
+	Version int32       `json:"version"`
+}
+
 type ShopListing struct {
 	VendorID  int32 `json:"vendor_id"`
 	Listing   int32 `json:"listing"`

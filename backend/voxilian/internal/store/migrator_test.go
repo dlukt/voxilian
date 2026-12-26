@@ -10,10 +10,10 @@ import (
 	"github.com/dlukt/voxilian/migrations"
 )
 
-const latestMigration = 10
+const latestMigration = 11
 
 // TestMigratorEmbeddedSources proves the binary embeds exactly migrations
-// 1–10 with the expected filenames (no SQL contents asserted here).
+// 1–11 with the expected filenames (no SQL contents asserted here).
 func TestMigratorEmbeddedSources(t *testing.T) {
 	entries, err := migrations.FS.ReadDir(".")
 	if err != nil {
@@ -30,6 +30,7 @@ func TestMigratorEmbeddedSources(t *testing.T) {
 		"0008_service_ledger.sql":        false,
 		"0009_corpse_spells.sql":         false,
 		"0010_world_owner.sql":           false,
+		"0011_catalog_locks.sql":         false,
 	}
 	for _, e := range entries {
 		if _, ok := want[e.Name()]; !ok {
@@ -118,6 +119,20 @@ func TestMigratorUpDownUp(t *testing.T) {
 	}
 	downOwnerAndCorpses := func() {
 		t.Helper()
+		views := []string{"service_products", "service_npcs", "service_listings"}
+		for _, name := range views {
+			if !tablePresent(t, m.db, name) {
+				t.Fatal("missing service view", name)
+			}
+		}
+		if err := m.Down(ctx); err != nil {
+			t.Fatal(err)
+		}
+		for _, name := range views {
+			if tablePresent(t, m.db, name) {
+				t.Fatal("service view survived downgrade", name)
+			}
+		}
 		if !tablePresent(t, m.db, "world_owner") {
 			t.Fatal("missing world owner")
 		}

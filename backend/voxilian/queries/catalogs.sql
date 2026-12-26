@@ -189,11 +189,11 @@ ORDER BY id;
 -- These locks are taken only on the off-owner transaction path.
 -- Match the item-before-mob order of the catalog writer.
 -- name: LockServiceProducts :many
-SELECT * FROM item_protos WHERE id=ANY(sqlc.arg(protos)::integer[])
-ORDER BY id FOR SHARE;
+SELECT * FROM service_products WHERE id=ANY(sqlc.arg(protos)::integer[])
+ORDER BY id;
 
 -- name: LockServiceNPC :one
-SELECT * FROM mob_protos WHERE id=$1 FOR SHARE;
+SELECT * FROM service_npcs WHERE id=$1;
 
 -- name: LockServiceListing :one
-SELECT * FROM shop_listings WHERE vendor_id=$1 AND listing=$2 FOR SHARE;
+SELECT * FROM service_listings WHERE vendor_id=$1 AND listing=$2;

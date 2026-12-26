@@ -609,7 +609,7 @@ func (q *Queries) ListShopListingsByVendor(ctx context.Context, vendorID int32) 
 }
 
 const lockServiceListing = `-- name: LockServiceListing :one
-SELECT vendor_id, listing, item_proto, price, qty FROM shop_listings WHERE vendor_id=$1 AND listing=$2 FOR SHARE
+SELECT vendor_id, listing, item_proto, price, qty FROM service_listings WHERE vendor_id=$1 AND listing=$2
 `
 
 type LockServiceListingParams struct {
@@ -617,9 +617,9 @@ type LockServiceListingParams struct {
 	Listing  int32 `json:"listing"`
 }
 
-func (q *Queries) LockServiceListing(ctx context.Context, arg LockServiceListingParams) (ShopListing, error) {
+func (q *Queries) LockServiceListing(ctx context.Context, arg LockServiceListingParams) (ServiceListing, error) {
 	row := q.db.QueryRow(ctx, lockServiceListing, arg.VendorID, arg.Listing)
-	var i ShopListing
+	var i ServiceListing
 	err := row.Scan(
 		&i.VendorID,
 		&i.Listing,
@@ -631,12 +631,12 @@ func (q *Queries) LockServiceListing(ctx context.Context, arg LockServiceListing
 }
 
 const lockServiceNPC = `-- name: LockServiceNPC :one
-SELECT id, key, level, difficulty, karma, atk, resists, spells, loot_tid, version FROM mob_protos WHERE id=$1 FOR SHARE
+SELECT id, key, level, difficulty, karma, atk, resists, spells, loot_tid, version FROM service_npcs WHERE id=$1
 `
 
-func (q *Queries) LockServiceNPC(ctx context.Context, id int32) (MobProto, error) {
+func (q *Queries) LockServiceNPC(ctx context.Context, id int32) (ServiceNpc, error) {
 	row := q.db.QueryRow(ctx, lockServiceNPC, id)
-	var i MobProto
+	var i ServiceNpc
 	err := row.Scan(
 		&i.ID,
 		&i.Key,
@@ -653,21 +653,21 @@ func (q *Queries) LockServiceNPC(ctx context.Context, id int32) (MobProto, error
 }
 
 const lockServiceProducts = `-- name: LockServiceProducts :many
-SELECT id, kind, slot, base, version FROM item_protos WHERE id=ANY($1::integer[])
-ORDER BY id FOR SHARE
+SELECT id, kind, slot, base, version FROM service_products WHERE id=ANY($1::integer[])
+ORDER BY id
 `
 
 // These locks are taken only on the off-owner transaction path.
 // Match the item-before-mob order of the catalog writer.
-func (q *Queries) LockServiceProducts(ctx context.Context, protos []int32) ([]ItemProto, error) {
+func (q *Queries) LockServiceProducts(ctx context.Context, protos []int32) ([]ServiceProduct, error) {
 	rows, err := q.db.Query(ctx, lockServiceProducts, protos)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []ItemProto
+	var items []ServiceProduct
 	for rows.Next() {
-		var i ItemProto
+		var i ServiceProduct
 		if err := rows.Scan(
 			&i.ID,
 			&i.Kind,

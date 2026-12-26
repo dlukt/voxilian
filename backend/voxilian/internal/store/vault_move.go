@@ -10,7 +10,7 @@ import (
 
 // The immutable catalog quote is checked against the actual products
 // under the catalog writer's lock order. No client can choose the bulk.
-func (t VaultTree) validFee(o ServiceOrder, prods []gen.ItemProto) bool {
+func (t VaultTree) validFee(o ServiceOrder, prods []gen.ServiceProduct) bool {
 	if o.Kind == LedgerVaultRetrieve {
 		if o.Scope == "mainland" {
 			return o.Cost == 0

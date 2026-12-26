@@ -65,7 +65,7 @@ func lockServiceTree(ctx context.Context, q *gen.Queries, o ServiceOrder, flags 
 	if err != nil {
 		return err
 	}
-	var coin, product gen.ItemProto
+	var coin, product gen.ServiceProduct
 	for _, p := range prods {
 		if p.ID == o.Coins {
 			coin = p

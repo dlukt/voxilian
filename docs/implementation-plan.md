@@ -1528,7 +1528,7 @@ Exit: prod compose deployable; outage/shutdown behaviors demonstrated; load gate
   published and promoted `2c54177`. Verified equal main and revision
   digests, the OCI label, embedded revision, non-root user and offline
   seed validation of the pulled image (§10.3).
-- [ ] **M12-T1b** Preserve shared merchant locks with select-only
+- [x] **M12-T1b** Preserve shared merchant locks with select-only
   runtime access to catalogs. Migrate and test with distinct PG18 roles,
   regenerate SQL and verify locks, rollback and rejected updates.
 - [ ] **M12-T1c** Supply the runtime grants and checks for a dedicated
