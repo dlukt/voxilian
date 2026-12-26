@@ -1,4 +1,4 @@
-# Voxilian Backend SPEC (v0.4.67)
+# Voxilian Backend SPEC (v0.4.68)
 
 > Living backend contract. See [the implementation plan](implementation-plan.md)
 > for verified work, dependencies and release gates. Requirements describe
@@ -15788,8 +15788,13 @@ and completion messages.
 - WS admin role is authorized by a Keycloak client role claim
   (`vox-admin`), never by mere authentication.
 - WS requires TLS in prod (terminate at proxy or Go — DECISION §13.6).
-- Authoritative sim (§5 anti-cheat); per-intent in-memory rate limits;
-  movement speed/teleport anomaly detection → correct + log, ban on repeat.
+- Apply authoritative movement and in-memory intent limits (§5).
+  Correct, count and log displacement anomalies (§5.3.8). Hand diagnostic
+  events to a bounded logger off the owner. Count all occurrences even
+  if detailed logging is saturated. A server-computed candidate is
+  insufficient evidence of client misconduct because 102 supplies no
+  position. Investigate repeated anomalies. Use the audited operator
+  ban command for confirmed repeat abuse (§11.3).
 - No secrets in repo; `.env` local only; prod PG uses a dedicated database +
   owner user on the existing instance. Runtime app role is least-privilege
   (DML on game tables only); migrations run as owner (or a dedicated migrate
@@ -16032,6 +16037,7 @@ give SUB SLOT PROTO QTY
 
 ## 14. Version history
 
+- v0.4.68 — require evidence of repeat abuse before a movement sanction.
 - v0.4.67 — specify cancellation precedence for queued and writing movement on one handle.
 - v0.4.66 — expose the specified death cost through world service settings.
 - v0.4.65 — require recovery after an unproven portal commit and plan the live world composition.

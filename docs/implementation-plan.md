@@ -1,6 +1,6 @@
-# Voxilian Backend — Implementation Plan (v1.131)
+# Voxilian Backend — Implementation Plan (v1.132)
 
-> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.67).
+> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.68).
 > This file is the WHAT-ORDER + WHO-DOES-IT tracker.
 > If implementation discovers the spec is wrong, change the SPEC first
 > (separate commit), then implement — never silently diverge.
@@ -1405,6 +1405,9 @@ Exit: E2E login → WS → world against configured realm using a headless test 
 - [ ] **R2g3c** Connect actor-specific failures, readiness and fatal worker
   failures to session and service supervision. Verify durable callbacks,
   bounded metrics, precise disconnects and no owner-thread I/O.
+- [ ] **R2g3d** Forward movement anomalies through a bounded diagnostic
+  queue. Verify counting, saturation, logging and operator attribution
+  without blocking the owner (§5.3.8, §11).
 - [ ] **R2h** Compose the authenticated game edge, admin and all gameplay
   handlers. Exercise the real chain and the streamed, durable lifecycle
   with no fake gateway, presence or player paths (§6–§11).
