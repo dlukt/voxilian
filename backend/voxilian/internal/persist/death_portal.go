@@ -178,6 +178,8 @@ type portalExecutionJob struct {
 // combined count of unactivated live reservations plus jobs currently
 // occupying the bounded queue never exceeds QueueCapacity.
 type PortalExecutor struct {
+	work         workSet
+	ready        chan struct{}
 	store        PortalExecutionStore
 	saver        *sim.Saver
 	sink         PortalOwnerSink
@@ -219,6 +221,7 @@ func NewPortalExecutor(cfg PortalExecutorConfig) (*PortalExecutor, error) {
 		abortTimeout = defaultPortalAbortTimeout
 	}
 	return &PortalExecutor{
+		ready:        make(chan struct{}),
 		store:        cfg.Store,
 		saver:        cfg.Saver,
 		sink:         cfg.Sink,
@@ -252,6 +255,7 @@ func (x *PortalExecutor) Run(ctx context.Context) error {
 	}
 	x.running = true
 	x.started = true
+	close(x.ready)
 	x.mu.Unlock()
 
 	var wg sync.WaitGroup
@@ -282,6 +286,7 @@ func (x *PortalExecutor) Run(ctx context.Context) error {
 				res.Err = errors.Join(ErrPortalExecutorShutdown, aerr)
 			}
 			job.res <- res
+			x.work.finish()
 		default:
 			wg.Wait()
 			return ctx.Err()
@@ -301,10 +306,11 @@ func (x *PortalExecutor) Run(ctx context.Context) error {
 func (x *PortalExecutor) ReservePortalOfLife() (*PortalExecutionReservation, error) {
 	x.mu.Lock()
 	defer x.mu.Unlock()
-	if !x.running {
+	if !x.running || !x.work.begin() {
 		return nil, ErrPortalExecutorNotRunning
 	}
 	if x.permits <= 0 {
+		x.work.finish()
 		return nil, ErrPortalExecutorQueueFull
 	}
 	x.permits--
@@ -444,6 +450,7 @@ func (r *PortalExecutionReservation) PreparePortalOfLifeWork(capture sim.PortalO
 		// the reverse), so releasing the permit here cannot
 		// deadlock.
 		r.ex.releasePermit()
+		r.ex.work.finish()
 		return err
 	}
 	r.state = portalReservationPrepared
@@ -494,6 +501,7 @@ func (r *PortalExecutionReservation) ActivatePortalOfLifeWork() error {
 		x.mu.Unlock()
 		job.critical.Cancel()
 		res <- PortalPersistenceResult{Err: ErrPortalExecutorShutdown}
+		x.work.finish()
 		return ErrPortalExecutorShutdown
 	}
 	// The held reservation permit becomes the queued job's permit:
@@ -510,6 +518,7 @@ func (r *PortalExecutionReservation) ActivatePortalOfLifeWork() error {
 		x.mu.Unlock()
 		job.critical.Cancel()
 		res <- PortalPersistenceResult{Err: ErrPortalExecutorShutdown}
+		x.work.finish()
 		return ErrPortalExecutorShutdown
 	}
 }
@@ -545,6 +554,7 @@ func (r *PortalExecutionReservation) CancelPortalOfLifeWork() {
 	if prepared {
 		res <- PortalPersistenceResult{Err: ErrPortalReservationCanceled}
 	}
+	r.ex.work.finish()
 }
 
 // Result returns the reservation's definitive bounded result channel
@@ -591,9 +601,11 @@ func (x *PortalExecutor) worker(ctx context.Context) {
 					res.Err = errors.Join(ErrPortalExecutorShutdown, aerr)
 				}
 				job.res <- res
+				x.work.finish()
 				return
 			}
 			job.res <- x.execute(ctx, job)
+			x.work.finish()
 		}
 	}
 }

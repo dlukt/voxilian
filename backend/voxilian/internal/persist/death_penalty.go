@@ -189,6 +189,7 @@ type penaltyExecutionJob struct {
 // currently occupying the bounded queue never exceeds
 // QueueCapacity.
 type PenaltyExecutor struct {
+	work         workSet
 	ready        chan struct{}
 	failed       func(context.Context, sim.DeathPenaltyAttemptToken, error)
 	store        PenaltyExecutionStore
@@ -324,10 +325,11 @@ func (x *PenaltyExecutor) ReserveDeathPenaltyWork(characterID sim.CharacterID) (
 	}
 	x.mu.Lock()
 	defer x.mu.Unlock()
-	if !x.running {
+	if !x.running || !x.work.begin() {
 		return nil, ErrPenaltyExecutorNotRunning
 	}
 	if x.permits <= 0 {
+		x.work.finish()
 		return nil, ErrPenaltyExecutorQueueFull
 	}
 	x.permits--
@@ -336,6 +338,7 @@ func (x *PenaltyExecutor) ReserveDeathPenaltyWork(characterID sim.CharacterID) (
 	})
 	if err != nil {
 		x.permits++
+		x.work.finish()
 		return nil, err
 	}
 	return &PenaltyExecutionReservation{ex: x, state: penaltyReservationReserved, charID: charID, critical: critical}, nil
@@ -473,6 +476,7 @@ func (r *PenaltyExecutionReservation) PrepareDeathPenaltyWork(capture sim.DeathP
 			critical.Cancel()
 		}
 		r.ex.releasePermit()
+		r.ex.work.finish()
 		return err
 	}
 	r.state = penaltyReservationPrepared
@@ -524,6 +528,7 @@ func (r *PenaltyExecutionReservation) ActivateDeathPenaltyWork() error {
 		x.mu.Unlock()
 		job.critical.Cancel()
 		res <- PenaltyPersistenceResult{Err: ErrPenaltyExecutorShutdown}
+		x.work.finish()
 		return ErrPenaltyExecutorShutdown
 	}
 	// The held reservation permit becomes the queued job's
@@ -540,6 +545,7 @@ func (r *PenaltyExecutionReservation) ActivateDeathPenaltyWork() error {
 		x.mu.Unlock()
 		job.critical.Cancel()
 		res <- PenaltyPersistenceResult{Err: ErrPenaltyExecutorShutdown}
+		x.work.finish()
 		return ErrPenaltyExecutorShutdown
 	}
 }
@@ -576,6 +582,7 @@ func (r *PenaltyExecutionReservation) CancelDeathPenaltyWork() {
 	if prepared {
 		res <- PenaltyPersistenceResult{Err: ErrPenaltyReservationCanceled}
 	}
+	r.ex.work.finish()
 }
 
 // Result returns the reservation's definitive bounded result
@@ -608,6 +615,7 @@ func (x *PenaltyExecutor) finish(ctx context.Context, job penaltyExecutionJob, r
 		cancel()
 	}
 	job.res <- result
+	x.work.finish()
 }
 
 func (x *PenaltyExecutor) worker(ctx context.Context) {

@@ -149,10 +149,11 @@ type DeathExecutionReservation struct {
 func (x *DeathExecutor) ReserveImmediateDeath() (*DeathExecutionReservation, error) {
 	x.mu.Lock()
 	defer x.mu.Unlock()
-	if !x.running {
+	if !x.running || !x.work.begin() {
 		return nil, ErrDeathExecutorNotRunning
 	}
 	if x.permits <= 0 {
+		x.work.finish()
 		return nil, ErrDeathExecutorQueueFull
 	}
 	x.permits--
@@ -226,6 +227,7 @@ func (r *DeathExecutionReservation) PrepareImmediateDeathWork(
 		// mutex (never the reverse), so releasing the
 		// permit here cannot deadlock.
 		r.ex.releasePermit()
+		r.ex.work.finish()
 		return err
 	}
 	r.state = reservationPrepared
@@ -267,6 +269,7 @@ func (r *DeathExecutionReservation) ActivateImmediateDeathWork() {
 		x.permits++
 		x.mu.Unlock()
 		res <- ImmediateDeathPersistenceResult{Err: ErrDeathExecutorShutdown}
+		x.work.finish()
 		return
 	}
 	// The held reservation permit becomes the queued job's
@@ -281,6 +284,7 @@ func (r *DeathExecutionReservation) ActivateImmediateDeathWork() {
 		x.permits++
 		x.mu.Unlock()
 		res <- ImmediateDeathPersistenceResult{Err: ErrDeathExecutorShutdown}
+		x.work.finish()
 	}
 }
 
@@ -311,6 +315,7 @@ func (r *DeathExecutionReservation) CancelImmediateDeathWork() {
 	if prepared {
 		res <- ImmediateDeathPersistenceResult{Err: ErrDeathReservationCanceled}
 	}
+	r.ex.work.finish()
 }
 
 // Result returns the reservation's definitive bounded result

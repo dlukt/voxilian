@@ -170,6 +170,7 @@ type deathExecutorJob struct {
 // of unactivated live reservations plus jobs occupying the
 // bounded queue never exceeds QueueCapacity.
 type DeathExecutor struct {
+	work         workSet
 	materialized func(context.Context, store.DeathEntryRequest, int64) error
 	failed       func(context.Context, sim.DeathAttemptToken, error)
 	store        DeathExecutionStore
@@ -265,6 +266,7 @@ func (x *DeathExecutor) Run(ctx context.Context) error {
 			// result (spec §9.5.1i).
 			x.releasePermit()
 			job.res <- ImmediateDeathPersistenceResult{Err: ErrDeathExecutorShutdown}
+			x.work.finish()
 		default:
 			wg.Wait()
 			return ctx.Err()
@@ -300,10 +302,11 @@ func (x *DeathExecutor) TrySubmit(
 	job := deathExecutorJob{req: req, completion: completion, res: res}
 	x.mu.Lock()
 	defer x.mu.Unlock()
-	if !x.running {
+	if !x.running || !x.work.begin() {
 		return nil, ErrDeathExecutorNotRunning
 	}
 	if x.permits <= 0 {
+		x.work.finish()
 		return nil, ErrDeathExecutorQueueFull
 	}
 	x.permits--
@@ -315,6 +318,7 @@ func (x *DeathExecutor) TrySubmit(
 		// proves queue space); still fail safe without
 		// leaking the permit.
 		x.permits++
+		x.work.finish()
 		return nil, ErrDeathExecutorQueueFull
 	}
 }
@@ -334,6 +338,7 @@ func (x *DeathExecutor) worker(ctx context.Context) {
 			x.releasePermit()
 			if ctx.Err() != nil {
 				job.res <- ImmediateDeathPersistenceResult{Err: ErrDeathExecutorShutdown}
+				x.work.finish()
 				return
 			}
 			result := x.execute(ctx, job)
@@ -341,6 +346,7 @@ func (x *DeathExecutor) worker(ctx context.Context) {
 				x.failed(ctx, job.completion.Token, result.Err)
 			}
 			job.res <- result
+			x.work.finish()
 		}
 	}
 }

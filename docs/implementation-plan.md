@@ -1355,7 +1355,7 @@ Exit: E2E login → WS → world against configured realm using a headless test 
 - [x] **R2e** Observe bounded WS session, opcode, AOI traffic, anomaly,
   queue and persistence outcomes. Prove label bounds and isolated scrapes
   with real transport and owner events (§7, §8.3, §10).
-- [ ] **R2f1** Seal death, penalty and portal admission and await
+- [x] **R2f1** Seal death, penalty and portal admission and await
   earlier reservations, queued work and active callbacks. Preserve
   existing error and shutdown outcomes. Add portal startup notification.
 - [ ] **R2f2** Give mob, automatic change and automatic transfer work
