@@ -40,6 +40,9 @@ func (p *entity) look(tick uint32) Appearance {
 	if f := p.condition("illusionary_form", tick); f != nil {
 		v.Override = VisualState{Flags: drawDisguise, Proto: uint16(f.amount), Kind: KindHostile}
 	}
+	if p.condition("feign_death", tick) != nil {
+		v.Override = VisualState{Flags: drawFeign, Kind: KindCorpse}
+	}
 	if p.condition("anonymity", tick) != nil {
 		v.Override.Flags |= drawAnonymous
 	}

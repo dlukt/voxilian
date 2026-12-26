@@ -153,6 +153,9 @@ func (e *Engine) endArea(a *areaSpell) {
 	forgetArea(idx.sources, a.source, a)
 	if a.period != 0 {
 		if p, err := e.registry.lookup(a.source); err == nil {
+			if a.spell.Effect == "feign_death" && p.conditions["feign_death"] == &a.timedSpell {
+				delete(p.conditions, "feign_death")
+			}
 			e.combatEffect(EffectInterrupted, p.id, p, a.spell.ID, 0)
 		}
 	}

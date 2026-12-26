@@ -1037,7 +1037,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   equipment recovery and clearing of overrides over the wire.
 - [x] **M9-T14d4v** Support multi-drop transfer receipts including
   ground revisions and rejection of missing receipts. Verify in PG.
-- [ ] **M9-T14d4viA** Implement the interruptible Feign Death
+- [x] **M9-T14d4viA** Implement the interruptible Feign Death
   channel, corpse presentation, defense and AI avoidance.
 - [ ] **M9-T14d4viB** Enable Feign Death through atomic drops,
   retention rules and confirmed release.

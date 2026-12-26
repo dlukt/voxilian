@@ -37,6 +37,9 @@ func (e *Engine) battleDamage(a *entity, raw int) (int, error) {
 func (e *Engine) endCondition(p *entity, key string, now uint32) {
 	c := p.conditions[key]
 	delete(p.conditions, key)
+	if key == "feign_death" && c != nil {
+		e.stopChannel(p.id)
+	}
 	if key == "morph" && c != nil {
 		e.commitRuntimeVitals(p, restoreMorph(p.vitals, c.amount), "revert morph")
 		e.reconcileHealth(p, now)

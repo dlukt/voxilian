@@ -50,7 +50,7 @@ func (l *loadout) addWards(p *entity, tick uint32) {
 		l.umbrella = t.amount
 		l.defense = append(l.defense, DefenseModifier{DefensePower: 250})
 	}
-	for _, key := range []string{"magic_shield", "shadow_form", "invisibility"} {
+	for _, key := range []string{"magic_shield", "shadow_form", "invisibility", "feign_death"} {
 		if t := p.condition(key, tick); t != nil {
 			l.defense = append(l.defense, DefenseModifier{DefensePower: t.amount})
 		}

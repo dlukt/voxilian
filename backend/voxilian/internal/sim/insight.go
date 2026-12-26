@@ -6,7 +6,9 @@ import (
 	"strings"
 )
 
-func (s SpellProfile) personalChannel() bool { return s.Effect == "eavesdrop" }
+func (s SpellProfile) personalChannel() bool {
+	return s.Effect == "eavesdrop" || s.Effect == "feign_death"
+}
 
 func (e *Engine) eavesdropping(id EntityID) bool {
 	a := e.channel(id)
