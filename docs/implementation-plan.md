@@ -1448,7 +1448,7 @@ Exit: E2E login → WS → world against configured realm using a headless test 
 - [x] **R2k1** Keep configuration values, database connection details and
   remote errors out of command diagnostics and structured logs. Verify
   negative paths with secret markers (§9.9.2, §10).
-- [ ] **R2k2** Replace the Cobra serve stub. Handle TERM and INT, return
+- [x] **R2k2** Replace the Cobra serve stub. Handle TERM and INT, return
   nonzero on incomplete startup or shutdown, and exercise the compiled
   command with the real config loader and diagnostics.
 - [ ] **R2k3** Make the local development profile executable including

@@ -8,7 +8,7 @@ import (
 
 // rootCmd is the base command for the Voxilian authoritative game server.
 // Backend working directory is backend/voxilian; see docs/implementation-plan.md.
-// cfgFile holds the --config flag value; consumed by serve from M3 on.
+// cfgFile selects the shared file for serve, migrate and seed.
 var cfgFile string
 
 var rootCmd = &cobra.Command{Use: "voxilian",
@@ -30,7 +30,5 @@ func Execute() {
 }
 
 func init() {
-	// Persistent flags (config file, log level, etc.) are introduced
-	// with the config loader in M0-T2.
 	rootCmd.PersistentFlags().StringVar(&cfgFile, "config", "", "config file path (default config.yaml if present)")
 }
