@@ -1182,7 +1182,7 @@ Exit: both `classic` (starter region) and `procedural` (seeded) playable; portal
 - [x] **M10-T1c** Add strict world configuration, environment
   precedence and image packaging (§4.1, §10). Mount one source for
   both simulation and streaming during R1–R2.
-- [ ] **M10-T2ai** Implement bounded atlas loading, voxel painting and
+- [x] **M10-T2ai** Implement bounded atlas loading, voxel painting and
   immutable cell, volume, portal and landmark queries (§4.1–4.2).
 - [ ] **M10-T2aii** Author Saltwind, the starter belt, coast, forest,
   island and six public settlements. Verify spawn, shop and trial
