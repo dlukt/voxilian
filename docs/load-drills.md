@@ -58,3 +58,69 @@ time in a private transaction and roll it back. The original totals
 must still match after all 15 negative cases. A transfer requires
 a new recipient handle and retirement of the old one. A bank reply
 requires a matching private balance and the complete resulting pack.
+
+## Isolated capacity runner
+
+Use a clean Linux checkout with Docker, a systemd user manager with
+delegated cgroup v2 controllers, `taskset`, two logical CPUs on distinct
+physical cores, and Python 3.11 or later. Pick two available CPU IDs in
+ascending order. Run one trial at a time. This example uses 2 and 4.
+
+```sh
+trial=$(mktemp -d)
+revision=$(git rev-parse HEAD)
+trial_status=0
+VOXILIAN_CAPACITY=1 VOXILIAN_LOAD_CPUS=2,4 \
+  VOXILIAN_LOAD_MODE=classic VOXILIAN_LOAD_PLAYERS=16 \
+  VOXILIAN_LOAD_WARMUP=10 VOXILIAN_LOAD_SECONDS=120 \
+  VOXILIAN_LOAD_SNAPSHOT_SECONDS=60 \
+  go test -v -count=1 -timeout=10m ./internal/service -run '^TestCapacityPG$' \
+  >"$trial/game.log" 2>&1 || trial_status=$?
+printf 'Trial status %s, evidence in %s\n' "$trial_status" "$trial"
+python3 -B deploy/capacity.py --revision "$revision" --check-inputs \
+  --save "$trial/result.jsonl" "$trial/game.log"
+python3 -B deploy/capacity.py "$trial/result.jsonl"
+```
+
+Keep the original Go exit status and run the checker even if the trial
+fails. It reads a single verbose test log or multiple archived JSON
+Lines records. Only the checksummed measurement is exported. The
+checker refuses to overwrite an existing output file. The checker returns 0 for
+healthy trials, 1 for reported failures including interrupted play,
+and 2 for incomplete logs, damaged evidence, a modified build or
+inconsistent results. Only a completed trial can pass. The checksum
+detects accidental changes. The observer remains responsible for the
+provenance of the experiment.
+
+Set the mode to `procedural` for seed 257. The runner accepts 8–512
+players, 6–300 seconds of warm-up, 10–86,400 seconds of measured play,
+and a save interval of 1–3,600 seconds up to the play duration.
+Increase the Go timeout to allow both intervals plus five minutes
+for setup, admission and shutdown. Test discovery skips the drill
+unless explicitly enabled. No credentials or endpoint flags are used.
+
+Only the compiled game is constrained. Its scope has 200% CPU quota,
+1 GiB memory, no swap, two CPUs, GOMAXPROCS 2 and GOGC 100. PostgreSQL,
+the test clients, signing service and Docker share the host outside
+that scope. The driver verifies all three durable write settings at
+setup. The client driver checks fresh introductions, item handles and
+private balances before comparing play and ledger counts.
+
+The archive uses nanoseconds for Go durations, seconds for fields
+ending in `Seconds`, and the units in the metric names. Admission
+elapsed time includes the login limiter. Each latency starts after
+credential acquisition. The play interval includes settling the final
+receipts. Each server window runs between scrape midpoints. The CPU
+sample encloses both scrapes. Memory peak is cumulative over the life
+of the process. Queue gauges record just the two boundaries. Histogram
+frequencies are cumulative through each inclusive upper bound.
+`Count` includes the overflow bucket. The strict 50 ms tick test uses
+the separate overrun counter. See [the full criteria](backend-spec.md#121-load-and-capacity-evidence).
+
+```sh
+python3 -B deploy/test_capacity.py
+python3 -B deploy/capacity.py deploy/testdata/mixed.jsonl
+```
+
+The small committed fixture came from a 12-second classic run with
+16 players at `11575e6`. Use it for checker regression tests only.

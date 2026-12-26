@@ -1674,7 +1674,7 @@ Exit: prod compose deployable; outage/shutdown behaviors demonstrated; load gate
 - [x] **M12-T3f3b** Capture build, machine, entry, workload and
   usage evidence in a reproducible opt-in runner. Publish raw
   machine-readable reports for both passing and failing loads.
-- [ ] **M12-T3f3c** Validate and summarize exported evidence. Test
+- [x] **M12-T3f3c** Validate and summarize exported evidence. Test
   bad revisions, incomplete windows and altered counters. Keep the
   raw measurements for independent review.
 - [ ] **M12-T3g** Under load, stall a client and separately withhold
