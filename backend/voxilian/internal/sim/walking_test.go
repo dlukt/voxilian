@@ -222,3 +222,95 @@ func TestWalkingRechecksAtConsumption(t *testing.T) {
 		t.Fatal("ignored valid move", p.snapshot())
 	}
 }
+
+func TestWalkingHandoff(t *testing.T) {
+	for _, wall := range []bool{false, true} {
+		gate := &walkingPolicy{mode: stepWalking}
+		sink := &walkingSink{}
+		collision := &fakeCollision{solid: func(p world.Vec3) bool { return wall && p.X >= 0.6 }, flags: func(p world.Vec3) world.VolumeFlags {
+			if p.X > 0 {
+				return world.NoCombat
+			}
+			return 0
+		}}
+		e := mustEngine(t, 1, EngineDeps{RNG: newTestRNG(4), Clock: newManualClock(), Policy: gate.read, Movement: sink, Collision: collision})
+		id := fighter(t, e, 13, world.Vec3{X: -1, Z: 5}, 40, PlayerDurableState{})
+		p := entOf(t, e, id)
+		cost := movementCost{total: 7}
+		p.moveCost = cost
+		v := p.vitals
+		if d, err := sendControl(e, id, MoveIntent{InputSeq: 21, Yaw: 1024, RunFlag: 1, HeldDirs: MoveDirForward}); err != nil || d != MoveAccepted {
+			t.Fatal(d, err)
+		}
+		e.runPulse()
+		x, speed := 2.5, uint8(WalkSpeedWire)
+		if wall {
+			x, speed = 0.5, 0
+		}
+		if p.position.X != x || p.cell.X != 0 || p.generation != 2 || p.volumeFlags != world.NoCombat || p.speed != speed || p.yaw != 1024 || p.activeRun {
+			t.Fatal(wall, p.snapshot())
+		}
+		if p.moveCost != cost || p.vitals.Exertion != v.Exertion || p.vitals.Vigor != v.Vigor || !p.actedSinceEntry {
+			t.Fatal("movement side effects", p.moveCost, p.vitals)
+		}
+		if len(sink.moves) != 1 || sink.moves[0].Blocked != wall || sink.moves[0].LastProcessedInputSeq != 21 || sink.moves[0].Remapped {
+			t.Fatal(sink)
+		}
+	}
+}
+
+func TestWalkingTransportVolumes(t *testing.T) {
+	w := liveWorld(t)
+	for _, kind := range []string{"gate", "underworld", "leaving gate", "rift", "adjacent cell", "thin crossing", "leaving rift"} {
+		t.Run(kind, func(t *testing.T) {
+			gate := &walkingPolicy{mode: stepWalking}
+			sink := &walkingSink{}
+			hz := 20
+			if kind == "thin crossing" {
+				hz = 1
+			}
+			e := mustEngine(t, hz, EngineDeps{RNG: newTestRNG(4), Clock: newManualClock(), Policy: gate.read, Movement: sink, Collision: w})
+			var pos world.Vec3
+			dir := uint8(MoveDirRight)
+			blocked := true
+			switch kind {
+			case "gate":
+				pos.X = -85
+				dir = MoveDirLeft
+			case "underworld":
+				pos = world.Vec3{X: 512, Z: -15}
+				dir = MoveDirForward
+			case "leaving gate":
+				pos.X = -85.05
+				blocked = false
+			default:
+				for _, x := range []float64{25, 1.1} {
+					if err := e.openRift(GroundObject{ID: 1, Position: world.Vec3{X: x}}, nil); err != nil {
+						t.Fatal(err)
+					}
+				}
+				if kind == "adjacent cell" {
+					pos.X = -0.05
+				}
+				if kind == "leaving rift" {
+					pos.X = 0.15
+					dir = MoveDirLeft
+					blocked = false
+				}
+			}
+			// Isolate the transport rule from login placement. A normal
+			// login cannot directly enter the underworld.
+			player, err := e.AddPlayerEntity(13, pos, testVitals(), testRuntimeInputs())
+			if err != nil {
+				t.Fatal(err)
+			}
+			id := player.ID
+			walkControl(t, e, id, 1, dir)
+			e.runPulse()
+			p := entOf(t, e, id)
+			if (p.position == pos) != blocked || (p.speed == 0) != blocked || len(sink.moves) != 1 || sink.moves[0].Blocked != blocked || sink.moves[0].Remapped {
+				t.Fatal(p.snapshot(), sink)
+			}
+		})
+	}
+}

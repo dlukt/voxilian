@@ -359,7 +359,7 @@ func (e *Engine) Step() {
 			e.expireConditions(ent, tick)
 		}
 		prev := ent.position
-		if update, emit := e.stepEntity(ent, tick); emit && (update.Remapped || !e.crossRift(ent, prev)) && e.movement != nil {
+		if update, emit := e.stepEntity(ent, tick); emit && (e.observed.mode == stepWalking || update.Remapped || !e.crossRift(ent, prev)) && e.movement != nil {
 			e.movement.OnMovement(update)
 		}
 		if ent.isPlayer && ent.pendingDeath != nil && ent.lifeState == PlayerLifeAlive {
@@ -406,11 +406,12 @@ func (e *Engine) Step() {
 // history is appended by the Step caller AFTER this returns, so the
 // sample always sees the final authoritative position of the tick.
 func (e *Engine) stepEntity(ent *entity, tick uint32) (MovementUpdate, bool) {
-	if e.observed.mode == stepWalking && e.graceMoveError(ent, tick) != nil {
+	walking := e.observed.mode == stepWalking
+	if walking && e.graceMoveError(ent, tick) != nil {
 		e.clearMotion(ent, ent.position)
 		return MovementUpdate{}, false
 	}
-	if ent.hold != nil && !ent.heldAt(tick) {
+	if !walking && ent.hold != nil && !ent.heldAt(tick) {
 		ent.hold = nil
 	}
 	processedNew := false
@@ -419,7 +420,7 @@ func (e *Engine) stepEntity(ent *entity, tick uint32) (MovementUpdate, bool) {
 		// zero/stopped control, and the anchor advances to the
 		// processed sequence.
 		ent.activeHeldDirs = ent.pending.HeldDirs & MoveDirKnownMask
-		ent.activeRun = ent.pending.RunFlag != 0
+		ent.activeRun = !walking && ent.pending.RunFlag != 0
 		ent.yaw = ent.pending.Yaw
 		ent.lastProcessedSeq = ent.pending.InputSeq
 		ent.hasProcessed = true
@@ -438,7 +439,7 @@ func (e *Engine) stepEntity(ent *entity, tick uint32) (MovementUpdate, bool) {
 	}
 
 	dx, dz, active := heldDirectionVector(ent.activeHeldDirs, ent.yaw)
-	if (active || processedNew) && (ent.trance != nil || len(ent.conditions) > 0 || e.channel(ent.id) != nil) {
+	if !walking && (active || processedNew) && (ent.trance != nil || len(ent.conditions) > 0 || e.channel(ent.id) != nil) {
 		e.disruptAction(ent)
 	}
 	if !active {
@@ -520,12 +521,14 @@ func (e *Engine) stepEntity(ent *entity, tick uint32) (MovementUpdate, bool) {
 			Y: ent.position.Y,
 			Z: final.Z + stepZ,
 		}
-		if e.collision.SolidAt(candidate) {
+		if e.collision.SolidAt(candidate) || walking && e.entersTransport(final, candidate) {
 			blocked = true
 			break
 		}
-		if landing, ok := e.enteredGate(ent, final, candidate); ok {
-			return e.crossGate(ent, landing, wireSpeed, tick), true
+		if !walking {
+			if landing, ok := e.enteredGate(ent, final, candidate); ok {
+				return e.crossGate(ent, landing, wireSpeed, tick), true
+			}
 		}
 		final = candidate
 	}
@@ -543,7 +546,7 @@ func (e *Engine) stepEntity(ent *entity, tick uint32) (MovementUpdate, bool) {
 	if dest == ent.cell {
 		moved := ent.position != final
 		ent.position = final
-		if moved {
+		if moved && !walking {
 			e.chargeMovement(ent, wireSpeed, tick)
 		}
 		if blocked {
@@ -579,7 +582,9 @@ func (e *Engine) stepEntity(ent *entity, tick uint32) (MovementUpdate, bool) {
 		e.registry.abortHandoff(ent.id)
 		return e.finalize(ent, tick, 0, false, true), true
 	}
-	e.chargeMovement(ent, wireSpeed, tick)
+	if !walking {
+		e.chargeMovement(ent, wireSpeed, tick)
+	}
 	return e.finalize(ent, tick, speed, blocked, false), true
 }
 

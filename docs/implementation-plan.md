@@ -1508,7 +1508,7 @@ Exit: E2E login → WS → world against configured realm using a headless test 
 - [x] **R4d5** Enforce walking eligibility at both input and consumption.
   Test death, writes, trades, holds, spells and occupied players. Reject
   unavailable moves without consuming the sequence.
-- [ ] **R4d6** Share collision, movement and handoff with walking. Deny
+- [x] **R4d6** Share collision, movement and handoff with walking. Deny
   gate and rift crossings. Verify speed, charges and side effects with
   blocked paths, yaw and ownership changes.
 - [ ] **R4d7** Run the movement-only phase under grace. Keep history and
