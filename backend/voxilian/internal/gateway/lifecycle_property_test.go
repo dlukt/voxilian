@@ -30,7 +30,8 @@ import (
 // m3ModelAllows is the independent permission oracle, transcribed
 // directly from spec §6.1: 100→CONNECTED; 101/121→AUTHENTICATED and
 // later; 122/123/124→AUTHENTICATED only; 125→CHARACTER_SELECTED/
-// IN_WORLD; 126 and gameplay 102–120→IN_WORLD only. It deliberately
+// IN_WORLD; 126 and gameplay 102–120→IN_WORLD only. 127 is allowed
+// before selection and after full entry. It deliberately
 // does NOT call session.Allowed — that function is part of the system
 // under test. Only the wire opcode numbers are shared with the
 // implementation.
@@ -48,6 +49,8 @@ func m3ModelAllows(st session.State, opcode uint16) bool {
 		return st == session.StateCharacterSelected || st == session.StateInWorld
 	case proto.OpcodeLeaveWorld:
 		return st == session.StateInWorld
+	case proto.OpcodeAdminCommand:
+		return st == session.StateAuthenticated || st == session.StateInWorld
 	}
 	if opcode >= proto.OpcodeMove && opcode <= proto.OpcodeRespawnAck { // 102–120
 		return st == session.StateInWorld
@@ -74,7 +77,7 @@ var m3FixtureNames = map[uint16]string{
 	120: "120_respawn_ack.hex", 121: "121_character_list_request.hex",
 	122: "122_character_create.hex", 123: "123_character_delete.hex",
 	124: "124_enter_world.hex", 125: "125_ack.hex",
-	126: "126_leave_world.hex",
+	126: "126_leave_world.hex", 127: "127_admin_command.hex",
 }
 
 // m3FixturePayloads caches the payload bytes (everything after the
@@ -1283,8 +1286,8 @@ func (e *m3Engine) doShortFrame(t *testing.T, p *m3Peer, n int) {
 }
 
 var (
-	m3UnknownOpcodes = []uint16{0, 99, 127, 199, 221, 65535}
-	m3ServerOpcodes  = []uint16{200, 202, 219, 220}
+	m3UnknownOpcodes = []uint16{0, 99, 128, 199, 222, 65535}
+	m3ServerOpcodes  = []uint16{200, 202, 219, 220, 221}
 )
 
 // doUnknownOpcode serves audit §28: unknown opcodes get exactly one 202
@@ -1296,7 +1299,7 @@ func (e *m3Engine) doUnknownOpcode(t *testing.T, p *m3Peer, opcode uint16, seq, 
 }
 
 // doServerOpcode serves audit §29: a client sending an S→C opcode
-// (200/202/219/220) gets exactly one 202 protocol_error in every state
+// (200/202/219/220/221) gets exactly one 202 protocol_error in every state
 // — never bad_state.
 func (e *m3Engine) doServerOpcode(t *testing.T, p *m3Peer, opcode uint16, seq, tick uint32) {
 	t.Helper()
@@ -1687,7 +1690,7 @@ func TestM3LifecycleRandomSequences(t *testing.T) {
 // authenticates, moves into CHARACTER_SELECTED through the REAL
 // Registry primitive BeginEnterWorld, sends one opcode through the real
 // Server.handleBinary, checks the independent selected-state oracle,
-// and rolls back through the real AbortEnterWorld. All 27 C→S opcodes
+// and rolls back through the real AbortEnterWorld. All 28 C→S opcodes
 // are covered across repeated rounds; no CompareAndSetState shortcut
 // ever manufactures the half-state, and each probe holds at most one
 // world-active session per account.
@@ -1695,7 +1698,7 @@ func TestM3LifecycleSelectedStateRandomProbes(t *testing.T) {
 	const rounds = 4
 	for r := 0; r < rounds; r++ {
 		rng := simtest.NewRNG(uint64(1000 + r))
-		for opcode := uint16(100); opcode <= 126; opcode++ {
+		for opcode := uint16(100); opcode <= 127; opcode++ {
 			e := newM3Engine(t, fmt.Sprintf("probe r=%d op=%d", r, opcode))
 			p := e.peers[rng.Intn(len(e.peers))]
 			char := e.chars.charOf(p.account, 0)

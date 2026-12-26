@@ -43,10 +43,10 @@ func (s State) String() string {
 }
 
 // IsClientOpcode reports whether opcode is a recognized client-to-server
-// opcode: exactly 100–126. Server-to-client opcodes (200–220) and every
+// opcode: exactly 100–127. Server-to-client opcodes (200–221) and every
 // other value are not client opcodes.
 func IsClientOpcode(opcode uint16) bool {
-	return opcode >= proto.OpcodeHello && opcode <= proto.OpcodeLeaveWorld
+	return opcode >= proto.OpcodeHello && opcode <= proto.OpcodeAdminCommand
 }
 
 // Allowed reports whether a structurally valid, recognized C→S opcode
@@ -78,6 +78,8 @@ func Allowed(s State, opcode uint16) bool {
 		return s == StateCharacterSelected || s == StateInWorld
 	case proto.OpcodeLeaveWorld: // 126
 		return s == StateInWorld
+	case proto.OpcodeAdminCommand: // 127, additionally role-gated at dispatch
+		return s == StateAuthenticated || s == StateInWorld
 	default: // 102–120 gameplay intents
 		return s == StateInWorld
 	}

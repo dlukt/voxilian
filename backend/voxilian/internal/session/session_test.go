@@ -86,6 +86,7 @@ func specAllowed() map[uint16]map[State]bool {
 		124: allow(StateAuthenticated),
 		125: allow(StateCharacterSelected, StateInWorld), // ack
 		126: inWorld,                                     // leave_world
+		127: allow(StateAuthenticated, StateInWorld),     // admin_command
 	}
 	for op := uint16(102); op <= 120; op++ {
 		m[op] = inWorld // gameplay
@@ -95,12 +96,12 @@ func specAllowed() map[uint16]map[State]bool {
 
 func TestPermissionMatrixExhaustive(t *testing.T) {
 	want := specAllowed()
-	if len(want) != 27 {
-		t.Fatalf("spec table has %d opcodes, want 27 (100–126)", len(want))
+	if len(want) != 28 {
+		t.Fatalf("spec table has %d opcodes, want 28 (100–127)", len(want))
 	}
 	states := []State{StateConnected, StateAuthenticated, StateCharacterSelected, StateInWorld}
 	checked := 0
-	for op := uint16(100); op <= 126; op++ {
+	for op := uint16(100); op <= 127; op++ {
 		allowedStates, ok := want[op]
 		if !ok {
 			t.Fatalf("opcode %d missing from spec table", op)
@@ -115,13 +116,13 @@ func TestPermissionMatrixExhaustive(t *testing.T) {
 			}
 		}
 	}
-	if checked != 108 {
-		t.Errorf("checked %d combinations, want 108 (27 opcodes × 4 states)", checked)
+	if checked != 112 {
+		t.Errorf("checked %d combinations, want 112 (28 opcodes × 4 states)", checked)
 	}
 }
 
 func TestNotClientOpcodes(t *testing.T) {
-	nonClient := []uint16{0, 99, 127, 199, 200, 202, 220, 221, 65535}
+	nonClient := []uint16{0, 99, 128, 199, 200, 202, 220, 221, 65535}
 	states := []State{StateConnected, StateAuthenticated, StateCharacterSelected, StateInWorld}
 	for _, op := range nonClient {
 		if IsClientOpcode(op) {

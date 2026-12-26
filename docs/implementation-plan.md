@@ -1300,7 +1300,7 @@ Exit: E2E login → WS → world against configured realm using a headless test 
   vectors and bounded decoder coverage (§6.3).
 - [x] **M11-T3c** Define the typed operator command parser, readiness
   and development gates, and structured audit outcomes (§11.3).
-- [ ] **M11-T3d** Gate and dispatch 127 in the gateway. Exercise role
+- [x] **M11-T3d** Gate and dispatch 127 in the gateway. Exercise role
   loss, expiry, malformed input, rate limits and private replies (§11.3).
 - [ ] **M11-T3e** Implement the matching Cobra client over a fresh
   authenticated WS. Test success, denial and credential isolation (§11.3).

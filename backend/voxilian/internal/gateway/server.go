@@ -12,6 +12,7 @@ import (
 
 	"github.com/coder/websocket"
 
+	"github.com/dlukt/voxilian/internal/admin"
 	"github.com/dlukt/voxilian/internal/auth"
 	"github.com/dlukt/voxilian/internal/proto"
 	"github.com/dlukt/voxilian/internal/session"
@@ -167,6 +168,7 @@ type ServerDeps struct {
 	Registry       *session.Registry
 	Validator      auth.Validator
 	Accounts       AccountProvisioner
+	Admin          admin.Service
 
 	Welcome  WelcomeFunc
 	Tick     TickFunc
@@ -200,6 +202,7 @@ type Server struct {
 	Registry    *session.Registry
 	validator   auth.Validator
 	accounts    AccountProvisioner
+	admin       admin.Service
 	welcome     WelcomeFunc
 	tick        TickFunc
 	now         NowFunc
@@ -219,6 +222,7 @@ func NewServer(deps ServerDeps) *Server {
 		Registry:    deps.Registry,
 		validator:   deps.Validator,
 		accounts:    deps.Accounts,
+		admin:       deps.Admin,
 		welcome:     deps.Welcome,
 		tick:        deps.Tick,
 		now:         deps.Now,
@@ -290,6 +294,7 @@ func prodSchedule(at time.Time, fn func()) CancelFunc {
 // successful reauth supersedes the old timer, and a late-firing stale
 // callback can never disconnect the reauthenticated session.
 type connAuth struct {
+	operators         tokenBucket
 	allowVerification func(time.Time) bool
 	mu                sync.Mutex
 	cancel            CancelFunc
@@ -333,7 +338,8 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 	ctx := r.Context()
 	sid := s.Registry.Create(out)
-	ca := &connAuth{allowVerification: s.authLimiter.connection(r, s.now())}
+	now := s.now()
+	ca := &connAuth{allowVerification: s.authLimiter.connection(r, now), operators: newTokenBucket(4, now)}
 	// T5b2 (spec §7.4.7): at most ONE heartbeat ping goroutine per
 	// accepted WebSocket, stopped with the connection lifetime (the
 	// read loop unblocks on CloseNow — including a forced takeover —
@@ -452,6 +458,8 @@ func (s *Server) handleBinary(
 		return s.finishStep(ctx, sid, s.handleHello(ctx, ca, sid, payload))
 	case proto.OpcodeReauth:
 		return s.finishStep(ctx, sid, s.handleReauth(ctx, ca, sid, snap, payload))
+	case proto.OpcodeAdminCommand:
+		return s.finishStep(ctx, sid, s.handleAdmin(ctx, ca, snap, header.Seq, payload))
 	case proto.OpcodeAck:
 		// Opcode 125 is gateway transport/flow-control behavior owned by
 		// the Server itself (spec §7.1.11): it never reaches the handler
