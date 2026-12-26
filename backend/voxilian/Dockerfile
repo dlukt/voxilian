@@ -24,5 +24,6 @@ RUN apk add --no-cache ca-certificates && \
 USER 65532:65532
 WORKDIR /app
 COPY --from=build /src/seed ./seed
+COPY --from=build /src/world.toml ./world.toml
 COPY --from=build /out/voxilian /usr/local/bin/voxilian
 ENTRYPOINT ["/usr/local/bin/voxilian"]

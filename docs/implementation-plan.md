@@ -1179,7 +1179,7 @@ Exit: both `classic` (starter region) and `procedural` (seeded) playable; portal
 - [x] **M10-T1b** Encode and decode the classic 218 chunk payload.
   Verify negative cells, limits, corrupt inputs and cross-language
   golden vectors (§4.1).
-- [ ] **M10-T1c** Add strict world configuration, environment
+- [x] **M10-T1c** Add strict world configuration, environment
   precedence and image packaging (§4.1, §10). Mount one source for
   both simulation and streaming during R1–R2.
 - [ ] **M10-T2a** Load and validate the shared atlas, classic starter

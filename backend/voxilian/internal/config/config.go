@@ -44,9 +44,16 @@ type OutboundConfig struct {
 	MaxUnackedMessages int `yaml:"max_unacked_messages"`
 }
 
+// WorldConfig selects the authored map or a reproducible generator.
+type WorldConfig struct {
+	Mode string `yaml:"mode"`
+	Seed uint64 `yaml:"seed"`
+}
+
 // Config is the typed server configuration model (spec §10).
 type Config struct {
-	Atrophy bool `yaml:"atrophy"`
+	World   WorldConfig `yaml:"world"`
+	Atrophy bool        `yaml:"atrophy"`
 	// PGDSN is the PostgreSQL connection string (VOX_PG_DSN).
 	PGDSN string `yaml:"pg_dsn"`
 	// WSBind is the WebSocket listen address, e.g. ":8080" (VOX_WS_BIND).
@@ -76,6 +83,7 @@ func Defaults() Config {
 		PGDSN:                   "postgres://vox:voxdev@localhost:5432/voxilian?sslmode=disable",
 		WSBind:                  ":8080",
 		WorldConstantsPath:      "world.toml",
+		World:                   WorldConfig{Mode: "classic"},
 		TickHz:                  20,
 		SnapshotIntervalSeconds: 60,
 		RateLimits:              RateLimitConfig{MovePerSec: 10, IntentPerSec: 10},
@@ -111,6 +119,10 @@ type fileOutboundConfig struct {
 // fileConfig mirrors Config with pointer fields so YAML overlay can
 // distinguish "absent" from "explicit zero".
 type fileConfig struct {
+	World struct {
+		Mode yaml.Node `yaml:"mode"`
+		Seed yaml.Node `yaml:"seed"`
+	} `yaml:"world"`
 	Atrophy                 *bool                `yaml:"atrophy"`
 	PGDSN                   *string              `yaml:"pg_dsn"`
 	WSBind                  *string              `yaml:"ws_bind"`
@@ -154,6 +166,23 @@ func Load(path string) (Config, error) {
 		}
 		if fc.WSBind != nil {
 			cfg.WSBind = *fc.WSBind
+		}
+		if n := fc.World.Mode; n.Kind != 0 {
+			if n.Kind != yaml.ScalarNode || n.ShortTag() != "!!str" {
+				return Config{}, fmt.Errorf("config: world.mode must be a string")
+			}
+			cfg.World.Mode = n.Value
+		}
+		if n := fc.World.Seed; n.Kind != 0 {
+			// Parse the original decimal digits, including leading zeroes.
+			// YAML's automatic integer decoder also accepts hex and octal.
+			if n.Kind != yaml.ScalarNode {
+				return Config{}, fmt.Errorf("config: world.seed must be an unsigned integer")
+			}
+			cfg.World.Seed, err = strconv.ParseUint(n.Value, 10, 64)
+			if err != nil {
+				return Config{}, fmt.Errorf("config: invalid world.seed, expected unsigned decimal")
+			}
 		}
 		if fc.WorldConstantsPath != nil {
 			cfg.WorldConstantsPath = *fc.WorldConstantsPath
@@ -221,6 +250,16 @@ func applyEnv(cfg Config) (Config, error) {
 	}
 	if v, ok := lookupEnv("VOX_WS_BIND"); ok {
 		cfg.WSBind = v
+	}
+	if v, ok := lookupEnv("VOX_WORLD_MODE"); ok {
+		cfg.World.Mode = v
+	}
+	if v, ok := lookupEnv("VOX_WORLD_SEED"); ok {
+		n, err := strconv.ParseUint(v, 10, 64)
+		if err != nil {
+			return Config{}, fmt.Errorf("config: invalid VOX_WORLD_SEED, expected unsigned decimal")
+		}
+		cfg.World.Seed = n
 	}
 	if v, ok := lookupEnv("VOX_WORLD_CONSTANTS_PATH"); ok {
 		cfg.WorldConstantsPath = v
@@ -312,6 +351,9 @@ func (c Config) Validate() error {
 	}
 	if strings.TrimSpace(c.WSBind) == "" {
 		return fmt.Errorf("config: ws_bind must not be empty")
+	}
+	if c.World.Mode != "classic" && c.World.Mode != "procedural" {
+		return fmt.Errorf("config: world.mode must be classic or procedural")
 	}
 	if strings.TrimSpace(c.WorldConstantsPath) == "" {
 		return fmt.Errorf("config: world_constants_path must not be empty")
