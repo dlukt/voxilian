@@ -19,6 +19,7 @@ type Operations struct {
 	Characters *character.Service
 	Registry   *session.Registry
 	Engine     *sim.Engine
+	SaveNow    func(context.Context) error
 	Now        func() time.Time
 }
 
@@ -31,6 +32,12 @@ func (o *Operations) Execute(ctx context.Context, actor Actor, c Command) Result
 	if c.Action == CreateAccount {
 		r.TargetAccount, err = o.Store.EnsureAccount(ctx, c.Subject, nil)
 		if err == nil {
+			r.Status = Success
+		}
+		return r
+	}
+	if c.Action == SaveNow {
+		if o.SaveNow != nil && o.SaveNow(ctx) == nil {
 			r.Status = Success
 		}
 		return r

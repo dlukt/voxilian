@@ -1313,7 +1313,7 @@ Exit: E2E login → WS → world against configured realm using a headless test 
   bounds, movement, population and visibility checks (§11.3).
 - [x] **M11-T3i** Persist development-only gifts with ledger evidence,
   slot exclusion and reload checks (§8, §11.3).
-- [ ] **M11-T3j** Exercise the operator surface end-to-end using
+- [x] **M11-T3j** Exercise the operator surface end-to-end using
   Keycloak, WS, PG and the owner. Test save-now through its flush
   interface here, real checkpointing with R1 and process wiring in R4.
 - [ ] **M11 exit criteria met** (headless test OAuth client: login against dev Keycloak container → enter_world → reauth → expiry → grace → disconnect; Godot handshake tracked in client plan, not here).

@@ -50,6 +50,7 @@ func TestKeycloakWorldSession(t *testing.T) {
 	if operator, err := v.Validate(ctx, other.AccessToken); err != nil || !operator.Admin || operator.Sub == player.Sub {
 		t.Fatal("operator access validation", err)
 	}
+	t.Run("operators", func(t *testing.T) { exerciseKeycloakOperators(t, v, tokens, other) })
 	alarms := make(chan *loginAlarm, 4)
 	schedule := func(at time.Time, fn func()) CancelFunc {
 		a := &loginAlarm{at: at, fire: fn}

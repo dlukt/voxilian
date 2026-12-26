@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/dlukt/voxilian/internal/admin"
 	"github.com/dlukt/voxilian/internal/character"
 	"github.com/dlukt/voxilian/internal/content"
 	"github.com/dlukt/voxilian/internal/persist"
@@ -66,6 +67,11 @@ type streamJourney struct {
 }
 
 func newStreamJourney(t *testing.T, info world.Info, subject string, edge ServerDeps) *streamJourney {
+	t.Helper()
+	return newStreamJourneyWithCheckpoint(t, info, subject, edge, nil)
+}
+
+func newStreamJourneyWithCheckpoint(t *testing.T, info world.Info, subject string, edge ServerDeps, save func(context.Context) error) *streamJourney {
 	t.Helper()
 	ctx := t.Context()
 	w, err := world.Load("../../world.toml", "../../seed/world", info)
@@ -158,6 +164,10 @@ func newStreamJourney(t *testing.T, info world.Info, subject string, edge Server
 		g.gate.opcode = proto.OpcodeCellSnapshot
 	}
 	edge.Accounts = st
+	if save != nil {
+		ops := admin.Operations{Store: st, Characters: chars, Registry: fan.sessions, Now: edge.Now, Engine: eng, SaveNow: save}
+		edge.Admin.Execute = ops.Execute
+	}
 	g.wsFanoutEnv = serveStreamingWS(t, live, clk, chars, players, edge, func(r *WorldSessionRuntime, next *EnterWorldHandler) MessageHandler {
 		g.gate.next = next
 		stream := r.stream.terrain
