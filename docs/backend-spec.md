@@ -1,4 +1,4 @@
-# Voxilian Backend SPEC (v0.4.20)
+# Voxilian Backend SPEC (v0.4.21)
 
 > Living backend contract. See [the implementation plan](implementation-plan.md)
 > for verified work, dependencies and release gates. Requirements describe
@@ -13708,7 +13708,8 @@ the later justice system.
   Transfer floor(caster HP × clamp(karma, 10, 80) / 100), leaving at
   least ten HP. The recipient gains floor(transfer × (75 + power/2)
   / 100). Cap their HP at the lesser of 130 and 1.5 × MaxHP, or
-  MaxHP when marked with dishonor. Reject a recipient already at
+  the lesser of MaxHP and BaseMaxHP when marked with dishonor.
+  Reject a recipient already at
   their effective cap or a zero gain. Use §9.4.8 overcap healing.
 * Relay requires another player with vigor below 150, outside Second
   Wind, and caster vigor above 15. Use the lowest of power, caster
@@ -13879,6 +13880,37 @@ does not interrupt the target.
   Apply Free Action, bounding any shortened Gaze hold to at least
   500 ms. The current swing still resolves. Never retaliate through
   the spell-damage path or on unpaid shots.
+
+#### 9.7.14 Dishonor and movement exertion (M9-T14b6)
+
+* Mark of Dishonor is a nonstacking hostile combatant spell.
+  Following the supplied `dishonor.kod` and `player.kod NewHealth`,
+  it caps HP at BaseMaxHP immediately and during healing, including
+  regeneration, drain and Breath of Life. Apply normal spell caps
+  as well. A player remains marked for 120 + 4p seconds. Negative
+  karma also charges 200,000 exertion once and reduces rest recovery's
+  upper limit by (threshold − 10) × (−karma)/100, rounded down.
+  Capture the reduction on application. Bound the effective limit
+  below by ten, including during Second Wind. Reflect that limit on
+  the private vigor stat. Preserve the underlying durable threshold
+  and never replay the initial cost on removal. Reconcile health
+  deadlines on removal. It imposes no separate casting restriction.
+  A creature is marked for 120 seconds and switches to the caster
+  if eligible under its ordinary pursuit rules.
+* Use the authoritative speed in decimeters per second for each
+  successful player movement tick. As in `user.kod`, compute an
+  exertion rate of 2 × floor(speed × 5/6)² per moving second.
+  Haste lasts a variable (5 + floor(15p/100)) minutes and scales
+  this rate by (100 − p)/100, truncated. It leaves movement speed,
+  run eligibility and ordinary spell costs unchanged.
+* Average over each tickHz successful translation ticks, carrying
+  fractional exertion forward. A partial step into a wall counts
+  once at its attempted speed. A fully blocked or failed move, a
+  stationary turn, a teleport or a generic nonplayer costs nothing.
+  Account after successful handoff and before the vitals deadlines.
+  Held directions cost the same as fresh controls. Keep the transient
+  subsecond accumulator through handoff and reset on death or exit.
+  Preserve the exertion conversion and Second Wind rules in §9.4.
 
 ### 9.8 Inventory and economy (M5–M8)
 
@@ -14291,6 +14323,7 @@ Use the player's own handle as the source for private 209 replies.
 
 ## 14. Version history
 
+- v0.4.21 — correct dishonor against the supplied scripts and define haste and movement costs.
 - v0.4.20 — define disabling spells and counters at attack and cast boundaries.
 - v0.4.19 — specify reversible battle effects and common hold enforcement.
 - v0.4.18 — specify resistance, absorption and deflection before integrating personal defenses.

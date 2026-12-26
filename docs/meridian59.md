@@ -236,7 +236,8 @@ Holy Touch L2 (12 mana touch, bonus vs evil); Spiritual Hammer L3 (conjured
 weapon); Holy Weapon L2 (30 s dedicate); Detect Evil, Holy Symbol (fear
 undead), Seance, Identify L3 (15 s), Rescue L3 (16 mana, 15 s base delay —
 teleport to safety), Purge L5 (strip helpful ench, O/H), Mark of Dishonor L4
-(block casting, O/H), Forces of Light L4 (room buff), Qor Bane L4 (room hurts
+(caps HP at base and penalizes vigor at negative karma, O/H),
+Forces of Light L4 (room buff), Qor Bane L4 (room hurts
 Qor casters), Truce L4 (pacify nature), Umbrella L5 (anti-undead), Dazzle L4
 (blind, O/H), Final Rites L5, Purify L4, Reveal L5, Resist Acid/Evil, Portal
 of Life L6 (30 mana — corpse portal, mitigates death penalty), Bond L6
