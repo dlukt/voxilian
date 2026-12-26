@@ -102,3 +102,23 @@ func TestShalilleSchool(t *testing.T) {
 		t.Fatal(bond)
 	}
 }
+
+func TestQorSchool(t *testing.T) {
+	c := checkSchool(t, 2, [6][]uint16{
+		{35, 38, 124, 152},
+		{45, 59, 65, 66},
+		{22, 49, 53, 144, 163},
+		{47, 85, 114, 118, 147, 167},
+		{46, 51, 55, 73, 111, 146},
+		{127},
+	}, spellTotals{356, 276, 148000, 740, 9, 8, 12, 59})
+	drain := checkRecipe(t, c, 22, map[int32]int32{1021: 1})
+	if drain.Effect != "drain" || drain.FocusBonus == nil || *drain.FocusBonus != 0 || drain.Range != 4 || drain.Min != 12 || drain.Max != 18 {
+		t.Fatal(drain)
+	}
+	silence := checkRecipe(t, c, 163, map[int32]int32{1003: 2, 1016: 1})
+	if silence.Drain != 10 || silence.DrainMS != 1000 || silence.MinHP != 0 || silence.Target != "room" || !silence.Outlaw || !silence.Harmful {
+		t.Fatal(silence)
+	}
+	checkRecipe(t, c, 55, map[int32]int32{1003: 1, 1026: 1, 1016: 1})
+}

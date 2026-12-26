@@ -1,0 +1,120 @@
+format: 1
+spells:
+  # Level 1
+  - {id: 35, key: unholy_resolve, version: 1, school: 2, level: 1, initial: 10, offered: true,
+     requisite: mysticism, chance: 35, mana: 3, exertion: 2,
+     effect: unholy_resolve, target: player, range: 16,
+     reagents: {1009: 1, 1023: 1}}
+  - {id: 38, key: darkness, version: 1, school: 2, level: 1, initial: 10, offered: true,
+     requisite: mysticism, chance: 30, mana: 8, exertion: 2,
+     effect: darkness, target: room, range: 20,
+     reagents: {1008: 1, 1009: 1}}
+  - {id: 124, key: detect_good, version: 1, school: 2, level: 1, initial: 10, offered: true,
+     requisite: mysticism, chance: 15, mana: 10, exertion: 5, cast_ms: 3000,
+     effect: detect_good, target: player, range: 16,
+     reagents: {1009: 1}}
+  - {id: 152, key: cloak, version: 1, school: 2, level: 1, initial: 10, offered: true,
+     requisite: mysticism, chance: 20, mana: 5, exertion: 2, cast_ms: 2000,
+     effect: cloak, target: player, range: 16,
+     reagents: {1008: 2}}
+
+  # Level 2
+  - {id: 45, key: acid_touch, version: 1, school: 2, level: 2, initial: 10, offered: true,
+     requisite: mysticism, chance: 10, mana: 10, exertion: 3,
+     effect: touch, target: self,
+     damage: acid, min: 4, max: 8,
+     reagents: {1008: 1}}
+  - {id: 59, key: unholy_weapon, version: 1, school: 2, level: 2, initial: 10, offered: true,
+     requisite: mysticism, chance: 20, mana: 17, exertion: 20, cast_ms: 30000,
+     effect: unholy_weapon, target: equipment,
+     reagents: {1009: 3, 1014: 1}}
+  - {id: 65, key: fade, version: 1, school: 2, level: 2, initial: 10, offered: true,
+     requisite: mysticism, chance: 15, mana: 12, exertion: 2,
+     effect: fade, target: self,
+     reagents: {1003: 1}}
+  - {id: 66, key: karahols_curse, version: 1, school: 2, level: 2, initial: 10, offered: true,
+     requisite: mysticism, chance: 45, mana: 9, exertion: 2,
+     effect: karahols_curse, target: self,
+     reagents: {1008: 2}}
+
+  # Level 3
+  - {id: 22, key: vampiric_drain, version: 1, school: 2, level: 3,
+     requisite: mysticism, chance: 5, mana: 10, exertion: 4,
+     effect: drain, target: combatant, range: 4, harmful: true, outlaw: true,
+     damage: unholy, min: 12, max: 18, focus_bonus: 0,
+     reagents: {1021: 1}}
+  - {id: 49, key: defile, version: 1, school: 2, level: 3,
+     requisite: mysticism, chance: 100, mana: 0, exertion: 2, cast_ms: 10000,
+     effect: defile, target: corpse, range: 3,
+     reagents: {1009: 1}}
+  - {id: 53, key: enfeeble, version: 1, school: 2, level: 3,
+     requisite: mysticism, chance: 30, mana: 5, exertion: 2,
+     effect: enfeeble, target: combatant, range: 16, harmful: true, outlaw: true,
+     reagents: {1014: 1}}
+  - {id: 144, key: poison_fog, version: 1, school: 2, level: 3,
+     requisite: mysticism, chance: 20, mana: 20, exertion: 15, cast_ms: 2000,
+     effect: poison_fog, target: wall, harmful: true,
+     reagents: {1008: 2}}
+  - {id: 163, key: silence, version: 1, school: 2, level: 3,
+     requisite: mysticism, chance: 10, mana: 10, exertion: 2,
+     effect: silence, target: room, range: 20, harmful: true, outlaw: true,
+     drain: 10, drain_ms: 1000, reagents: {1003: 2, 1016: 1}}
+
+  # Level 4
+  - {id: 47, key: hold, version: 1, school: 2, level: 4,
+     requisite: mysticism, chance: 10, mana: 15, exertion: 8,
+     effect: hold, target: combatant, range: 16, harmful: true, outlaw: true,
+     reagents: {1016: 2}}
+  - {id: 85, key: curse_weapon, version: 1, school: 2, level: 4,
+     requisite: mysticism, chance: 20, mana: 25, exertion: 40, cast_ms: 20000,
+     effect: curse_weapon, target: equipment,
+     reagents: {1014: 1, 1021: 2}}
+  - {id: 114, key: animate, version: 1, school: 2, level: 4,
+     requisite: mysticism, chance: 75, mana: 20, exertion: 10, cast_ms: 20000,
+     effect: animate, target: corpse, range: 3,
+     reagents: {1021: 1}}
+  - {id: 118, key: shalillebane, version: 1, school: 2, level: 4,
+     requisite: mysticism, chance: 40, mana: 15, exertion: 5, cast_ms: 5000,
+     effect: shalillebane, target: room, range: 20, harmful: true, outlaw: true,
+     reagents: {1009: 1, 1026: 1}}
+  - {id: 147, key: shadow_rift, version: 1, school: 2, level: 4,
+     requisite: mysticism, chance: 25, mana: 30, exertion: 40, cast_ms: 20000,
+     effect: shadow_rift, target: self,
+     drain: 1, drain_ms: 1000, reagents: {1003: 4}}
+  - {id: 167, key: splash_of_acid, version: 1, school: 2, level: 4,
+     requisite: mysticism, chance: 5, mana: 10, exertion: 2,
+     effect: attack, target: combatant, range: 3, harmful: true, outlaw: true,
+     damage: acid, min: 16, max: 25, focus_bonus: 0,
+     reagents: {1008: 2}}
+
+  # Level 5
+  - {id: 46, key: blind, version: 1, school: 2, level: 5,
+     requisite: mysticism, chance: 15, mana: 15, exertion: 6,
+     effect: blind, target: combatant, range: 16, harmful: true, outlaw: true,
+     reagents: {1008: 2, 1016: 1}}
+  - {id: 51, key: invisibility, version: 1, school: 2, level: 5,
+     requisite: mysticism, chance: 20, mana: 12, exertion: 8,
+     effect: invisibility, target: self,
+     reagents: {1003: 1}}
+  - {id: 55, key: swap, version: 1, school: 2, level: 5,
+     requisite: mysticism, chance: 10, mana: 9, exertion: 2, cast_ms: 3000,
+     effect: swap, target: player, range: 16, harmful: true, outlaw: true,
+     reagents: {1003: 1, 1016: 1, 1026: 1}}
+  - {id: 73, key: nodeburst, version: 1, school: 2, level: 5,
+     requisite: mysticism, chance: 100, mana: 1, exertion: 30, cast_ms: 3000,
+     effect: nodeburst, target: self,
+     reagents: {1008: 3, 1009: 3}}
+  - {id: 111, key: death_link, version: 1, school: 2, level: 5,
+     requisite: mysticism, chance: 20, mana: 20, exertion: 10, cast_ms: 5000,
+     effect: death_link, target: room, range: 20,
+     reagents: {1015: 1, 1021: 1}}
+  - {id: 146, key: blood_inheritance, version: 1, school: 2, level: 5,
+     requisite: mysticism, chance: 35, mana: 50, exertion: 50, cast_ms: 20000,
+     effect: blood_inheritance, target: equipment,
+     drain: 1, drain_ms: 1000, reagents: {1008: 2, 1014: 1, 1021: 2}}
+
+  # Level 6
+  - {id: 127, key: gaze_of_the_basilisk, version: 1, school: 2, level: 6,
+     requisite: mysticism, chance: 10, mana: 15, exertion: 2, cast_ms: 5000,
+     effect: gaze_of_the_basilisk, target: self,
+     reagents: {1016: 1, 1026: 1}}
