@@ -676,7 +676,7 @@ Exit: M59 combat/vitals/death playable against stub mobs; formulas golden-tested
 
 Exit: skills/HP advance by use per M59 math; trainers gate by learn points.
 
-- [ ] **M6-T1a** Gate math, 75-swing checks, caps, window and counter
+- [x] **M6-T1a** Gate math, 75-swing checks, caps, window and counter
   persistence, injected-roll golden vectors (§9.7.6).
 - [ ] **M6-T1b** Resolve catalog profiles and link successful actions
   to owner progression. Stage gains with durable, correlated completion.
