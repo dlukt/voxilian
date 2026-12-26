@@ -100,6 +100,8 @@ type PortalAttemptToken struct {
 // Meaningful only while the owning entity's
 // portalInFlight holds.
 type portalAttemptState struct {
+	caster                EntityID
+	cast                  *pendingCast
 	targetCorpseID        int64
 	deathTimeSeconds      int64
 	effectiveCostBefore   int
@@ -550,6 +552,7 @@ func (e *Engine) PlayerAcceptPortalOfLifeCompletion(completion PortalOfLifeCompl
 	ent.pendingDeath = freezePendingDeathRuntime(&authoritative)
 	ent.portalInFlight = false
 	ent.portalAttempt = portalAttemptState{}
+	e.finishPortalSpell(attempt, true)
 	return PortalCompletionApplied, nil
 }
 
@@ -620,8 +623,10 @@ func (e *Engine) PlayerAbortPortalOfLifeAttempt(token PortalAttemptToken) (Porta
 		return PortalAbortAborted, fmt.Errorf("%w: id %d epoch %d vs live %d", ErrPortalAttemptMismatch, uint64(token.EntityID), token.Epoch, ent.portalEpoch)
 	}
 	if ent.portalInFlight {
+		attempt := ent.portalAttempt
 		ent.portalInFlight = false
 		ent.portalAttempt = portalAttemptState{}
+		e.finishPortalSpell(attempt, false)
 		return PortalAbortAborted, nil
 	}
 	if ent.pendingDeath != nil && ent.pendingDeath.PortalUsed {

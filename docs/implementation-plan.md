@@ -1060,7 +1060,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   migrations, regenerated queries and consumed-body visibility.
 - [x] **M9-T14d6iiB** Capture good alignment at death. Materialize
   the immutable fact on the server and verify reload after changes.
-- [ ] **M9-T14d6iiiA** Resolve static corpse handles and cast Portal
+- [x] **M9-T14d6iiiA** Resolve static corpse handles and cast Portal
   of Life through the existing reserved worker. Publish only once.
 - [ ] **M9-T14d6iiiB** Verify the live spell against PostgreSQL,
   including repeat attempts and pending-death recovery.

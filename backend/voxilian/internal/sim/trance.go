@@ -98,12 +98,7 @@ func (e *Engine) stepTrance(a *entity, tick uint32) {
 		e.breakTrance(a)
 		return
 	}
-	b, err := e.combatTarget(c.target)
-	if err != nil {
-		e.breakTrance(a)
-		return
-	}
-	check, err := e.spellTarget(a, b, c.spell, c.power)
+	b, check, err := e.castTarget(a, c.target, c.spell, c.power)
 	if err != nil || check.Unlawful && !c.unlawful {
 		e.breakTrance(a)
 		return
@@ -113,6 +108,12 @@ func (e *Engine) stepTrance(a *entity, tick uint32) {
 		return
 	}
 	a.trance = nil
+	if c.spell.Target == "corpse" {
+		if err := e.castOnCorpse(a, c); err != nil {
+			e.combatEffect(EffectCastFailed, a.id, a, c.spell.ID, 0)
+		}
+		return
+	}
 	if c.spell.Harmful && !c.spell.selfCast() && e.bossCounter(a, b, c.spell.School) {
 		e.combatEffect(EffectInterrupted, a.id, a, c.spell.ID, 0)
 		return

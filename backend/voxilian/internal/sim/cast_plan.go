@@ -211,11 +211,7 @@ func (e *Engine) BeginCast(source, target EntityID, id uint16) (CastPlan, error)
 	if target == 0 && (!s.Harmful || s.selfCast()) {
 		target = source
 	}
-	b, err := e.combatTarget(target)
-	if err != nil {
-		return plan, err
-	}
-	check, err := e.spellTarget(a, b, s, power)
+	_, check, err := e.castTarget(a, target, s, power)
 	if err != nil {
 		return plan, err
 	}
