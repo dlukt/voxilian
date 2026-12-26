@@ -82,6 +82,7 @@ type entity struct {
 	yaw         uint16
 	speed       uint8
 	volumeFlags world.VolumeFlags
+	combat      CombatAttributes
 
 	activeHeldDirs uint8
 	activeRun      bool

@@ -44,8 +44,8 @@ type PlayerBootstrapItemSnapshot struct {
 // PlayerBootstrapRecoverySnapshot is the complete
 // T5c4 reconnect recovery shape: the character root
 // fields the bootstrap adapter maps (position, vitals,
-// karma, advancement, flags, durable base stamina and
-// mysticism for runtime-input resolution), spells,
+// karma, advancement, flags, all six durable
+// attributes for runtime and combat), spells,
 // skills, the exact C2 inventory item set, and the
 // optional pending-death child. Pending nil means no
 // pending_deaths row. A nil Items slice means the
@@ -55,8 +55,9 @@ type PlayerBootstrapRecoverySnapshot struct {
 	CharacterID      int64
 	ExpectedRevision int64
 
-	Stamina   int16
-	Mysticism int16
+	Might, Intellect, Agility, Aim int16
+	Stamina                        int16
+	Mysticism                      int16
 
 	Karma       int32
 	PosX        int64
@@ -166,19 +167,20 @@ func loadPlayerBootstrapRecoveryTx(ctx context.Context, tx pgx.Tx, characterID i
 	return PlayerBootstrapRecoverySnapshot{
 		CharacterID:      row.ID,
 		ExpectedRevision: row.Revision,
-		Stamina:          row.Stamina,
-		Mysticism:        row.Mysticism,
-		Karma:            row.Karma,
-		PosX:             row.PosX,
-		PosY:             row.PosY,
-		PosZ:             row.PosZ,
-		Vitals:           append([]byte(nil), row.Vitals...),
-		Advancement:      append([]byte(nil), row.Advancement...),
-		Flags:            row.Flags,
-		Spells:           charSpells,
-		Skills:           charSkills,
-		Items:            items,
-		Pending:          pending,
+		Might:            row.Might, Intellect: row.Intellect, Agility: row.Agility, Aim: row.Aim,
+		Stamina:     row.Stamina,
+		Mysticism:   row.Mysticism,
+		Karma:       row.Karma,
+		PosX:        row.PosX,
+		PosY:        row.PosY,
+		PosZ:        row.PosZ,
+		Vitals:      append([]byte(nil), row.Vitals...),
+		Advancement: append([]byte(nil), row.Advancement...),
+		Flags:       row.Flags,
+		Spells:      charSpells,
+		Skills:      charSkills,
+		Items:       items,
+		Pending:     pending,
 	}, nil
 }
 

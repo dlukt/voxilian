@@ -19,6 +19,9 @@ func TestPlayerUseAndReloadPG(t *testing.T) {
 	}
 	cid := pgAccountChar(t, q, "consumption", "Hungry")
 	apple, _ := pgBootstrapState(t, ctx, pool, cid)
+	if _, err := pool.Exec(ctx, "UPDATE characters SET might=11,intellect=12,stamina=13,agility=14,mysticism=15,aim=16 WHERE id=$1", cid); err != nil {
+		t.Fatal(err)
+	}
 	e, err := sim.NewEngine(sim.EngineConfig{TickHz: 20}, sim.EngineDeps{Clock: captureTestClock{}, RNG: &captureTestRNG{}, Collision: captureTestCollision{}, RunGate: captureTestRunGate{}, Food: func(proto int32) (sim.Food, bool) { return sim.Food{Nutrition: 10, Filling: 24}, proto == 1001 }})
 	if err != nil {
 		t.Fatal(err)
@@ -31,6 +34,9 @@ func TestPlayerUseAndReloadPG(t *testing.T) {
 	boot, err := service.LoadPlayerBootstrap(ctx, cid)
 	if err != nil {
 		t.Fatal(err)
+	}
+	if boot.Combat != (sim.CombatAttributes{Might: 11, Intellect: 12, Agility: 14, Aim: 16}) || boot.RuntimeInputs.EffectiveStamina != 13 || boot.RuntimeInputs.EffectiveMysticism != 15 {
+		t.Fatalf("recovered attributes: %+v %+v", boot.Combat, boot.RuntimeInputs)
 	}
 	if saver.TrackedCount() != 3 {
 		t.Fatalf("registered %d roots", saver.TrackedCount())

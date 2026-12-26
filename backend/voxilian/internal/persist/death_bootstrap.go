@@ -161,7 +161,13 @@ func mapBootstrap(rec store.PlayerBootstrapRecoverySnapshot, characterID int64) 
 		Position:      pos,
 		Vitals:        vitals,
 		RuntimeInputs: inputs,
-		Durable:       durable,
-		Pending:       pending,
+		Combat: sim.CombatAttributes{
+			Might:     boundReconnectEffectiveAttr(rec.Might),
+			Intellect: boundReconnectEffectiveAttr(rec.Intellect),
+			Agility:   boundReconnectEffectiveAttr(rec.Agility),
+			Aim:       boundReconnectEffectiveAttr(rec.Aim),
+		},
+		Durable: durable,
+		Pending: pending,
 	}, nil
 }

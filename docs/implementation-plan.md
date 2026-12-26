@@ -623,7 +623,7 @@ Exit: M59 combat/vitals/death playable against stub mobs; formulas golden-tested
   failure fencing and reconnect proof (§9.6.1, §9.8).
 - [x] **M5-T6d** Live HUD/inventory bootstrap and action updates. Exercise
   the assembled WS path with PG including reconnect (§9.6, §9.9).
-- [ ] **M5-T7a1** All six attributes on recovery, volume assignments
+- [x] **M5-T7a1** All six attributes on recovery, volume assignments
   and owner range, sight and legality checks (§9.7.1).
 - [ ] **M5-T7a2** Immutable loadout, weapon and defense resolution,
   swing cooldown, charges and deterministic roll tests (§9.1–2).

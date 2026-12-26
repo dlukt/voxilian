@@ -88,6 +88,7 @@ func (e *Engine) emitDeathCompleted(ev DeathCompletedEvent) {
 // gameplay. Treat values as immutable: typed ingress
 // freezes the payload before publication.
 type PlayerRecoveryBootstrap struct {
+	Combat        CombatAttributes
 	CharacterID   CharacterID
 	Position      world.Vec3
 	Vitals        PlayerVitals
@@ -131,6 +132,9 @@ func freezePlayerRecoveryBootstrap(b PlayerRecoveryBootstrap) PlayerRecoveryBoot
 // (Run/Step) or in Step-driven tests. Concurrent gateway
 // callers use EnqueueAddPlayerEntityWithRecovery.
 func (e *Engine) AddPlayerEntityWithRecovery(boot PlayerRecoveryBootstrap) (EntitySnapshot, error) {
+	if boot.Combat != (CombatAttributes{}) && !boot.Combat.valid() {
+		return EntitySnapshot{}, ErrInvalidCombatStat
+	}
 	if err := ValidatePendingDeathRuntime(boot.Pending); err != nil {
 		return EntitySnapshot{}, err
 	}
@@ -148,6 +152,7 @@ func (e *Engine) AddPlayerEntityWithRecovery(boot PlayerRecoveryBootstrap) (Enti
 	if err != nil {
 		return EntitySnapshot{}, fmt.Errorf("sim: entity %d vanished after recovery add: %w", uint64(snap.ID), err)
 	}
+	ent.combat = boot.Combat
 	ent.pendingDeath = frozenPending
 	return ent.snapshot(), nil
 }
