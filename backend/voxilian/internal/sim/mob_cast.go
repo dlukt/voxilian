@@ -11,7 +11,7 @@ func (s SpellProfile) MobManaCost() (int, error) {
 
 func (e *Engine) stepMob(p *entity, tick uint32) {
 	m := p.mob
-	if m.hp <= 0 {
+	if m.hp <= 0 || p.bramble() {
 		return
 	}
 	if m.rearming && slotDue(m.spearDue, tick) {

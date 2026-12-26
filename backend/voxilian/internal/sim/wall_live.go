@@ -13,6 +13,7 @@ type wallElement struct {
 	center                        world.Vec3
 	kind                          WallDamageKind
 	active, square                bool
+	dx, dz                        float64
 	cast                          pendingCast
 	born, lifetime, cycle, period uint32
 	affected                      map[EntityID]bool
@@ -33,7 +34,7 @@ func (e *Engine) endWalls(id EntityID) {
 	elements := e.walls[id]
 	delete(e.walls, id)
 	for _, w := range elements {
-		e.wallEvent(w, true)
+		e.retirePoint(w)
 	}
 }
 
@@ -65,6 +66,16 @@ func wallShape(a, b *entity, effect string) []wallElement {
 		center.Z += 2 * dz
 		return squareFormation(center, false, effect != "fog")
 	}
+	if effect == "bramble_wall" {
+		points := make([]wallElement, 0, 5)
+		for offset := -2; offset <= 2; offset++ {
+			p := a.position
+			p.X += dx - dz*float64(offset)
+			p.Z += dz + dx*float64(offset)
+			points = append(points, wallElement{center: p, active: true, square: true, dx: dx, dz: dz})
+		}
+		return points
+	}
 	points := make([]wallElement, 0, 9)
 	for offset := -4; offset <= 4; offset++ {
 		p := a.position
@@ -80,11 +91,16 @@ func (w *wallElement) contains(p world.Vec3) bool {
 		return distanceSquared(w.center, p) <= 1
 	}
 	x, z := p.X-w.center.X, p.Z-w.center.Z
+	if w.dx != 0 || w.dz != 0 {
+		x, z = x*w.dx+z*w.dz, z*w.dx-x*w.dz
+	}
 	return x >= -0.5 && x < 0.5 && z >= -0.5 && z < 0.5 && math.Abs(p.Y-w.center.Y) <= 1
 }
 
 func (e *Engine) wallLifetime(w wallElement) (int, error) {
 	switch w.cast.spell.Effect {
+	case "bramble_wall":
+		return RollWallLifetimeMs(e.rng, min(270, 3*w.cast.power+45))
 	case "spider_web", "poison_fog", "fog":
 		return e.fogLifetime(w.cast.spell.Effect, w.cast.power)
 	}
@@ -138,6 +154,15 @@ func (e *Engine) castWall(a, b *entity, c *pendingCast) error {
 	}
 	e.endWalls(a.id)
 	for i := range valid {
+		if c.spell.Effect == "bramble_wall" {
+			if err := e.growBramble(a, &valid[i]); err != nil {
+				for _, w := range valid[:i] {
+					e.retirePoint(w)
+				}
+				return err
+			}
+			continue
+		}
 		valid[i].id = e.registry.nextEntityID
 		e.registry.nextEntityID++
 		e.wallEvent(valid[i], false)
@@ -157,10 +182,15 @@ func (e *Engine) stepWalls(tick uint32) {
 			continue
 		}
 		elements := slices.DeleteFunc(e.walls[id], func(w wallElement) bool {
+			if w.cast.spell.Effect == "bramble_wall" {
+				if _, err := e.registry.lookup(w.id); err != nil {
+					return true
+				}
+			}
 			if tick-w.born < w.lifetime {
 				return false
 			}
-			e.wallEvent(w, true)
+			e.retirePoint(w)
 			return true
 		})
 		if len(elements) == 0 {
@@ -181,7 +211,7 @@ func (e *Engine) stepWalls(tick uint32) {
 				e.newPeriod(w, tick)
 			}
 			for _, b := range nearby {
-				if a == b || w.affected[b.id] || !w.contains(b.position) {
+				if a == b || b.bramble() || w.affected[b.id] || !w.contains(b.position) {
 					continue
 				}
 				if w.cast.spell.Effect == "spider_web" && !b.webCandidate(tick) {
@@ -207,6 +237,9 @@ func (e *Engine) stepWalls(tick uint32) {
 				local := w.cast
 				local.unlawful = check.Unlawful
 				switch local.spell.Effect {
+				case "bramble_wall":
+					e.scratch(a, b, &local)
+					continue
 				case "spider_web":
 					e.bindWeb(a, b, &local)
 					continue
@@ -237,5 +270,58 @@ func (e *Engine) stepWalls(tick uint32) {
 				}
 			}
 		}
+	}
+}
+
+func (p *entity) bramble() bool {
+	return p.mob != nil && p.mob.summon != nil && p.mob.summon.kind == "bramble_wall"
+}
+
+func (e *Engine) retirePoint(w wallElement) {
+	if w.cast.spell.Effect == "bramble_wall" {
+		// A defeated plant has already sent its one retirement event.
+		_ = e.RemoveEntity(w.id)
+	} else {
+		e.wallEvent(w, true)
+	}
+}
+
+func (e *Engine) canGrow(owner EntityID) bool {
+	if e.population == nil {
+		return false
+	}
+	occupied := len(e.population.slots) + e.population.temporary
+	for _, w := range e.walls[owner] {
+		if w.cast.spell.Effect == "bramble_wall" {
+			if _, err := e.registry.lookup(w.id); err == nil {
+				occupied--
+			}
+		}
+	}
+	return occupied+5 <= MaxPopulation
+}
+
+// Plants are transient combatants. A normal attack can remove them
+// early, using the same public identity as the wall point.
+func (e *Engine) growBramble(owner *entity, w *wallElement) error {
+	proto := MobProfile{ID: w.cast.spell.ID, Level: 1, Difficulty: 1, Flags: MobImmobile | MobNoAdvancement | MobWebImmune}
+	slot := &spawnSlot{profile: &proto, disc: SpawnDisc{Center: w.center}}
+	binding := &summons{kind: "bramble_wall", owner: owner.id}
+	p, err := e.activateMob(slot, w.center, e.CurrentTick(), binding)
+	if err != nil {
+		return err
+	}
+	hp := max(10, min(50, w.cast.power/2))
+	p.mob.hp, p.mob.maxHP = hp, hp
+	w.id = p.id
+	owner.followers = append(owner.followers, p.id)
+	e.population.temporary++
+	return nil
+}
+
+func (e *Engine) scratch(a, b *entity, c *pendingCast) {
+	damage, err := rollBounded(e.rng, 0, min(5, c.power/15))
+	if err == nil && damage > 0 {
+		_, _ = e.areaHit(a, b, c, damage, DamageSignature{Weapon: uint32(ResistWeaponSlash)})
 	}
 }

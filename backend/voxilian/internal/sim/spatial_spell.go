@@ -42,6 +42,10 @@ func (e *Engine) spellTarget(a, b *entity, s SpellProfile, power int) (TargetRes
 	}
 	var unlawful bool
 	switch s.Effect {
+	case "bramble_wall":
+		if !s.Harmful || s.Target != "wall" || !e.canGrow(a.id) {
+			return TargetResolution{}, ErrActionDenied
+		}
 	case "ring_of_flames":
 		if s.Target != "combatant" || !s.Harmful {
 			return TargetResolution{}, ErrActionDenied

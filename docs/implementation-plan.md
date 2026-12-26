@@ -988,7 +988,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   creature profiles. Validate the full set.
 - [x] **M9-T14c8iiB** Place passive Fog, Poison Fog and movement-only
   Spider Web. Cover expiry, overlapping tiles, resistance and immunity.
-- [ ] **M9-T14c8iii** Place destructible Bramble Walls, with slash
+- [x] **M9-T14c8iii** Place destructible Bramble Walls, with slash
   mitigation, capped HP and no AI, loot or advancement.
 - [ ] **M9-T14c8iv** Resolve Sweep across multiple ground claims with
   one transfer. Test the PG ledger, rollback and competition for loot.

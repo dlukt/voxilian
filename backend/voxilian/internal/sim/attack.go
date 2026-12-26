@@ -144,7 +144,7 @@ func (e *Engine) applySwing(source, target EntityID, swing SwingResult) (AttackR
 		return AttackResult{}, err
 	}
 	out := AttackResult{SwingResult: swing}
-	if swing.Proficiency != 0 {
+	if swing.Proficiency != 0 && !b.bramble() {
 		use := practiceUse{ref: AbilityRef{ID: swing.Stroke}, proficiency: swing.Proficiency}
 		if b.mob != nil {
 			use.targetLevel = b.mob.slot.profile.Level

@@ -194,7 +194,9 @@ func (e *Engine) mobEvent(p *entity, removed bool) {
 	}
 	profile := p.mob.slot.profile
 	kind := KindNPC
-	if profile.Hostile() {
+	if p.bramble() {
+		kind = KindWall
+	} else if profile.Hostile() {
 		kind = KindHostile
 	}
 	e.worldEvents(WorldEvent{Entity: p.id, Kind: kind, Proto: profile.ID, Tick: e.CurrentTick(), Position: p.position, Removed: removed})

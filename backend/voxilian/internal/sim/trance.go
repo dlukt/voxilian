@@ -103,7 +103,7 @@ func (e *Engine) stepTrance(a *entity, tick uint32) {
 		return
 	}
 	e.schoolFeedback(a, c.spell)
-	if c.spell.Effect != "forget" && a.lifeState == PlayerLifeAlive && a.vitals.HP > 0 {
+	if !b.bramble() && c.spell.Effect != "forget" && a.lifeState == PlayerLifeAlive && a.vitals.HP > 0 {
 		use := practiceUse{ref: AbilityRef{ID: c.spell.ID, Spell: true}}
 		if b.mob != nil {
 			use.targetLevel = b.mob.slot.profile.Level
@@ -162,7 +162,7 @@ func (e *Engine) resolvePaidSpell(a, b *entity, c *pendingCast) error {
 		return e.blink(a, c)
 	case "earthquake":
 		return e.earthquake(a, c)
-	case "fog", "spider_web", "poison_fog", "fire_wall", "lightning_wall", "illusion_wall", "ring_of_flames":
+	case "bramble_wall", "fog", "spider_web", "poison_fog", "fire_wall", "lightning_wall", "illusion_wall", "ring_of_flames":
 		return e.castWall(a, b, c)
 	case "breath_of_life", "relay":
 		return e.transferVitals(a, b, c)
