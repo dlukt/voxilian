@@ -1473,7 +1473,7 @@ Exit: E2E login → WS → world against configured realm using a headless test 
 - [x] **R4b1** Protect simulation owner dispatch when policy changes after
   gateway admission. Retain completions, cleanup and monitoring. Exercise
   mail already queued before the outage (§10.2).
-- [ ] **R4b2** Connect the owner policy to the world service. Verify
+- [x] **R4b2** Connect the owner policy to the world service. Verify
   movement, entry, death, operator and save behavior at the second
   admission boundary (§7.3.2, §10.2).
 - [ ] **R4c** Separate gameplay deadlines from the movement tick, preserving

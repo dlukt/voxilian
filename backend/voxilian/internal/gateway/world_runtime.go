@@ -203,7 +203,7 @@ func (r *WorldSessionRuntime) PrepareEnter(ctx context.Context, sid session.ID, 
 	if err != nil {
 		r.dropPending(sid)
 		switch {
-		case errors.Is(err, sim.ErrSimIngressFull),
+		case errors.Is(err, sim.ErrPersistenceUnavailable), errors.Is(err, sim.ErrSimIngressFull),
 			errors.Is(err, sim.ErrEngineNotRunning),
 			errors.Is(err, sim.ErrEngineStopped):
 			return fmt.Errorf("%w: stage entity: %w", ErrWorldEntryRetry, err)
@@ -267,7 +267,7 @@ func (r *WorldSessionRuntime) preparePlayerEnter(ctx context.Context, sid sessio
 	if err != nil {
 		r.dropPending(sid)
 		switch {
-		case errors.Is(err, sim.ErrSimIngressFull),
+		case errors.Is(err, sim.ErrPersistenceUnavailable), errors.Is(err, sim.ErrSimIngressFull),
 			errors.Is(err, sim.ErrEngineNotRunning),
 			errors.Is(err, sim.ErrEngineStopped):
 			return fmt.Errorf("%w: stage player entity: %w", ErrWorldEntryRetry, err)

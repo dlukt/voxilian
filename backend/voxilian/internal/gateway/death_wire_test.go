@@ -714,6 +714,7 @@ func TestDeathAckHandler(t *testing.T) {
 			code uint16
 		}{
 			{"ingress-full-retry", sim.ErrSimIngressFull, proto.ErrorCodeRetry},
+			{"outage-retry", sim.ErrPersistenceUnavailable, proto.ErrorCodeRetry},
 			{"not-running-retry", sim.ErrEngineNotRunning, proto.ErrorCodeRetry},
 			{"stopped-retry", sim.ErrEngineStopped, proto.ErrorCodeRetry},
 			{"mismatch-protocol", sim.ErrDeathAttemptMismatch, proto.ErrorCodeProtocol},
@@ -727,6 +728,13 @@ func TestDeathAckHandler(t *testing.T) {
 				header, dec := ackFrame(t)
 				if err := h.acks.Handle(context.Background(), sid, header, dec, nil); clientErrorOf(t, err).Code != tc.code {
 					t.Fatalf("120 = %v; want code %d", err, tc.code)
+				}
+				if tc.code == proto.ErrorCodeRetry {
+					h.release.releaseErr = nil
+					header, dec = ackFrame(t)
+					if err := h.acks.Handle(t.Context(), sid, header, dec, nil); err != nil {
+						t.Fatalf("lost correlation after refusal: %v", err)
+					}
 				}
 			})
 		}

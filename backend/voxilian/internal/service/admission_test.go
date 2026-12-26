@@ -15,6 +15,7 @@ import (
 	"github.com/dlukt/voxilian/internal/sim"
 	"github.com/dlukt/voxilian/internal/simtest"
 	"github.com/dlukt/voxilian/internal/store"
+	"github.com/dlukt/voxilian/internal/world"
 )
 
 func (c *binaryClient) expectError(want uint16) {
@@ -75,6 +76,14 @@ func TestWorldOutageAdmissionPG(t *testing.T) {
 	c.hello(token)
 	c.create("Finch")
 	c.enter()
+	ids := r.sessions.SessionsBySub("finch")
+	if len(ids) != 1 {
+		t.Fatal(ids)
+	}
+	live, err := r.presence.Snapshot(ids[0])
+	if err != nil {
+		t.Fatal(err)
+	}
 	menu := connectClient(t, ctx, endpoint)
 	defer menu.conn.CloseNow()
 	menu.hello(token)
@@ -84,6 +93,20 @@ func TestWorldOutageAdmissionPG(t *testing.T) {
 	down.Store(true)
 	if r.availability.Check(ctx) == nil || r.availability.Ready() {
 		t.Fatal("failed probe left service ready")
+	}
+	// Model a stale positive gateway decision by submitting directly
+	// to the same owner used by the live connection.
+	if _, err := r.engine.EnqueuePersonalAction(ctx, live.EntityID, sim.PersonalAction{Kind: sim.ToggleSafety}); !errors.Is(err, sim.ErrPersistenceUnavailable) {
+		t.Fatal("owner accepted action", err)
+	}
+	if err := r.engine.EnqueueOperatorTeleport(ctx, sim.CharacterID(live.CharacterID), world.Vec3{X: 1}); !errors.Is(err, sim.ErrPersistenceUnavailable) {
+		t.Fatal("owner accepted teleport", err)
+	}
+	if _, err := r.engine.EnqueueCheckpointPlayer(ctx, sim.CharacterID(live.CharacterID), func(sim.CharacterCheckpoint) error { return nil }); !errors.Is(err, sim.ErrPersistenceUnavailable) {
+		t.Fatal("owner accepted a checkpoint", err)
+	}
+	if err := r.players.SaveNow(ctx); !errors.Is(err, sim.ErrPersistenceUnavailable) {
+		t.Fatal("save accepted", err)
 	}
 	fresh := connectClient(t, ctx, endpoint)
 	defer fresh.conn.CloseNow()
@@ -126,6 +149,9 @@ func TestWorldOutageAdmissionPG(t *testing.T) {
 	now.Advance(time.Minute)
 	if r.availability.Check(ctx) == nil || r.availability.AllowMovement() {
 		t.Fatal("extended grace")
+	}
+	if _, err := r.engine.EnqueueMove(ctx, live.EntityID, sim.MoveIntent{InputSeq: 3, HeldDirs: sim.MoveDirRight}); !errors.Is(err, sim.ErrPersistenceUnavailable) {
+		t.Fatal("owner allowed movement after grace", err)
 	}
 	c.send(proto.OpcodeMove, proto.Move{InputSeq: 3, HeldDirs: sim.MoveDirRight}.Encode)
 	c.expectError(proto.ErrorCodeRetry)

@@ -298,6 +298,8 @@ func TestMoveErrorMappings(t *testing.T) {
 		code uint16
 	}{
 		{"migration full", sim.ErrMigrationQueueFull, proto.ErrorCodeRetry},
+		{"held", sim.ErrPersistenceUnavailable, proto.ErrorCodeRetry},
+		{"death", sim.ErrPlayerNotAlive, proto.ErrorCodeActionDenied},
 		{"ingress full", sim.ErrSimIngressFull, proto.ErrorCodeRetry},
 		{"engine not running", sim.ErrEngineNotRunning, proto.ErrorCodeRetry},
 		{"engine stopped", sim.ErrEngineStopped, proto.ErrorCodeRetry},

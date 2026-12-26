@@ -222,7 +222,7 @@ func (r *DeathWireRuntime) ReleaseRespawn(ctx context.Context, sid session.ID, r
 // dispositions are silent upstream; only errors map here.
 func mapRespawnReleaseError(err error) error {
 	switch {
-	case errors.Is(err, sim.ErrSimIngressFull),
+	case errors.Is(err, sim.ErrPersistenceUnavailable), errors.Is(err, sim.ErrSimIngressFull),
 		errors.Is(err, sim.ErrEngineNotRunning),
 		errors.Is(err, sim.ErrEngineStopped):
 		return &ClientError{Code: proto.ErrorCodeRetry, Message: "respawn unavailable, retry"}

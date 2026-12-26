@@ -438,18 +438,20 @@ func TestRuntimePrepareSpawnFailure(t *testing.T) {
 }
 
 func TestRuntimePrepareIngressFullRetry(t *testing.T) {
-	fakeSim := &recordingSim{addErr: sim.ErrSimIngressFull}
-	rt, presence, _, _ := testRuntime(t, fakeSim, worldRuntimeBase)
-	if err := rt.PrepareEnter(context.Background(), 1, 11, 101); !errors.Is(err, ErrWorldEntryRetry) {
-		t.Fatalf("ingress-full prepare = %v, want ErrWorldEntryRetry", err)
-	}
-	if _, err := presence.Snapshot(1); !errors.Is(err, ErrPresenceNotFound) {
-		t.Fatalf("presence after ingress-full: %v", err)
-	}
-	// Reservation removed: a later healthy Prepare can succeed.
-	fakeSim.addErr = nil
-	if err := rt.PrepareEnter(context.Background(), 1, 11, 101); err != nil {
-		t.Fatalf("healthy retry PrepareEnter: %v", err)
+	for _, cause := range []error{sim.ErrSimIngressFull, sim.ErrPersistenceUnavailable} {
+		fakeSim := &recordingSim{addErr: cause}
+		rt, presence, _, _ := testRuntime(t, fakeSim, worldRuntimeBase)
+		if err := rt.PrepareEnter(context.Background(), 1, 11, 101); !errors.Is(err, ErrWorldEntryRetry) {
+			t.Fatalf("unavailable prepare = %v, want ErrWorldEntryRetry", err)
+		}
+		if _, err := presence.Snapshot(1); !errors.Is(err, ErrPresenceNotFound) {
+			t.Fatalf("presence after refusal: %v", err)
+		}
+		// Reservation removed: a later healthy Prepare can succeed.
+		fakeSim.addErr = nil
+		if err := rt.PrepareEnter(context.Background(), 1, 11, 101); err != nil {
+			t.Fatalf("healthy retry PrepareEnter: %v", err)
+		}
 	}
 }
 
