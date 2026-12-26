@@ -13188,6 +13188,33 @@ Trance starts only after payment. Accepted movement, rest, an executed
 swing, damage and departure break it. A committed cast pays once even
 if the target vanishes. No queued result may target a replacement entity.
 
+#### 9.7.2 Spell execution choices (M5-T7)
+
+Apply §5's two-second post-cast interval using the §9.3a.9 attempt-time
+clock, separate from the one-second weapon clock. Do not start a second
+cast during trance. Ignore an empty target only for a spell which
+supports self-casting. Check no magic, eligibility and range at both
+start and resolution. A failed payment roll is a paid failed cast.
+An unavailable persistence path cannot begin a cast. Use a character
+CAS for costs without item debits. For ordinary reagents, debit held
+pack stacks in increasing item ID order, atomically with the caster
+snapshot. A worn reagent ring represents remaining charges as the
+quantity in its slot. Only substitute for a missing requirement, taking
+one charge and applying the ring success override. Never mix a partial
+ordinary debit with a substitute. Disconnect discards any paid trance.
+Use stable spell IDs on server-side plans, never client-supplied costs.
+
+Spell power is half learned ability, plus school primary (0–30),
+secondary (0–10) and equipment modifiers, clamped to 1–99. Primary
+environment bonuses are zero where unavailable. Use the current active
+cell population for Kraanan. Secondary is absolute karma divided by
+10 for Shal'ille and Qor, current HP × 10 divided by max HP for Kraanan,
+vigor divided by 20 for Faren, held bulk ratio × 10 when available for
+Riija and max HP divided by 12 for Jala. Halve negative equipment
+modifiers for Kraanan. Resolve the success stat as Mysticism for
+Shal'ille, Qor and Faren, Stamina for Kraanan and Intellect for
+Riija and Jala. All divisions truncate toward zero.
+
 ### 9.8 Inventory and economy (M5–M8)
 
 * Every externally referenced object has a typed handle. Sim checks
