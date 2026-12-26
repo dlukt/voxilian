@@ -65,6 +65,9 @@ func (e *Engine) perceive(p *entity) Perception {
 	}
 	level := min(255, e.roomLight(p)+e.personalLight(p))
 	out := Perception{LightDelta: int16(level - neutralLight)}
+	if p.flashUntil > e.elapsedTicks {
+		out.Effects |= visualFlash
+	}
 	if p.blinded(e.CurrentTick()) {
 		out.Effects |= visualBlind
 	}
@@ -74,7 +77,7 @@ func (e *Engine) perceive(p *entity) Perception {
 	return out
 }
 func (e *Engine) updatePerception(p *entity) {
-	if p.perception == (Perception{}) && len(e.areas.cells[p.cell]) == 0 && len(p.conditions) == 0 {
+	if p.flashUntil <= e.elapsedTicks && p.perception == (Perception{}) && len(e.areas.cells[p.cell]) == 0 && len(p.conditions) == 0 {
 		return
 	}
 	next := e.perceive(p)
