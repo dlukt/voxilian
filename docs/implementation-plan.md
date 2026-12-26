@@ -1,4 +1,4 @@
-# Voxilian Backend — Implementation Plan (v1.163)
+# Voxilian Backend — Implementation Plan (v1.164)
 
 > Source of truth for WHAT: `docs/backend-spec.md` (v0.4.87).
 > This file is the WHAT-ORDER + WHO-DOES-IT tracker.
@@ -1677,12 +1677,24 @@ Exit: prod compose deployable; outage/shutdown behaviors demonstrated; load gate
 - [x] **M12-T3f3c** Validate and summarize exported evidence. Test
   bad revisions, incomplete windows and altered counters. Keep the
   raw measurements for independent review.
-- [ ] **M12-T3g** Under load, stall a client and separately withhold
-  ACKs. Verify isolation, correct disconnect accounting, released
-  resources and immediate resynchronization.
-- [ ] **M12-T3h** Reconnect cohorts concurrently. Check baseline
+- [ ] **M12-T3g1** Create two isolated loopback clients. After a
+  verified baseline and final ACK, stop reading on one and keep
+  consuming frames without further ACKs on the other. Keep normal
+  clients, server queue bounds and timeouts unchanged.
+- [ ] **M12-T3g2** Track additional viewers through admission,
+  departure and a fresh join. Bind each to an individual location,
+  character, inventory and observer-local handle. Test retirement
+  and re-introduction without pausing active players.
+- [ ] **M12-T3g3** Stall one viewer or withhold ACKs during mixed
+  play in both modes. Check the exact disconnect counter, continuous
+  service to healthy peers, immediate resynchronization, shutdown
+  and the full ledger. Record the separate measured outcomes.
+- [ ] **M12-T3h1** Reconnect cohorts concurrently. Check baseline
   completeness, session retirement, actor and item bindings, departure
   cleanup and continued traffic for unaffected peers.
+- [ ] **M12-T3h2** Repeat the cohort exercise in both modes. Record
+  measured login and retirement times, baseline traffic and
+  reconciliation separately from uninterrupted play.
 - [ ] **M12-T3i** Run stepped classic and procedural loads and a
   longer bounded soak. Record raw evidence, measured limits, bottlenecks
   and the single-owner or sharding recommendation (§12.1).
