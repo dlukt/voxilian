@@ -139,6 +139,14 @@ func (e *Engine) BeginItemUse(id EntityID, itemID int64, foodOnly bool) (PlayerC
 		return PlayerChange{}, ErrActionDenied
 	}
 	it := ent.durable.Items[idx]
+	if !foodOnly {
+		switch {
+		case it.ProtoID >= 4001 && it.ProtoID <= 4028:
+			return e.useConsumable(ent, it, true)
+		case it.ProtoID >= 4101 && it.ProtoID <= 4110:
+			return e.useConsumable(ent, it, false)
+		}
+	}
 	if !foodOnly && it.ProtoID == ManaCrystalID {
 		return e.useCrystal(ent, itemID)
 	}
