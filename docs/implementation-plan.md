@@ -1,6 +1,6 @@
-# Voxilian Backend — Implementation Plan (v1.63)
+# Voxilian Backend — Implementation Plan (v1.64)
 
-> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.13).
+> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.14).
 > This file is the WHAT-ORDER + WHO-DOES-IT tracker.
 > If implementation discovers the spec is wrong, change the SPEC first
 > (separate commit), then implement — never silently diverge.
@@ -34,6 +34,10 @@ independently buildable. Local commits do not imply release or deployment.
   with a new database for every test. Prove simultaneous schema isolation,
   repeated runs and cleanup. Keep the dedicated cluster path for tests
   that exercise whole-server behavior. No external DSN is permitted.
+
+- [ ] **V2** Fix the intermittent death materialization failure observed
+  during M9-T13b3. Test a delayed transaction and two corpses at the
+  same position. Use committed identity and proven recovery data (§9.5).
 
 ## Working directory rule (binding)
 

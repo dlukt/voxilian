@@ -1,4 +1,4 @@
-# Voxilian Backend SPEC (v0.4.13)
+# Voxilian Backend SPEC (v0.4.14)
 
 > Living backend contract. See [the implementation plan](implementation-plan.md)
 > for verified work, dependencies and release gates. Requirements describe
@@ -12686,6 +12686,17 @@ pending_deaths.corpse_id -> generated corpse ID
 optional kills row
 ```
 
+After a proven death commit, project the victim's corpse at the
+captured position by the returned corpse ID. On proven lost-ack recovery
+use the recovered pending corpse ID. A missing pending reference after
+expiry requires no live corpse. For a direct newbie-home recovery with
+no pending row, require one matching victim, position and exact planned
+expiry before publishing. Reject ambiguous placement. Never equate
+`created_at` on the database clock with the simulation death second.
+This projection runs after commit proof and before owner delivery. It
+does not change the proof, retry the transaction or disclose a corpse
+ID to the client.
+
 Multi-item CAS / deadlock contract (binding on T5b1b): each dropped
 existing item is its own CAS root. The death transaction locks/CASes
 roots in deterministic order — character root FIRST, then item roots
@@ -14043,6 +14054,8 @@ Use the player's own handle as the source for private 209 replies.
    survives it.
 
 ## 14. Version history
+
+- v0.4.14 — project confirmed corpses independently of database clock skew.
 
 - v0.4.13 — resolve loot dependencies and specify durable ranged attacks.
 
