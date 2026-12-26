@@ -59,6 +59,7 @@ type EngineDeps struct {
 	// death-completion facts for wire presentation,
 	// non-blocking, no persistence ownership.
 	Death DeathPresentationSink
+	Food  FoodResolver
 }
 
 // Engine is the M4-T1 deterministic sim skeleton (spec §5.2): one
@@ -91,6 +92,7 @@ type Engine struct {
 	anomaly   MovementObserver
 	vitalsObs PlayerVitalsObserver
 	death     DeathPresentationSink
+	food      FoodResolver
 	tick      atomic.Uint32
 	registry  *registry
 	// ingress is the bounded owner-command mailbox (spec §5.2.10):
@@ -133,6 +135,7 @@ func NewEngine(cfg EngineConfig, deps EngineDeps) (*Engine, error) {
 		anomaly:   deps.Anomaly,
 		vitalsObs: deps.Vitals,
 		death:     deps.Death,
+		food:      deps.Food,
 		registry:  newRegistry(HistoryHorizonSeconds * cfg.TickHz),
 		ingress:   make(chan ingressCommand, SimIngressCapacity),
 	}, nil
@@ -202,7 +205,7 @@ func (e *Engine) Step() {
 		if ent == nil {
 			continue
 		}
-		if ent.isPlayer && ent.lifeState == PlayerLifeDeathPenaltyPersisting {
+		if ent.changeError() != nil || ent.isPlayer && ent.lifeState == PlayerLifeDeathPenaltyPersisting {
 			// A penalty-quiesced player performs NO gameplay
 			// progression (spec §9.5.1k, M5-T5c3d3a): no
 			// movement translation (hence no handoff), no
@@ -463,6 +466,9 @@ func (e *Engine) SubmitMove(id EntityID, intent MoveIntent) (MoveDisposition, er
 	// movement InputSeq or mutating any gameplay state: sequence
 	// anchors are neither cleared nor advanced (spec §9.5.1f).
 	// Generic entities are unaffected.
+	if err := ent.changeError(); err != nil {
+		return MoveAccepted, err
+	}
 	if ent.isPlayer && ent.lifeState != PlayerLifeAlive {
 		return MoveAccepted, fmt.Errorf("%w: id %d life %d", ErrPlayerNotAlive, uint64(id), uint8(ent.lifeState))
 	}
@@ -574,6 +580,9 @@ func (e *Engine) AddEntity(pos world.Vec3) (EntitySnapshot, error) {
 // in Step-driven tests. Concurrent gateway callers use
 // EnqueueRemoveEntity.
 func (e *Engine) RemoveEntity(id EntityID) error {
+	if ent, err := e.registry.lookup(id); err == nil && ent.change != nil {
+		return ErrPlayerBusy
+	}
 	return e.registry.RemoveEntity(id)
 }
 
@@ -585,6 +594,9 @@ func (e *Engine) RemoveEntity(id EntityID) error {
 func (e *Engine) SetPosition(id EntityID, pos world.Vec3) error {
 	if _, migrating := e.registry.migrations[id]; !migrating {
 		if ent, err := e.registry.lookup(id); err == nil {
+			if err := ent.changeError(); err != nil {
+				return err
+			}
 			if ent.isPlayer && ent.lifeState != PlayerLifeAlive {
 				return fmt.Errorf("%w: id %d life %d", ErrPlayerNotAlive, uint64(id), uint8(ent.lifeState))
 			}

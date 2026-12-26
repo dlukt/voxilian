@@ -617,7 +617,7 @@ Exit: M59 combat/vitals/death playable against stub mobs; formulas golden-tested
   hostile text and stale handles (§6.3, §9.6).
 - [x] **M5-T6c1** Store debits, character CAS, retirement and ledger.
   Check stale owner, quantity, rollback and races with PG18 (§9.6.1).
-- [ ] **M5-T6c2** Typed owner capture, hold and correlated completion.
+- [x] **M5-T6c2** Typed owner capture, hold and correlated completion.
   Test admission, handoff, held gameplay, cancellation and duplicate outcomes.
 - [ ] **M5-T6c3** Off-owner Saver coordination, revision registration,
   failure fencing and reconnect proof (§9.6.1, §9.8).

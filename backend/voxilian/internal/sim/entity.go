@@ -120,6 +120,11 @@ type entity struct {
 	// never a Store type.
 	durable *PlayerDurableState
 
+	// Owner-only transaction hold and uncertain-commit fence (§9.6.1).
+	changeEpoch      uint64
+	change           *heldChange
+	recoveryRequired bool
+
 	// Player life state + death attempt epoch (spec §9.5.1f,
 	// M5-T5c3c1): the owner-local immediate-death lifecycle gate.
 	// lifeState is PlayerLifeAlive for every successfully

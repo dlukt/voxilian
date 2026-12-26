@@ -220,6 +220,9 @@ func (e *Engine) resolveActivePlayer(id EntityID) (*entity, error) {
 	if err != nil {
 		return nil, err
 	}
+	if err := ent.changeError(); err != nil {
+		return nil, err
+	}
 	if ent.lifeState != PlayerLifeAlive {
 		return nil, fmt.Errorf("%w: id %d life %d", ErrPlayerNotAlive, uint64(id), uint8(ent.lifeState))
 	}
