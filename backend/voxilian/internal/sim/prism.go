@@ -12,6 +12,8 @@ const prismReach = 8
 const prismSides = 3
 
 type ritual struct {
+	leader  EntityID
+	gear    int64
 	target  EntityID
 	prism   EntityID
 	claim   OpID
@@ -37,6 +39,10 @@ func (s SpellProfile) ritualGoal() int {
 }
 
 func (e *Engine) prismFor(p *entity, s SpellProfile) EntityID {
+	return e.selectPrism(p, s, nil)
+}
+
+func (e *Engine) selectPrism(p *entity, s SpellProfile, c *pendingCast) EntityID {
 	if s.ritualGoal() == 0 || s.Duration != 0 || s.Drain != 1 || s.DrainMS != 1000 || !e.areaReady(p, s) {
 		return 0
 	}
@@ -56,6 +62,9 @@ func (e *Engine) prismFor(p *entity, s SpellProfile) EntityID {
 				continue
 			}
 			r := e.rituals[id]
+			if c != nil && !c.acceptsCircle(id, r) {
+				continue
+			}
 			if r != nil {
 				if r.target == p.id || r.spell.ID != s.ID || len(r.members) >= prismSides || e.ground.claims[id] != r.claim {
 					continue
@@ -73,7 +82,14 @@ func (e *Engine) prismFor(p *entity, s SpellProfile) EntityID {
 }
 
 func (e *Engine) joinRitual(p *entity, c *pendingCast) error {
-	id := e.prismFor(p, c.spell)
+	id := c.prism
+	if c.spell.gearRitual() {
+		if id == 0 || e.ground.claims[id] != c.claim || !c.acceptsCircle(id, e.rituals[id]) {
+			return ErrActionDenied
+		}
+	} else {
+		id = e.prismFor(p, c.spell)
+	}
 	if id == 0 {
 		return ErrActionDenied
 	}
@@ -84,6 +100,9 @@ func (e *Engine) joinRitual(p *entity, c *pendingCast) error {
 			return err
 		}
 		r = &ritual{prism: id, claim: claim, spell: c.spell}
+		if c.spell.gearRitual() {
+			r.leader, r.gear = p.id, c.item
+		}
 	}
 	if c.spell.Effect == "hunt" {
 		if c.choice != nil {
@@ -120,6 +139,11 @@ func (e *Engine) leaveRitual(a *areaSpell) {
 	}
 	a.ritual = nil
 	r.members = slices.DeleteFunc(r.members, func(m *areaSpell) bool { return m == a })
+	if a.source == r.leader && a.period != 0 {
+		for _, other := range slices.Clone(r.members) {
+			e.endArea(other)
+		}
+	}
 	if len(r.members) == 0 {
 		delete(e.rituals, r.prism)
 		if e.ground.claims[r.prism] == r.claim {
@@ -130,12 +154,14 @@ func (e *Engine) leaveRitual(a *areaSpell) {
 
 func (e *Engine) ritualContact(a *areaSpell, p *entity) bool {
 	r := a.ritual
+	if r.leader == p.id && !r.stillHeld(p) {
+		return false
+	}
 	if r.spell.Effect == "hunt" && e.quarry(r.target) == nil {
 		return false
 	}
 	item, ok := e.ground.objects[r.prism]
-	d := distanceSquared(item.Position, p.position)
-	return ok && e.ground.claims[r.prism] == r.claim && d <= prismReach*prismReach && e.collision.VolumeFlagsAt(item.Position)&world.NoMagic == 0 && e.clearSight(p.position, item.Position, d)
+	return ok && e.ground.claims[r.prism] == r.claim && e.collision.VolumeFlagsAt(item.Position)&world.NoMagic == 0 && e.mayPickUp(p, item, prismReach, max(0, e.equipmentNow()))
 }
 
 // Wait until every due debit for the current tick has run. The same
@@ -163,6 +189,9 @@ func (e *Engine) stepRituals() {
 			a.period = 0
 			e.endArea(a)
 		}
+		if err == nil && r.leader != 0 {
+			continue
+		}
 		for i, p := range players {
 			e.finishRelease(p, &pendingCast{spell: r.spell, power: members[i].power}, err == nil)
 		}
@@ -171,6 +200,8 @@ func (e *Engine) stepRituals() {
 
 func (e *Engine) resolveRitual(r *ritual, players []*entity) error {
 	switch r.spell.Effect {
+	case "bond", "blood_inheritance":
+		return e.settleGearCircle(r, players[0])
 	case "summon_cow":
 		owner := players[0]
 		spec := cowAt(owner)

@@ -22,6 +22,7 @@ type TransferReceipt struct {
 	GroundRevisions map[int64]int64
 }
 type pendingTransfer struct {
+	helpers []ritualHelper
 	pulse   *areaSpell
 	caster  EntityID
 	release *pendingCast
@@ -240,6 +241,11 @@ func (e *Engine) FinishTransfer(r TransferReceipt, outcome ChangeOutcome) error 
 				e.finishRelease(ent, t.release, outcome == ChangeCommitted)
 			}
 			e.applyCredits(ent)
+		}
+	}
+	for _, h := range t.helpers {
+		if p, err := e.registry.lookup(h.id); err == nil && !p.recoveryRequired {
+			e.finishRelease(p, &pendingCast{spell: t.release.spell, power: h.power}, outcome == ChangeCommitted)
 		}
 	}
 	if t.trade != nil {

@@ -83,6 +83,10 @@ func (t *equipmentTarget) canMend() bool {
 func (e *Engine) castEquipment(a *entity, c *pendingCast) error {
 	t := c.equipment
 	switch c.spell.Effect {
+	case "bond", "blood_inheritance":
+		if err := t.applyRitual(c.spell.Effect, e.rng); err != nil {
+			return err
+		}
 	case "identify":
 		e.notify(a.id, t.description(true))
 		e.combatEffect(EffectCastResolved, a.id, a, c.spell.ID, c.power)

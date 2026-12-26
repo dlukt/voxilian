@@ -33,6 +33,8 @@ type CastPlan struct {
 	TranceTicks uint32
 }
 type pendingCast struct {
+	prism           EntityID
+	claim           OpID
 	glow            int
 	item            int64
 	equipment       *equipmentTarget
@@ -322,6 +324,9 @@ func (e *Engine) EnqueueBeginCastItem(ctx context.Context, source EntityID, item
 }
 
 func (e *Engine) checkCast(a *entity, c *pendingCast) (*entity, TargetResolution, error) {
+	if c.spell.gearRitual() {
+		return a, TargetResolution{ClearSight: true}, e.checkGearCircle(a, c)
+	}
 	if c.item != 0 || c.spell.Target == "equipment" {
 		gear, err := e.equipmentTarget(a, c)
 		c.equipment = gear

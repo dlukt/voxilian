@@ -1124,7 +1124,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   inherited curse distribution. Spec §9.7.36.
 - [x] **M9-T14e6ii** Apply inherited weapons to equipment checks
   and landed PvP and PvE blows. Test roll boundaries and wards.
-- [ ] **M9-T14e6iii** Wire the owner and helpers to one claimed
+- [x] **M9-T14e6iii** Wire the owner and helpers to one claimed
   prism. Settle both rituals with post-commit practice for the
   circle. Test interruption, stale targets and rejected writes.
 - [ ] **M9-T14e6iv** Verify ritual payments, ownership transfer and
