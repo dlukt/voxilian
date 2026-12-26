@@ -1027,7 +1027,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
 - [x] **M9-T14d4ii** Implement Anonymity and its limited PvP effect.
 - [x] **M9-T14d4iiiA** Mark the eligible creature templates and
   expose their canonical keys to the simulation.
-- [ ] **M9-T14d4iiiB** Resolve Illusionary Form, private spoken
+- [x] **M9-T14d4iiiB** Resolve Illusionary Form, private spoken
   steering and weighted fallback (§9.7.28).
 - [ ] **M9-T14d4iv** Implement Morph and restore effective HP, gear
   and combat on its end. Test disguise override clears over the wire.

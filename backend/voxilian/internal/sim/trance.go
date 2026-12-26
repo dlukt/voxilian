@@ -52,6 +52,9 @@ func (e *Engine) startPaidCast(a *entity, c *pendingCast) {
 	}
 	c.start = e.CurrentTick()
 	a.trance = c
+	if c.spell.Effect == "illusionary_form" && c.duration > 0 {
+		e.notify(a.id, "Speak a creature key to choose a form, or wait for a random form.")
+	}
 	e.combatEffect(EffectCastStarted, a.id, a, c.spell.ID, 0)
 	if c.spell.Effect == "elusion" {
 		e.beginElusion(a, c)
@@ -154,6 +157,8 @@ func (e *Engine) resolvePaidSpell(a, b *entity, c *pendingCast) error {
 		return e.enchant(a, b, c, spec.ms, spec.amount)
 	}
 	switch s.Effect {
+	case "illusionary_form":
+		return e.castForm(a, c)
 	case "denial":
 		return e.denyWounds(a, c)
 	case "seance":

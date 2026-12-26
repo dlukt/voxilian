@@ -10,6 +10,8 @@ func (s SpellProfile) Executable() bool {
 		return true
 	}
 	switch s.Effect {
+	case "illusionary_form":
+		return true
 	case "denial":
 		return true
 	case "hunt":
@@ -103,7 +105,7 @@ func KnownSpellEffect(effect string) bool {
 		"enchant_weapon", "evil_twin",
 		"feign_death", "final_rites",
 		"glow",
-		"holy_weapon", "identify", "illusionary_form",
+		"holy_weapon", "identify",
 
 		"mend", "morph",
 		"portal_of_life",

@@ -49,6 +49,10 @@ func (e *Engine) spellTarget(a, b *entity, s SpellProfile, power int) (TargetRes
 		if s.Target != "self" || !s.Harmful || e.notice == nil {
 			return TargetResolution{}, ErrActionDenied
 		}
+	case "illusionary_form":
+		if s.Harmful || s.Target != "self" || a.condition("illusionary_form", e.CurrentTick()) != nil || e.formTotal(power, false) == 0 {
+			return TargetResolution{}, ErrActionDenied
+		}
 	case "denial":
 		if s.Harmful || s.Target != "self" || a.vitals.HP >= a.healthLimit() || a.condition("denial", e.CurrentTick()) != nil {
 			return TargetResolution{}, ErrActionDenied
