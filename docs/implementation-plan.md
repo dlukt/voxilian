@@ -1568,7 +1568,7 @@ Exit: prod compose deployable; outage/shutdown behaviors demonstrated; load gate
   digest pinning, one-shot migration, grants and seed, external PG, TLS
   proxy and private diagnostics. Test invalid deployment settings and
   ensure bare and dev Compose remain intact.
-- [ ] **M12-T1e1** Provide isolated certificate roots and a TLS
+- [x] **M12-T1e1** Provide isolated certificate roots and a TLS
   PostgreSQL 18 fixture outside the application Compose project.
   Test hostname verification and the owner and runtime logins.
 - [ ] **M12-T1e2** Exercise HTTPS Keycloak discovery, PKCE login,
