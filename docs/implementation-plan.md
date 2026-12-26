@@ -698,7 +698,7 @@ Exit: skills/HP advance by use per M59 math; trainers gate by learn points.
   Gate effective skills, spells and touch attacks while preserving rows.
 - [x] **M6-T3c2** Riija Forget execution and private presentation of
   confirmed target changes, with no stacking or permanent loss.
-- [ ] **M6 exit criteria met** (bot grinds 1→99 tracked skill on schedule curve within tolerance).
+- [x] **M6 exit criteria met** (bot grinds 1→99 tracked skill on schedule curve within tolerance).
 
 ## M7 — Mobs + AI + loot
 
