@@ -1,4 +1,4 @@
-# Voxilian Backend SPEC (v0.4.45)
+# Voxilian Backend SPEC (v0.4.46)
 
 > Living backend contract. See [the implementation plan](implementation-plan.md)
 > for verified work, dependencies and release gates. Requirements describe
@@ -14854,6 +14854,46 @@ changes and grant practice only on success.
   forbids surrender. No eligible selection or failed persistence
   leaves the paid cast spent and items unchanged.
 
+#### 9.7.36 Equipment rituals (M9-T14e6)
+
+Use §9.7's three-caster prism rules and §9.7.32's private equipment
+selection. Both spells require the leader's own direct, eligible
+equipment. Apply the existing Shroud, unique and special gear wards.
+The leader casts 104 on that handle at a free prism. After the
+leader starts channeling, each helper casts the same spell with
+self/zero target at the nearest matching circle. Pin the prism and
+the circle's claim during trance. Never expose a second player's
+item handle. Losing the leader ends the circle. Other contributors
+can rotate. Recheck gear, ownership, active participants and prism
+contact at completion. One ledger 21 edit affects only the owner.
+Publish success and attempt practice for the three present casters
+only after confirmation. No refund on later interruption or abort.
+
+* Bond 145 adds permanent death retention to one item. Reject repeat
+  application and temporary creations. Follow Bond and
+  ItemAttTranscendant in the supplied source. The item stays with
+  its current holder through death and Feign Death. Permit normal
+  transfer, storage and ordinary wear. Prevent putting the item
+  inside a bag since death distributes whole roots. This attribute
+  confers no protection against item attacks.
+* Blood Inheritance 146 requires an unmodified melee weapon. Reject
+  existing instance attributes. Roll 1..10 once at resolution as in
+  BloodInheritance. Store the result permanently. 1 grants vampirism,
+  2 blinding and 3 paralysis. Each requires proficiency ≥50 to equip.
+  On landed blows use one d100. At ≤10 heal the vampiric wielder by
+  clamp(raw damage,0,8) up to normal max. At <15 try Blind with power
+  50 for blinding weapons. At ≤15 try Hold with power 99 for paralyzing
+  weapons. Respect their wards and never refresh the target's active
+  condition. No separate cost, practice or offensive action.
+* Rolls 4..10 apply a permanent version of the existing worn curse.
+  For strength use WeaponAttribute.InitialWeaponPower. Take the
+  greatest of three d100 for Mace and Short Sword, two for Axe and
+  Hammer, one otherwise. Use the zero-based index of the first
+  strictly greater bound in 19,36,51,64,75,84,91,96,99,100 and fall
+  back to 0 at 100. Remove Curse can free the hand as usual.
+  Inspect exposes known labels only. Discovery rules still apply
+  to cursed items.
+
 ### 9.8 Inventory and economy (M5–M8)
 
 * Every externally referenced object has a typed handle. Sim checks
@@ -15265,6 +15305,7 @@ Use the player's own handle as the source for private 209 replies.
 
 ## 14. Version history
 
+- v0.4.46 — specify permanent equipment rituals and split the ownership and combat checks.
 - v0.4.45 — specify curse release and hostile inventory spell settlement.
 - v0.4.44 — specify private equipment targeting and durable item enchantments.
 - v0.4.43 — specify distillation recipes and durable mana crystal charges.

@@ -1,6 +1,6 @@
-# Voxilian Backend — Implementation Plan (v1.104)
+# Voxilian Backend — Implementation Plan (v1.105)
 
-> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.45).
+> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.46).
 > This file is the WHAT-ORDER + WHO-DOES-IT tracker.
 > If implementation discovers the spec is wrong, change the SPEC first
 > (separate commit), then implement — never silently diverge.
@@ -1119,8 +1119,16 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   protection checks after sampling. Verify denial and rollback.
 - [x] **M9-T14e5iv** Exercise the two-party effects through PostgreSQL
   and verify ledger and registrations after recovery.
-- [ ] **M9-T14e6** Resolve Bond and Blood Inheritance through group
-  rituals. Test retention and ownership transitions.
+- [ ] **M9-T14e6i** Persist the ritual attributes in gear state,
+  including Bond retention, transfer limits, discovery and the
+  inherited curse distribution. Spec §9.7.36.
+- [ ] **M9-T14e6ii** Apply inherited weapons to equipment checks
+  and landed PvP and PvE blows. Test roll boundaries and wards.
+- [ ] **M9-T14e6iii** Wire the owner and helpers to one claimed
+  prism. Settle both rituals with post-commit practice for the
+  circle. Test interruption, stale targets and rejected writes.
+- [ ] **M9-T14e6iv** Verify ritual payments, ownership transfer and
+  attribute recovery through PostgreSQL and the real catalog.
 - [ ] **M9-T14e7** Complete spell-bearing item dispatch including
   cast origins and targeting, and verify real item uses.
 - [ ] **M9-T14f** Audit spell coverage, validate all live school
