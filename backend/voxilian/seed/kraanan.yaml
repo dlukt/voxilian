@@ -1,0 +1,120 @@
+format: 1
+spells:
+  # Level 1
+  - {id: 56, key: create_weapon, version: 1, school: 3, level: 1, initial: 10, offered: true,
+     requisite: stamina, chance: 20, mana: 15, exertion: 2, cast_ms: 500,
+     effect: create_weapon, target: self}
+  - {id: 63, key: create_food, version: 1, school: 3, level: 1, initial: 10, offered: true,
+     requisite: stamina, chance: 15, mana: 10, exertion: 0, cast_ms: 500,
+     effect: create_food, target: self,
+     reagents: {4: 2, 1006: 2}}
+  - {id: 153, key: glow, version: 1, school: 3, level: 1, initial: 10, offered: true,
+     requisite: stamina, chance: 20, mana: 15, exertion: 10,
+     effect: glow, target: equipment,
+     reagents: {1006: 2, 1013: 2}}
+  - {id: 158, key: relay, version: 1, school: 3, level: 1, initial: 10, offered: true,
+     requisite: stamina, chance: 20, mana: 5, exertion: 0,
+     effect: relay, target: player, range: 16,
+     reagents: {1022: 1}}
+
+  # Level 2
+  - {id: 11, key: bless, version: 1, school: 3, level: 2, initial: 10, offered: true,
+     requisite: stamina, chance: 25, mana: 6, exertion: 2,
+     effect: bless, target: player, range: 16,
+     reagents: {1013: 2, 1020: 2}}
+  - {id: 17, key: super_strength, version: 1, school: 3, level: 2, initial: 10, offered: true,
+     requisite: stamina, chance: 30, mana: 10, exertion: 2,
+     effect: super_strength, target: player, range: 16,
+     reagents: {1013: 2, 1014: 1}}
+  - {id: 61, key: enchant_weapon, version: 1, school: 3, level: 2, initial: 10, offered: true,
+     requisite: stamina, chance: 20, mana: 17, exertion: 20, cast_ms: 30000,
+     effect: enchant_weapon, target: equipment,
+     reagents: {1006: 3, 1014: 1}}
+  - {id: 116, key: haste, version: 1, school: 3, level: 2, initial: 10, offered: true,
+     requisite: stamina, chance: 15, mana: 10, exertion: 0, cast_ms: 2000,
+     effect: haste, target: player, range: 16,
+     reagents: {1022: 5}}
+  - {id: 130, key: resist_poison, version: 1, school: 3, level: 2, initial: 10, offered: true,
+     requisite: stamina, chance: 15, mana: 10, exertion: 5, cast_ms: 2000,
+     effect: resist_poison, target: player, range: 16,
+     reagents: {4: 2, 1018: 1}}
+
+  # Level 3
+  - {id: 4, key: night_vision, version: 1, school: 3, level: 3,
+     requisite: stamina, chance: 35, mana: 6, exertion: 2,
+     effect: night_vision, target: player, range: 16,
+     reagents: {1006: 3}}
+  - {id: 12, key: magic_shield, version: 1, school: 3, level: 3,
+     requisite: stamina, chance: 35, mana: 9, exertion: 2,
+     effect: magic_shield, target: player, range: 16,
+     reagents: {1013: 2, 1018: 1}}
+  - {id: 82, key: shroud, version: 1, school: 3, level: 3,
+     requisite: stamina, chance: 25, mana: 10, exertion: 10, cast_ms: 30000,
+     effect: shroud, target: equipment,
+     reagents: {4: 2, 1006: 3, 1013: 3}}
+  - {id: 123, key: detect_invisible, version: 1, school: 3, level: 3,
+     requisite: stamina, chance: 15, mana: 15, exertion: 5, cast_ms: 3000,
+     effect: detect_invisible, target: player, range: 16,
+     reagents: {1023: 2}}
+  - {id: 126, key: martyrs_battleground, version: 1, school: 3, level: 3,
+     requisite: stamina, chance: 15, mana: 10, exertion: 2,
+     effect: martyrs_battleground, target: room, range: 20,
+     reagents: {1006: 1, 1013: 1}}
+  - {id: 151, key: free_action, version: 1, school: 3, level: 3,
+     requisite: stamina, chance: 15, mana: 10, exertion: 5, cast_ms: 2000,
+     effect: free_action, target: player, range: 16,
+     reagents: {1016: 1, 1018: 1}}
+
+  # Level 4
+  - {id: 13, key: mend, version: 1, school: 3, level: 4,
+     requisite: stamina, chance: 10, mana: 9, exertion: 2,
+     effect: mend, target: equipment,
+     reagents: {1014: 1, 1020: 1}}
+  - {id: 43, key: discordance, version: 1, school: 3, level: 4,
+     requisite: stamina, chance: 5, mana: 8, exertion: 2, cast_ms: 1000,
+     effect: discordance, target: room, range: 20,
+     reagents: {1020: 2}}
+  - {id: 68, key: mana_bomb, version: 1, school: 3, level: 4,
+     requisite: stamina, chance: 20, mana: 0, exertion: 2,
+     effect: mana_bomb, target: room, range: 20, harmful: true, outlaw: true,
+     reagents: {1020: 2}}
+  - {id: 89, key: dispel_illusion, version: 1, school: 3, level: 4,
+     requisite: stamina, chance: 20, mana: 20, exertion: 15,
+     effect: dispel_illusion, target: room, range: 20,
+     reagents: {1005: 1, 1023: 2, 1024: 1}}
+  - {id: 138, key: deflect, version: 1, school: 3, level: 4,
+     requisite: stamina, chance: 20, mana: 20, exertion: 10, cast_ms: 3000,
+     effect: deflect, target: player, range: 16,
+     reagents: {1012: 1, 1023: 1}}
+  - {id: 162, key: eagle_eyes, version: 1, school: 3, level: 4,
+     requisite: stamina, chance: 20, mana: 5, exertion: 10, cast_ms: 2000,
+     effect: eagle_eyes, target: player, range: 16,
+     reagents: {1013: 3, 1016: 1}}
+
+  # Level 5
+  - {id: 39, key: killing_fields, version: 1, school: 3, level: 5,
+     requisite: stamina, chance: 35, mana: 9, exertion: 2,
+     effect: killing_fields, target: room, range: 20,
+     reagents: {1006: 3, 1014: 1}}
+  - {id: 54, key: resist_magic, version: 1, school: 3, level: 5,
+     requisite: stamina, chance: 30, mana: 15, exertion: 2,
+     effect: resist_magic, target: player, range: 16,
+     reagents: {1001: 1}}
+  - {id: 74, key: armor_of_gort, version: 1, school: 3, level: 5,
+     requisite: stamina, chance: 20, mana: 10, exertion: 2,
+     effect: armor_of_gort, target: player, range: 16,
+     reagents: {1001: 2}}
+  - {id: 134, key: hunt, version: 1, school: 3, level: 5,
+     requisite: stamina, chance: 50, mana: 50, exertion: 50, cast_ms: 10000,
+     effect: hunt, target: self, harmful: true,
+     drain: 1, drain_ms: 1000, reagents: {1012: 4}}
+
+  # Level 6
+  - {id: 52, key: antimagic_aura, version: 1, school: 3, level: 6,
+     requisite: stamina, chance: 10, mana: 15, exertion: 2, cast_ms: 600,
+     effect: antimagic_aura, target: room, range: 20,
+     reagents: {1015: 1, 1020: 2}}
+  - {id: 139, key: shatterlock, version: 1, school: 3, level: 6,
+     requisite: stamina, chance: 50, mana: 50, exertion: 50, cast_ms: 20000,
+     effect: shatterlock, target: self, outlaw: true,
+     drain: 1, drain_ms: 1000, reagents: {1012: 4}}

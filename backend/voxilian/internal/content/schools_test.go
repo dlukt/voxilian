@@ -122,3 +122,27 @@ func TestQorSchool(t *testing.T) {
 	}
 	checkRecipe(t, c, 55, map[int32]int32{1003: 1, 1026: 1, 1016: 1})
 }
+
+func TestKraananSchool(t *testing.T) {
+	c := checkSchool(t, 3, [6][]uint16{
+		{56, 63, 153, 158},
+		{11, 17, 61, 116, 130},
+		{4, 12, 82, 123, 126, 151},
+		{13, 43, 68, 89, 138, 162},
+		{39, 54, 74, 134},
+		{52, 139},
+	}, spellTotals{369, 216, 106600, 610, 2, 2, 2, 82})
+	checkRecipe(t, c, 56, nil)
+	enchant := checkRecipe(t, c, 61, map[int32]int32{1006: 3, 1014: 1})
+	if enchant.Target != "equipment" {
+		t.Fatal(enchant)
+	}
+	bomb := checkRecipe(t, c, 68, map[int32]int32{1020: 2})
+	if !bomb.Outlaw || !bomb.Harmful || bomb.Target != "room" {
+		t.Fatal(bomb)
+	}
+	lock := checkRecipe(t, c, 139, map[int32]int32{1012: 4})
+	if !lock.Outlaw || lock.Drain != 1 || lock.DrainMS != 1000 {
+		t.Fatal(lock)
+	}
+}

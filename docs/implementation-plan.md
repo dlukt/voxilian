@@ -824,7 +824,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   attack-specific Mana Focus bonuses and the Swap lesson prerequisite.
 - [x] **M9-T2c** Shal'ille school definitions and recipe checks (29).
 - [x] **M9-T3** Qor school definitions and recipe checks (26).
-- [ ] **M9-T4** Kraanan school definitions and recipe checks (27).
+- [x] **M9-T4** Kraanan school definitions and recipe checks (27).
 - [ ] **M9-T5** Faren school definitions and recipe checks (28).
 - [ ] **M9-T6** Riija school definitions and recipe checks (23).
 - [ ] **M9-T7** Jala definitions and room song metadata (17). Check
