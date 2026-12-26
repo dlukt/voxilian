@@ -704,7 +704,7 @@ Exit: skills/HP advance by use per M59 math; trainers gate by learn points.
 
 Exit: bestiary live with spawners, AI timers, caster mobs, loot rolls.
 
-- [ ] **M7-T1a** Immutable mob profiles, authored disc limits, damage
+- [x] **M7-T1a** Immutable mob profiles, authored disc limits, damage
   and HP golden vectors. Validate YAML and PG catalog round trips.
 - [ ] **M7-T1b** Owner population slots, world events, independent
   respawn deadlines, blocked placement and fresh identities.

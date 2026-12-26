@@ -70,6 +70,10 @@ type spawn struct {
 	Radius, Count, Respawn int
 }
 type mob struct {
+	MinDamage         int    `yaml:"min_damage"`
+	MaxDamage         int    `yaml:"max_damage"`
+	EnchantChance     int    `yaml:"enchant_chance"`
+	EnchantStrength   int    `yaml:"enchant_strength"`
 	Record            record `yaml:",inline"`
 	Level, Difficulty int16
 	Karma             int32

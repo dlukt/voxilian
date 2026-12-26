@@ -172,7 +172,7 @@ func (c *Catalog) validate() error {
 			return fmt.Errorf("mob %q: %w", m.Record.Key, err)
 		}
 	}
-	return nil
+	return c.validatePopulation()
 }
 
 func (c *Catalog) validateMob(m mob) error {

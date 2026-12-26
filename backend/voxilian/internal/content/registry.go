@@ -42,12 +42,13 @@ type spellParams struct {
 }
 
 type mobParams struct {
-	Role, Attack  string
-	Flags         []string
-	Mana          int
-	Loot          []drop
-	Skills, Teach []uint16
-	Spawns        []spawn
+	MinDamage, MaxDamage, EnchantChance, EnchantStrength int `json:",omitempty"`
+	Role, Attack                                         string
+	Flags                                                []string
+	Mana                                                 int
+	Loot                                                 []drop
+	Skills, Teach                                        []uint16
+	Spawns                                               []spawn
 }
 
 // Sort keys to keep the transaction's lock order stable across writers.
@@ -88,7 +89,7 @@ func (c *Catalog) batch() store.CatalogBatch {
 	}
 	for _, id := range slices.Sorted(maps.Keys(c.mobs)) {
 		m := c.mobs[id]
-		p := mobParams{Role: m.Role, Attack: m.Attack, Flags: m.Flags, Mana: m.Mana, Loot: m.Loot, Skills: m.Skills, Teach: m.Teach, Spawns: m.Spawns}
+		p := mobParams{MinDamage: m.MinDamage, MaxDamage: m.MaxDamage, EnchantChance: m.EnchantChance, EnchantStrength: m.EnchantStrength, Role: m.Role, Attack: m.Attack, Flags: m.Flags, Mana: m.Mana, Loot: m.Loot, Skills: m.Skills, Teach: m.Teach, Spawns: m.Spawns}
 		r := store.MobProtoRecord{ID: int32(id), Key: m.Record.Key, Level: m.Level, Difficulty: m.Difficulty, Karma: m.Karma, Atk: payload(p), Resists: payload(m.Resists), Spells: payload(m.Spells), LootTID: optional(m.LootTID), Version: m.Record.Version}
 		for _, l := range m.Listings {
 			r.Listings = append(r.Listings, store.ShopListingRecord{Listing: int32(l.ID), ItemProto: int32(l.Item), Price: int64(l.Price), Qty: int32(l.Qty)})
