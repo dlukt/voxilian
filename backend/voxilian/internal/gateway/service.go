@@ -12,10 +12,12 @@ import (
 )
 
 type Banker interface {
+	Vault(context.Context, sim.ServiceRequest, sim.VaultClaim) (sim.VaultView, error)
 	Bank(context.Context, sim.ServiceRequest) (int64, error)
 }
 
 type serviceCommand struct {
+	item uint32
 	kind sim.ServiceKind
 	npc  uint32
 	qty  uint16
@@ -44,6 +46,23 @@ func parseService(text string) (serviceCommand, bool) {
 	}
 	c.npc = npc
 	switch parts[0] {
+	case "/vault":
+		switch parts[2] {
+		case "list":
+			c.kind = sim.VaultList
+			return c, len(parts) == 3
+		case "store":
+			c.kind = sim.VaultStore
+		case "retrieve":
+			c.kind = sim.VaultRetrieve
+		default:
+			return c, false
+		}
+		if len(parts) != 4 {
+			return c, false
+		}
+		c.item, ok = serviceNumber(parts[3], 32)
+		return c, ok
 	case "/bank":
 		switch parts[2] {
 		case "balance":
@@ -90,7 +109,11 @@ func (h *PersonalHandler) service(ctx context.Context, sid session.ID, text stri
 	if h.Banker == nil {
 		return retryAction()
 	}
-	balance, err := h.Banker.Bank(ctx, sim.ServiceRequest{Actor: sender.EntityID, NPC: npc, Kind: c.kind, Qty: c.qty})
+	r := sim.ServiceRequest{Actor: sender.EntityID, NPC: npc, Kind: c.kind, Qty: c.qty}
+	if c.kind == sim.VaultList || c.kind == sim.VaultStore || c.kind == sim.VaultRetrieve {
+		return h.vault(ctx, sender, r, NetEntityID(c.item))
+	}
+	balance, err := h.Banker.Bank(ctx, r)
 	if err != nil {
 		return actionError(err)
 	}

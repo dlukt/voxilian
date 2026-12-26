@@ -21,6 +21,9 @@ const (
 	InventoryLocationContainer uint8 = 1
 	// InventoryLocationPreview is the peer's read-only offer (§9.8.2).
 	InventoryLocationPreview uint8 = 2
+
+	// InventoryLocationVault is a private region view (§9.8.3).
+	InventoryLocationVault uint8 = 3
 )
 
 // InventoryEntry is inventoryEntry v1 per spec v0.3.7:

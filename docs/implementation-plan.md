@@ -791,7 +791,7 @@ Exit: atomic player trade + bank/vault with ledger audit; race tests green.
   Check descendants, fees, protection, rollback and contended retrieval.
 - [x] **M8-T2c2c** Reconcile vault registrations and revisions, including
   stale handles, refused moves and restart.
-- [ ] **M8-T2c3** Private vault commands, parent-first projection and
+- [x] **M8-T2c3** Private vault commands, parent-first projection and
   invalidation across branches, including WebSocket tests.
 - [ ] **M8-T2d** Item vendor purchase through 114 with 220 listings.
   Verify pricing, receipts, capacity and inventory updates.
