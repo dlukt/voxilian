@@ -1,4 +1,4 @@
-# Voxilian Backend SPEC (v0.4.72)
+# Voxilian Backend SPEC (v0.4.73)
 
 > Living backend contract. See [the implementation plan](implementation-plan.md)
 > for verified work, dependencies and release gates. Requirements describe
@@ -15796,6 +15796,59 @@ stalled simulation in liveness separately from a persistence hold.
 During an intentional hold the owner must still respond to control
 and completion messages.
 
+### 10.2 Database outage admission and movement (R4)
+
+Use the same readiness decision at all game entry points. One failed
+database probe while ready closes admission and starts one 60 second
+window. Repeated failures do not extend it. A successful current probe
+under the same world owner restores readiness. Startup, loss of
+authority and shutdown have no movement grace. During an ordinary
+outage the listener stays up and transport liveness still runs.
+
+- Apply the frame, lifecycle and authorization rules first. For 100
+  retain the normal decoder, budget and access-token checks. Refuse a
+  valid login with 202 retry before provisioning while unready. Recheck
+  under the account guard before querying sanctions and before publishing
+  the session. A refusal leaves the connection unauthenticated. Preserve
+  101 reauth, 125 ACK, the hard deadline and disconnect cleanup.
+- Return 202 retry for 121–124 and 126 before accessing storage or
+  changing a binding. Recheck after waiting for any account guard and
+  before acting on a lookup. Keep the existing provisional-entry rollback.
+  For 102–120 retain §7.3.2 decoding and charging order. Refuse 103–120
+  with 202 retry after charging and before action dispatch. Refuse 102
+  the same way once grace ends. Never buffer requests for recovery.
+- Preserve the rate, authorization, argument and audit rules for 127.
+  Unauthorized requests still get 221 denied. An otherwise permitted
+  operation gets 221 unavailable while unready. Recheck availability
+  and current operator authority after a wait for a target account
+  guard. Refuse an expired or disconnected operator. Never interpret a
+  successful transport write as evidence of database commit.
+- Sample policy again on owner execution. Refuse queued gameplay,
+  new entry, grants and operator actions whose admission has closed.
+  A command already executing may finish, including an admitted
+  transaction and its dependent results. Keep cleanup, retirement,
+  recovery fencing, shutdown and read-only monitoring available.
+  No new periodic saves during the outage. Preserve §9.9.2 for drain.
+
+During grace run only fixed-step movement and its presentation at
+the configured rate. Advance the public tick, sample history and
+use the usual input and AOI rules. Freeze gameplay time, including
+cooldowns, resource timers, AI, trades, attacks, spells, spawns and
+automatic actions. A timer measured in gameplay ticks retains its
+remaining duration on recovery. Absolute wall deadlines such as JWT
+expiry and durable timestamps retain their own clock. Run no catch-up
+steps. A full hold advances neither clock (§5.2.3).
+
+Limit grace to ordinary walking by living, mobile players. Use fresh
+controls after entering and leaving grace. Apply yaw, serial input
+checks, static collision, cell handoff and speed limits. No running,
+vigor charge, remapping, portal or rift crossing. Do not advance or
+interrupt a pending death, transaction, trade, spell, hold or other
+action to permit movement. A rejected request consumes no simulation
+input sequence. Clear residual motion at the cutoff and on resumption
+without replaying held directions. Publish a stop for moving players
+even if ordinary throttling would defer it past the last pulse.
+
 ## 11. Security
 
 - Auth (D6): no local credentials — no password hashes, no reset/mails in the
@@ -16078,6 +16131,7 @@ give SUB SLOT PROTO QTY
 
 ## 14. Version history
 
+- v0.4.73 — specify database outage admission, movement grace and recovery.
 - v0.4.72 — specify database ownership across reconnects and divide process supervision.
 - v0.4.71 — roll back provisional terrain transfers when readiness clears.
 - v0.4.70 — specify WebSocket admission and disconnect ownership while draining.

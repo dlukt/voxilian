@@ -1,6 +1,6 @@
-# Voxilian Backend — Implementation Plan (v1.139)
+# Voxilian Backend — Implementation Plan (v1.140)
 
-> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.72).
+> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.73).
 > This file is the WHAT-ORDER + WHO-DOES-IT tracker.
 > If implementation discovers the spec is wrong, change the SPEC first
 > (separate commit), then implement — never silently diverge.
@@ -1458,8 +1458,27 @@ Exit: E2E login → WS → world against configured realm using a headless test 
   and verify the service contract (§9.9.2, §10).
 - [x] **R3** Run a compiled-server WS smoke test from a clean database
   through seeded creation, entry, actions, save, reconnect and shutdown.
-- [ ] **R4** Wire outage gating and admin authorization into the same
-  process. Verify graceful drain and operator actions under contention.
+- [ ] **R4a1** Check availability at account provisioning and login
+  publication, including a loss during guarded sanction checks. Retain
+  reauth, frame validation, login limits and correct error precedence.
+- [ ] **R4a2** Gate character, entry, leave and gameplay handling in the
+  service (§10.2). Verify every opcode class over WS, including fresh
+  login, movement rate, ACK, reauth, admin and successful retry.
+- [ ] **R4a3** Recheck availability under contended account guards for
+  character changes, entry, leave and operator commands. Test races
+  with outages, expiry, sanctions and shutdown.
+- [ ] **R4b** Protect simulation owner dispatch when policy changes after
+  gateway admission. Retain completions, cleanup and monitoring. Check
+  entry, gameplay, admin and persistence error propagation (§10.2).
+- [ ] **R4c** Separate gameplay deadlines from the movement tick, preserving
+  sample validation, history and outbound sequencing. Audit owner time
+  uses in small batches before enabling grace (§5.2, §10.2).
+- [ ] **R4d** Implement the movement-only owner phase and hold transitions.
+  Exercise collision, control reset, immobility, stale samples, no
+  gameplay progression and resume across wrap (§10.2).
+- [ ] **R4e** Wire and verify the whole process under contention. Check
+  operator actions with authorization changes, unavailable persistence,
+  graceful drain and recovery, then run all race and integration checks.
 
 ## M12 — Ops hardening + load + launch readiness
 
