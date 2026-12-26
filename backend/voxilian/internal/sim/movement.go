@@ -153,6 +153,13 @@ type MovementTickSink interface {
 	OnMovementTick(tick uint32)
 }
 
+// MovementCutoffSink receives a nonblocking signal after a policy
+// transition stops movement. Flush any deferred zero-speed samples
+// before new movement, even if the public tick is about to pause.
+type MovementCutoffSink interface {
+	OnMovementCutoff(tick uint32)
+}
+
 // MovementAnomalyKind names the defensive tripwire violation.
 type MovementAnomalyKind string
 

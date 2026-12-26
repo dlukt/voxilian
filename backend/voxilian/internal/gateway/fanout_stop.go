@@ -34,7 +34,19 @@ func (r *FanoutRuntime) throttled(key fanoutThrottleKey, h NetEntityID, u sim.Mo
 // A full queue delays the check until a later pulse. Never block or
 // access presence from the simulation owner.
 func (r *FanoutRuntime) OnMovementTick(tick uint32) {
-	if r.stride <= 1 || !r.adm.TryRLock() {
+	if r.stride > 1 {
+		r.signalStops(fanoutMovementTick, tick)
+	}
+}
+
+// OnMovementCutoff runs even at stride one. The final stop can follow
+// movement at the same tick, and a held owner supplies no later tick.
+func (r *FanoutRuntime) OnMovementCutoff(tick uint32) {
+	r.signalStops(fanoutMovementCutoff, tick)
+}
+
+func (r *FanoutRuntime) signalStops(kind fanoutEventKind, tick uint32) {
+	if !r.adm.TryRLock() {
 		return
 	}
 	defer r.adm.RUnlock()
@@ -42,12 +54,12 @@ func (r *FanoutRuntime) OnMovementTick(tick uint32) {
 		return
 	}
 	select {
-	case r.events <- fanoutEvent{kind: fanoutMovementTick, update: sim.MovementUpdate{Tick: tick}}:
+	case r.events <- fanoutEvent{kind: kind, update: sim.MovementUpdate{Tick: tick}}:
 	default:
 	}
 }
 
-func (r *FanoutRuntime) dueStops(tick uint32) []pendingStop {
+func (r *FanoutRuntime) dueStops(tick uint32, cutoff bool) []pendingStop {
 	r.meta.Lock()
 	defer r.meta.Unlock()
 	var due []pendingStop
@@ -58,7 +70,7 @@ func (r *FanoutRuntime) dueStops(tick uint32) []pendingStop {
 			continue
 		}
 		elapsed := tick - th.last
-		if elapsed >= r.stride && elapsed < 1<<31 {
+		if (cutoff || elapsed >= r.stride) && elapsed < 1<<31 {
 			due = append(due, p)
 			delete(r.stops, k)
 		}
@@ -66,10 +78,10 @@ func (r *FanoutRuntime) dueStops(tick uint32) []pendingStop {
 	return due
 }
 
-func (r *FanoutRuntime) flushStops(tick uint32) {
+func (r *FanoutRuntime) flushStops(tick uint32, cutoff bool) {
 	r.membership.Lock()
 	defer r.membership.Unlock()
-	due := r.dueStops(tick)
+	due := r.dueStops(tick, cutoff)
 	slices.SortFunc(due, func(a, b pendingStop) int {
 		if a.key.sid != b.key.sid {
 			return cmp.Compare(a.key.sid, b.key.sid)
@@ -86,6 +98,6 @@ func (r *FanoutRuntime) flushStops(tick uint32) {
 		// The throttle charges this tick. Position and input anchor are
 		// exactly those from the final authoritative sample.
 		p.update.Tick = tick
-		r.sendMove(k.sid, p.update, controlled && owner == k.sid)
+		r.emitMove(k, h, p.update, controlled && owner == k.sid)
 	}
 }

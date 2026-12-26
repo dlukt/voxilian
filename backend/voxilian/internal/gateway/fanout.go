@@ -91,6 +91,7 @@ const (
 	fanoutRemove
 	fanoutAppearance
 	fanoutMovementTick
+	fanoutMovementCutoff
 )
 
 // fanoutEvent is the private typed pump-union (spec §7.4.3):
@@ -463,8 +464,8 @@ func (r *FanoutRuntime) dispatch(ev fanoutEvent) {
 		r.handleAppearance(ev.entity, ev.appearance)
 	case fanoutMovement:
 		r.handleMovement(ev.update)
-	case fanoutMovementTick:
-		r.flushStops(ev.update.Tick)
+	case fanoutMovementTick, fanoutMovementCutoff:
+		r.flushStops(ev.update.Tick, ev.kind == fanoutMovementCutoff)
 	case fanoutBootstrap:
 		err = r.handleBootstrap(ev.sid)
 	case fanoutRemove:
@@ -767,6 +768,13 @@ func (r *FanoutRuntime) sendMove(sid session.ID, u sim.MovementUpdate, isOwner b
 	if r.throttled(key, h, u) {
 		return
 	}
+	r.emitMove(key, h, u, isOwner)
+}
+
+// The pump has checked the handle and the normal stride or cutoff
+// rule. Keep the same state lane and accounting for both paths.
+func (r *FanoutRuntime) emitMove(key fanoutThrottleKey, h NetEntityID, u sim.MovementUpdate, isOwner bool) {
+	sid := key.sid
 	wire, err := WirePosition(u.Position)
 	if err != nil {
 		r.failRecipient(sid, "move_wire_position", err)

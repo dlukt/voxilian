@@ -111,6 +111,7 @@ func TestFanoutStopSuperseded(t *testing.T) {
 			case "remap":
 				f.fanout.OnMovement(sim.MovementUpdate{Tick: 3, EntityID: 1001, Position: world.Vec3{X: 4}, Remapped: true})
 			}
+			f.fanout.OnMovementCutoff(3)
 			f.fanout.OnMovementTick(40)
 			f.drainPump()
 			for _, sid := range []session.ID{a, b} {
@@ -119,6 +120,47 @@ func TestFanoutStopSuperseded(t *testing.T) {
 						t.Fatal("stale stop", sid, m)
 					}
 				}
+			}
+		})
+	}
+}
+
+func TestFanoutStopCutoff(t *testing.T) {
+	for _, hz := range []int{7, 20, 60, 120} {
+		t.Run(fmt.Sprint(hz), func(t *testing.T) {
+			f, a, b := stopFixture(t, hz)
+			stride := uint32((hz + 9) / 10)
+			last := uint32(math.MaxUint32)
+			f.move(1001, world.Vec3{X: 1}, 1, 35, last, 7)
+			// The public tick may freeze immediately after a move.
+			// Send a newer stop at the very same tick.
+			f.move(1001, world.Vec3{X: 2}, 2, 0, last, 8)
+			f.fanout.OnMovementCutoff(last)
+			f.fanout.OnMovementCutoff(last)
+			f.drainPump()
+			for _, sid := range []session.ID{a, b} {
+				got := stateMoves(t, f.prods[sid].snapshot())
+				var anchor uint32
+				if sid == a {
+					anchor = 8
+				}
+				if len(got) != 2 || got[1].Pos.X != 2000 || got[1].Speed != 0 || got[1].LastProcessedInputSeq != anchor {
+					t.Fatal("missing or repeated final stop", sid, got)
+				}
+			}
+			if stride > 1 {
+				f.move(1001, world.Vec3{X: 3}, 3, 35, last+stride-1, 9)
+				f.fanout.OnMovementCutoff(last + stride - 1)
+				f.drainPump()
+				if len(stateMoves(t, f.prods[a].snapshot())) != 2 {
+					t.Fatal("bypassed limit for motion")
+				}
+			}
+			f.move(1001, world.Vec3{X: 4}, 4, 35, last+stride, 10)
+			f.fanout.OnMovementTick(last + stride)
+			f.drainPump()
+			if got := stateMoves(t, f.prods[a].snapshot()); len(got) != 3 || got[2].Pos.X != 4000 {
+				t.Fatal("recovery", got)
 			}
 		})
 	}
