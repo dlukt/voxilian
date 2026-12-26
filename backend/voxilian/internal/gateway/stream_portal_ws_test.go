@@ -162,7 +162,7 @@ func newStreamJourney(t *testing.T, info world.Info, subject string, edge Server
 	}
 	edge.Accounts = st
 	if edge.Admin.Ready != nil {
-		ops := admin.Operations{Store: st, Characters: chars, Registry: fan.sessions, Now: edge.Now, Engine: eng, SaveNow: players.SaveNow}
+		ops := admin.Operations{Ready: edge.Admin.Ready, Store: st, Characters: chars, Registry: fan.sessions, Now: edge.Now, Engine: eng, SaveNow: players.SaveNow}
 		edge.Admin.Execute = ops.Execute
 	}
 	g.wsFanoutEnv = serveStreamingWS(t, live, clk, chars, players, edge, func(r *WorldSessionRuntime, next *EnterWorldHandler) MessageHandler {

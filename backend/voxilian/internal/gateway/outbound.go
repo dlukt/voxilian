@@ -1045,6 +1045,17 @@ func newOutboundConn(deps OutboundDeps) *outboundConn {
 	return c
 }
 
+// TransportClosed reports disconnection before the session reaper
+// can remove a binding. A forced close also cancels operator authority.
+func (c *outboundConn) TransportClosed() bool {
+	select {
+	case <-c.q.stop:
+		return true
+	default:
+		return false
+	}
+}
+
 // CloseNow implements session.Connection: stop the outbound queue (so
 // pending waiters fail and the pump exits) and force-close the
 // transport without waiting for the writer gate.

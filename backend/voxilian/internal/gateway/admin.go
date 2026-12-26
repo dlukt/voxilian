@@ -15,7 +15,7 @@ func (s *Server) handleAdmin(ctx context.Context, ca *connAuth, snap session.Sna
 	if !ca.operators.allow(now) {
 		return &ClientError{Code: proto.ErrorCodeRateLimited, Message: "operator rate limited"}
 	}
-	actor := admin.Actor{AccountID: snap.AccountID, Subject: snap.Sub, Authorized: snap.Authenticated && snap.Admin && now.Before(snap.TokenExp)}
+	actor := admin.Actor{SessionID: snap.ID, AccountID: snap.AccountID, Subject: snap.Sub, Authorized: snap.Authenticated && snap.Admin && now.Before(snap.TokenExp)}
 	var req proto.AdminCommand
 	if actor.Authorized {
 		var err error

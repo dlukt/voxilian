@@ -21,11 +21,34 @@ type Operations struct {
 	Engine     *sim.Engine
 	SaveNow    func(context.Context) error
 	Now        func() time.Time
+	Ready      func() bool
+}
+
+// A request may have waited for a lookup or another account's
+// lifecycle guard. Re-read the issuer's session without acquiring a
+// second account guard. Session IDs are never recycled.
+func (o *Operations) admit(ctx context.Context, actor Actor) Status {
+	live, ok := o.Registry.Get(actor.SessionID)
+	if !actor.Authorized || !ok || !live.Authenticated || !live.Admin || live.AccountID != actor.AccountID || live.Sub != actor.Subject ||
+		live.State != session.StateAuthenticated && live.State != session.StateInWorld || !o.Now().Before(live.TokenExp) || live.Conn == nil {
+		return Denied
+	}
+	if c, ok := live.Conn.(interface{ TransportClosed() bool }); ok && c.TransportClosed() {
+		return Denied
+	}
+	if o.Ready == nil || !o.Ready() || ctx.Err() != nil {
+		return Unavailable
+	}
+	return Success
 }
 
 func (o *Operations) Execute(ctx context.Context, actor Actor, c Command) Result {
 	r := Result{Status: Unavailable}
-	if o.Store == nil || o.Characters == nil || o.Registry == nil || o.Now == nil || ctx.Err() != nil {
+	if o.Store == nil || o.Characters == nil || o.Registry == nil || o.Now == nil {
+		return r
+	}
+	if status := o.admit(ctx, actor); status != Success {
+		r.Status = status
 		return r
 	}
 	var err error
@@ -64,6 +87,10 @@ func (o *Operations) Execute(ctx context.Context, actor Actor, c Command) Result
 		return r
 	}
 	defer unlock()
+	if status := o.admit(ctx, actor); status != Success {
+		r.Status = status
+		return r
+	}
 	switch c.Action {
 	case CreateCharacter:
 		r.TargetCharacter, err = o.Characters.Create(ctx, r.TargetAccount, character.CreateRequest{
@@ -79,6 +106,10 @@ func (o *Operations) Execute(ctx context.Context, actor Actor, c Command) Result
 		if err != nil {
 			r.Status = characterStatus(err)
 			break
+		}
+		if status := o.admit(ctx, actor); status != Success {
+			r.Status = status
+			return r
 		}
 		r.TargetCharacter = target.ID
 		s, ok := o.Registry.GetByCharacter(target.ID)

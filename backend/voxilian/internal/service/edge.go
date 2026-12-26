@@ -79,7 +79,7 @@ func (r *worldRuntime) newEdge() (*gameEdge, error) {
 	if err != nil {
 		return nil, err
 	}
-	ops := admin.Operations{Store: r.store, Characters: r.characters, Registry: r.sessions, Engine: r.engine, Now: time.Now, SaveNow: r.players.SaveNow}
+	ops := admin.Operations{Ready: r.availability.Ready, Store: r.store, Characters: r.characters, Registry: r.sessions, Engine: r.engine, Now: time.Now, SaveNow: r.players.SaveNow}
 	cfg := r.cfg.Outbound
 	s := gateway.NewServer(gateway.ServerDeps{
 		TrustedProxies: r.proxies, Registry: r.sessions, Validator: r.keys, Accounts: r.store,

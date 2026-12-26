@@ -1467,7 +1467,7 @@ Exit: E2E login → WS → world against configured realm using a headless test 
 - [x] **R4a3i** Recheck availability under contended account guards for
   character deletion, entry and leave. Verify a failed lookup boundary
   cannot delete or take over a resident (§10.2).
-- [ ] **R4a3ii** Recheck availability and live operator authority after
+- [x] **R4a3ii** Recheck availability and live operator authority after
   waiting for a target account. Race sanctions against outages, expiry,
   role loss, disconnect and shutdown (§10.2, §11.3).
 - [ ] **R4b** Protect simulation owner dispatch when policy changes after

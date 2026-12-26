@@ -3,6 +3,8 @@ package admin
 import (
 	"context"
 	"log/slog"
+
+	"github.com/dlukt/voxilian/internal/session"
 )
 
 // Status values are the closed set carried by opcode 221.
@@ -27,6 +29,7 @@ func (s Status) String() string {
 
 // Actor is established by the authenticated gateway, never by command input.
 type Actor struct {
+	SessionID  session.ID
 	AccountID  int64
 	Subject    string
 	Authorized bool
