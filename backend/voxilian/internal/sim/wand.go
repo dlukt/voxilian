@@ -31,14 +31,20 @@ func (e *Engine) BeginWand(r WandAction) (Transfer, error) {
 	if item == nil || item.ProtoID < 4201 || item.ProtoID > 4215 || item.Qty != 1 || item.Hits < 1 {
 		return Transfer{}, ErrActionDenied
 	}
-	c, err := e.linkedCast(p, *item, r.Target, r.Gear, false)
+	var c *pendingCast
+	s, special := specialWand(item.ProtoID)
+	if special {
+		c, err = e.prepareImplement(p, *item, r, s, &plan.Players[0].Durable)
+	} else {
+		c, err = e.linkedCast(p, *item, r.Target, r.Gear, false)
+	}
 	if err != nil {
 		return Transfer{}, err
 	}
 	if c.unlawful {
 		plan.Players[0].Durable.Flags |= FlagOutlaw
 	}
-	if item.Hits == 1 {
+	if item.Hits == 1 && !special {
 		err = plan.expend(0, r.Item, 1)
 	} else {
 		next := *item

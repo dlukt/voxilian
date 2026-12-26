@@ -1137,7 +1137,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   fixed potency, payment, rollback and interruption.
 - [x] **M9-T14e7iii** Admit targeted wand charges and depletion.
   Cover sight, legality, handle type and revalidation on completion.
-- [ ] **M9-T14e7iv** Implement the fire, vampire, healing and jolting
+- [x] **M9-T14e7iv** Implement the fire, vampire, healing and jolting
   implements with bounded targeting, effects and alignment.
 - [ ] **M9-T14e7v** Expose authenticated 105 and targeted /apply
   paths with private and world handles, tests for invalidation and

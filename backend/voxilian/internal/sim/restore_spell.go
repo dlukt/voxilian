@@ -8,6 +8,8 @@ func (e *Engine) healPlayer(a, b *entity, c *pendingCast) error {
 		karma := int(target.durable.Karma)
 		var amount int
 		switch s.Effect {
+		case "wand_heal":
+			amount, _ = rollBounded(e.rng, s.Min, s.Max)
 		case "heal":
 			roll, err := rollBounded(e.rng, s.Min, s.Max)
 			if err != nil {

@@ -24,7 +24,7 @@ func (s SpellProfile) targetsMob() bool {
 		return false
 	}
 	switch s.Effect {
-	case "seduce", "apparition", "ring_of_flames", "attack", "drain", "illusion", "enfeeble", "mark_of_dishonor", "hold", "blind", "dazzle":
+	case "wand_fire", "wand_vampire", "seduce", "apparition", "ring_of_flames", "attack", "drain", "illusion", "enfeeble", "mark_of_dishonor", "hold", "blind", "dazzle":
 		return true
 	}
 	return false
@@ -174,7 +174,7 @@ func (e *Engine) spellTarget(a, b *entity, s SpellProfile, power int) (TargetRes
 			return TargetResolution{}, ErrActionDenied
 		}
 		fallthrough
-	case "mana_bomb", "heat", "sandstorm", "flash", "spellbane", "qorbane", "shalillebane":
+	case "staff_of_jolting", "mana_bomb", "heat", "sandstorm", "flash", "spellbane", "qorbane", "shalillebane":
 		var err error
 		unlawful, err = e.checkHostileField(a, s)
 		if err != nil {
@@ -229,6 +229,11 @@ func (e *Engine) spellTarget(a, b *entity, s SpellProfile, power int) (TargetRes
 		if _, err := e.planVitalTransfer(a, b, s.Effect, power); err != nil || s.Harmful {
 			return TargetResolution{}, ErrActionDenied
 		}
+	case "wand_heal":
+		if (e.collision.VolumeFlagsAt(a.position)^e.collision.VolumeFlagsAt(b.position))&world.Arena != 0 {
+			return TargetResolution{}, ErrActionDenied
+		}
+		fallthrough
 	case "heal", "hospice", "major_heal":
 		if s.Harmful || s.Target == "player" && b.vitals.HP >= b.healthLimit() {
 			return TargetResolution{}, ErrActionDenied

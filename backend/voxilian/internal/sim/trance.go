@@ -241,7 +241,11 @@ func (e *Engine) resolvePaidSpell(a, b *entity, c *pendingCast) error {
 		return e.castWall(a, b, c)
 	case "mystic_touch", "breath_of_life", "relay":
 		return e.transferVitals(a, b, c)
-	case "heal", "hospice", "major_heal":
+	case "wand_fire", "wand_vampire":
+		return e.strikeWithWand(a, b, c)
+	case "staff_of_jolting":
+		return e.jolt(a, c)
+	case "wand_heal", "heal", "hospice", "major_heal":
 		return e.healPlayer(a, b, c)
 	case "attack", "drain":
 		return e.attackSpell(a, b, c)
