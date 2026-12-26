@@ -1119,7 +1119,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   protection checks after sampling. Verify denial and rollback.
 - [x] **M9-T14e5iv** Exercise the two-party effects through PostgreSQL
   and verify ledger and registrations after recovery.
-- [ ] **M9-T14e6i** Persist the ritual attributes in gear state,
+- [x] **M9-T14e6i** Persist the ritual attributes in gear state,
   including Bond retention, transfer limits, discovery and the
   inherited curse distribution. Spec §9.7.36.
 - [ ] **M9-T14e6ii** Apply inherited weapons to equipment checks

@@ -119,7 +119,7 @@ func (e *Engine) planItemAction(r ItemAction) (itemPlan, error) {
 	if it := v.direct(r.Item); it != nil && r.Kind != PickupItem {
 		switch r.Kind {
 		case PutItem, DropItem:
-			if it.directOnly() || e.curseLocked(*it) {
+			if it.directOnly() || e.curseLocked(*it) || r.Kind == PutItem && it.bonded() {
 				return itemPlan{}, ErrActionDenied
 			}
 		case GiveItem:

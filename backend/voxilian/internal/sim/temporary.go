@@ -69,7 +69,7 @@ func (e *Engine) canHandOff(it PlayerInventoryItemState) bool {
 }
 
 func (e *Engine) keepOnDeath(it PlayerInventoryItemState) bool {
-	return it.directOnly() || e.deathRuntime.KeepItem != nil && e.deathRuntime.KeepItem(it.ProtoID)
+	return it.directOnly() || it.bonded() || e.deathRuntime.KeepItem != nil && e.deathRuntime.KeepItem(it.ProtoID)
 }
 
 func (e *Engine) curseLocked(it PlayerInventoryItemState) bool {

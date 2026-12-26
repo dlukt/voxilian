@@ -52,6 +52,15 @@ func (t *equipmentTarget) description(full bool) string {
 	if t.attrs["curse"] != nil && (full || t.known("seen_curse")) {
 		parts = append(parts, "cursed")
 	}
+	if t.known("bond") {
+		parts = append(parts, "bonded")
+	}
+	var inherited string
+	_ = json.Unmarshal(t.attrs["inheritance"], &inherited)
+	switch inherited {
+	case "vampirism", "blinding", "paralysis":
+		parts = append(parts, inherited)
+	}
 	if t.attrs["shroud"] != nil {
 		parts = append(parts, "shrouded")
 	}
