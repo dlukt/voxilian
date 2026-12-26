@@ -1316,7 +1316,7 @@ Exit: E2E login → WS → world against configured realm using a headless test 
 - [x] **M11-T3j** Exercise the operator surface end-to-end using
   Keycloak, WS, PG and the owner. Test save-now through its flush
   interface here, real checkpointing with R1 and process wiring in R4.
-- [ ] **M11 exit criteria met** (headless test OAuth client: login against dev Keycloak container → enter_world → reauth → expiry → grace → disconnect; Godot handshake tracked in client plan, not here).
+- [x] **M11 exit criteria met** (headless test OAuth client: login against dev Keycloak container → enter_world → reauth → expiry → grace → disconnect; Godot handshake tracked in client plan, not here).
 
 ## R — Production service integration (§9.9, §10)
 
