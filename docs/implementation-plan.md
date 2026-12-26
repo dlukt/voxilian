@@ -1470,7 +1470,7 @@ Exit: E2E login → WS → world against configured realm using a headless test 
 - [x] **R4a3ii** Recheck availability and live operator authority after
   waiting for a target account. Race sanctions against outages, expiry,
   role loss, disconnect and shutdown (§10.2, §11.3).
-- [ ] **R4b1** Protect simulation owner dispatch when policy changes after
+- [x] **R4b1** Protect simulation owner dispatch when policy changes after
   gateway admission. Retain completions, cleanup and monitoring. Exercise
   mail already queued before the outage (§10.2).
 - [ ] **R4b2** Connect the owner policy to the world service. Verify

@@ -45,7 +45,7 @@ type ingressCommand interface {
 	// delivers its definitive result. It never blocks on the caller:
 	// every result channel is buffered with capacity 1.
 	execute(e *Engine)
-	// fail reports teardown without execution (Run exit drain).
+	// fail reports rejection without execution (service hold or Run exit).
 	// Exactly one of execute/fail runs per admitted command.
 	fail(err error)
 }
@@ -537,7 +537,7 @@ func (e *Engine) runIngressStep(ctx context.Context, ticker Ticker) bool {
 			e.runPulse()
 		default:
 		}
-		cmd.execute(e)
+		e.executeIngress(cmd)
 		return false
 	}
 }

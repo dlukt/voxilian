@@ -47,9 +47,12 @@ type EngineConfig struct {
 type EngineDeps struct {
 	// Loop observes scheduling and bounded command admission. AllowStep
 	// can hold gameplay during an outage without stopping the mailbox.
-	Loop        LoopObserver
-	AllowStep   func() bool
-	TravelSites []world.TravelSite
+	Loop      LoopObserver
+	AllowStep func() bool
+	// GameplayReady closes ordinary actions and gameplay time. While it
+	// is false, only an explicit positive AllowStep permits movement.
+	GameplayReady func() bool
+	TravelSites   []world.TravelSite
 	// Notice is an owner-only nonblocking private system message.
 	Notice func(EntityID, string)
 
@@ -114,6 +117,7 @@ type EngineDeps struct {
 type Engine struct {
 	loop             LoopObserver
 	allowStep        func() bool
+	gameplayReady    func() bool
 	quiescent        bool
 	hunts            []*hunt
 	lastMurderer     CharacterID
@@ -195,7 +199,7 @@ func NewEngine(cfg EngineConfig, deps EngineDeps) (*Engine, error) {
 		return nil, fmt.Errorf("%w: invalid travel sites", ErrInvalidConfig)
 	}
 	return &Engine{
-		loop: deps.Loop, allowStep: deps.AllowStep,
+		loop: deps.Loop, allowStep: deps.AllowStep, gameplayReady: deps.GameplayReady,
 		travelSites: slices.Clone(deps.TravelSites), notice: deps.Notice,
 		automaticChanges: deps.AutomaticChanges,
 
