@@ -715,7 +715,7 @@ Exit: bestiary live with spawners, AI timers, caster mobs, loot rolls.
 - [x] **M7-T2a2** Mob melee, armor, retaliation and §9.5 fatal attacks.
 - [x] **M7-T2b** Mob spell selection, mana gates, trances, melee
   exclusion, release and interruption with deterministic clocks.
-- [ ] **M7-T3a** Ordered TID and enchanted drops. Verify frequencies
+- [x] **M7-T3a** Ordered TID and enchanted drops. Verify frequencies
   and quantities against seeded ensembles.
 - [ ] **M7-T3b1** PG18 mob death transaction and idempotent materialized
   recovery. Add reversible migration and sqlc queries.
