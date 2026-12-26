@@ -65,6 +65,7 @@ type PlayerChange struct {
 }
 
 type heldChange struct {
+	automatic     bool
 	cast          *pendingCast
 	token         ChangeToken
 	after         PlayerView
@@ -156,10 +157,12 @@ func (e *Engine) FinishPlayerChange(token ChangeToken, outcome ChangeOutcome) (P
 	switch outcome {
 	case ChangeCommitted:
 		before := ent.vitals
-		changed = !slices.Equal(ent.durable.Skills, held.after.Durable.Skills) || !slices.Equal(ent.durable.Spells, held.after.Durable.Spells)
+		changed = !sameAbilities(ent.durable.Skills, held.after.Durable.Skills) || !sameAbilities(ent.durable.Spells, held.after.Durable.Spells)
 		ent.durable = &held.after.Durable
 		ent.stomachAnchorTick = held.stomachAnchor
-		ent.actedSinceEntry = true
+		if !held.automatic {
+			ent.actedSinceEntry = true
+		}
 		e.commitRuntimeVitals(ent, held.after.Status.Vitals, "committed player change")
 		if ent.vitals.Mana != before.Mana {
 			e.reconcileMana(ent, e.CurrentTick())

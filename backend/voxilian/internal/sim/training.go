@@ -1,6 +1,10 @@
 package sim
 
-import "github.com/dlukt/voxilian/internal/world"
+import (
+	"bytes"
+	"github.com/dlukt/voxilian/internal/world"
+	"slices"
+)
 
 // AbilityRef keeps the stable spell and skill namespaces separate.
 type AbilityRef struct {
@@ -18,6 +22,7 @@ type AbilityLookup func(AbilityRef) (AbilityProfile, bool)
 // Progression is immutable during Run. Submit is a nonblocking transfer
 // of one held proposal. False means it never entered a worker.
 type Progression struct {
+	Atrophy   bool
 	Available func(school, level int) int
 	Changed   func(PlayerView)
 	Lookup    AbilityLookup
@@ -91,6 +96,7 @@ func (e *Engine) submitGain(ent *entity, after PlayerView) error {
 	if err != nil {
 		return err
 	}
+	ent.change.automatic = true
 	if !e.progression.Submit(c) {
 		// At most one proposal per resident. No unbounded goroutine or
 		// second roll while the store's permits are all in use.
@@ -109,14 +115,71 @@ func (e *Engine) retryGain(ent *entity) {
 	}
 }
 
-func (a *Advancement) expireWindow(now int64, d *PlayerDurableState) {
+func sameAbilities(a, b []PlayerAbilityState) bool {
+	return slices.EqualFunc(a, b, func(x, y PlayerAbilityState) bool { return x.ID == y.ID && x.Ability == y.Ability })
+}
+
+// Compute which schools were used before resetting a single marker.
+// This keeps losses independent of the order of the stored abilities.
+func (e *Engine) expireWindow(a *Advancement, now int64, d *PlayerDurableState, intellect int) bool {
+	points := a.Points
 	if !a.Expire(now) {
-		return
+		return false
 	}
-	for _, list := range [][]PlayerAbilityState{d.Spells, d.Skills} {
+	high := points + (50-min(50, max(1, intellect)))*points/20
+	for index, list := range [][]PlayerAbilityState{d.Spells, d.Skills} {
+		used := make(map[int]bool)
+		school := func(i int) (int, bool) {
+			spec, ok := e.progression.Lookup(AbilityRef{uint16(list[i].ID), index == 0})
+			return spec.School, ok && !spec.Excluded
+		}
+		if e.progression.Atrophy && points > 0 {
+			for i, entry := range list {
+				if !entry.AtrophyFlag {
+					if key, ok := school(i); ok {
+						used[key] = true
+					}
+				}
+			}
+			for i, entry := range list {
+				if !entry.AtrophyFlag || entry.Ability <= 2 {
+					continue
+				}
+				key, ok := school(i)
+				if !ok {
+					continue
+				}
+				roll, _ := rollBounded(e.rng, 1, 200)
+				if roll < high {
+					list[i].Ability--
+					if !used[key] {
+						list[i].Ability--
+					}
+				}
+			}
+		}
 		for i := range list {
 			list[i].AtrophyFlag = true
 		}
+	}
+	return true
+}
+
+func (e *Engine) stepAdvancement(p *entity, tick uint32) {
+	if !e.progression.enabled() || p.durable == nil || p.changeError() != nil || p.lifeState != PlayerLifeAlive || p.portalInFlight ||
+		tick%uint32(e.tickHz) != 0 || !bytes.Contains(p.durable.Advancement, []byte(advTimerDueKey)) {
+		return
+	}
+	now := e.progression.NowMS()
+	a, err := DecodeAdvancement(p.durable.Advancement)
+	if err != nil || a.DueMS == 0 || a.DueMS > now {
+		return
+	}
+	after := p.view()
+	e.expireWindow(&a, now, &after.Durable, p.combat.Intellect)
+	after.Durable.Advancement, err = a.Encode()
+	if err == nil {
+		_ = e.submitGain(p, after)
 	}
 }
 
@@ -134,7 +197,7 @@ func (e *Engine) train(p *entity, use practiceUse) {
 	}
 	view := p.view()
 	now := cfg.NowMS()
-	a.expireWindow(now, &view.Durable)
+	expired := e.expireWindow(&a, now, &view.Durable, p.combat.Intellect)
 	bonus := 0
 	if use.proficiency != 0 {
 		use.ref.ID, bonus, err = a.Swing(e.rng, use.ref.ID, use.proficiency)
@@ -179,7 +242,7 @@ func (e *Engine) train(p *entity, use practiceUse) {
 	if err != nil {
 		return
 	}
-	if awarded {
+	if awarded || expired {
 		_ = e.submitGain(p, view)
 		return
 	}

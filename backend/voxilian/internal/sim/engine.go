@@ -262,6 +262,7 @@ func (e *Engine) Step() {
 			if ent.trance != nil {
 				e.stepTrance(ent, tick)
 			}
+			e.stepAdvancement(ent, tick)
 		}
 		ent.history.Append(PositionSample{Tick: tick, Position: ent.position})
 	}

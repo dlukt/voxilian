@@ -185,7 +185,7 @@ func (e *Engine) BeginLesson(in Lesson) (PlayerChange, error) {
 	}
 	after := p.view()
 	now := cfg.NowMS()
-	a.expireWindow(now, &after.Durable)
+	e.expireWindow(&a, now, &after.Durable, p.combat.Intellect)
 	cost := 4
 	list := &after.Durable.Skills
 	if ref.Spell {

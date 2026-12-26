@@ -46,6 +46,7 @@ type OutboundConfig struct {
 
 // Config is the typed server configuration model (spec §10).
 type Config struct {
+	Atrophy bool `yaml:"atrophy"`
 	// PGDSN is the PostgreSQL connection string (VOX_PG_DSN).
 	PGDSN string `yaml:"pg_dsn"`
 	// WSBind is the WebSocket listen address, e.g. ":8080" (VOX_WS_BIND).
@@ -110,6 +111,7 @@ type fileOutboundConfig struct {
 // fileConfig mirrors Config with pointer fields so YAML overlay can
 // distinguish "absent" from "explicit zero".
 type fileConfig struct {
+	Atrophy                 *bool                `yaml:"atrophy"`
 	PGDSN                   *string              `yaml:"pg_dsn"`
 	WSBind                  *string              `yaml:"ws_bind"`
 	WorldConstantsPath      *string              `yaml:"world_constants_path"`
@@ -155,6 +157,9 @@ func Load(path string) (Config, error) {
 		}
 		if fc.WorldConstantsPath != nil {
 			cfg.WorldConstantsPath = *fc.WorldConstantsPath
+		}
+		if fc.Atrophy != nil {
+			cfg.Atrophy = *fc.Atrophy
 		}
 		if fc.TickHz != nil {
 			cfg.TickHz = *fc.TickHz
@@ -219,6 +224,13 @@ func applyEnv(cfg Config) (Config, error) {
 	}
 	if v, ok := lookupEnv("VOX_WORLD_CONSTANTS_PATH"); ok {
 		cfg.WorldConstantsPath = v
+	}
+	if v, ok := lookupEnv("VOX_ATROPHY"); ok {
+		b, err := strconv.ParseBool(strings.TrimSpace(v))
+		if err != nil {
+			return Config{}, fmt.Errorf("config: invalid VOX_ATROPHY, expected boolean")
+		}
+		cfg.Atrophy = b
 	}
 	if v, ok := lookupEnv("VOX_TICK_HZ"); ok {
 		n, err := strconv.Atoi(strings.TrimSpace(v))

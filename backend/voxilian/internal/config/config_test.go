@@ -13,7 +13,7 @@ func clearEnv(t *testing.T) {
 	t.Helper()
 	for _, k := range []string{
 		"VOX_PG_DSN", "VOX_WS_BIND", "VOX_WORLD_CONSTANTS_PATH",
-		"VOX_TICK_HZ", "VOX_SNAPSHOT_INTERVAL_SECONDS",
+		"VOX_TICK_HZ", "VOX_SNAPSHOT_INTERVAL_SECONDS", "VOX_ATROPHY",
 		"VOX_RATE_MOVE_PER_SEC", "VOX_RATE_INTENT_PER_SEC",
 		"VOX_OUTBOUND_MAX_MESSAGES", "VOX_OUTBOUND_MAX_BYTES",
 		"VOX_OUTBOUND_RELIABLE_ENQUEUE_TIMEOUT_MS", "VOX_OUTBOUND_WRITE_TIMEOUT_MS",
@@ -320,5 +320,26 @@ func TestExplicitMissingFile(t *testing.T) {
 	p := filepath.Join(t.TempDir(), "does-not-exist.yaml")
 	if _, err := Load(p); err == nil {
 		t.Fatal("expected error for explicitly requested missing file")
+	}
+}
+
+func TestAtrophyOptIn(t *testing.T) {
+	clearEnv(t)
+	if Defaults().Atrophy {
+		t.Fatal("enabled by default")
+	}
+	path := writeFile(t, "atrophy: true\n")
+	c, err := Load(path)
+	if err != nil || !c.Atrophy {
+		t.Fatal(err)
+	}
+	t.Setenv("VOX_ATROPHY", "false")
+	c, err = Load(path)
+	if err != nil || c.Atrophy {
+		t.Fatal(err)
+	}
+	t.Setenv("VOX_ATROPHY", "maybe")
+	if _, err = Load(path); err == nil {
+		t.Fatal("malformed override")
 	}
 }

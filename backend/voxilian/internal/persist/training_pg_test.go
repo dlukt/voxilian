@@ -2,6 +2,8 @@ package persist
 
 import (
 	"context"
+	"errors"
+	"runtime"
 	"testing"
 	"time"
 
@@ -106,6 +108,12 @@ func TestTrainingGrindPG(t *testing.T) {
 				t.Fatal(ctx.Err())
 			}
 			r, err := e.EnqueuePlayerAttack(ctx, a, b)
+			// Window expiry at tick 975 and its successors takes an independent
+			// character hold. Retry only a refused, uncharged admission.
+			for errors.Is(err, sim.ErrPlayerBusy) {
+				runtime.Gosched()
+				r, err = e.EnqueuePlayerAttack(ctx, a, b)
+			}
 			if err != nil || r.Hit.Landed {
 				t.Fatalf("group %d swing %d: %+v %v", group, swing, r, err)
 			}

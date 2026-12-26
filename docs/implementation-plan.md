@@ -689,7 +689,7 @@ Exit: skills/HP advance by use per M59 math; trainers gate by learn points.
 - [x] **M6-T2b2** Route 114 through trainer visibility and held character
   changes. Test persistence and concurrent soft deletion on PG.
   M7 supplies the live NPC population, M9 the rosters and M10 the 220s.
-- [ ] **M6-T3a** Expire training windows, including idle players and
+- [x] **M6-T3a** Expire training windows, including idle players and
   late recovery. Configurable atrophy defaults off. Check both schools
   and non-stacking marker reset (§9.7.6).
 - [ ] **M6-T3b** School potion validation, atomic debit and permanent
