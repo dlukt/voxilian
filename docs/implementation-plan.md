@@ -918,7 +918,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   vigor drain with live and seeded creature checks.
 - [x] **M9-T14b7ii** Implement Chieftain and Iceperson spear
   attacks and Mollusk rocks with range, sight and cooldown tests.
-- [ ] **M9-T14b7iii** Replace approximate Lich and Lupogg King
+- [x] **M9-T14b7iii** Replace approximate Lich and Lupogg King
   control spell weights with their innate attack profiles.
 - [ ] **M9-T14b7iv** Add counterattacks on paid directed spells
   and bow attacks. Verify target, timing and accounting. Yeti

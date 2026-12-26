@@ -99,6 +99,9 @@ func TestBestiaryFrogmanToPrincessTroop(t *testing.T) {
 		t.Fatal(rat)
 	}
 	lich := b[1034]
+	if lich.Flags&sim.MobLich == 0 || len(lich.Spells) != 0 || b[1037].Flags&sim.MobLupoggKing == 0 || !slices.Equal(b[1037].Spells, []sim.MobSpell{{ID: 14, Chance: 10}}) {
+		t.Fatal("boss cast duplicated or missing")
+	}
 	if lich.Level != 200 || lich.Difficulty != 9 || lich.Karma != -100 || lich.Attack.Spell != uint32(sim.ResistSpellUnholy) || lich.EnchantChance != 10 || lich.EnchantStrength != 10 || lich.Flags&sim.MobHyperAggro == 0 {
 		t.Fatal(lich)
 	}
@@ -149,13 +152,16 @@ func TestBestiaryPopulation(t *testing.T) {
 	var monsters []sim.MobProfile
 	tables := map[string]bool{}
 	items := map[uint16]bool{}
-	var rows, casts, profiles int
+	var rows, casts, innate, profiles int
 	for _, m := range c.Mobs() {
 		if !m.Hostile() {
 			continue
 		}
 		monsters = append(monsters, m)
 		casts += len(m.Spells)
+		if m.Flags&(sim.MobLich|sim.MobLupoggKing) != 0 {
+			innate++
+		}
 		if len(m.Spawns) > 0 {
 			profiles++
 		}
@@ -167,8 +173,8 @@ func TestBestiaryPopulation(t *testing.T) {
 			}
 		}
 	}
-	if len(monsters) != 70 || profiles != 66 || len(tables) != 38 || rows != 435 || len(items) != 132 || casts != 37 {
-		t.Fatalf("%d monsters, %d resident profiles, %d tables, %d rows, %d different drops, %d casts", len(monsters), profiles, len(tables), rows, len(items), casts)
+	if len(monsters) != 70 || profiles != 66 || len(tables) != 38 || rows != 435 || len(items) != 132 || casts != 35 || innate != 2 {
+		t.Fatalf("%d monsters, %d resident profiles, %d tables, %d rows, %d different drops, %d casts, %d innate", len(monsters), profiles, len(tables), rows, len(items), casts, innate)
 	}
 	observed := map[uint16]int{}
 	e, err := sim.NewEngine(sim.EngineConfig{TickHz: 20}, sim.EngineDeps{

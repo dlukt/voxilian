@@ -36,6 +36,8 @@ const (
 	MobChiefSpear
 	MobIceSpear
 	MobRock
+	MobLich
+	MobLupoggKing
 )
 
 // Exposure describes a possible condition following a landed contact.
@@ -115,8 +117,12 @@ func validDamageRange(lo, hi int) bool {
 }
 
 const mobMissiles = MobChiefSpear | MobIceSpear | MobRock
+const mobBossControls = MobLich | MobLupoggKing
 
 func (m MobProfile) Validate() error {
+	if boss := m.Flags & mobBossControls; boss != 0 && (boss == mobBossControls || !m.Hostile() || m.Flags&mobMissiles != 0) {
+		return ErrMobProfile
+	}
 	if missiles := m.Flags & mobMissiles; missiles != 0 && (missiles&(missiles-1) != 0 || !m.Hostile()) {
 		return ErrMobProfile
 	}
@@ -151,6 +157,9 @@ func (m MobProfile) Validate() error {
 		}
 	}
 	for i, s := range m.Spells {
+		if m.Flags&MobLich != 0 && s.ID == 46 || m.Flags&MobLupoggKing != 0 && s.ID == holdSpell {
+			return ErrMobProfile
+		}
 		if s.ID == 0 || s.Chance < 1 || s.Chance > 100 || i > 0 && s.ID <= m.Spells[i-1].ID {
 			return ErrMobProfile
 		}

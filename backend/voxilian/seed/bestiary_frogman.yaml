@@ -239,15 +239,14 @@ mobs:
 
   - id: 1034
     key: lich
-    version: 1
+    version: 2
     role: hostile
     level: 200
     difficulty: 9
     karma: -100
     attack: hit+unholy
-    flags: [aggressive, flee, switch, wizard_killer, hyperaggro, fast, incorporeal, undead]
+    flags: [aggressive, flee, switch, wizard_killer, hyperaggro, fast, incorporeal, undead, lich]
     mana: 20
-    spells: {46: 15}
     resists: {spell: 60, weapon: 60, nerudite: -20, bludgeon: -20, silver: -60, cold: 90, unholy: 90, acid: 30, shock: -20, fire: -20, holy: -40, hunter: -90}
     loot_tid: lich
     enchant_chance: 10
@@ -327,15 +326,15 @@ mobs:
 
   - id: 1037
     key: lupogg_king
-    version: 1
+    version: 2
     role: hostile
     level: 200
     difficulty: 9
     karma: 0
     attack: claw
-    flags: [aggressive, wizard_killer, hyperaggro, slow]
+    flags: [aggressive, wizard_killer, hyperaggro, slow, king]
     mana: 20
-    spells: {14: 10, 47: 10}
+    spells: {14: 10}
     resists: {weapon: 40, pierce: 90, cold: 90, shock: 90, acid: -20, fire: -20, nerudite: -40}
     loot_tid: lupogg_king
     enchant_chance: 10

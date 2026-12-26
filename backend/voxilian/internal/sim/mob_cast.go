@@ -34,7 +34,7 @@ func (e *Engine) stepMob(p *entity, tick uint32) {
 		e.releaseMobCast(p, tick)
 		return
 	}
-	if decision.attack && (e.tryMobMissile(p, decision.target, tick) || e.tryMobCast(p, decision.target, tick)) {
+	if decision.attack && (e.tryMobMissile(p, decision.target, tick) || e.tryBossControl(p, decision.target) || e.tryMobCast(p, decision.target, tick)) {
 		e.mobMove(p, tick, mobDecision{})
 		return
 	}
