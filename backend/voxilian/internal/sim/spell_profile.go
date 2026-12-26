@@ -32,7 +32,7 @@ func KnownSpellEffect(effect string) bool {
 	}
 	switch effect {
 	case "animate", "anonymity", "antimagic_aura", "apparition", "artifice",
-		"bait", "bless", "blind", "blood_inheritance", "bond", "bramble_wall",
+		"bait", "blind", "blood_inheritance", "bond", "bramble_wall",
 		"brittle", "civility", "cloak", "conciliation", "create_food", "create_weapon",
 		"crystalize_mana", "curse_weapon", "darkness", "dazzle",
 		"death_link", "defile", "dement", "denial", "detect_evil", "detect_good",
@@ -41,7 +41,7 @@ func KnownSpellEffect(effect string) bool {
 		"feign_death", "final_rites", "flash", "fog", "forces_of_light", "foresight",
 		"free_action", "gaze_of_the_basilisk", "glow", "haste", "heat", "hold",
 		"holy_symbol", "holy_weapon", "hunt", "identify", "illusionary_form",
-		"invigorate", "invisibility", "jig", "karahols_curse", "killing_fields", "light",
+		"invigorate", "invisibility", "jig", "killing_fields", "light",
 		"mana_bomb", "mana_convergence",
 		"mark_of_dishonor", "martyrs_battleground", "melancholy", "mend", "mirth", "morph",
 		"mystic_touch", "night_vision", "nodeburst", "poison_fog", "portal_of_life",
@@ -50,7 +50,7 @@ func KnownSpellEffect(effect string) bool {
 		"restorate", "reveal", "ring_of_flames",
 		"sacred_resonance", "sandstorm", "seance", "seduce", "shadow_rift",
 		"shalillebane", "shatter", "shatterlock", "shroud", "silence", "spellbane", "spider_web",
-		"spiritual_hammer", "spore_burst", "summon_cow", "super_strength", "swap", "sweep",
+		"spiritual_hammer", "spore_burst", "summon_cow", "swap", "sweep",
 		"truce", "truth", "unholy_weapon", "vertigo", "warp_time",
 		"winds":
 		return true

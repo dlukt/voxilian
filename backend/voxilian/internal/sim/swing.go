@@ -122,7 +122,7 @@ func (e *Engine) resolveSwing(source, target EntityID, paid *pendingShot) (Swing
 	}
 	result.Stroke, result.Proficiency = s.ability, s.proficiency
 	result.Unlawful = check.Unlawful
-	result.Offense, err = PlayerOffense(PlayerOffenseInput{Stroke: strokePower, Proficiency: profPower, Aim: a.combat.Aim, BaseMaxHP: a.vitals.BaseMaxHP, WeaponHitMod: hitMod})
+	result.Offense, err = PlayerOffense(PlayerOffenseInput{Stroke: strokePower, Proficiency: profPower, Aim: a.combat.Aim, BaseMaxHP: a.vitals.BaseMaxHP, WeaponHitMod: hitMod, ExtraMods: a.battleOffense(e.CurrentTick())})
 	if err != nil {
 		return result, err
 	}
@@ -180,6 +180,9 @@ func (e *Engine) resolveSwing(source, target EntityID, paid *pendingShot) (Swing
 		result.Raw, err = e.rollWeapon(attack, a, b, s)
 	}
 	if err != nil {
+		return result, err
+	}
+	if result.Raw, err = e.battleDamage(a, result.Raw); err != nil {
 		return result, err
 	}
 	if b.mob != nil {

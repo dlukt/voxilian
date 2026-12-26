@@ -9,12 +9,16 @@ func (p *entity) refreshAttributes(tick uint32) {
 		return
 	}
 	effective := p.naturalCombat
+	if x := p.condition("super_strength", tick); x != nil {
+		effective.Might += x.amount
+	}
 	if x := p.condition("palsy", tick); x != nil {
 		effective.Might = max(1, effective.Might-x.amount)
 	}
 	if x := p.condition("dementia", tick); x != nil {
 		effective.Intellect = max(1, effective.Intellect-x.amount)
 	}
+	effective.Might = min(70, effective.Might)
 	p.combat = effective
 }
 
@@ -67,24 +71,27 @@ func (e *Engine) startCondition(p *entity, c *timedSpell) {
 		v := p.vitals
 		v.Vigor = max(1, v.Vigor-20)
 		e.commitRuntimeVitals(p, v, "poison vigor")
-	case "palsy", "dementia":
+	case "palsy", "dementia", "super_strength":
 		p.refreshAttributes(c.start)
 	}
 }
 
 // Expiry always wins over a simultaneous pulse. A protected or busy
 // player never accumulates a backlog of damage.
-func (e *Engine) stepConditions(p *entity, tick uint32) {
+func (e *Engine) expireConditions(p *entity, tick uint32) {
 	changed := false
 	for key, c := range p.conditions {
 		if c.duration != 0 && tick-c.start >= c.duration {
-			delete(p.conditions, key)
+			e.endCondition(p, key, tick)
 			changed = true
 		}
 	}
 	if changed {
 		p.refreshAttributes(tick)
 	}
+}
+
+func (e *Engine) stepConditions(p *entity, tick uint32) {
 	poison := p.conditions["poison"]
 	if poison == nil || !slotDue(poison.next, tick) {
 		return

@@ -60,7 +60,7 @@ func (e *Engine) dispel(a, b *entity, c *pendingCast) error {
 			case "hold":
 				target.hold = nil
 			default:
-				delete(target.conditions, t.key)
+				e.endCondition(target, t.key, now)
 			}
 			removed++
 		}
