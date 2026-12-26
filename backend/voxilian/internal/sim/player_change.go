@@ -19,13 +19,14 @@ type FoodResolver func(protoID int32) (Food, bool)
 
 // PlayerView is a coherent, private copy from a single owner turn.
 type PlayerView struct {
-	Entity  EntitySnapshot
-	Status  PlayerStatus
-	Durable PlayerDurableState
+	Suppressed []AbilityRef
+	Entity     EntitySnapshot
+	Status     PlayerStatus
+	Durable    PlayerDurableState
 }
 
 func (ent *entity) view() PlayerView {
-	return PlayerView{Entity: ent.snapshot(), Status: ent.status(), Durable: freezePlayerDurableState(*ent.durable)}
+	return PlayerView{Suppressed: ent.suppressed(), Entity: ent.snapshot(), Status: ent.status(), Durable: freezePlayerDurableState(*ent.durable)}
 }
 
 func (e *Engine) PlayerView(id EntityID) (PlayerView, error) {
@@ -100,6 +101,7 @@ func (ent *entity) holdChange(after PlayerView, anchor uint32, debits []StackDeb
 	ent.changeEpoch++
 	token := ChangeToken{EntityID: ent.id, Epoch: ent.changeEpoch}
 	ent.change = &heldChange{token: token, after: after, stomachAnchor: anchor}
+	after.Suppressed = slices.Clone(after.Suppressed)
 	after.Durable = freezePlayerDurableState(after.Durable)
 	return PlayerChange{Token: token, After: after, Debits: debits}, nil
 }

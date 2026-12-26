@@ -136,7 +136,7 @@ func abilityOf(list []PlayerAbilityState, id uint16) int {
 }
 
 func (ent *entity) skill(id uint16) int {
-	if ent.durable == nil {
+	if ent.durable == nil || ent.forgotten(AbilityRef{ID: id}) {
 		return 0
 	}
 	return abilityOf(ent.durable.Skills, id)

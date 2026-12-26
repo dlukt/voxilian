@@ -70,6 +70,7 @@ type EntitySnapshot struct {
 // owning tasks. Only the single sim writer mutates it: no per-entity
 // lock.
 type entity struct {
+	forget        *forgetState
 	potionWarning int64
 	lessons       map[uint16]AbilityRef
 	killTarget    EntityID

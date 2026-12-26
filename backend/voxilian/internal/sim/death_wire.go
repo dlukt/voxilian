@@ -138,6 +138,10 @@ func (e *Engine) AddPlayerEntityWithRecovery(boot PlayerRecoveryBootstrap) (Enti
 	if err := ValidatePendingDeathRuntime(boot.Pending); err != nil {
 		return EntitySnapshot{}, err
 	}
+	forget, err := e.recoverForget(&boot.Durable)
+	if err != nil {
+		return EntitySnapshot{}, err
+	}
 	frozenPending := freezePendingDeathRuntime(boot.Pending)
 	snap, err := e.AddPlayerEntityWithDurableState(
 		boot.CharacterID, boot.Position, boot.Vitals, boot.RuntimeInputs, boot.Durable)
@@ -152,6 +156,7 @@ func (e *Engine) AddPlayerEntityWithRecovery(boot PlayerRecoveryBootstrap) (Enti
 	if err != nil {
 		return EntitySnapshot{}, fmt.Errorf("sim: entity %d vanished after recovery add: %w", uint64(snap.ID), err)
 	}
+	ent.forget = forget
 	ent.combat = boot.Combat
 	ent.pendingDeath = frozenPending
 	return ent.snapshot(), nil

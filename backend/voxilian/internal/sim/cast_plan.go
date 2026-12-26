@@ -140,7 +140,7 @@ func (e *Engine) spellPreflight(a *entity, id uint16) (SpellProfile, int, error)
 	if e.spells == nil || a.restArmed || a.trance != nil {
 		return SpellProfile{}, 0, ErrActionDenied
 	}
-	ability := abilityOf(a.durable.Spells, id)
+	ability := a.spell(id)
 	s, ok := e.spells(id)
 	if ability <= 0 || !ok || s.ID != id || s.School < 1 || s.School > 6 || s.Effect == "" {
 		return SpellProfile{}, 0, ErrActionDenied

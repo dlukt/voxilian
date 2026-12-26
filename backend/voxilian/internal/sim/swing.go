@@ -78,7 +78,10 @@ func (e *Engine) prepareSwing(source, target EntityID) (SwingResult, error) {
 	if a.touch != nil {
 		s = stroke{ability: a.touch.spell.ID, reach: 2, tag: ResistWeaponUnarmed | ResistWeaponPunch}
 		hitMod = 0
-		strokePower = abilityOf(a.durable.Spells, s.ability)
+		strokePower = a.spell(s.ability)
+		if strokePower == 0 {
+			return result, ErrActionDenied
+		}
 		profPower, err = TouchProficiency(a.skill(430), a.runtimeInputs.EffectiveMysticism)
 		if err != nil {
 			return result, err

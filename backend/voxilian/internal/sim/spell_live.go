@@ -108,6 +108,7 @@ func (e *Engine) applyIllusion(a, b *entity, c *pendingCast, loss, ms int) error
 }
 
 func (e *Engine) stepSpellEffects(p *entity, tick uint32) {
+	e.stepForget(p)
 	if t := p.touch; t != nil && tick-t.start >= t.duration {
 		p.touch = nil
 	}
