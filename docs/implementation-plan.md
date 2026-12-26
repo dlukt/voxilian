@@ -1,6 +1,6 @@
-# Voxilian Backend — Implementation Plan (v1.68)
+# Voxilian Backend — Implementation Plan (v1.69)
 
-> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.17).
+> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.18).
 > This file is the WHAT-ORDER + WHO-DOES-IT tracker.
 > If implementation discovers the spec is wrong, change the SPEC first
 > (separate commit), then implement — never silently diverge.
@@ -887,8 +887,21 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   Disease. Check partial reduction, immunity and original expiry.
 - [x] **M9-T14a5** Integrate Purify and Purge with the shared status
   rules for players and enemy casters. Item curses belong to T14e.
-- [ ] **M9-T14b** Defenses, debuffs and movement or attack controls.
-  Apply to mob and player targets where appropriate.
+- [ ] **M9-T14b1** Integrate seven elemental, alignment and general
+  magic wards with the existing resistance resolver (§9.7.11).
+- [ ] **M9-T14b2** Resolve Magic Shield, Armor of Gort, Shadow Form
+  and Umbrella against weapons, spells, mixed hits and undead.
+- [ ] **M9-T14b3** Deflect a directed attack once on release.
+  Verify costs, power, damage attribution, drain and failure paths.
+- [ ] **M9-T14b4** Personal battle modifiers, including Bless, Super
+  Strength, Karahol's Curse and the damaging ailment family.
+- [ ] **M9-T14b5** Enforce Hold, Blind, Dazzle, Gaze, Free Action
+  and Eagle Eyes across movement, combat and AI.
+- [ ] **M9-T14b6** Mark of Dishonor, Haste and the corresponding
+  vigor and movement rules.
+- [ ] **M9-T14b7** Monster special attacks, including the ranged
+  spear profiles, guard aggression and Revenant drain. Verify against
+  the seeded population. Shatter and Brittle use T14e item changes.
 - [ ] **M9-T14c** Room spells, sustained costs, walls, area effects
   and songs, including interrupt, silence and regeneration effects.
 - [ ] **M9-T14d** Movement, awareness, illusion, summons and corpse

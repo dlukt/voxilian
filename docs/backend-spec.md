@@ -1,4 +1,4 @@
-# Voxilian Backend SPEC (v0.4.17)
+# Voxilian Backend SPEC (v0.4.18)
 
 > Living backend contract. See [the implementation plan](implementation-plan.md)
 > for verified work, dependencies and release gates. Requirements describe
@@ -13770,6 +13770,50 @@ stack, refresh or charge for a second instance. Use IDs 15 (poison),
   at most 100 or the new rate is below 100 or below one tenth of the
   old rate. Preserve all unrelated effects and original deadlines.
 
+#### 9.7.11 Personal defenses (M9-T14b1–3)
+
+Use the personal enchantment lifecycle in §9.7.9. Only one instance
+of each effect can be active. A ward accepts a living player. Reject
+a duplicate before the success roll, and check again at release.
+Self-only spells keep their original restriction. Convert duration
+to milliseconds, sample uniformly between half and full inclusive
+where marked variable, then round up to ticks. Explicit catalog
+durations are exact. Here p is the snapshotted cast power.
+
+| Effect | Strength or modifier | Duration in seconds |
+|---|---|---|
+| Resist Acid | acid p/2 + 15 | variable 300 + 6p |
+| Resist Cold | cold p/2 + 5 | variable 300 + 6p |
+| Resist Shock | shock p/2 + 25 | variable 180 + 3p |
+| Resist Fire | fire p/2 + 25 | variable 180 + 6p |
+| Holy Resolve | unholy p/2 + 15 | variable 300 + 6p |
+| Unholy Resolve | holy p/2 + 15 | variable 300 + 6p |
+| Resist Magic | all spells p/3 + 7 | variable 40 + 2p |
+| Magic Shield | defense +50 + 2p | 60 × (1 + (p + 5)/10) |
+| Armor of Gort | absorption below | 60 × (1 + p/8) |
+| Umbrella | defense +250 and undead reduction | variable 40 + 6p |
+| Shadow Form | defense +30 in normal light | 60 + 3p |
+| Deflect | clamp(3p/4, 10, 75) | variable 20 + p |
+
+* Combine spell resistances with equipment before applying §9.2.16
+  once. Retain the best plus worst rule after like-tag addition.
+  After worn defenses and before resistance, Armor of Gort rolls
+  0 through p/25, clamped to 1–4. Against weapons subtract that roll
+  and cap at 15. For mixed hits subtract half and cap at 20. For
+  pure spells subtract nothing and cap at 25. For an undead attacker,
+  Umbrella then reduces remaining damage by damage × (p/20) / 10.
+  Both preserve zero damage and have a floor of one on positive
+  damage. Shadow Form adds the local light deficit to its defense
+  bonus and bounds the result to 10–150 when light effects are active.
+* Check Deflect after successful revalidation of a harmful,
+  single-target direct attack or drain. On a 0–100 draw strictly
+  below the strength, resolve the paid spell once against its caster
+  at half power (minimum one). Do not reflect again. Keep the
+  original attacker's cast origin and apply its defenses as the new
+  target. A lethal reflection credits the defender. Only a surviving
+  caster can gain drain healing. Keep the original legal check and
+  avoid any extra payment, advancement or outlaw decision.
+
 ### 9.8 Inventory and economy (M5–M8)
 
 * Every externally referenced object has a typed handle. Sim checks
@@ -14181,6 +14225,7 @@ Use the player's own handle as the source for private 209 replies.
 
 ## 14. Version history
 
+- v0.4.18 — specify resistance, absorption and deflection before integrating personal defenses.
 - v0.4.17 — define on-hit poison and disease data, nonlethal pulses and cure thresholds.
 - v0.4.16 — specify live healing, resource transfers, personal status and dispel rules.
 - v0.4.15 — define bestiary, spawns, cast pools, loot normalization and service coverage.
