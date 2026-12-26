@@ -1,4 +1,4 @@
-# Voxilian Backend SPEC (v0.4.68)
+# Voxilian Backend SPEC (v0.4.69)
 
 > Living backend contract. See [the implementation plan](implementation-plan.md)
 > for verified work, dependencies and release gates. Requirements describe
@@ -3604,6 +3604,14 @@ via tick stride `max(1, (tickHz+9)/10)` (20→2, 60→6, 120→12,
 arithmetic. A 204 does not count as a 205 (first later update may
 still 205); epochs reset on handle retirement; the owner obeys the
 same 10 Hz cap with cumulative anchors across skipped ticks.
+A stop or turn may be the last input for an indefinitely idle player.
+If the stride suppresses a zero-speed sample, keep the newest one per
+recipient and visibility epoch until the next eligible simulation tick.
+A newer movement supersedes it and retirement or remapping discards it.
+Drive this check from a non-blocking end-of-step signal through the same
+ordered fanout queue. The original owner-only input anchor and position
+are unchanged. Charge the actual emission tick against the rate limit.
+Normal state shedding under pressure still applies.
 Discontinuous remaps (gates, spell teleports and respawns) cancel
 stale queued motion and force a fresh position as in §9.5.1l L5.
 An ordinary crossing retains the usual rate cap. Serialize the
@@ -16037,6 +16045,7 @@ give SUB SLOT PROTO QTY
 
 ## 14. Version history
 
+- v0.4.69 — preserve the final stationary movement anchor across throttled ticks.
 - v0.4.68 — require evidence of repeat abuse before a movement sanction.
 - v0.4.67 — specify cancellation precedence for queued and writing movement on one handle.
 - v0.4.66 — expose the specified death cost through world service settings.
