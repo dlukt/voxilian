@@ -188,6 +188,14 @@ func (p *Players) Meld(ctx context.Context, actor, node sim.EntityID) error {
 	return p.change(ctx, func() (sim.PlayerChange, error) { return p.engine.EnqueueBeginMeld(ctx, actor, node) })
 }
 
+// CastItem preserves the private item identity through admission.
+func (p *Players) CastItem(ctx context.Context, id sim.EntityID, item int64, spell uint16) error {
+	return p.change(ctx, func() (sim.PlayerChange, error) {
+		plan, err := p.engine.EnqueueBeginCastItem(ctx, id, item, spell)
+		return plan.Change, err
+	})
+}
+
 // Cast reserves scarce capacity before the owner can freeze live state.
 // A successful admission survives cancellation until its correlated
 // completion has been delivered.

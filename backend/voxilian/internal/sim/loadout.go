@@ -47,8 +47,9 @@ type Equipment struct {
 type EquipmentResolver func(protoID int32) (Equipment, bool)
 
 type bonuses struct {
-	Hit    int `json:"hit"`
-	Damage int `json:"damage"`
+	MaxHits int32 `json:"max_hits"`
+	Hit     int   `json:"hit"`
+	Damage  int   `json:"damage"`
 }
 type loadout struct {
 	form                                       *MobProfile
@@ -115,6 +116,9 @@ func (e *Engine) loadout(p *entity) (loadout, error) {
 			var enchant bonuses
 			if err := json.Unmarshal(item.Enchants, &enchant); err != nil {
 				return loadout{}, ErrActionDenied
+			}
+			if enchant.MaxHits > 0 && enchant.MaxHits < gear.InitialHits {
+				gear.InitialHits = enchant.MaxHits
 			}
 			if gear.Ranged {
 				if gear.InitialHits < 1 || item.Hits < 0 || gear.Ammo == 0 || gear.HitMod < 0 || gear.HitMod > 1000 {

@@ -33,6 +33,8 @@ type CastPlan struct {
 	TranceTicks uint32
 }
 type pendingCast struct {
+	item            int64
+	equipment       *equipmentTarget
 	defiled         CharacterID
 	risen           *summonSpec
 	form            uint16
@@ -179,6 +181,17 @@ func (e *Engine) spellPreflight(a *entity, id uint16) (SpellProfile, int, error)
 }
 
 func (e *Engine) BeginCast(source, target EntityID, id uint16) (CastPlan, error) {
+	return e.beginCast(source, target, 0, id)
+}
+
+func (e *Engine) BeginCastItem(source EntityID, item int64, id uint16) (CastPlan, error) {
+	if item <= 0 {
+		return CastPlan{}, ErrActionDenied
+	}
+	return e.beginCast(source, source, item, id)
+}
+
+func (e *Engine) beginCast(source, target EntityID, item int64, id uint16) (CastPlan, error) {
 	var plan CastPlan
 	a, err := e.combatPlayer(source)
 	if err != nil {
@@ -213,7 +226,8 @@ func (e *Engine) BeginCast(source, target EntityID, id uint16) (CastPlan, error)
 	if target == 0 && (!s.Harmful || s.selfCast()) {
 		target = source
 	}
-	_, check, err := e.castTarget(a, target, s, power)
+	pending := &pendingCast{spell: s, target: target, item: item, power: power}
+	_, check, err := e.checkCast(a, pending)
 	if err != nil {
 		return plan, err
 	}
@@ -275,8 +289,11 @@ func (e *Engine) BeginCast(source, target EntityID, id uint16) (CastPlan, error)
 	if err != nil {
 		return plan, err
 	}
-	s.Reagents = nil
-	a.change.cast = &pendingCast{spell: s, target: target, power: power, warp: warp, duration: uint32(ticks), success: pay.BeginTrance, unlawful: check.Unlawful}
+	pending.spell.Reagents = nil
+	pending.equipment = nil
+	pending.warp, pending.duration = warp, uint32(ticks)
+	pending.success, pending.unlawful = pay.BeginTrance, check.Unlawful
+	a.change.cast = pending
 	return CastPlan{Change: change, Power: power, Roll: roll, Payment: pay, TranceTicks: uint32(ticks)}, nil
 }
 
@@ -288,4 +305,26 @@ type castRequest struct {
 func (r castRequest) apply(e *Engine) (CastPlan, error) { return e.BeginCast(r.source, r.target, r.id) }
 func (e *Engine) EnqueueBeginCast(ctx context.Context, source, target EntityID, id uint16) (CastPlan, error) {
 	return submitOwner(ctx, e, castRequest{source, target, id})
+}
+
+type itemCastRequest struct {
+	source EntityID
+	item   int64
+	spell  uint16
+}
+
+func (r itemCastRequest) apply(e *Engine) (CastPlan, error) {
+	return e.BeginCastItem(r.source, r.item, r.spell)
+}
+func (e *Engine) EnqueueBeginCastItem(ctx context.Context, source EntityID, item int64, id uint16) (CastPlan, error) {
+	return submitOwner(ctx, e, itemCastRequest{source, item, id})
+}
+
+func (e *Engine) checkCast(a *entity, c *pendingCast) (*entity, TargetResolution, error) {
+	if c.item != 0 || c.spell.Target == "equipment" {
+		gear, err := e.equipmentTarget(a, c)
+		c.equipment = gear
+		return a, TargetResolution{ClearSight: true}, err
+	}
+	return e.castTarget(a, c.target, c.spell, c.power)
 }

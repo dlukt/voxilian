@@ -102,7 +102,7 @@ func (e *Engine) stepTrance(a *entity, tick uint32) {
 		e.breakTrance(a)
 		return
 	}
-	b, check, err := e.castTarget(a, c.target, c.spell, c.power)
+	b, check, err := e.checkCast(a, c)
 	if err != nil || check.Unlawful && !c.unlawful {
 		e.breakTrance(a)
 		return
@@ -141,6 +141,9 @@ func (e *Engine) stepTrance(a *entity, tick uint32) {
 
 func (e *Engine) resolvePaidSpell(a, b *entity, c *pendingCast) error {
 	s := c.spell
+	if c.equipment != nil {
+		return e.castEquipment(a, c)
+	}
 	if s.ritualGoal() != 0 {
 		return e.joinRitual(a, c)
 	}
