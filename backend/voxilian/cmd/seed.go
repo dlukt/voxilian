@@ -1,22 +1,55 @@
 package cmd
 
 import (
-	"errors"
+	"context"
+	"fmt"
+	"time"
 
+	"github.com/dlukt/voxilian/internal/config"
+	"github.com/dlukt/voxilian/internal/content"
+	"github.com/dlukt/voxilian/internal/store"
 	"github.com/spf13/cobra"
 )
 
-// seedCmd loads versioned prototype content (spells/skills/mobs/items)
-// into the §8.2 catalog tables. Pipeline + validator land in M9-T1 on
-// top of the M1-T6d registry API.
-var seedCmd = &cobra.Command{
-	Use:   "seed",
-	Short: "Load prototype content (stub until M9-T1)",
-	RunE: func(cmd *cobra.Command, args []string) error {
-		return errors.New("voxilian seed: not implemented yet (see docs/implementation-plan.md M9-T1)")
-	},
+func newSeedCmd() *cobra.Command {
+	var check, downgrade bool
+	cmd := &cobra.Command{
+		Use:          "seed",
+		Short:        "Validate and load versioned gameplay content",
+		Args:         cobra.NoArgs,
+		SilenceUsage: true,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			cfg, err := config.Load(cfgFile)
+			if err != nil {
+				return err
+			}
+			catalog, err := content.Load(cfg.SeedDataDir)
+			if err != nil {
+				return err
+			}
+			action := "validated"
+			if !check {
+				ctx, cancel := context.WithTimeout(cmd.Context(), 2*time.Minute)
+				defer cancel()
+				st, err := store.Open(ctx, cfg.PGDSN, nil)
+				if err != nil {
+					return err
+				}
+				defer st.Close()
+				if err := catalog.Seed(ctx, st, downgrade); err != nil {
+					return err
+				}
+				action = "verified"
+			}
+			n := catalog.Counts()
+			_, err = fmt.Fprintf(cmd.OutOrStdout(), "%s spells=%d skills=%d items=%d mobs=%d listings=%d\n", action, n.Spells, n.Skills, n.Items, n.Mobs, n.Listings)
+			return err
+		},
+	}
+	cmd.Flags().BoolVar(&check, "check", false, "Validate files without opening a database connection")
+	cmd.Flags().BoolVar(&downgrade, "allow-downgrade", false, "Permit lower versions as the catalog table owner (logged)")
+	cmd.MarkFlagsMutuallyExclusive("check", "allow-downgrade")
+	return cmd
 }
 
-func init() {
-	rootCmd.AddCommand(seedCmd)
-}
+func init() { rootCmd.AddCommand(newSeedCmd()) }

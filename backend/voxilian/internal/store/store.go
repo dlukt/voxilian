@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 
 	"github.com/dlukt/voxilian/internal/store/gen"
 	"github.com/jackc/pgx/v5"
@@ -291,11 +292,25 @@ func (s *PGStore) UpsertCatalogBatch(ctx context.Context, batch CatalogBatch, al
 		return fmt.Errorf("store: catalog batch: begin: %w", err)
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
+	var actor string
+	if allowDowngrade {
+		actor, err = gen.New(tx).CatalogOwner(ctx)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return errors.New("store: catalog downgrade requires table ownership")
+		}
+		if err != nil {
+			return fmt.Errorf("store: authorize catalog downgrade: %w", err)
+		}
+		slog.WarnContext(ctx, "catalog downgrade requested", "actor", actor)
+	}
 	if err := upsertCatalogBatchTx(ctx, tx, batch, allowDowngrade); err != nil {
 		return err
 	}
 	if err := tx.Commit(ctx); err != nil {
 		return fmt.Errorf("store: catalog batch: commit: %w", err)
+	}
+	if allowDowngrade {
+		slog.WarnContext(ctx, "catalog batch committed with downgrade enabled", "actor", actor)
 	}
 	return nil
 }

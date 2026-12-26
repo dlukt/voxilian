@@ -22,5 +22,7 @@ FROM alpine:3.22
 RUN apk add --no-cache ca-certificates && \
 	adduser -D -H -u 65532 voxilian
 USER 65532:65532
+WORKDIR /app
+COPY --from=build /src/seed ./seed
 COPY --from=build /out/voxilian /usr/local/bin/voxilian
 ENTRYPOINT ["/usr/local/bin/voxilian"]

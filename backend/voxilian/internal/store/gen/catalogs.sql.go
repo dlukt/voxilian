@@ -11,6 +11,24 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const catalogOwner = `-- name: CatalogOwner :one
+SELECT current_user::text AS actor
+WHERE (SELECT count(*) FROM pg_catalog.pg_class
+       WHERE oid IN ('spell_protos'::regclass, 'skill_protos'::regclass,
+                     'item_protos'::regclass, 'mob_protos'::regclass,
+                     'shop_listings'::regclass)
+         AND pg_catalog.pg_get_userbyid(relowner) = current_user) = 5
+`
+
+// Enforce the same effective owner on all five tables, in the writing
+// transaction. A role with only normal catalog DML cannot roll back data.
+func (q *Queries) CatalogOwner(ctx context.Context) (string, error) {
+	row := q.db.QueryRow(ctx, catalogOwner)
+	var actor string
+	err := row.Scan(&actor)
+	return actor, err
+}
+
 const deleteShopListingsByVendor = `-- name: DeleteShopListingsByVendor :exec
 DELETE FROM shop_listings
 WHERE vendor_id = $1

@@ -171,3 +171,13 @@ INSERT INTO shop_listings (
     qty
 )
 VALUES ($1, $2, $3, $4, $5);
+
+-- name: CatalogOwner :one
+-- Enforce the same effective owner on all five tables, in the writing
+-- transaction. A role with only normal catalog DML cannot roll back data.
+SELECT current_user::text AS actor
+WHERE (SELECT count(*) FROM pg_catalog.pg_class
+       WHERE oid IN ('spell_protos'::regclass, 'skill_protos'::regclass,
+                     'item_protos'::regclass, 'mob_protos'::regclass,
+                     'shop_listings'::regclass)
+         AND pg_catalog.pg_get_userbyid(relowner) = current_user) = 5;

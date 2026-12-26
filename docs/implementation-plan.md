@@ -690,7 +690,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   references and freeze creation metadata (§8.2.1).
 - [x] **M9-T1b** Map to the Store registry, verify round-trip values and
   expose typed runtime content. Test creation and version drift on PG18.
-- [ ] **M9-T1c** Wire `seed`, check-only mode, operator downgrade guard and
+- [x] **M9-T1c** Wire `seed`, check-only mode, operator downgrade guard and
   packaged data. Test idempotent CLI reruns on a fresh database.
 
 **M9-T1 scope.** Seed pipeline: file format + validator (CHECK-mirroring) + `voxilian seed` built ON the M1-T6d registry API (no direct pgx outside `store`) + idempotent version-ruled upsert. One sample school to prove it. The pipeline/registry must also carry the M3 creation metadata (new-character eligibility, initial ability values, free default spell, starter Mace/Coins protos, starter spawn/hometown, blocklist/reserved-name policy). Spec: §8.2 (new), §10 seed bullet.

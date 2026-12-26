@@ -431,3 +431,26 @@ func TestCatalogExplicitIDs(t *testing.T) {
 		t.Fatal("id 65535 missing")
 	}
 }
+
+func TestCatalogDowngradeOwnerOnly(t *testing.T) {
+	pool, _ := openQueries(t)
+	ctx := t.Context()
+	mustUpsert(t, pool, seedBatch(), false)
+	if _, err := pool.Exec(ctx, "CREATE ROLE catalog_writer; GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO catalog_writer"); err != nil {
+		t.Fatal(err)
+	}
+	cfg := pool.Config()
+	cfg.ConnConfig.RuntimeParams["role"] = "catalog_writer"
+	limited, err := pgxpool.NewWithConfig(ctx, cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer limited.Close()
+	st := newTestStore(t, limited)
+	if err := st.UpsertCatalogBatch(ctx, seedBatch(), false); err != nil {
+		t.Fatal(err)
+	}
+	if err := st.UpsertCatalogBatch(ctx, seedBatch(), true); err == nil || err.Error() != "store: catalog downgrade requires table ownership" {
+		t.Fatalf("unprivileged downgrade = %v", err)
+	}
+}

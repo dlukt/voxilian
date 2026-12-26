@@ -1,0 +1,20 @@
+format: 1
+creation:
+  hometown: Saltwind
+  spawn_mm: [0, 0, 0]
+  free_spell: 32
+  mace: 1
+  coins: 2
+  blocked: [administrator, moderator]
+  reserved: [System, Admin, Server, Voxilian, Nobody]
+items:
+  - {id: 1, key: mace, version: 1, kind: weapon, slot: hand, family: 0, quality: 0, proficiency: 452, hits: 150}
+  - {id: 2, key: coins, version: 1, kind: currency}
+  - {id: 3, key: apple, version: 1, kind: food, nutrition: 10, filling: 24}
+  - {id: 4, key: herbs, version: 1, kind: reagent}
+skills:
+  - {id: 421, key: slash, version: 1, school: 7, level: 1, initial: 10, offered: true, requisite: might, chance: 20, exertion: 2}
+  - {id: 452, key: mace, version: 1, school: 7, level: 1, initial: 10, offered: true, requisite: might, chance: 40}
+spells:
+  - {id: 32, key: blink, version: 1, school: 5, level: 1, initial: 10, effect: blink, mana: 15, exertion: 20, chance: 15, requisite: mysticism, cast_ms: 10000}
+  - {id: 2, key: minor_heal, version: 1, school: 1, level: 1, initial: 10, offered: true, effect: heal, mana: 3, exertion: 2, chance: 20, requisite: mysticism, cast_ms: 600, range: 16, min: 1, max: 5, reagents: {4: 1}}
