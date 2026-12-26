@@ -53,7 +53,7 @@ independently buildable. Local commits do not imply release or deployment.
 - [x] **V6** Make Keycloak tests account for real discovery startup
   and response timing on hosted runners. Keep signed lifetime checks.
 
-- [ ] **V7** Verify server-side cancellation and retry when PostgreSQL
+- [x] **V7** Verify server-side cancellation and retry when PostgreSQL
   closes the blocked connection before the test can poll again.
 
 - [ ] **V8** Classify remaining GitHub Actions failures, reproduce and

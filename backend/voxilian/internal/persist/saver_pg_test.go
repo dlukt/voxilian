@@ -132,24 +132,48 @@ func staleCounter(t *testing.T, reg interface {
 	return 0
 }
 
-// waitNoLockWait polls (Gosched spin, watchdog, no sleeps) until
-// the given backend is no longer lock-waiting: the server has
-// aborted or finished its query.
+func TestPersistPGCancelledWorkerGone(t *testing.T) {
+	pool, _ := openPG(t)
+	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+	defer cancel()
+	worker, err := pool.Acquire(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	conn := worker.Hijack()
+	pid := int32(conn.PgConn().PID())
+	if err = conn.Close(ctx); err != nil {
+		t.Fatal(err)
+	}
+	for {
+		var gone bool
+		if err = pool.QueryRow(ctx, "SELECT NOT EXISTS (SELECT FROM pg_stat_activity WHERE pid = $1)", pid).Scan(&gone); err != nil {
+			t.Fatal(err)
+		}
+		if gone {
+			break
+		}
+		runtime.Gosched()
+	}
+	waitNoLockWait(t, pool, pid)
+}
+
+// While the control transaction holds the lock, wait for the worker
+// statement to end. Cancellation can close the connection entirely.
+// A change of wait event alone does not establish completion.
 func waitNoLockWait(t *testing.T, pool *pgxpool.Pool, pid int32) {
 	t.Helper()
-	deadline := time.Now().Add(20 * time.Second)
+	ctx, cancel := context.WithTimeout(t.Context(), 20*time.Second)
+	defer cancel()
 	for {
 		var waiting bool
-		if err := pool.QueryRow(context.Background(),
-			`SELECT COALESCE(wait_event_type = 'Lock', false) FROM pg_stat_activity WHERE pid = $1`,
+		if err := pool.QueryRow(ctx,
+			`SELECT EXISTS (SELECT FROM pg_stat_activity WHERE pid = $1 AND (state = 'active' OR wait_event_type = 'Lock'))`,
 			pid).Scan(&waiting); err != nil {
 			t.Fatalf("poll backend %d: %v", pid, err)
 		}
 		if !waiting {
 			return
-		}
-		if time.Now().After(deadline) {
-			t.Fatalf("backend %d still lock-waiting after cancel", pid)
 		}
 		runtime.Gosched()
 	}
