@@ -1,0 +1,9 @@
+[portal.west_gate]
+min = [-19, 0, -4]
+max = [-17, 3, 0]
+destination = [-306, 0, 7]
+
+[portal.east_gate]
+min = [-310, 0, 6]
+max = [-308, 3, 9]
+destination = [-15, 0, -2]

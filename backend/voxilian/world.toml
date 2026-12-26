@@ -1,0 +1,61 @@
+[format]
+version = 1
+chunk_encoding = 1
+classic = 0
+procedural = 1
+
+[geometry]
+chunk_edge = 16
+cell_size = 32
+aoi_radius = 96
+floor_y = -1
+voxel_size = 1
+
+[volume]
+safe_death = 1
+no_pk = 2
+no_combat = 4
+sanctuary = 8
+triple_heal = 16
+hometown = 32
+kill_zone = 64
+no_magic = 128
+no_mob_combat = 256
+underworld = 512
+interior = 1024
+arena = 2048
+newbie_area = 4096
+
+[material]
+air = 0
+grass = 1
+sand = 2
+soil = 3
+stone = 4
+slate = 5
+brick = 6
+cobble = 7
+water = 8
+planks = 9
+timber = 10
+leaves = 11
+reed = 12
+canvas = 13
+terracotta = 14
+copper = 15
+glass = 16
+snow = 17
+ice = 18
+basalt = 19
+ash = 20
+ember = 21
+obsidian = 22
+crystal = 23
+portal = 24
+limestone = 25
+moss = 26
+iron = 27
+cloth = 28
+clay = 29
+gravel = 30
+shingle = 31
