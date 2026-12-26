@@ -34,6 +34,7 @@ func sendIntent(t *testing.T, conn *websocket.Conn, op uint16, seq uint32, encod
 }
 
 type pairGame struct {
+	dsn              string
 	left, right      *websocket.Conn
 	attacker, victim *wsRecorder
 	sid, leftSID     session.ID
@@ -48,6 +49,10 @@ type pairGame struct {
 
 func newPairGame(t *testing.T) pairGame { t.Helper(); return newPairGameWithMarket(t, false) }
 func newPairGameWithMarket(t *testing.T, market bool) pairGame {
+	t.Helper()
+	return newPairGameWithEquipment(t, market, nil)
+}
+func newPairGameWithEquipment(t *testing.T, market bool, configure func(*store.NewCharacter)) pairGame {
 	t.Helper()
 	ctx := t.Context()
 	pg := simtest.StartPostgres18(t)
@@ -96,6 +101,9 @@ func newPairGameWithMarket(t *testing.T, market bool) pairGame {
 			Spells: []store.NewCharacterAbility{{ID: 2, Ability: 80}}, Skills: []store.NewCharacterAbility{{ID: 421, Ability: 80}, {ID: 452, Ability: 80}}}
 		if x == 0 {
 			data.Flags = sim.FlagPKEnabled
+			if configure != nil {
+				configure(&data)
+			}
 			data.Items = append(data.Items, store.NewCharacterItem{ProtoID: 30000, Qty: 1, Slot: "pack"})
 		}
 		char, err := st.CreateCharacter(ctx, data)
@@ -125,7 +133,11 @@ func newPairGameWithMarket(t *testing.T, market bool) pairGame {
 		t.Fatal(err)
 	}
 	var executor *persist.DeathExecutor
-	eng, err := sim.NewEngine(sim.EngineConfig{TickHz: 20}, sim.EngineDeps{Clock: clk, RNG: &gwTestRNG{}, Collision: duelWorld{}, RunGate: gwStaticGate{true}, Movement: live, Vitals: fan, Food: catalog.Food, Commerce: catalog.Commerce(), Container: catalog.Container, TradeEvents: fan.OnTrade, Equipment: catalog.Equipment, Spells: catalog.SpellProfile, CombatEvents: fan.OnCombatEvent, WorldEvents: live.OnWorldEvent, Refresh: live.OnPlayerRefresh, Death: wire, DeathRuntime: sim.DeathRuntime{Cost: 100, NowSeconds: func() int64 { return time.Now().Unix() }, Underworld: world.Vec3{X: 512}, Reserve: func() (sim.ImmediateDeathWorkReservation, error) { return executor.ReserveImmediateDeath() }}})
+	var players *persist.Players
+	eng, err := sim.NewEngine(sim.EngineConfig{TickHz: 20}, sim.EngineDeps{
+		AutomaticChanges:   func(c sim.PlayerChange) bool { return players.SubmitChange(c) },
+		AutomaticTransfers: func(tr sim.Transfer) bool { return players.SubmitTransfer(tr) },
+		Clock:              clk, RNG: &gwTestRNG{}, Collision: duelWorld{}, RunGate: gwStaticGate{true}, Movement: live, Vitals: fan, Food: catalog.Food, Commerce: catalog.Commerce(), Container: catalog.Container, TradeEvents: fan.OnTrade, Equipment: catalog.Equipment, Spells: catalog.SpellProfile, CombatEvents: fan.OnCombatEvent, WorldEvents: live.OnWorldEvent, Refresh: live.OnPlayerRefresh, Death: wire, DeathRuntime: sim.DeathRuntime{Cost: 100, NowSeconds: func() int64 { return time.Now().Unix() }, Underworld: world.Vec3{X: 512}, Reserve: func() (sim.ImmediateDeathWorkReservation, error) { return executor.ReserveImmediateDeath() }}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -157,7 +169,7 @@ func newPairGameWithMarket(t *testing.T, market bool) pairGame {
 	if err != nil {
 		t.Fatal(err)
 	}
-	players, err := persist.NewPlayers(st, eng, saver, 2)
+	players, err = persist.NewPlayers(st, eng, saver, 2)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -168,7 +180,7 @@ func newPairGameWithMarket(t *testing.T, market bool) pairGame {
 		t.Fatal(err)
 	}
 	cancel, done := runSimOwner(t, eng)
-	t.Cleanup(func() { stopSimOwner(t, cancel, done) })
+	t.Cleanup(func() { players.WaitChanges(); players.WaitTransfers(); stopSimOwner(t, cancel, done) })
 	workers, stop := context.WithCancel(ctx)
 	finished := make(chan error, 1)
 	go func() { finished <- executor.Run(workers) }()
@@ -235,7 +247,7 @@ func newPairGameWithMarket(t *testing.T, market bool) pairGame {
 		t.Fatal(err)
 	}
 	target := createB.Entity.Entity
-	return pairGame{left, right, attacker, victim, sid, leftSID, target, advance, st, a, b, saver, presence, eng}
+	return pairGame{pg.DSN, left, right, attacker, victim, sid, leftSID, target, advance, st, a, b, saver, presence, eng}
 }
 
 func expectDenial(t *testing.T, attacker *wsRecorder, n int, code uint16) {

@@ -22,7 +22,7 @@ type Players struct {
 	Ready              func() bool
 	TransferFailed     func(sim.Transfer, error)
 	Failed             func(sim.ChangeToken, error)
-	gains              sync.WaitGroup
+	changes            sync.WaitGroup
 	automaticTransfers sync.WaitGroup
 	store              *store.PGStore
 	transfers          transferCommitter
@@ -211,9 +211,13 @@ func (p *Players) change(ctx context.Context, begin func() (sim.PlayerChange, er
 	return p.commit(ctx, c)
 }
 
-// SubmitGain never waits on the owner. Its permit is held until the
+// SubmitGain implements the progression sink using the same lifecycle
+// as other bounded owner-initiated debits.
+func (p *Players) SubmitGain(c sim.PlayerChange) bool { return p.SubmitChange(c) }
+
+// SubmitChange never waits on the owner. Its permit is held until the
 // terminal owner reply including any necessary recovery fence.
-func (p *Players) SubmitGain(c sim.PlayerChange) bool {
+func (p *Players) SubmitChange(c sim.PlayerChange) bool {
 	if !p.available() {
 		return false
 	}
@@ -222,9 +226,9 @@ func (p *Players) SubmitGain(c sim.PlayerChange) bool {
 	default:
 		return false
 	}
-	p.gains.Add(1)
+	p.changes.Add(1)
 	go func() {
-		defer p.gains.Done()
+		defer p.changes.Done()
 		defer func() { <-p.permits }()
 		if err := p.commit(context.Background(), c); err != nil && p.Failed != nil {
 			p.Failed(c.Token, err)
@@ -233,8 +237,9 @@ func (p *Players) SubmitGain(c sim.PlayerChange) bool {
 	return true
 }
 
-// WaitGains joins accepted work once admission has stopped.
-func (p *Players) WaitGains() { p.gains.Wait() }
+// WaitChanges joins accepted gains and debits once admission has stopped.
+func (p *Players) WaitChanges() { p.changes.Wait() }
+func (p *Players) WaitGains()   { p.WaitChanges() }
 
 func (p *Players) commit(ctx context.Context, c sim.PlayerChange) error {
 	work, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)

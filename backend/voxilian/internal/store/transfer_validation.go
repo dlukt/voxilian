@@ -121,7 +121,8 @@ func (d lockedItemData) checkDestination(m ItemMovement) error {
 		return d.ancestry(m.To.Parent, m.ID, m.To.Owner)
 	case LedgerEquip:
 		p := d.protos[m.ProtoID]
-		if !p.Slot.Valid || p.Kind < 1 || p.Kind > 3 || m.From.Slot != p.Slot.String && m.To.Slot != p.Slot.String {
+		const ammoKind = 4
+		if !p.Slot.Valid || p.Kind < 1 || p.Kind > ammoKind || (p.Kind == ammoKind) != (p.Slot.String == "quiver") || m.From.Slot != p.Slot.String && m.To.Slot != p.Slot.String {
 			return ErrInvalidTransfer
 		}
 	case LedgerGift:

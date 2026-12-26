@@ -149,3 +149,22 @@ func TestTransferAuditFailureRollsBackWholeSwapPG(t *testing.T) {
 		t.Fatal("swap missing")
 	}
 }
+
+func TestOnlyAmmunitionUsesQuiver(t *testing.T) {
+	for _, tc := range []struct {
+		kind    int16
+		slot    string
+		allowed bool
+	}{
+		{4, "quiver", true}, {4, "hand", false}, {1, "quiver", false}, {3, "quiver", false}, {5, "quiver", false}, {1, "hand", true},
+	} {
+		d := lockedItemData{protos: map[int32]gen.GetTransferPrototypesRow{1: {Kind: tc.kind, Slot: pgtype.Text{String: tc.slot, Valid: true}}}}
+		m := ItemMovement{Kind: LedgerEquip, ProtoID: 1, From: Place{Owner: 1, Slot: "pack"}, To: Place{Owner: 1, Slot: tc.slot}}
+		for range 2 {
+			if err := d.checkDestination(m); (err == nil) != tc.allowed {
+				t.Fatal(tc, m, err)
+			}
+			m.To, m.From = m.From, m.To
+		}
+	}
+}

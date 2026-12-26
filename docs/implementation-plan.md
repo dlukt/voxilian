@@ -854,7 +854,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   modifiers, damage rolls and melee or ranged defense differences.
 - [x] **M9-T13c2** Admit a ranged swing using the owner debit path.
   Handle misses, movement, exhaustion, abort and replay (§8.2.4).
-- [ ] **M9-T13c3** Exercise a real PG18 ammunition debit and last-arrow
+- [x] **M9-T13c3** Exercise a real PG18 ammunition debit and last-arrow
   retirement from a networked player. Verify reload and ledger.
 - [ ] **M9-T9** Bestiary batch 1 (protos + loot TIDs + spawner placements; alphabetical third 1/3). Spec: meridian59 §8.
 - [ ] **M9-T10** Bestiary batch 2 (third 2/3). Spec: meridian59 §8.
