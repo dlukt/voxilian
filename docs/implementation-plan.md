@@ -1,6 +1,6 @@
-# Voxilian Backend — Implementation Plan (v1.70)
+# Voxilian Backend — Implementation Plan (v1.71)
 
-> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.19).
+> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.20).
 > This file is the WHAT-ORDER + WHO-DOES-IT tracker.
 > If implementation discovers the spec is wrong, change the SPEC first
 > (separate commit), then implement — never silently diverge.
@@ -899,8 +899,14 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   Curse into live attacks and apply the mandatory Hold on teardown.
 - [x] **M9-T14b4iii** Implement Enfeeble, Dement and Vertigo with
   shared ailment, recovery and creature attack rules.
-- [ ] **M9-T14b5** Enforce Hold, Blind, Dazzle, Gaze, Free Action
-  and Eagle Eyes across movement, combat and AI.
+- [ ] **M9-T14b5i** Introduce the explicit Revenant trait and
+  Free Action and Eagle Eyes wards including ranged bonuses.
+- [ ] **M9-T14b5ii** Apply directed Hold, including Free Action,
+  target exclusions and enemy spell selection.
+- [ ] **M9-T14b5iii** Enforce Blind and Dazzle against player
+  attacks, magic and creature AI. Test Eagle Eyes.
+- [ ] **M9-T14b5iv** Integrate Gaze of the Basilisk with committed
+  swings, ranged attacks and monster contact.
 - [ ] **M9-T14b6** Mark of Dishonor, Haste and the corresponding
   vigor and movement rules.
 - [ ] **M9-T14b7** Monster special attacks, including the ranged

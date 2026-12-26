@@ -1,4 +1,4 @@
-# Voxilian Backend SPEC (v0.4.19)
+# Voxilian Backend SPEC (v0.4.20)
 
 > Living backend contract. See [the implementation plan](implementation-plan.md)
 > for verified work, dependencies and release gates. Requirements describe
@@ -13847,6 +13847,39 @@ the same tick as a new cast does not extend its original deadline.
   250 ms. As a separate harmful effect it admits Purify and does not
   count as a disease.
 
+#### 9.7.13 Disabling spells and counters (M9-T14b5)
+
+Hold, Blind and Dazzle are hostile directed combatant spells. Exclude
+the caster, Revenants (explicit creature trait) and targets already
+affected by the same condition. Check these rules before payment and
+again at release, including creature casts. Interrupt an affected
+target's trance. Resistance at release consumes a paid spell and
+produces a resolved event with zero effect. A resisted application
+does not interrupt the target.
+
+* Hold follows §9.7.12. Draw a variable 2000 + 40p ms. Free Action
+  lasts a variable 180 + 3p seconds with strength s = clamp(5 + p/2,
+  10, 50). Resist on a 0–100 draw ≤ 15s/100. Otherwise subtract
+  duration × s / 150 milliseconds.
+* Blind rolls whole seconds from n/2 through n for n = 5 + p/6.
+  Dazzle starts with clamp(p/12 + (caster karma − target karma)/20,
+  3, 15) seconds. Eagle Eyes lasts a variable 120 + 2p seconds with
+  strength s = clamp(1 + p, 10, 100). Resist on a 0–100 draw ≤
+  5s/100 for Blind or 10s/100 for Dazzle. Otherwise subtract
+  duration × s / 200 whole seconds. Finally bound Blind to 3–20
+  and Dazzle to 3–15 seconds. Both block attacks and magic while
+  allowing movement. Creatures use their ordinary wander bounds
+  without pursuit or attacks. Eagle Eyes also adds s to offense and
+  one to raw damage on real projectile attacks.
+* Gaze of the Basilisk lasts p seconds on the caster. When the
+  defender is attacked, after legality and any shot payment but
+  before the hit roll, attempt to hold the attacker for
+  clamp(p × roll(20,25), 500, 2500) ms. Skip Revenants and existing
+  holds. A ranged player avoids Gaze on a 1–100 roll below 50.
+  Apply Free Action, bounding any shortened Gaze hold to at least
+  500 ms. The current swing still resolves. Never retaliate through
+  the spell-damage path or on unpaid shots.
+
 ### 9.8 Inventory and economy (M5–M8)
 
 * Every externally referenced object has a typed handle. Sim checks
@@ -14258,6 +14291,7 @@ Use the player's own handle as the source for private 209 replies.
 
 ## 14. Version history
 
+- v0.4.20 — define disabling spells and counters at attack and cast boundaries.
 - v0.4.19 — specify reversible battle effects and common hold enforcement.
 - v0.4.18 — specify resistance, absorption and deflection before integrating personal defenses.
 - v0.4.17 — define on-hit poison and disease data, nonlethal pulses and cure thresholds.
