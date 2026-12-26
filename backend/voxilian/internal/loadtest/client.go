@@ -35,17 +35,17 @@ const (
 )
 
 type Client struct {
-	entryFrames uint64
-	fault       Fault
-	conn        *websocket.Conn
-	life        context.Context
-	cancel      context.CancelFunc
-	done        chan struct{}
-	err         error // published by closing done
-	mu          sync.Mutex
-	stream      *stream
-	writer      sync.Mutex
-	out         uint32
+	entry  Stats
+	fault  Fault
+	conn   *websocket.Conn
+	life   context.Context
+	cancel context.CancelFunc
+	done   chan struct{}
+	err    error // published by closing done
+	mu     sync.Mutex
+	stream *stream
+	writer sync.Mutex
+	out    uint32
 }
 
 // Connect completes the public and private baseline synchronously,
@@ -85,7 +85,7 @@ func connect(ctx context.Context, address string, p Profile, token string, diale
 		}
 		return nil, err
 	}
-	c.entryFrames = c.stream.state.Frames
+	c.entry = c.stream.state.Stats
 	c.fault = fault
 	go c.run()
 	return c, nil
@@ -118,7 +118,11 @@ func (c *Client) enter(ctx context.Context, token string) error {
 
 // EntryFrames is the physical sequence acknowledged at the private
 // baseline boundary, captured before starting any live reader.
-func (c *Client) EntryFrames() uint64 { return c.entryFrames }
+func (c *Client) EntryFrames() uint64 { return c.entry.Frames }
+
+// EntryStats captures all messages through the last private baseline
+// frame and excludes any live traffic during the rest of a group join.
+func (c *Client) EntryStats() Stats { return c.entry }
 
 func (c *Client) run() {
 	if c.fault == StallReader {

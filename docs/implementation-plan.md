@@ -1689,7 +1689,7 @@ Exit: prod compose deployable; outage/shutdown behaviors demonstrated; load gate
   play in both modes. Check the exact disconnect counter, continuous
   service to healthy peers, immediate resynchronization, shutdown
   and the full ledger. Record the separate measured outcomes.
-- [ ] **M12-T3h1** Reconnect cohorts concurrently. Check baseline
+- [x] **M12-T3h1** Reconnect cohorts concurrently. Check baseline
   completeness, session retirement, actor and item bindings, departure
   cleanup and continued traffic for unaffected peers.
 - [ ] **M12-T3h2** Repeat the cohort exercise in both modes. Record

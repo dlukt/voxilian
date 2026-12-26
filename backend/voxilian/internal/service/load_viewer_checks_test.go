@@ -90,3 +90,22 @@ func TestViewerRoundTripPG(t *testing.T) {
 		})
 	}
 }
+
+func TestViewerPositions(t *testing.T) {
+	for _, info := range []world.Info{{Mode: world.ModeClassic, Version: world.Version}, {Mode: world.ModeProcedural, Version: world.Version, Seed: 257}} {
+		w, err := world.Load("../../world.toml", "../../seed/world", info)
+		if err != nil {
+			t.Fatal(err)
+		}
+		seen := map[proto.Position]bool{}
+		for i := range 64 {
+			v := viewerStart(i)
+			p := world.Vec3{X: float64(v.X) / 1000, Z: float64(v.Z) / 1000}
+			_, gate := w.PortalAt(p)
+			if seen[v] || gate || w.SolidAt(p) || p.X >= -16 && p.X <= 16 && p.Z >= -16 && p.Z <= 16 {
+				t.Errorf("mode %d invalid viewer %d at %v", info.Mode, i, v)
+			}
+			seen[v] = true
+		}
+	}
+}

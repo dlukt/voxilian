@@ -18,7 +18,8 @@ import (
 // Additional observers have their own stationary locations outside
 // the walkers' 16 m guard square. They share the original AOI.
 func viewerStart(i int) proto.Position {
-	return proto.Position{X: 17000 + 1000*int32(i%8), Z: 17000 + 1000*int32(i/8)}
+	// Stay on the open plaza strips inside the ramparts.
+	return proto.Position{X: -7500 + 1000*int32(i%16), Z: [4]int32{17250, 18250, -17250, -18250}[i/16]}
 }
 
 func viewerHandles(v loadtest.View, n int) ([]uint32, bool) {
