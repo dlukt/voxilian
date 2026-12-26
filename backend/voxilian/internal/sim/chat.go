@@ -69,7 +69,7 @@ func (r ChatRequest) apply(e *Engine) ([]EntityID, error) {
 			}
 			a, b := speaker.position, listener.position
 			x, y, z := a.X-b.X, a.Y-b.Y, a.Z-b.Z
-			if x*x+y*y+z*z > radius*radius {
+			if x*x+y*y+z*z > radius*radius || !e.sameDistrict(speaker, listener) {
 				continue
 			}
 		}

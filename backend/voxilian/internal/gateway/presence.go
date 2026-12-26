@@ -165,6 +165,7 @@ func (p *presence) snapshot() PresenceSnapshot {
 // performs none of those anyway). Use NewPresenceRegistry to
 // construct.
 type PresenceRegistry struct {
+	source   world.WorldSource
 	mu       sync.RWMutex
 	policy   RateLimitPolicy
 	bySess   map[session.ID]*presence
@@ -203,10 +204,17 @@ func (r *PresenceRegistry) removeViewer(entity sim.EntityID, sid session.ID) {
 // the given inbound rate policy for every presence it activates. An
 // invalid policy is rejected before anything is constructed.
 func NewPresenceRegistry(policy RateLimitPolicy) (*PresenceRegistry, error) {
+	return NewWorldPresenceRegistry(policy, nil)
+}
+
+// NewWorldPresenceRegistry restricts all subscription indexes to the
+// center's district. A nil source selects the single-district base AOI.
+func NewWorldPresenceRegistry(policy RateLimitPolicy, source world.WorldSource) (*PresenceRegistry, error) {
 	if err := policy.Validate(); err != nil {
 		return nil, err
 	}
 	return &PresenceRegistry{
+		source:   source,
 		policy:   policy,
 		bySess:   make(map[session.ID]*presence),
 		byChar:   make(map[int64]*presence),
@@ -233,7 +241,7 @@ func (r *PresenceRegistry) Activate(sid session.ID, characterID int64, entity si
 	if sid == 0 || characterID <= 0 || entity == sim.InvalidEntityID {
 		return PresenceSnapshot{}, ErrPresenceInvalidIdentity
 	}
-	cells, err := BaseAOICells(center)
+	cells, err := r.coverage(center)
 	if err != nil {
 		return PresenceSnapshot{}, err
 	}
@@ -312,7 +320,7 @@ func (r *PresenceRegistry) Deactivate(sid session.ID) (PresenceSnapshot, error) 
 // report ErrPresenceNotFound; unrepresentable neighborhoods report
 // ErrAOICellRange with zero mutation.
 func (r *PresenceRegistry) UpdateCenter(sid session.ID, center world.CellCoord) (SubscriptionDelta, error) {
-	cells, err := BaseAOICells(center)
+	cells, err := r.coverage(center)
 	if err != nil {
 		return SubscriptionDelta{}, err
 	}
@@ -644,4 +652,13 @@ func (r *PresenceRegistry) inventoryHandle(owner sim.EntityID, item int64, remov
 		p.private[h] = item
 	}
 	return p.sessionID, h, nil
+}
+
+func (r *PresenceRegistry) coverage(center world.CellCoord) ([]world.CellCoord, error) {
+	cells, err := BaseAOICells(center)
+	if err != nil || r.source == nil {
+		return cells, err
+	}
+	district := r.source.InteriorAt(center)
+	return slices.DeleteFunc(cells, func(c world.CellCoord) bool { return r.source.InteriorAt(c) != district }), nil
 }

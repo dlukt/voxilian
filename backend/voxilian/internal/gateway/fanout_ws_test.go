@@ -157,8 +157,9 @@ func wsSendFrame(t *testing.T, conn *websocket.Conn, frame []byte) {
 // in-memory presentation source mirrors entity add/remove exactly at
 // the staged-world boundary (the world layer's own bookkeeping).
 type ingressRecorder struct {
-	inner  SimIngress
-	source *fakePresentation
+	lastMove atomic.Uint32
+	inner    SimIngress
+	source   *fakePresentation
 }
 
 func (r *ingressRecorder) EnqueueAddEntity(ctx context.Context, pos world.Vec3) (sim.EntitySnapshot, error) {
@@ -180,7 +181,11 @@ func (r *ingressRecorder) EnqueueRemoveEntity(ctx context.Context, id sim.Entity
 }
 
 func (r *ingressRecorder) EnqueueMove(ctx context.Context, id sim.EntityID, intent sim.MoveIntent) (sim.MoveDisposition, error) {
-	return r.inner.EnqueueMove(ctx, id, intent)
+	d, err := r.inner.EnqueueMove(ctx, id, intent)
+	if err == nil && d == sim.MoveAccepted {
+		r.lastMove.Store(intent.InputSeq)
+	}
+	return d, err
 }
 
 func (r *ingressRecorder) EnqueuePlayerReleaseRespawn(ctx context.Context, tok sim.DeathAttemptToken) (sim.EntitySnapshot, sim.RespawnReleaseDisposition, error) {
@@ -201,6 +206,7 @@ func (r *ingressRecorder) CurrentTick() uint32 { return r.inner.CurrentTick() }
 
 // wsFanoutEnv is the full T5b2 composition over a real WS server.
 type wsFanoutEnv struct {
+	ingress  *ingressRecorder
 	reg      *session.Registry
 	presence *PresenceRegistry
 	source   *fakePresentation
@@ -216,8 +222,17 @@ type wsFanoutEnv struct {
 
 func newWSFanoutEnv(t *testing.T, chars CharacterLookup, policy OutboundPolicy) *wsFanoutEnv {
 	t.Helper()
+	return newWorldWSFanoutEnv(t, chars, policy, nil)
+}
+
+func newWorldWSFanoutEnv(t *testing.T, chars CharacterLookup, policy OutboundPolicy, w world.WorldSource) *wsFanoutEnv {
+	t.Helper()
 	reg := session.NewRegistry()
-	presence, err := NewPresenceRegistry(testPolicy())
+	var collision sim.CollisionWorld = gwOpenCollision{}
+	if w != nil {
+		collision = w
+	}
+	presence, err := NewWorldPresenceRegistry(testPolicy(), w)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -230,7 +245,7 @@ func newWSFanoutEnv(t *testing.T, chars CharacterLookup, policy OutboundPolicy) 
 	// The REAL engine with the fanout as its MovementSink (B42 chain).
 	clk := new(gwTestClock)
 	engine, err := sim.NewEngine(sim.EngineConfig{TickHz: 20}, sim.EngineDeps{
-		Clock: clk, RNG: &gwTestRNG{}, Collision: gwOpenCollision{},
+		Clock: clk, RNG: &gwTestRNG{}, Collision: collision,
 		RunGate: gwStaticGate{allow: true}, Movement: fanout,
 	})
 	if err != nil {
@@ -258,7 +273,7 @@ func newWSFanoutEnv(t *testing.T, chars CharacterLookup, policy OutboundPolicy) 
 	if err != nil {
 		t.Fatal(err)
 	}
-	gameplay, err := NewGameplayIngressHandler(presence, engine,
+	gameplay, err := NewGameplayIngressHandler(presence, ingress,
 		func() time.Time { return worldRuntimeBase }, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -277,7 +292,8 @@ func newWSFanoutEnv(t *testing.T, chars CharacterLookup, policy OutboundPolicy) 
 		server.Close()
 	})
 	return &wsFanoutEnv{
-		reg: reg, presence: presence, source: source, fanout: fanout,
+		ingress: ingress,
+		reg:     reg, presence: presence, source: source, fanout: fanout,
 		engine: engine, clk: clk, runtime: runtime, enter: enter,
 		server: server, ts: ts,
 	}

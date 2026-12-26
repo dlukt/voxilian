@@ -50,6 +50,11 @@ func (e *Engine) clearSight(a, b world.Vec3, d2 float64) bool {
 	return true
 }
 
+func (e *Engine) sameDistrict(a, b *entity) bool {
+	w, ok := e.collision.(world.WorldSource)
+	return !ok || w.InteriorAt(a.cell) == w.InteriorAt(b.cell)
+}
+
 func (e *Engine) combatPlayer(id EntityID) (*entity, error) {
 	ent, err := e.resolveActivePlayer(id)
 	if err != nil {
@@ -81,7 +86,7 @@ func (e *Engine) checkTarget(a, b *entity, req TargetCheck) (TargetResolution, e
 		return out, ErrActionDenied
 	}
 	d2 := distanceSquared(a.position, b.position)
-	if d2 > float64(req.Reach*req.Reach) {
+	if d2 > float64(req.Reach*req.Reach) || !e.sameDistrict(a, b) {
 		return out, ErrActionDenied
 	}
 	f, g := e.collision.VolumeFlagsAt(a.position), e.collision.VolumeFlagsAt(b.position)
