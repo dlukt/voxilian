@@ -28,7 +28,7 @@ func (p *entity) instrument() int {
 
 func (s SpellProfile) song() bool {
 	switch s.Effect {
-	case "spellbane", "jig", "mana_convergence", "warp_time", "mirth", "melancholy", "invigorate", "restorate", "rejuvenate":
+	case "crystalize_mana", "spellbane", "jig", "mana_convergence", "warp_time", "mirth", "melancholy", "invigorate", "restorate", "rejuvenate":
 		return true
 	}
 	return false
@@ -59,6 +59,9 @@ func (e *Engine) songPower(p *entity, key string, fallback int) int {
 }
 
 func (e *Engine) canPerform(p *entity, s SpellProfile, power int) bool {
+	if s.Effect == "crystalize_mana" && !e.crystalReady(s) {
+		return false
+	}
 	if s.School != 6 || s.Target != "room" || s.Hinders != 0 || s.Duration != 0 || p.instrument() == 0 || !e.areaReady(p, s) {
 		return false
 	}

@@ -127,7 +127,7 @@ func KnownSpellEffect(effect string) bool {
 	case "artifice",
 		"blood_inheritance", "bond",
 		"brittle", "civility", "conciliation",
-		"crystalize_mana", "curse_weapon",
+		"curse_weapon",
 
 		"disharmony",
 		"enchant_weapon",

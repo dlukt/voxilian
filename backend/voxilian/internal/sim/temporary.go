@@ -61,11 +61,11 @@ func (e *Engine) expireEquipment(p *entity) bool {
 
 // Timed items must remain directly visible to an owner's expiry scan.
 func (it PlayerInventoryItemState) directOnly() bool {
-	return it.madeUntil() != 0
+	return it.ProtoID == ManaCrystalID || it.madeUntil() != 0
 }
 
 func (e *Engine) canHandOff(it PlayerInventoryItemState) bool {
-	return !e.expired(it)
+	return it.ProtoID != ManaCrystalID && !e.expired(it)
 }
 
 func (e *Engine) keepOnDeath(it PlayerInventoryItemState) bool {

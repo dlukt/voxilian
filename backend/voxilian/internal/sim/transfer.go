@@ -22,6 +22,7 @@ type TransferReceipt struct {
 	GroundRevisions map[int64]int64
 }
 type pendingTransfer struct {
+	pulse   *areaSpell
 	caster  EntityID
 	release *pendingCast
 	trade   *exchange
@@ -209,6 +210,9 @@ func (e *Engine) FinishTransfer(r TransferReceipt, outcome ChangeOutcome) error 
 		outcome = ChangeUncertain
 	}
 	delete(e.transfers, r.ID)
+	if t.pulse != nil && outcome != ChangeCommitted {
+		e.endArea(t.pulse)
+	}
 	for _, id := range t.plan.pickups {
 		delete(e.ground.claims, id)
 		if outcome == ChangeUncertain {

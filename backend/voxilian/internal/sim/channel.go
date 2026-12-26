@@ -62,7 +62,12 @@ func (e *Engine) serviceChannel(a *areaSpell, tick uint32) {
 		e.endArea(a)
 		return
 	}
-	if _, _, err = e.PlayerLoseMana(p.id, a.spell.Drain); err != nil {
+	if a.spell.Effect == "crystalize_mana" {
+		err = e.chargeCrystal(p, a)
+	} else {
+		_, _, err = e.PlayerLoseMana(p.id, a.spell.Drain)
+	}
+	if err != nil {
 		e.endArea(a)
 		return
 	}

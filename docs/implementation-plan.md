@@ -1092,7 +1092,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   add the mana crystal as a non-vendor prototype.
 - [x] **M9-T14e3ii** Resolve Distill via the paid speech prompt,
   scaled reagent debits and labelled potion issue.
-- [ ] **M9-T14e3iii** Add Crystalize Mana as a paid song with
+- [x] **M9-T14e3iii** Add Crystalize Mana as a paid song with
   atomic periodic charges and strict direct ownership.
 - [ ] **M9-T14e3iv** Implement confirmed crystal consumption and test
   both forms of alchemy through real seed and PostgreSQL. Route
