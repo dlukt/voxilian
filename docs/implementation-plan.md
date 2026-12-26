@@ -1,6 +1,6 @@
-# Voxilian Backend — Implementation Plan (v1.64)
+# Voxilian Backend — Implementation Plan (v1.65)
 
-> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.14).
+> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.15).
 > This file is the WHAT-ORDER + WHO-DOES-IT tracker.
 > If implementation discovers the spec is wrong, change the SPEC first
 > (separate commit), then implement — never silently diverge.
@@ -856,10 +856,19 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   Handle misses, movement, exhaustion, abort and replay (§8.2.4).
 - [x] **M9-T13c3** Exercise a real PG18 ammunition debit and last-arrow
   retirement from a networked player. Verify reload and ledger.
-- [ ] **M9-T9** Bestiary batch 1 (protos + loot TIDs + spawner placements; alphabetical third 1/3). Spec: meridian59 §8.
-- [ ] **M9-T10** Bestiary batch 2 (third 2/3). Spec: meridian59 §8.
-- [ ] **M9-T11** Bestiary batch 3 (third 3/3) + bosses. Spec: meridian59 §8.
-- [ ] **M9-T12** NPC roles (teachers/vendors/bankers/priests + vendor proto listings for `220`). Spec: meridian59 §8.
+- [ ] **M9-T9a** Validate shared TIDs including enchantment and
+  implement level-scaled coin quantities (§8.2.5).
+- [ ] **M9-T9b** Resolve the non-player Slitherbolt for monsters
+  and wands, while keeping the player roster closed.
+- [ ] **M9-T9c** Bestiary batch 1, Ant through Flytrap, including
+  loot and spawns (§8.2.5, mechanics reference §8).
+- [ ] **M9-T10** Bestiary batch 2, Frogman through Princess Troop.
+- [ ] **M9-T11** Bestiary batch 3, Rebel Troop through Zombie.
+  Verify boss profiles, total coverage and real population admission.
+- [ ] **M9-T12a** Teachers, bankers, vaults and priests, including
+  complete school and skill eligibility checks.
+- [ ] **M9-T12b** Vendor inventories and prices, plus live 220 delivery
+  and a purchase against the shipped catalog.
 - [ ] **M9-T14a** Core status timers, cleansing, healing and player
   resource transfers. Check live prerequisites, cleanup and expiry.
 - [ ] **M9-T14b** Defenses, debuffs and movement or attack controls.

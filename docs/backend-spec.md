@@ -1,4 +1,4 @@
-# Voxilian Backend SPEC (v0.4.14)
+# Voxilian Backend SPEC (v0.4.15)
 
 > Living backend contract. See [the implementation plan](implementation-plan.md)
 > for verified work, dependencies and release gates. Requirements describe
@@ -4078,6 +4078,48 @@ not supply Block. A bow cannot parry.
   miss still spends the arrow. Use the captured profile on the final
   shot even when the quiver row was retired. Resolve only once per
   accepted receipt. Fence uncertain writes as in §8.3.
+
+#### 8.2.5 Bestiary, treasure and services (M9-T9–12)
+
+Use IDs 1001–1070 in class-name order for the 70 concrete creatures
+in the supplied scripts. Exclude the graphics fixture, noncombat
+obstacles, base faction template and service characters. The peaceful
+Lich is a trainer. The hostile Lich is a boss. Cow, Dragonfly Pet, Evil
+Twin and Reflection are summon-only, with no autonomous spawn slots,
+loot or advancement. Use difficulty 1 for the noncombat Cow. Use the
+original level, difficulty, karma, attack and resistance masks for
+other creatures. Preserve inherited values including vulnerabilities
+and spell resistances above 100. Map speed 0 to immobile, 1–8 to slow,
+9–15 to normal and 16+ to fast. Apply the supported §9.7.7 AI traits.
+
+* Copy the caster chances to ID-ordered, independent draws per §9.7.7.
+  For scripted attacks without a native mana pool start at 20. Raise
+  any smaller pool to the most expensive listed spell's actual mana
+  cost at power 75. Never distribute an unaffordable cast. Reserve
+  ID 117 for Slitherbolt, an intrinsic monster and wand attack with
+  shock and unholy tags, range 32, mana 10 and damage 12–19. It has
+  no playable school, no player catalog row and no lessons.
+* Load 38 nonempty treasure tables, with a consistent ordered list and
+  enchantment parameters per TID. Normalize each supplied weight to
+  floor(100 × weight / total), allocate the remaining percentage to the
+  first entry, then multiply by 100 for §9.7.7 independent basis-point
+  draws. Use fixed arrow stacks of 20, silver 10, Nerudite 5. For a
+  coins_by_level entry omit min/max and use twice a uniform integer
+  from floor(level / 2) through floor(3 × level / 2), with a minimum
+  of two coins. Reserve this rule for the starter currency. All other
+  quantities use explicit inclusive bounds.
+* Author original spawn discs in meters. Keep hostile population out
+  of Saltwind's protected core. Place low-level targets to its east,
+  harder encounters further afield and dungeons in the negative X
+  band. Use the same authored settlement and encounter footprints in
+  both world modes. Leave Underworld arrivals clear of hostiles.
+* Use IDs 2001–2099 for fixed service NPCs. Distribute lessons across
+  the schools, including a Lich trainer, and weaponcraft. Offer every
+  trainable ability. Exclude free Blink, abstract and level-50 entries.
+  Supply local vendors of equipment, ammunition, food, reagents and
+  containers, a bank with vault access, and a priest. Use §9.8.3
+  authority and pricing. A merchant listing always refers to an actual
+  sellable item and never to currency.
 
 ### 8.1 Persistence ordering and recovery (D7)
 
@@ -14055,6 +14097,7 @@ Use the player's own handle as the source for private 209 replies.
 
 ## 14. Version history
 
+- v0.4.15 — define bestiary, spawns, cast pools, loot normalization and service coverage.
 - v0.4.14 — project confirmed corpses independently of database clock skew.
 
 - v0.4.13 — resolve loot dependencies and specify durable ranged attacks.
