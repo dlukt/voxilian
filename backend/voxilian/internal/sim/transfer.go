@@ -22,13 +22,14 @@ type TransferReceipt struct {
 	GroundRevisions map[int64]int64
 }
 type pendingTransfer struct {
-	helpers []ritualHelper
-	pulse   *areaSpell
-	caster  EntityID
-	release *pendingCast
-	trade   *exchange
-	plan    itemPlan
-	routes  []CrossCellOp
+	activate *pendingCast
+	helpers  []ritualHelper
+	pulse    *areaSpell
+	caster   EntityID
+	release  *pendingCast
+	trade    *exchange
+	plan     itemPlan
+	routes   []CrossCellOp
 }
 
 func cloneView(v PlayerView) PlayerView {
@@ -236,6 +237,9 @@ func (e *Engine) FinishTransfer(r TransferReceipt, outcome ChangeOutcome) error 
 			e.validateTrade(ent.id)
 			if outcome == ChangeCommitted && e.refresh != nil {
 				e.refresh(ent.view())
+			}
+			if outcome == ChangeCommitted && t.activate != nil {
+				e.startPaidCast(ent, t.activate)
 			}
 			if t.release != nil && ent.id == t.caster {
 				e.finishRelease(ent, t.release, outcome == ChangeCommitted)

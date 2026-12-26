@@ -103,7 +103,7 @@ func (e *Engine) stepTrance(a *entity, tick uint32) {
 		return
 	}
 	b, check, err := e.checkCast(a, c)
-	if err != nil || check.Unlawful && !c.unlawful {
+	if err != nil || check.Unlawful && !c.unlawful || c.origin == OriginItem && !check.ClearSight {
 		e.breakTrance(a)
 		return
 	}

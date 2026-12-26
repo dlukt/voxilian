@@ -1135,7 +1135,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
 - [x] **M9-T14e7ii** Resolve verified item profiles and use potions
   and scrolls through the existing player change. Test prerequisites,
   fixed potency, payment, rollback and interruption.
-- [ ] **M9-T14e7iii** Admit targeted wand charges and depletion.
+- [x] **M9-T14e7iii** Admit targeted wand charges and depletion.
   Cover sight, legality, handle type and revalidation on completion.
 - [ ] **M9-T14e7iv** Implement the fire, vampire, healing and jolting
   implements with bounded targeting, effects and alignment.
