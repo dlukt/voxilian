@@ -66,11 +66,13 @@ type WorldEnter interface {
 // pendingEntry is the bounded ephemeral staged-entry metadata: at
 // most one per session, never persisted, never a history.
 type pendingEntry struct {
-	accountID   int64
-	characterID int64
-	entity      sim.EntityID
-	cell        world.CellCoord
-	staged      bool
+	accountID           int64
+	characterID         int64
+	entity              sim.EntityID
+	cell                world.CellCoord
+	staged              bool
+	plan                *entryBaseline
+	streaming, streamed bool
 }
 
 // WorldSessionRuntime composes SimIngress, PresenceRegistry, the
@@ -97,6 +99,7 @@ type WorldSessionRuntime struct {
 	// materialized state. Set before use via
 	// SetPlayerBootstrapLoader; no other mutation after wiring.
 	bootstrap PlayerBootstrapLoader
+	stream    *entryStream
 	// respawnForget is the optional T5c4 teardown hook dropping
 	// a session's ephemeral respawn correlation (spec §9.5.1l
 	// L6/L14). Nil disables it. Set before use via
@@ -253,7 +256,13 @@ func (r *WorldSessionRuntime) preparePlayerEnter(ctx context.Context, sid sessio
 		return fmt.Errorf("gateway: bootstrap character %d for %d: %w",
 			int64(boot.CharacterID), characterID, ErrWorldSpawnInvalid)
 	}
-	snap, err := r.sim.EnqueueAddPlayerEntityWithRecovery(ctx, boot)
+	var snap sim.EntitySnapshot
+	var plan *entryBaseline
+	if r.stream != nil {
+		snap, plan, err = r.stageStreamed(ctx, boot)
+	} else {
+		snap, err = r.sim.EnqueueAddPlayerEntityWithRecovery(ctx, boot)
+	}
 	if err != nil {
 		r.dropPending(sid)
 		switch {
@@ -274,11 +283,12 @@ func (r *WorldSessionRuntime) preparePlayerEnter(ctx context.Context, sid sessio
 		// Defensive: the reservation vanished under us (no path
 		// under the account guard does this). Remove the orphan
 		// rather than leak a sim entity.
-		_ = r.sim.EnqueueRemoveEntity(ctx, snap.ID)
+		_ = r.discardStaged(ctx, snap.ID)
 		return fmt.Errorf("gateway: staged entry vanished for session %d", uint64(sid))
 	}
 	p.entity = snap.ID
 	p.cell = snap.Cell
+	p.plan = plan
 	p.staged = true
 	staged = true
 	r.mu.Unlock()
@@ -301,7 +311,7 @@ func (r *WorldSessionRuntime) AbortEnter(ctx context.Context, sid session.ID) er
 		r.dropPending(sid)
 		return nil
 	}
-	if err := r.sim.EnqueueRemoveEntity(ctx, p.entity); err != nil {
+	if err := r.discardStaged(ctx, p.entity); err != nil {
 		return fmt.Errorf("gateway: abort staged entity: %w", err)
 	}
 	r.releasePlayer(ctx, p.characterID)
@@ -322,9 +332,13 @@ func (r *WorldSessionRuntime) AbortEnter(ctx context.Context, sid session.ID) er
 func (r *WorldSessionRuntime) CommitEnter(ctx context.Context, sid session.ID) error {
 	r.mu.Lock()
 	p, ok := r.pending[sid]
-	r.mu.Unlock()
-	if !ok || !p.staged {
+	if !ok || !p.staged || r.stream != nil && !p.streamed {
+		r.mu.Unlock()
 		return ErrWorldEntryNoPending
+	}
+	r.mu.Unlock()
+	if r.stream != nil {
+		return r.commitStreamed(ctx, sid, p)
 	}
 	if _, err := r.presence.Activate(sid, p.characterID, p.entity, p.cell, r.now()); err != nil {
 		return fmt.Errorf("gateway: commit presence: %w", err)

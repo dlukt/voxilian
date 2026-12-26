@@ -1240,7 +1240,7 @@ Exit: both `classic` (starter region) and `procedural` (seeded) playable; portal
 - [x] **M10-T4di** Reconcile a prepared epoch at cutover. Cover
   presentation changes, newly spawned and removed entities, shop
   delivery, visual stats and private HUD (§4.6, §7.4).
-- [ ] **M10-T4dii** Attach staged entry and terrain streaming to
+- [x] **M10-T4dii** Attach staged entry and terrain streaming to
   WorldSessionRuntime. Handle abort and post-barrier cleanup without
   leaking reservations (§4.6, §7.3.5).
 - [ ] **M10-T4diii** Verify physical ready ordering, failure and
