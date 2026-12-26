@@ -1,6 +1,6 @@
-# Voxilian Backend — Implementation Plan (v1.81)
+# Voxilian Backend — Implementation Plan (v1.82)
 
-> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.30).
+> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.31).
 > This file is the WHAT-ORDER + WHO-DOES-IT tracker.
 > If implementation discovers the spec is wrong, change the SPEC first
 > (separate commit), then implement — never silently diverge.
@@ -970,8 +970,16 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
 - [x] **M9-T14c6vi** Resolve Heat and Sandstorm pulses, entry,
   accuracy and monster casts with current safety and defenses.
   Fog is a wall (T14c8). Glow is equipment (T14e).
-- [ ] **M9-T14c7** Integrate Mana Bomb, Nodeburst, Bait, Holy Symbol
-  and other area actions with live targets and monster spell AI.
+- [ ] **M9-T14c7i** Implement Mana Bomb for learned and monster
+  casts. Check effective radius, mana loss and monster suppression.
+- [ ] **M9-T14c7ii** Implement Bait and Holy Symbol with targeted
+  fear, stable rolls, movement and expiry.
+- [ ] **M9-T14c7iii** Add validated mana-node identities, world
+  entities and durable meld bonuses without overwriting advancement.
+- [ ] **M9-T14c7iv** Expose node melding through owner-checked use
+  and prove persistence and recovery with a PG-backed client.
+- [ ] **M9-T14c7v** Implement Nodeburst with once-per-day state,
+  node removal and vital gains in a correlated release transaction.
   Seance, Final Rites and Dispel Illusion belong to T14d.
 - [ ] **M9-T14c8** Resolve the remaining walls, hazards, Ring
   of Flames and Sweep. Audit removal, interruption and double hits.

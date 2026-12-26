@@ -1,4 +1,4 @@
-# Voxilian Backend SPEC (v0.4.30)
+# Voxilian Backend SPEC (v0.4.31)
 
 > Living backend contract. See [the implementation plan](implementation-plan.md)
 > for verified work, dependencies and release gates. Requirements describe
@@ -14187,6 +14187,53 @@ ticks. These values carry no authority and are never saved.
   if its following period reaches or passes expiry, leaving
   just the final expiration timer.
 
+#### 9.7.22 Area actions and mana nodes (M9-T14c7)
+
+* Mana Bomb needs at least 12 player mana and the §9.7.19
+  permission checks. On successful release consume remaining
+  mana M once. A monster uses M = p/3 instead. Affect legal
+  targets within 6+p/20 meters with clear sight. Other players
+  lose M/2 + (M/2) × p/100 mana. Monsters affected by a player
+  cast get +1000 to the upper bound of casting and missile
+  rolls for ten seconds after the Antimagic Aura adjustment.
+  Do not stack this penalty or charge monsters the player pool.
+* Only relevant, legal monsters in range and sight respond to
+  Bait or Holy Symbol. Bait retargets on d100 < 25+p/2 for
+  idle creatures and 25+p/4 for occupied creatures. Holy Symbol
+  affects only undead. Compute 3p/4 + caster base HP − level/2
+  + caster karma − creature karma, subtract 5 if already targeting
+  and clamp to 2–98. A strictly lower d100 turns the undead
+  against the caster in fear for 540000/difficulty milliseconds.
+  Flee from that caster and suppress attacks against them until
+  expiry. A roll above chance+25 causes ordinary aggro instead.
+* Install static mana nodes as kind 7 world entities using the
+  §9.7.5 create/remove and visibility path. Use the single-bit
+  prototype IDs 1 through 4096 from blakston.khd except 1024
+  (guest-only). Reserve 512 for the Fey double and 4096 for
+  the Avar node with a world-provided alignment −1, 0 or +1.
+  Reject a nonzero opposite karma sign on that node. M10 places
+  the 12 nodes in both world modes. Extend §6.3 and §9.6 with
+  105 kind 2, using the existing u32 ID for a visible world
+  handle. Check the actual node, clear sight, distance strictly
+  below 3 m, active state and no-magic at both endpoints.
+  No duplicate meld. Apply §9.4.12 to current effective Mysticism,
+  increase maximum mana without refilling and store the exact
+  bonuses under advancement.mana_nodes (decimal ID to bonus).
+  Melding uses the critical character write and HUD refresh.
+* Nodeburst requires an owned node and no successful use today.
+  Use UTC days from the injected server clock and persist
+  advancement.nodeburst_day as floor(unix seconds / 86400).
+  Reject clock rollback. On paid release pick uniformly in
+  descending ID order among ordinary nodes, only considering
+  512 and 2048 when others are exhausted. Strip the selected
+  bonus from maximum mana. With n nodes before removal, gain
+  g = n² + n² × p/100. Add g mana up to 250 without reducing
+  a preexisting overage and g/2 HP using normal healing. Commit
+  the node list, day and adjusted vitals together. Only a
+  confirmed release emits success, school feedback and practice.
+  Failed, interrupted and repeated completions cannot consume
+  two nodes. Preserve unknown advancement fields.
+
 ### 9.8 Inventory and economy (M5–M8)
 
 * Every externally referenced object has a typed handle. Sim checks
@@ -14598,6 +14645,7 @@ Use the player's own handle as the source for private 209 replies.
 
 ## 14. Version history
 
+- v0.4.31 — specify area control, mana node melding and nodeburst release.
 - v0.4.30 — keep light and visual effect ids separate from the ability group.
 - v0.4.29 — specify perceived light, private effects and weather spells.
 - v0.4.28 — specify combat fields, discordance and committed death reactions.
