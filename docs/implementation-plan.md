@@ -752,7 +752,7 @@ Exit: bestiary live with spawners, AI timers, caster mobs, loot rolls.
   death with real WebSockets.
 - [x] **M7-T5** Run a repeatable, opt-in 5–15 minute smoke with
   assertions on AI, loot and ownership. [Observed results](population-smoke.md).
-- [ ] **M7 exit criteria met** (bounded CI smoke soak 5–15 min: spawners/AI/loot stable, no stuck mobs in metrics; 24 h soak recorded manually at launch per M12-T4).
+- [x] **M7 exit criteria met** (bounded CI smoke soak 5–15 min: spawners/AI/loot stable, no stuck mobs in metrics; 24 h soak recorded manually at launch per M12-T4).
 
 ## M8 — Trade / bank / vault
 
