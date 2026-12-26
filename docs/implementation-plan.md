@@ -1062,7 +1062,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   the immutable fact on the server and verify reload after changes.
 - [x] **M9-T14d6iiiA** Resolve static corpse handles and cast Portal
   of Life through the existing reserved worker. Publish only once.
-- [ ] **M9-T14d6iiiB** Verify the live spell against PostgreSQL,
+- [x] **M9-T14d6iiiB** Verify the live spell against PostgreSQL,
   including repeat attempts and pending-death recovery.
 - [ ] **M9-T14d6iv** Settle a corpse claim and character image
   together. Prove expiry, stale revisions and duplicate claim rollback.
