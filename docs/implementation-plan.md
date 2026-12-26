@@ -956,7 +956,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   grant benefits once after committed death. Cover player and mob.
 - [x] **M9-T14c5iv** Support bounded, owned, non-respawning mobs
   from installed profiles. Cover cleanup and reward exclusions.
-- [ ] **M9-T14c5v** Implement Martyr's Battleground, haunt chance
+- [x] **M9-T14c5v** Implement Martyr's Battleground, haunt chance
   on murder, Revenant pursuit, clearing and recovery.
 - [ ] **M9-T14c6** Resolve light, darkness, weather, Heat, Sandstorm,
   Flash and associated occupant effects.

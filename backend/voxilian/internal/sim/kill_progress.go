@@ -128,6 +128,7 @@ func (e *Engine) recordDefeat(victim *entity, killer EntityID, level int, monste
 
 func (e *Engine) confirmDefeat(victim *entity) {
 	e.grantDeathLink(victim)
+	e.confirmHaunt(victim)
 	recipients := victim.contributors
 	victim.contributors = nil
 	victim.killTarget = 0
@@ -164,6 +165,7 @@ func (e *Engine) defensePractice(p *entity, level int) {
 // generation only. Process them in defeat order after completion.
 func (e *Engine) applyCredits(p *entity) {
 	e.applyLinkGains(p)
+	p.applyHauntMark()
 	for len(p.killCredits) > 0 && p.change == nil && !p.recoveryRequired && !p.portalInFlight && p.lifeState == PlayerLifeAlive {
 		k := p.killCredits[0]
 		p.killCredits = p.killCredits[1:]

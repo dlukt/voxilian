@@ -82,6 +82,8 @@ type entity struct {
 	contributors   []creditRecipient
 	linkAtDeath    deathLink
 	linkReward     linkGains
+	haunt          haunting
+	hauntOnDeath   hauntRecipient
 
 	listener   songListener
 	conditions map[string]*timedSpell

@@ -295,6 +295,9 @@ func (e *Engine) Step() {
 			ent.history.Append(PositionSample{Tick: tick, Position: ent.position})
 			continue
 		}
+		if ent.isPlayer && ent.lifeState == PlayerLifeAlive && ent.durable != nil && (ent.haunt.pending != 0 || ent.durable.Flags&deathPenaltyFlagHaunted != 0) {
+			e.stepHaunt(ent)
+		}
 		if ent.linkReward.spell != 0 {
 			e.applyLinkGains(ent)
 		}

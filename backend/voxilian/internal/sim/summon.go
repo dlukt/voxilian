@@ -75,6 +75,13 @@ func (e *Engine) detachSummon(a *entity) {
 	e.population.temporary--
 	p, err := e.registry.lookup(a.mob.summon.owner)
 	if err == nil {
+		if p.haunt.live == a.id {
+			p.haunt.live = 0
+			if a.mob.hp == 0 {
+				p.haunt.pending = -1
+				p.applyHauntMark()
+			}
+		}
 		p.followers = slices.DeleteFunc(p.followers, func(id EntityID) bool { return id == a.id })
 	}
 }
@@ -84,7 +91,10 @@ func (e *Engine) summonExpired(p *entity) bool {
 		return false
 	}
 	owner, err := e.registry.lookup(s.owner)
-	return s.ends != 0 && e.elapsedTicks >= s.ends || err != nil || owner.lifeState != PlayerLifeAlive || owner.recoveryRequired
+	if s.ends != 0 && e.elapsedTicks >= s.ends || err != nil || owner.lifeState != PlayerLifeAlive || owner.recoveryRequired {
+		return true
+	}
+	return s.kind == revenantPursuit && (owner.durable.Flags&deathPenaltyFlagHaunted == 0 || !p.mob.inLeash(owner.position) || !e.hauntAllowed(owner))
 }
 func (s *summons) permits(id EntityID) bool {
 	if s == nil {

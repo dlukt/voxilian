@@ -105,6 +105,7 @@ func (e *Engine) damagePlayer(a, b *entity, damage int, spell uint16, unlawful b
 		effect = EffectLethal
 		if unlawful && a.isPlayer {
 			a.durable.Flags |= FlagMurderer
+			e.rollHaunt(a, b)
 		}
 	}
 	if result.Applied > 0 {
