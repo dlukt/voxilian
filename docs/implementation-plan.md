@@ -1195,7 +1195,7 @@ Exit: both `classic` (starter region) and `procedural` (seeded) playable; portal
 - [x] **M10-T2bi** Author the protected Underworld, install home
   and Underworld placements and exercise both real death routes.
   Check the release gate and access protections (§4.3, §9.5).
-- [ ] **M10-T2bii** Validate entry against live geometry and pending
+- [x] **M10-T2bii** Validate entry against live geometry and pending
   death. Handle sub-millimetre rounding beside solids and reject
   incompatible placements (§4.3).
 - [ ] **M10-T2biii** Resolve LeaveHold on the owner. Freeze the exit
