@@ -49,6 +49,9 @@ func (r ChatRequest) apply(e *Engine) ([]EntityID, error) {
 	if !r.Valid() || r.Muted || r.Channel == ChatGroup && r.Speaker.Group == 0 {
 		return nil, ErrActionDenied
 	}
+	if r.Channel == ChatSpeech && e.answerSpell(speaker, r.Text) {
+		return nil, nil
+	}
 	audience := make([]EntityID, 0, len(r.Viewers))
 	for _, recipient := range r.Viewers {
 		listener, err := e.registry.lookup(recipient.Entity)
@@ -76,7 +79,7 @@ func (r ChatRequest) apply(e *Engine) ([]EntityID, error) {
 }
 
 // EnqueueChat evaluates distances from one consistent owner turn. It
-// never exposes other players' positions or changes the speaker's state.
+// never broadcasts a private answer to an active spell prompt.
 func (e *Engine) EnqueueChat(ctx context.Context, r ChatRequest) ([]EntityID, error) {
 	r.Viewers = slices.Clone(r.Viewers)
 	return submitOwner(ctx, e, r)

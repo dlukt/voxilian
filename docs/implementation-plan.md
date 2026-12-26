@@ -998,7 +998,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   transfer caps and the single moving-target cloud (§9.7.24).
 - [x] **M9-T14d2i** Implement the delayed Rescue return with
   anti-escape, destination, death and wraparound checks (§9.7.25).
-- [ ] **M9-T14d2ii** Define validated travel sites and a private
+- [x] **M9-T14d2ii** Define validated travel sites and a private
   prompt. Resolve Elusion through a time-limited spoken choice.
 - [ ] **M9-T14d2iii** Deliver private spell notices to the current
   controller, including invalid choices and timeouts.

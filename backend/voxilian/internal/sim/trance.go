@@ -52,6 +52,10 @@ func (e *Engine) startPaidCast(a *entity, c *pendingCast) {
 	c.start = e.CurrentTick()
 	a.trance = c
 	e.combatEffect(EffectCastStarted, a.id, a, c.spell.ID, 0)
+	if c.spell.Effect == "elusion" {
+		e.beginElusion(a, c)
+		return
+	}
 	e.stepTrance(a, c.start)
 }
 
@@ -59,6 +63,9 @@ func (e *Engine) breakTrance(a *entity) {
 	e.stopChannel(a.id)
 	delete(a.conditions, "mana_focus")
 	if c := a.trance; c != nil {
+		if c.choice != nil {
+			e.notify(a.id, "The spell ended before you could finish.")
+		}
 		a.trance = nil
 		e.combatEffect(EffectInterrupted, a.id, a, c.spell.ID, 0)
 	}
@@ -67,6 +74,12 @@ func (e *Engine) breakTrance(a *entity) {
 func (e *Engine) stepTrance(a *entity, tick uint32) {
 	c := a.trance
 	if c == nil {
+		return
+	}
+	if c.choice != nil && c.choice.answer == "" {
+		if e.elapsedTicks >= c.choice.deadline {
+			e.breakTrance(a)
+		}
 		return
 	}
 	if !e.updateWarp(a, c, tick) {
@@ -136,6 +149,8 @@ func (e *Engine) resolvePaidSpell(a, b *entity, c *pendingCast) error {
 		return e.influenceMonsters(a, c)
 	case "sweep":
 		return e.sweep(a, c)
+	case "elusion":
+		return e.elude(a, c)
 	case "rescue":
 		return e.scheduleRescue(a, c)
 	case "nodeburst":

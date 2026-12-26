@@ -33,6 +33,7 @@ type CastPlan struct {
 	TranceTicks uint32
 }
 type pendingCast struct {
+	choice          *spokenChoice
 	warp            int
 	spell           SpellProfile
 	target          EntityID

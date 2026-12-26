@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"math"
+	"slices"
 	"sync/atomic"
 	"time"
 
@@ -44,6 +45,10 @@ type EngineConfig struct {
 // Movement, Anomaly, Vitals, and Death MAY be nil, which selects an
 // internal no-op (output observers must never stall the sim owner).
 type EngineDeps struct {
+	TravelSites []world.TravelSite
+	// Notice is an owner-only nonblocking private system message.
+	Notice func(EntityID, string)
+
 	// AutomaticChanges uses the same bounded admission and terminal
 	// receipt rule for single-character changes, including paid shots.
 	AutomaticChanges func(PlayerChange) bool
@@ -101,6 +106,8 @@ type EngineDeps struct {
 // background ticker. The owner explicitly drives simulation with Run
 // (production) or Step (tests); both execute the SAME step core.
 type Engine struct {
+	travelSites      []world.TravelSite
+	notice           func(EntityID, string)
 	manaNodes        map[EntityID]ManaNode
 	automaticChanges func(PlayerChange) bool
 
@@ -169,7 +176,11 @@ func NewEngine(cfg EngineConfig, deps EngineDeps) (*Engine, error) {
 	if deps.RunGate == nil {
 		return nil, fmt.Errorf("%w: nil run gate", ErrInvalidConfig)
 	}
+	if !world.ValidTravelSites(deps.TravelSites) {
+		return nil, fmt.Errorf("%w: invalid travel sites", ErrInvalidConfig)
+	}
 	return &Engine{
+		travelSites: slices.Clone(deps.TravelSites), notice: deps.Notice,
 		automaticChanges: deps.AutomaticChanges,
 
 		automaticTransfers: deps.AutomaticTransfers,
