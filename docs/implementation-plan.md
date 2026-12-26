@@ -1632,7 +1632,7 @@ Exit: prod compose deployable; outage/shutdown behaviors demonstrated; load gate
 - [x] **M12-T3c2** Run the client over loopback WebSockets against
   the compiled application. Exercise signed login, ACKs, reauth,
   concurrent writes, cancellation, timeout and cleanup.
-- [ ] **M12-T3d1** Prepare repeatable returning player groups on
+- [x] **M12-T3d1** Prepare repeatable returning player groups on
   isolated PG18. Check entry and bindings with the compiled world,
   including the sparring pair, banker and concentrated walkers.
 - [ ] **M12-T3d2** Drive staggered movement, combat, chat and bank
