@@ -1,4 +1,4 @@
-# Voxilian Backend SPEC (v0.4.43)
+# Voxilian Backend SPEC (v0.4.44)
 
 > Living backend contract. See [the implementation plan](implementation-plan.md)
 > for verified work, dependencies and release gates. Requirements describe
@@ -14741,6 +14741,70 @@ pre-existing potions use the same dispatcher in M9-T14e7.
   mana up to the absolute 250 ceiling and consume the crystal, even
   if full. Stop a trance only when that debit commits.
 
+#### 9.7.34 Magic on held equipment (M9-T14e4)
+
+Use the supplied equipment spells, Item, Weapon, WeaponAttribute,
+WeapAttCursed, WeapAttEnchanted, WeapAttSpellType, ItemAttShroud
+and ItemAttMisdirection behavior. Resolve v1 targeting as follows.
+
+* A nonzero 104 target can denote a private inventory handle from
+  this presence. Dispatch separately from world entities. Keep the
+  resolved item identity out of entity IDs and all client messages.
+  Require a non-hostile equipment spell, one directly held equipment
+  instance in pack or matching worn slot, no ammunition, valid
+  prototype, live creation timer if any and magic allowed here.
+  Never infer equipment from a zero target or another player.
+  Check both before payment and at release. A vanished item interrupts
+  without retargeting. The caster anchors 210 effects.
+* Apply §9.7.31 modification with unchanged identity and location.
+  Edit only owned attribute keys. Preserve unrelated JSON values,
+  including exact integers. Use absolute UTC seconds for attribute
+  deadlines. Round positive fractional seconds up. Expired attributes
+  have no gameplay or inspection effect, even immediately on reload.
+  Prune expired records on the next attribute write. Never reset
+  timers on movement or ownership change. Disallow enchantments on
+  Hunter Sword, Spiritual Hammer, Unique Weapon and Black Dagger.
+* Mend 13 requires 0 < hits < current maximum. Allow weapons and
+  durable body, hand, head and shield gear except Hunter Sword,
+  Black Dagger, Royal Shirt, Soldier Shield, Torch and faction
+  shields. Set both hits and instance maximum to floor(current
+  maximum × clamp(75+floor(p/5),75,95)/100). Preserve that maximum
+  through subsequent wear, repair and ranged hit calculations.
+* For Glow 153, Shroud 82, Enchant Weapon 61, Holy Weapon 60
+  and Unholy Weapon 59, use (d4 + floor(p/3)) hours. Glow requires
+  a working weapon. Sample once at admission from floor(L/2)..L,
+  L = 20 + floor(p/3). Replace only a strictly weaker glow. Use
+  the stronger of current personal light and equipped weapon glow.
+* Enchant Weapon replaces the mundane weapon bit with magic. Holy
+  and Unholy add their respective spell bit to the weapon signature.
+  Exclude all three if the weapon has intrinsic magic, any spell
+  element or a live dedication. Preserve physical tags and any ranged
+  ammunition tags. Expiry returns to the base signature.
+* Curse Weapon 85 adds a single curse for clamp(floor((p+1)/4),
+  1,25) hours plus 1..3600 seconds. Roll strength from floor(p/20)
+  to floor(p/10). Subtract twice the respective hit and damage
+  modifiers indexed by strength 0..9. Hit modifiers are
+  [50,0,100,50,0,100,50,150,100,0], damage [0,1,0,1,2,1,2,0,2,3].
+  A worn cursed weapon cannot be unequipped, displaced or surrendered
+  while alive, including through trade, vault or disarm. Actual death
+  still uses its own policy. Shroud uses the same strength roll.
+  It blocks new enchantments, weakening, swapping and shattering,
+  while allowing repair and identification.
+* Artifice 84 adds a single false description for 1+floor(p/25)
+  hours plus 1..1800 seconds, without changing actual combat stats.
+  Use the base misdirection strength zero, support stored stronger
+  values. Select one plausible bonus description at creation.
+  Identify 80 gives a private full description without changing the
+  item. Reveal 81 persists discovery of previously hidden bonuses
+  and curses, stripping misdirection only if twice its strength
+  is strictly below p. Practice Reveal only on new discovery.
+* Reserve channel 0 of 117 for `/inspect <item handle>` alongside
+  banking commands. Return a bounded, private 209 description with
+  typed, visible details only. Include misdirection on ordinary
+  inspection, show its presence and real attributes on full inspection.
+  Never expose internal IDs, absolute timestamps or raw JSON. Keep
+  inspection commands out of public chat and leave 211 unchanged.
+
 ### 9.8 Inventory and economy (M5–M8)
 
 * Every externally referenced object has a typed handle. Sim checks
@@ -15152,6 +15216,7 @@ Use the player's own handle as the source for private 209 replies.
 
 ## 14. Version history
 
+- v0.4.44 — specify private equipment targeting and durable item enchantments.
 - v0.4.43 — specify distillation recipes and durable mana crystal charges.
 - v0.4.42 — specify creation probabilities and durable temporary equipment lifetimes.
 - v0.4.41 — define critical item changes and divide the remaining spell work.

@@ -1,6 +1,6 @@
-# Voxilian Backend — Implementation Plan (v1.102)
+# Voxilian Backend — Implementation Plan (v1.103)
 
-> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.43).
+> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.44).
 > This file is the WHAT-ORDER + WHO-DOES-IT tracker.
 > If implementation discovers the spec is wrong, change the SPEC first
 > (separate commit), then implement — never silently diverge.
@@ -1097,8 +1097,20 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
 - [x] **M9-T14e3iv** Implement confirmed crystal consumption and test
   both forms of alchemy through real seed and PostgreSQL. Route
   distilled potion consumption through the shared item path in e7.
-- [ ] **M9-T14e4** Implement private equipment targeting, enchantment
-  timers, identification, concealment, repair and weapon effects.
+- [ ] **M9-T14e4i** Route cast handles by kind in the gateway.
+  Test session, generation and namespace isolation.
+- [ ] **M9-T14e4ii** Add direct equipment targeting through persistence
+  and owner revalidation. Implement Mend with per-instance maximum hits.
+- [ ] **M9-T14e4iii** Implement timed item attributes and Glow at the
+  equipment and lighting boundaries.
+- [ ] **M9-T14e4iv** Resolve Enchant, Holy and Unholy Weapon in melee
+  and ranged damage signatures without altering shared templates.
+- [ ] **M9-T14e4v** Implement Curse Weapon penalties and enforce
+  wielded ownership through every item, trade and disarm path.
+- [ ] **M9-T14e4vi** Implement Shroud, Artifice, Identify and Reveal.
+  Test arbitrary metadata survival and practice eligibility.
+- [ ] **M9-T14e4vii** Expose private inspection, verify direct targeting
+  against real seed and PostgreSQL and check post-reload effects.
 - [ ] **M9-T14e5** Implement Remove Curse, Brittle, Shatter and Swap.
   Verify two-party changes and protected items.
 - [ ] **M9-T14e6** Resolve Bond and Blood Inheritance through group
