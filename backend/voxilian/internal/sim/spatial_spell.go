@@ -77,7 +77,7 @@ func (e *Engine) spellTarget(a, b *entity, s SpellProfile, power int) (TargetRes
 			if s.Target != "self" || s.Harmful || !PKEligible(a.vitals.BaseMaxHP, a.durable.Flags) {
 				return TargetResolution{}, ErrActionDenied
 			}
-		} else if s.Target != "player" || !s.Harmful || !b.isPlayer || a == b || b.morph(e.CurrentTick()) != nil {
+		} else if s.Target != "player" || !s.Harmful || !b.isPlayer || a == b || b.morph(e.gameTick()) != nil {
 			return TargetResolution{}, ErrActionDenied
 		}
 		if !e.canSummon(a, copyAt(b, s.Effect, power)) {
@@ -92,11 +92,11 @@ func (e *Engine) spellTarget(a, b *entity, s SpellProfile, power int) (TargetRes
 			return TargetResolution{}, ErrActionDenied
 		}
 	case "illusionary_form", "morph":
-		if s.Harmful || s.Target != "self" || a.condition("morph", e.CurrentTick()) != nil || s.Effect == "illusionary_form" && a.condition("illusionary_form", e.CurrentTick()) != nil || e.formTotal(power, s.Effect == "morph") == 0 {
+		if s.Harmful || s.Target != "self" || a.condition("morph", e.gameTick()) != nil || s.Effect == "illusionary_form" && a.condition("illusionary_form", e.gameTick()) != nil || e.formTotal(power, s.Effect == "morph") == 0 {
 			return TargetResolution{}, ErrActionDenied
 		}
 	case "denial":
-		if s.Harmful || s.Target != "self" || a.vitals.HP >= a.healthLimit() || a.condition("denial", e.CurrentTick()) != nil {
+		if s.Harmful || s.Target != "self" || a.vitals.HP >= a.healthLimit() || a.condition("denial", e.gameTick()) != nil {
 			return TargetResolution{}, ErrActionDenied
 		}
 	case "seance":
@@ -185,39 +185,39 @@ func (e *Engine) spellTarget(a, b *entity, s SpellProfile, power int) (TargetRes
 		return TargetResolution{}, ErrActionDenied
 	}
 	if key, _, _ := spellAilment(s.Effect, power); key != "" {
-		if !s.Harmful || b.condition(key, e.CurrentTick()) != nil {
+		if !s.Harmful || b.condition(key, e.gameTick()) != nil {
 			return TargetResolution{}, ErrActionDenied
 		}
 	}
 	if _, ward := personalWard(s.Effect, power); ward {
-		if s.Harmful || b.condition(s.Effect, e.CurrentTick()) != nil {
+		if s.Harmful || b.condition(s.Effect, e.gameTick()) != nil {
 			return TargetResolution{}, ErrActionDenied
 		}
 	}
 	switch s.Effect {
 	case "mark_of_dishonor":
-		if !s.Harmful || b.condition(s.Effect, e.CurrentTick()) != nil {
+		if !s.Harmful || b.condition(s.Effect, e.gameTick()) != nil {
 			return TargetResolution{}, ErrActionDenied
 		}
 	case "blind", "dazzle":
-		if !s.Harmful || !b.canBlind(s.Effect, e.CurrentTick()) {
+		if !s.Harmful || !b.canBlind(s.Effect, e.gameTick()) {
 			return TargetResolution{}, ErrActionDenied
 		}
 	case "hold":
-		if !s.Harmful || !b.canHold(e.CurrentTick()) {
+		if !s.Harmful || !b.canHold(e.gameTick()) {
 			return TargetResolution{}, ErrActionDenied
 		}
 	case "purify", "purge":
 		negative := s.Effect == "purify"
-		if negative != (a == b) || negative == s.Harmful || len(b.dispellable(negative, e.CurrentTick())) == 0 {
+		if negative != (a == b) || negative == s.Harmful || len(b.dispellable(negative, e.gameTick())) == 0 {
 			return TargetResolution{}, ErrActionDenied
 		}
 	case "cure_poison", "cure_disease":
-		if s.Harmful || !b.needsCure(s.Effect, e.CurrentTick()) {
+		if s.Harmful || !b.needsCure(s.Effect, e.gameTick()) {
 			return TargetResolution{}, ErrActionDenied
 		}
 	case "mana_focus":
-		if a != b || s.Harmful || a.condition(s.Effect, e.CurrentTick()) != nil {
+		if a != b || s.Harmful || a.condition(s.Effect, e.gameTick()) != nil {
 			return TargetResolution{}, ErrActionDenied
 		}
 	case "mystic_touch":
@@ -324,7 +324,7 @@ func (e *Engine) placeRemap(p *entity, dest world.Vec3) error {
 }
 
 func (e *Engine) publishRelocation(p *entity) {
-	update := e.finalize(p, e.CurrentTick(), 0, false, false)
+	update := e.finalize(p, e.gameTick(), 0, false, false)
 	update.Remapped = true
 	if e.movement != nil {
 		e.movement.OnMovement(update)

@@ -7,7 +7,7 @@ import "encoding/json"
 type ItemSpellResolver func(proto int32) (SpellProfile, bool)
 
 func (e *Engine) itemCastReady(p *entity, it PlayerInventoryItemState, delay int) error {
-	now := e.CurrentTick()
+	now := e.gameTick()
 	if p.trance != nil || p.cannotAttack(now) || p.vitals.HP <= 0 || !p.combat.valid() || p.portalInFlight || e.jigAt(p) != nil || it.ID <= 0 || it.Slot != "pack" || !validSpellItem(it) || e.expired(it) {
 		return ErrActionDenied
 	}
@@ -77,7 +77,7 @@ func (e *Engine) useConsumable(p *entity, it PlayerInventoryItemState, potion bo
 	after := p.view()
 	anchor := p.stomachAnchorTick
 	if potion {
-		ticks := e.CurrentTick() - anchor
+		ticks := e.gameTick() - anchor
 		if ticks >= 1<<31 {
 			return PlayerChange{}, ErrInvalidRuntimeElapsed
 		}

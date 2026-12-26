@@ -20,7 +20,7 @@ func (e *Engine) attackSpell(a, b *entity, c *pendingCast) error {
 	// original caster, while the defender is the source of a reflected hit.
 	source, victim := a, b
 	hit := *c
-	if ward := b.condition("deflect", e.CurrentTick()); ward != nil && a != b {
+	if ward := b.condition("deflect", e.gameTick()); ward != nil && a != b {
 		draw, err := rollBounded(e.rng, 0, 100)
 		if err != nil {
 			return err
@@ -36,7 +36,7 @@ func (e *Engine) attackSpell(a, b *entity, c *pendingCast) error {
 	} else if c.origin == OriginItem {
 		origin = OriginItem
 	}
-	focus := a.focusPower(e.CurrentTick())
+	focus := a.focusPower(e.gameTick())
 	bonus := 5
 	if s.FocusBonus != nil {
 		bonus = *s.FocusBonus
@@ -79,7 +79,7 @@ func (e *Engine) startTouch(a *entity, c *pendingCast) error {
 	if err != nil {
 		return err
 	}
-	a.touch = &timedSpell{spell: c.spell, source: a.id, power: c.power, start: e.CurrentTick(), duration: uint32(duration)}
+	a.touch = &timedSpell{spell: c.spell, source: a.id, power: c.power, start: e.gameTick(), duration: uint32(duration)}
 	e.combatEffect(EffectCastResolved, a.id, a, c.spell.ID, 0)
 	return nil
 }
@@ -120,7 +120,7 @@ func (e *Engine) applyIllusion(a, b *entity, c *pendingCast, loss, ms int) error
 	}
 	// The absolute loss is already capped to current HP - 1. No extra
 	// floor, armor, resistance, or damage cap can be introduced here.
-	lossState := &timedSpell{source: a.id, spell: c.spell, start: e.CurrentTick(), duration: uint32(ticks)}
+	lossState := &timedSpell{source: a.id, spell: c.spell, start: e.gameTick(), duration: uint32(ticks)}
 	_, err = e.routeDamage(a, b, damageIntent{amount: loss, spell: c.spell.ID, unlawful: c.unlawful, illusion: lossState})
 	return err
 }
@@ -171,7 +171,7 @@ func (e *Engine) enchant(a, b *entity, c *pendingCast, ms, amount int) error {
 		return ErrInvalidCastTiming
 	}
 	return e.routeEffect(a, b, func(target *entity) error {
-		now := e.CurrentTick()
+		now := e.gameTick()
 		if target.condition(s.Effect, now) != nil {
 			return ErrActionDenied
 		}

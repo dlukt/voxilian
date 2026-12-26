@@ -14,7 +14,7 @@ func (p *entity) battleOffense(tick uint32) int {
 // Attack modifiers act after weapon proficiency and attribute scaling.
 // A miss never consumes a bonus draw.
 func (e *Engine) battleDamage(a *entity, raw int) (int, error) {
-	tick := e.CurrentTick()
+	tick := e.gameTick()
 	if b := a.condition("bless", tick); b != nil {
 		bonus, err := rollBounded(e.rng, 0, b.amount/33)
 		if err != nil {

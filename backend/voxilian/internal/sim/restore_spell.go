@@ -57,7 +57,7 @@ func (e *Engine) planVitalTransfer(a, b *entity, effect string, power int) (vita
 	switch effect {
 	case "breath_of_life":
 		ceiling := min(to.MaxHP, 130)
-		if b.condition("mark_of_dishonor", e.CurrentTick()) != nil {
+		if b.condition("mark_of_dishonor", e.gameTick()) != nil {
 			ceiling = min(ceiling, to.BaseMaxHP)
 		} else {
 			ceiling = min(130, 3*ceiling/2)
@@ -123,12 +123,12 @@ func (e *Engine) transferVitals(a, b *entity, c *pendingCast) error {
 		e.commitRuntimeVitals(a, plan.sender, "spell transfer sender")
 		e.commitRuntimeVitals(target, plan.receiver, "spell transfer recipient")
 		if c.spell.Effect == "mystic_touch" {
-			e.reconcileMana(a, e.CurrentTick())
-			e.reconcileMana(target, e.CurrentTick())
+			e.reconcileMana(a, e.gameTick())
+			e.reconcileMana(target, e.gameTick())
 		}
 		if plan.effect == EffectHeal {
-			e.reconcileHealth(a, e.CurrentTick())
-			e.reconcileHealth(target, e.CurrentTick())
+			e.reconcileHealth(a, e.gameTick())
+			e.reconcileHealth(target, e.gameTick())
 		}
 		e.combatEffect(plan.effect, a.id, target, c.spell.ID, plan.gain)
 		return nil

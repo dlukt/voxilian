@@ -61,7 +61,7 @@ func (e *Engine) mobChanceBase(p *entity, base int) int {
 	if e.roomAt(p, "antimagic_aura") != nil {
 		base = base * 3 / 2
 	}
-	if t := p.condition("mana_bomb", e.CurrentTick()); t != nil {
+	if t := p.condition("mana_bomb", e.gameTick()); t != nil {
 		base += t.amount
 	}
 	return base

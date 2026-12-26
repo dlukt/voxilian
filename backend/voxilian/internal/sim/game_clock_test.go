@@ -128,3 +128,42 @@ func TestGameplayClockSwingAndFood(t *testing.T) {
 		}
 	})
 }
+
+func TestGameplayClockCastAndRelocation(t *testing.T) {
+	t.Run("casting", func(t *testing.T) {
+		s := healingSpell()
+		e, id := casterFixture(t, 0, s, reagentStack(8, 4, 3), reagentStack(3, 5, 1))
+		e.tick.Store(math.MaxUint32 - 12)
+		first, err := e.BeginCast(id, 0, s.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err = e.FinishPlayerChange(first.Change.Token, ChangeAborted); err != nil {
+			t.Fatal(err)
+		}
+		pauseGameplay(e, 1200)
+		steps(t, e, 39)
+		if _, err = e.BeginCast(id, 0, s.ID); !errors.Is(err, ErrCombatCooldown) {
+			t.Fatal("cast unlocked early", err)
+		}
+		e.Step()
+		next, err := e.BeginCast(id, 0, s.ID)
+		if err != nil || next.TranceTicks != first.TranceTicks || next.Payment.ManaCharge != first.Payment.ManaCharge {
+			t.Fatal("wrong postcast deadline or cost", err)
+		}
+	})
+	t.Run("travel", func(t *testing.T) {
+		var movement MovementUpdate
+		e := mustEngine(t, 20, EngineDeps{RNG: newTestRNG(9), Clock: newManualClock(), Movement: MovementSinkFunc(func(u MovementUpdate) { movement = u })})
+		e.tick.Store(math.MaxUint32 - 10)
+		id := personalPlayer(t, e, 60)
+		pauseGameplay(e, 1200)
+		dest := world.Vec3{X: 35}
+		if err := e.relocate(entOf(t, e, id), dest); err != nil {
+			t.Fatal(err)
+		}
+		if movement.Tick != e.CurrentTick() || !movement.Remapped || movement.Position != dest {
+			t.Fatal("relocation used a gameplay timestamp", movement, e.CurrentTick())
+		}
+	})
+}

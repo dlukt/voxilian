@@ -1481,7 +1481,7 @@ Exit: E2E login → WS → world against configured realm using a headless test 
   regeneration, digestion and death deadlines at wrap (§5.2, §10.2).
 - [x] **R4c2** Use gameplay time for combat, equipment and item changes.
   Check cooldowns and item costs with paused timers.
-- [ ] **R4c3** Preserve spell timing for casts, item spells, restoration,
+- [x] **R4c3** Preserve spell timing for casts, item spells, restoration,
   combat spells, room effects and travel. Check grace across tick wrap.
 - [ ] **R4c4** Preserve time for areas, holds, walls, summons, trances,
   nodes and transfers. Check expiry and event timestamps.
