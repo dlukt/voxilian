@@ -44,6 +44,7 @@ type EngineConfig struct {
 // Movement, Anomaly, Vitals, and Death MAY be nil, which selects an
 // internal no-op (output observers must never stall the sim owner).
 type EngineDeps struct {
+	Progression  Progression
 	Refresh      func(PlayerView)
 	WorldEvents  WorldObserver
 	DeathRuntime DeathRuntime
@@ -87,28 +88,30 @@ type EngineDeps struct {
 // background ticker. The owner explicitly drives simulation with Run
 // (production) or Step (tests); both execute the SAME step core.
 type Engine struct {
-	refresh      func(PlayerView)
-	worldEvents  WorldObserver
-	ground       groundState
-	walls        map[EntityID][]wallElement
-	deathRuntime DeathRuntime
-	combatEvents CombatObserver
-	spells       SpellResolver
-	equipment    EquipmentResolver
-	tickHz       int
-	tickDur      time.Duration
-	dt           float64
-	clock        Clock
-	rng          RNG
-	collision    CollisionWorld
-	runGate      RunGate
-	movement     MovementSink
-	anomaly      MovementObserver
-	vitalsObs    PlayerVitalsObserver
-	death        DeathPresentationSink
-	food         FoodResolver
-	tick         atomic.Uint32
-	registry     *registry
+	progression   Progression
+	deferredGains map[EntityID]PlayerChange
+	refresh       func(PlayerView)
+	worldEvents   WorldObserver
+	ground        groundState
+	walls         map[EntityID][]wallElement
+	deathRuntime  DeathRuntime
+	combatEvents  CombatObserver
+	spells        SpellResolver
+	equipment     EquipmentResolver
+	tickHz        int
+	tickDur       time.Duration
+	dt            float64
+	clock         Clock
+	rng           RNG
+	collision     CollisionWorld
+	runGate       RunGate
+	movement      MovementSink
+	anomaly       MovementObserver
+	vitalsObs     PlayerVitalsObserver
+	death         DeathPresentationSink
+	food          FoodResolver
+	tick          atomic.Uint32
+	registry      *registry
 	// ingress is the bounded owner-command mailbox (spec §5.2.10):
 	// exactly SimIngressCapacity slots, built once in NewEngine
 	// (never nil, never rebuilt). runState tracks Run ownership;
@@ -138,6 +141,7 @@ func NewEngine(cfg EngineConfig, deps EngineDeps) (*Engine, error) {
 		return nil, fmt.Errorf("%w: nil run gate", ErrInvalidConfig)
 	}
 	return &Engine{
+		progression:  deps.Progression,
 		refresh:      deps.Refresh,
 		worldEvents:  deps.WorldEvents,
 		ground:       newGroundState(),
@@ -226,6 +230,9 @@ func (e *Engine) Step() {
 		ent := e.registry.verifyResident(item)
 		if ent == nil {
 			continue
+		}
+		if len(e.deferredGains) != 0 {
+			e.retryGain(ent)
 		}
 		if ent.changeError() != nil || ent.isPlayer && ent.lifeState == PlayerLifeDeathPenaltyPersisting {
 			// A penalty-quiesced player performs NO gameplay

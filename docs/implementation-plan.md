@@ -678,7 +678,7 @@ Exit: skills/HP advance by use per M59 math; trainers gate by learn points.
 
 - [x] **M6-T1a** Gate math, 75-swing checks, caps, window and counter
   persistence, injected-roll golden vectors (§9.7.6).
-- [ ] **M6-T1b** Resolve catalog profiles and link successful actions
+- [x] **M6-T1b** Resolve catalog profiles and link successful actions
   to owner progression. Stage gains with durable, correlated completion.
 - [ ] **M6-T1c** Bounded persistence and private ability updates.
   Prove write-through and the 1–99 curve on PG.

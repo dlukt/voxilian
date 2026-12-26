@@ -77,7 +77,9 @@ func (e *Engine) stepTrance(a *entity, tick uint32) {
 	a.trance = nil
 	if err := e.resolvePaidSpell(a, b, c); err != nil {
 		e.combatEffect(EffectCastFailed, a.id, a, c.spell.ID, 0)
+		return
 	}
+	e.train(a, practiceUse{ref: AbilityRef{ID: c.spell.ID, Spell: true}})
 }
 
 func (e *Engine) resolvePaidSpell(a, b *entity, c *pendingCast) error {

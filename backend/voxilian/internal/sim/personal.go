@@ -105,6 +105,9 @@ func (e *Engine) PlayerPersonalAction(id EntityID, action PersonalAction) (Playe
 		return PlayerStatus{}, err
 	}
 	ent.actedSinceEntry = true
+	if action.Kind == UseSkill {
+		e.train(ent, practiceUse{ref: AbilityRef{ID: action.SkillID}})
+	}
 	return ent.status(), nil
 }
 

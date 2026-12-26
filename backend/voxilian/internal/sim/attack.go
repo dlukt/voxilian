@@ -127,6 +127,9 @@ func (e *Engine) PlayerAttack(source, target EntityID) (AttackResult, error) {
 		return AttackResult{}, err
 	}
 	out := AttackResult{SwingResult: swing}
+	if swing.Proficiency != 0 {
+		defer e.train(a, practiceUse{ref: AbilityRef{ID: swing.Stroke}, proficiency: swing.Proficiency})
+	}
 	if !swing.Hit.Landed {
 		e.combatEffect(EffectMiss, source, b, 0, 0)
 		return out, nil
