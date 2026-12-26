@@ -992,7 +992,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   mitigation, capped HP and no AI, loot or advancement.
 - [x] **M9-T14c8ivA** Resolve Sweep across multiple ground claims with
   one transfer. Test rollback and competition for loot.
-- [ ] **M9-T14c8ivB** Verify Sweep with PostgreSQL, including bag
+- [x] **M9-T14c8ivB** Verify Sweep with PostgreSQL, including bag
   contents, revisions, the movement ledger and failed transactions.
 - [ ] **M9-T14d** Movement, awareness, illusion, summons and corpse
   interactions with live target, volume and ownership checks.
