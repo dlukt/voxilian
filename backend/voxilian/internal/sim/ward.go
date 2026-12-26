@@ -43,9 +43,75 @@ func (e *Engine) variableEnchantment(a, b *entity, c *pendingCast, ms, amount in
 }
 
 func (l *loadout) addWards(p *entity, tick uint32) {
+	if t := p.condition("armor_of_gort", tick); t != nil {
+		l.gort = t.amount
+	}
+	if t := p.condition("umbrella", tick); t != nil {
+		l.umbrella = t.amount
+		l.defense = append(l.defense, DefenseModifier{DefensePower: 250})
+	}
+	for _, key := range []string{"magic_shield", "shadow_form"} {
+		if t := p.condition(key, tick); t != nil {
+			l.defense = append(l.defense, DefenseModifier{DefensePower: t.amount})
+		}
+	}
 	for _, rule := range resistanceWards {
 		if t := p.condition(rule.key, tick); t != nil {
 			l.resists = append(l.resists, ResistanceEntry{IsSpell: true, Tag: rule.tag, Value: t.amount})
 		}
 	}
+}
+
+type personalEffect struct {
+	ms, amount int
+	variable   bool
+}
+
+// A single definition controls admission, duplicate checks and release.
+func personalWard(key string, p int) (personalEffect, bool) {
+	if rule, ok := resistanceWard(key); ok {
+		return personalEffect{(rule.seconds + rule.perPower*p) * 1000, p/rule.divisor + rule.bonus, true}, true
+	}
+	switch key {
+	case "resist_poison":
+		return personalEffect{900000, min(99, max(10, p)), true}, true
+	case "magic_shield":
+		return personalEffect{60000 * (1 + (p+5)/10), 50 + 2*p, false}, true
+	case "armor_of_gort":
+		return personalEffect{60000 * (1 + p/8), p, false}, true
+	case "umbrella":
+		return personalEffect{(40 + 6*p) * 1000, p, true}, true
+	case "shadow_form":
+		return personalEffect{(60 + 3*p) * 1000, 30, false}, true
+	}
+	return personalEffect{}, false
+}
+
+// Magical protection follows worn defenses and precedes resistance.
+// The attacker supplies the undead trait. Neither the client's claim
+// nor the damage mask by itself can trigger Umbrella.
+func (l loadout) magicalReduction(rng RNG, source *entity, damage int, class DamageClass) (int, error) {
+	if damage == 0 {
+		return 0, nil
+	}
+	if l.gort > 0 {
+		absorb, err := rollBounded(rng, 0, l.gort/25)
+		if err != nil {
+			return 0, err
+		}
+		absorb = min(4, max(1, absorb))
+		limit := 15
+		switch class {
+		case DamageClassWeaponSpell:
+			absorb, limit = absorb/2, 20
+		case DamageClassSpell:
+			absorb, limit = 0, 25
+		}
+		damage = min(limit, max(1, damage-absorb))
+	}
+	if l.umbrella > 0 && source != nil && source.mob != nil && source.mob.slot.profile.Flags&MobUndead != 0 {
+		fraction := l.umbrella / 20
+		damage = max(1, damage-(damage/10*fraction+damage%10*fraction/10))
+	}
+	return damage, nil
 }

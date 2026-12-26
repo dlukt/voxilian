@@ -50,6 +50,7 @@ type bonuses struct {
 	Damage int `json:"damage"`
 }
 type loadout struct {
+	gort, umbrella                             int
 	ammoItem                                   PlayerInventoryItemState
 	ammo                                       Equipment
 	weaponItem                                 PlayerInventoryItemState
@@ -180,7 +181,7 @@ func (p *entity) victim() VictimSnapshot {
 	return VictimSnapshot{HP: p.vitals.HP, BaseMaxHP: p.vitals.BaseMaxHP, Outlaw: p.durable.Flags&FlagOutlaw != 0, Murderer: p.durable.Flags&FlagMurderer != 0}
 }
 
-func (l loadout) mitigate(rng RNG, p *entity, damage int, sig DamageSignature) (int, BlockOutcome, error) {
+func (l loadout) mitigate(rng RNG, source, p *entity, damage int, sig DamageSignature) (int, BlockOutcome, error) {
 	var block BlockOutcome
 	if sig.Weapon != 0 && l.shield {
 		roll, err := RollBlock(rng, p.skill(404), p.combat.Agility, l.shieldBonus)
@@ -194,7 +195,11 @@ func (l loadout) mitigate(rng RNG, p *entity, damage int, sig DamageSignature) (
 	if err != nil {
 		return 0, block, err
 	}
-	resisted, err := ApplyResistance(after.FinalDamage, ResolveResistance(l.resists, sig))
+	adjusted, err := l.magicalReduction(rng, source, after.FinalDamage, class)
+	if err != nil {
+		return 0, block, err
+	}
+	resisted, err := ApplyResistance(adjusted, ResolveResistance(l.resists, sig))
 	if err != nil {
 		return 0, block, err
 	}

@@ -23,7 +23,7 @@ func (e *Engine) spellTarget(a, b *entity, s SpellProfile, power int) (TargetRes
 	if b.mob != nil && (s.Effect != "attack" && s.Effect != "drain" && s.Effect != "illusion" || !s.Harmful) {
 		return TargetResolution{}, ErrActionDenied
 	}
-	if _, ward := resistanceWard(s.Effect); ward || s.Effect == "resist_poison" {
+	if _, ward := personalWard(s.Effect, power); ward {
 		if s.Harmful || b.condition(s.Effect, e.CurrentTick()) != nil {
 			return TargetResolution{}, ErrActionDenied
 		}
@@ -150,7 +150,7 @@ func (e *Engine) areaHit(a, b *entity, c *pendingCast, value int, sig DamageSign
 	if err != nil {
 		return DamageResult{}, err
 	}
-	damage, _, err := l.mitigate(e.rng, b, value, sig)
+	damage, _, err := l.mitigate(e.rng, a, b, value, sig)
 	if err != nil {
 		return DamageResult{}, err
 	}

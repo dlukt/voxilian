@@ -3,13 +3,13 @@ package sim
 // Executable reports whether a player cast has a live resolution path.
 // An unimplemented effect must never arm cooldowns or take payment.
 func (s SpellProfile) Executable() bool {
-	if _, ok := resistanceWard(s.Effect); ok {
+	if _, ok := personalWard(s.Effect, 1); ok {
 		return true
 	}
 	switch s.Effect {
 	case "purge", "purify":
 		return true
-	case "cure_poison", "cure_disease", "resist_poison":
+	case "cure_poison", "cure_disease":
 		return true
 	case "mana_focus":
 		return true
@@ -31,7 +31,7 @@ func KnownSpellEffect(effect string) bool {
 		return true
 	}
 	switch effect {
-	case "animate", "anonymity", "antimagic_aura", "apparition", "armor_of_gort", "artifice",
+	case "animate", "anonymity", "antimagic_aura", "apparition", "artifice",
 		"bait", "bless", "blind", "blood_inheritance", "bond", "bramble_wall",
 		"brittle", "civility", "cloak", "conciliation", "create_food", "create_weapon",
 		"crystalize_mana", "curse_weapon", "darkness", "dazzle",
@@ -42,16 +42,16 @@ func KnownSpellEffect(effect string) bool {
 		"free_action", "gaze_of_the_basilisk", "glow", "haste", "heat", "hold",
 		"holy_symbol", "holy_weapon", "hunt", "identify", "illusionary_form",
 		"invigorate", "invisibility", "jig", "karahols_curse", "killing_fields", "light",
-		"magic_shield", "mana_bomb", "mana_convergence",
+		"mana_bomb", "mana_convergence",
 		"mark_of_dishonor", "martyrs_battleground", "melancholy", "mend", "mirth", "morph",
 		"mystic_touch", "night_vision", "nodeburst", "poison_fog", "portal_of_life",
 		"profane_resonance", "qorbane", "reflection", "rejuvenate",
 		"remove_curse", "rescue",
 		"restorate", "reveal", "ring_of_flames",
-		"sacred_resonance", "sandstorm", "seance", "seduce", "shadow_form", "shadow_rift",
+		"sacred_resonance", "sandstorm", "seance", "seduce", "shadow_rift",
 		"shalillebane", "shatter", "shatterlock", "shroud", "silence", "spellbane", "spider_web",
 		"spiritual_hammer", "spore_burst", "summon_cow", "super_strength", "swap", "sweep",
-		"truce", "truth", "umbrella", "unholy_weapon", "vertigo", "warp_time",
+		"truce", "truth", "unholy_weapon", "vertigo", "warp_time",
 		"winds":
 		return true
 	}

@@ -889,7 +889,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   rules for players and enemy casters. Item curses belong to T14e.
 - [x] **M9-T14b1** Integrate seven elemental, alignment and general
   magic wards with the existing resistance resolver (§9.7.11).
-- [ ] **M9-T14b2** Resolve Magic Shield, Armor of Gort, Shadow Form
+- [x] **M9-T14b2** Resolve Magic Shield, Armor of Gort, Shadow Form
   and Umbrella against weapons, spells, mixed hits and undead.
 - [ ] **M9-T14b3** Deflect a directed attack once on release.
   Verify costs, power, damage attribution, drain and failure paths.

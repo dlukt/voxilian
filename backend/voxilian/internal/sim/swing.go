@@ -182,7 +182,7 @@ func (e *Engine) resolveSwing(source, target EntityID, paid *pendingShot) (Swing
 	if b.mob != nil {
 		result.Damage, err = b.mob.mitigate(result.Raw, sig)
 	} else {
-		result.Damage, result.Block, err = defense.mitigate(e.rng, b, result.Raw, sig)
+		result.Damage, result.Block, err = defense.mitigate(e.rng, a, b, result.Raw, sig)
 	}
 	return result, err
 }
