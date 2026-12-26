@@ -50,6 +50,12 @@ const (
 	minInt32Float = float64(math.MinInt32)
 )
 
+// Floor to the containing metre before division. Dividing first can
+// round a tiny negative displacement to negative zero at the origin.
+func cellAxis(n float64) float64 {
+	return math.Floor(math.Floor(n) / CellSizeMeters)
+}
+
 // ValidatePosition reports whether p is a legal simulation position:
 // every component finite, and the floored X/Z cells fit int32.
 func ValidatePosition(p Vec3) error {
@@ -59,8 +65,8 @@ func ValidatePosition(p Vec3) error {
 	if math.IsInf(p.X, 0) || math.IsInf(p.Y, 0) || math.IsInf(p.Z, 0) {
 		return ErrInvalidPosition
 	}
-	fx := math.Floor(p.X / float64(CellSizeMeters))
-	fz := math.Floor(p.Z / float64(CellSizeMeters))
+	fx := cellAxis(p.X)
+	fz := cellAxis(p.Z)
 	if fx < minInt32Float || fx > maxInt32Float {
 		return ErrInvalidPosition
 	}
@@ -77,8 +83,8 @@ func CellForPosition(p Vec3) (CellCoord, error) {
 	if err := ValidatePosition(p); err != nil {
 		return CellCoord{}, err
 	}
-	fx := math.Floor(p.X / float64(CellSizeMeters))
-	fz := math.Floor(p.Z / float64(CellSizeMeters))
+	fx := cellAxis(p.X)
+	fz := cellAxis(p.Z)
 	return CellCoord{X: int32(fx), Z: int32(fz)}, nil
 }
 

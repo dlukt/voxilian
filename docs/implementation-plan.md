@@ -1176,7 +1176,7 @@ Exit: both `classic` (starter region) and `procedural` (seeded) playable; portal
 - [x] **M10-T1a** Freeze the WorldSource interface, shared world.toml
   values and portal format. Test malformed manifests, boundaries and
   the same portal fixture in Go and headless Godot (§4.1).
-- [ ] **M10-T1b** Encode and decode the classic 218 chunk payload.
+- [x] **M10-T1b** Encode and decode the classic 218 chunk payload.
   Verify negative cells, limits, corrupt inputs and cross-language
   golden vectors (§4.1).
 - [ ] **M10-T1c** Add strict world configuration, environment

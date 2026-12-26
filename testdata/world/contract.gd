@@ -29,10 +29,11 @@ func _init() -> void:
     check(contains(gate, low) and contains(gate, Vector3(-17.01, 2, -3)), "inside")
     check(not contains(gate, Vector3(-17, 0, -2)), "exclusive edge")
     check(point(portals.get_value(key, "destination")) == Vector3(-306, 0, 7), "destination")
+    check_chunk(manifest)
     if failed:
         quit(1)
         return
-    print("world manifest and portal vectors passed")
+    print("world manifest, portal and chunk vectors passed")
     quit()
 
 func point(v: Array) -> Vector3:
@@ -42,3 +43,34 @@ func point(v: Array) -> Vector3:
 # exactly where one trigger ends and another can begin.
 func contains(box: AABB, p: Vector3) -> bool:
     return box.has_point(p) and p.x < box.end.x and p.y < box.end.y and p.z < box.end.z
+
+func check_chunk(manifest: ConfigFile) -> void:
+    var raw := FileAccess.get_file_as_string("res://testdata/world/chunk_v1.hex")
+    var bytes := raw.strip_edges().hex_decode()
+    if bytes.is_empty():
+        check(false, "chunk fixture not found")
+        return
+    check(bytes[0] == manifest.get_value("format", "chunk_encoding"), "encoding")
+    var result := PackedByteArray()
+    for i in range(1, bytes.size(), 3):
+        var count := bytes.decode_u16(i)
+        var material := bytes[i + 2]
+        check(count > 0 and result.size() + count <= 4096, "run length")
+        for _j in count:
+            result.append(material)
+    check(result.size() == 4096, "voxel count")
+    var cell := Vector2i(-2, 3)
+    var idx := 3
+    var first := Vector3i(32 * cell.x + 16 * (idx & 1), -1, 32 * cell.y + 16 * (idx >> 1))
+    var local := Vector3i(-45, 0, 112) - first
+    var offset := local.x + 16 * local.z + 256 * local.y
+    check(offset == 259, "negative cell offset")
+    for j in result.size():
+        var name := "air"
+        if j < 256:
+            name = "grass"
+        elif j == offset or j == offset + 1:
+            name = "planks"
+        elif j == 511:
+            name = "timber"
+        check(result[j] == manifest.get_value("material", name), "wrong material")
