@@ -710,7 +710,7 @@ Exit: bestiary live with spawners, AI timers, caster mobs, loot rolls.
   respawn deadlines, blocked placement and fresh identities.
 - [x] **M7-T2a1** Staggered chase, wander and attack decisions,
   targeting, flight, regrouping and leases (§9.7.7).
-- [ ] **M7-T2c** Bounded navigation, fine collision and handoff.
+- [x] **M7-T2c** Bounded navigation, fine collision and handoff.
   Verify blocked pursuit and cross-cell races before enabling attacks.
 - [ ] **M7-T2a2** Mob melee, armor, retaliation and §9.5 fatal attacks.
 - [ ] **M7-T2b** Mob spell selection, mana gates, trances, melee

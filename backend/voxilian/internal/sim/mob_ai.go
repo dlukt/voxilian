@@ -64,6 +64,9 @@ func (e *Engine) chooseEnemy(p *entity) *entity {
 	var best *entity
 	bestScore := math.Inf(1)
 	for _, candidate := range e.nearby(p.position, sight) {
+		if m.path.ignored == candidate.id && !slotDue(m.path.retry, e.CurrentTick()) {
+			continue
+		}
 		if !e.canPursue(p, candidate) || candidate.change != nil {
 			continue
 		}

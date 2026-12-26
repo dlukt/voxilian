@@ -19,6 +19,7 @@ type spawnSlot struct {
 }
 
 type PopulationStats struct {
+	BlockedMoves, PathExpansions, Abandoned          uint64
 	ChaseDecisions, WanderDecisions, AttackDecisions uint64
 	Active, Waiting                                  int
 	Spawned, Blocked                                 uint64
@@ -29,6 +30,7 @@ type population struct {
 	stats PopulationStats
 }
 type liveMob struct {
+	path                    mobPath
 	ai                      mobBrain
 	slot                    *spawnSlot
 	hp, maxHP, mana, rating int
