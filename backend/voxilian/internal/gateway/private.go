@@ -1,0 +1,90 @@
+package gateway
+
+import (
+	"errors"
+	"math"
+	"unicode/utf8"
+
+	"github.com/dlukt/voxilian/internal/proto"
+	"github.com/dlukt/voxilian/internal/session"
+	"github.com/dlukt/voxilian/internal/sim"
+)
+
+func (r *FanoutRuntime) privateFrame(sid session.ID, opcode uint16, encode func(*proto.Encoder)) error {
+	err := r.tryCritical(sid, opcode, func(e *proto.Encoder) error { encode(e); return nil })
+	if err != nil {
+		r.failRecipient(sid, "private update", err)
+	}
+	return err
+}
+
+// SendInventory publishes authoritative upserts. Validate the entire batch
+// before allocating any handles. Even maximum-size slots fit 60 entries
+// per frame (12 + 2 + 60*(2+19+1024) < 64 KiB).
+func (r *FanoutRuntime) SendInventory(owner sim.EntityID, items []sim.PlayerInventoryItemState) error {
+	for _, it := range items {
+		if it.ID <= 0 || it.ProtoID < 1 || it.ProtoID > math.MaxUint16 || it.Qty < 1 || it.Qty > math.MaxUint16 ||
+			len(it.Slot) > proto.MaxStringBytes || !utf8.ValidString(it.Slot) {
+			return errors.New("gateway: unrepresentable inventory state")
+		}
+	}
+	for len(items) > 0 {
+		n := min(60, len(items))
+		batch := proto.InventoryDelta{Items: make([]proto.InventoryEntry, 0, n)}
+		var sid session.ID
+		for _, it := range items[:n] {
+			current, h, err := r.presence.inventoryHandle(owner, it.ID, false)
+			if err != nil {
+				return err
+			}
+			sid = current
+			batch.Items = append(batch.Items, proto.InventoryEntry{Item: uint32(h), Proto: uint16(it.ProtoID), Qty: uint16(it.Qty), Hits: it.Hits, Slot: it.Slot})
+		}
+		if err := r.privateFrame(sid, proto.OpcodeInventoryDelta, batch.Encode); err != nil {
+			return err
+		}
+		items = items[n:]
+	}
+	return nil
+}
+
+func (r *FanoutRuntime) RemoveInventory(owner sim.EntityID, item int64) error {
+	sid, h, err := r.presence.inventoryHandle(owner, item, true)
+	if err != nil || h == 0 {
+		return err
+	}
+	return r.privateFrame(sid, proto.OpcodeEntityRemove, proto.EntityRemove{Entity: uint32(h)}.Encode)
+}
+
+func flagValue(on bool) int32 {
+	if on {
+		return 1
+	}
+	return 0
+}
+
+// SendStatus sends a full consistent private HUD (§9.6).
+func (r *FanoutRuntime) SendStatus(owner sim.EntityID, status sim.PlayerStatus) error {
+	sid, ok := r.presence.Controller(owner)
+	if !ok || !r.isReady(sid) {
+		return ErrPresenceNotFound
+	}
+	h, ok, err := r.presence.VisibleHandle(sid, owner)
+	if err != nil || !ok {
+		return ErrPresenceNotFound
+	}
+	v := status.Vitals
+	if max(v.HP, v.BaseMaxHP, v.MaxHP, v.Mana, v.MaxMana) > math.MaxInt32 {
+		return errors.New("gateway: unrepresentable vitals")
+	}
+	msg := proto.StatGroup{Entity: uint32(h), Stats: []proto.StatEntry{
+		{StatID: 1, Value: int32(v.HP), Max: int32(v.BaseMaxHP), CurMax: int32(v.MaxHP)},
+		{StatID: 2, Value: int32(v.Mana), Max: int32(v.MaxMana), CurMax: int32(v.MaxMana)},
+		{StatID: 3, Value: int32(v.Vigor), Min: 1, Max: 200, CurMax: int32(v.RestThreshold)},
+		{StatID: 4, Value: int32(v.Stomach), Max: 100, CurMax: 100},
+		{StatID: 5, Value: flagValue(status.Resting), Max: 1, CurMax: 1},
+		{StatID: 6, Value: flagValue(status.Safety), Max: 1, CurMax: 1},
+		{StatID: 7, Value: flagValue(v.WindSeconds > 0), Max: 1, CurMax: 1},
+	}}
+	return r.privateFrame(sid, proto.OpcodeStatGroup, msg.Encode)
+}

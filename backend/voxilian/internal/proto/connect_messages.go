@@ -186,6 +186,7 @@ const (
 	ErrorCodeBadBudget      uint16 = 10
 	ErrorCodeRateLimited    uint16 = 11
 	ErrorCodeInvalidHandle  uint16 = 12
+	ErrorCodeActionDenied   uint16 = 13
 )
 
 // ErrorMessage is opcode 202 (S→C): {code u16, message string}.

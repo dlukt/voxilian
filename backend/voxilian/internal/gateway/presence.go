@@ -126,6 +126,9 @@ type presence struct {
 	// whole epoch.
 	forward map[sim.EntityID]NetEntityID
 	reverse map[NetEntityID]sim.EntityID
+	// Private handles share the epoch allocator but are never viewers.
+	inventory map[int64]NetEntityID
+	private   map[NetEntityID]int64
 	// next is the next handle to allocate; 0 is the exhaustion
 	// sentinel (never allocated, never wrapped to).
 	next NetEntityID
@@ -403,14 +406,9 @@ func (r *PresenceRegistry) EnsureVisible(sid session.ID, entity sim.EntityID) (N
 	if h, ok := p.forward[entity]; ok {
 		return h, false, nil
 	}
-	if p.next == InvalidNetEntityID {
-		return InvalidNetEntityID, false, ErrNetEntityIDExhausted
-	}
-	h := p.next
-	if h == NetEntityID(math.MaxUint32) {
-		p.next = InvalidNetEntityID
-	} else {
-		p.next++
+	h, err := p.allocate()
+	if err != nil {
+		return 0, false, err
 	}
 	p.forward[entity] = h
 	p.reverse[h] = entity
@@ -588,4 +586,60 @@ func (r *PresenceRegistry) AllowIntent(sid session.ID, now time.Time) (bool, err
 		return false, ErrPresenceNotFound
 	}
 	return p.intent.allow(now), nil
+}
+
+// allocate runs under the registry write lock. Zero marks exhaustion.
+func (p *presence) allocate() (NetEntityID, error) {
+	if p.next == InvalidNetEntityID {
+		return 0, ErrNetEntityIDExhausted
+	}
+	h := p.next
+	if h == NetEntityID(math.MaxUint32) {
+		p.next = InvalidNetEntityID
+	} else {
+		p.next++
+	}
+	return h, nil
+}
+
+// ResolveInventory only resolves handles from this active epoch's
+// private inventory, never visible entities or another player's items.
+func (r *PresenceRegistry) ResolveInventory(sid session.ID, h NetEntityID) (int64, bool) {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	p := r.bySess[sid]
+	if p == nil {
+		return 0, false
+	}
+	id, ok := p.private[h]
+	return id, ok
+}
+
+// inventoryHandle keys by the non-reused sim identity to fence a stale
+// completion racing with a new presence for the same session.
+func (r *PresenceRegistry) inventoryHandle(owner sim.EntityID, item int64, remove bool) (session.ID, NetEntityID, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	p := r.byEntity[owner]
+	if p == nil {
+		return 0, 0, ErrPresenceNotFound
+	}
+	h := p.inventory[item]
+	if remove {
+		delete(p.inventory, item)
+		delete(p.private, h)
+	} else if h == 0 {
+		var err error
+		h, err = p.allocate()
+		if err != nil {
+			return 0, 0, err
+		}
+		if p.inventory == nil {
+			p.inventory = make(map[int64]NetEntityID)
+			p.private = make(map[NetEntityID]int64)
+		}
+		p.inventory[item] = h
+		p.private[h] = item
+	}
+	return p.sessionID, h, nil
 }
