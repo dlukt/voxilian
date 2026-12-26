@@ -1,6 +1,6 @@
-# Voxilian Backend — Implementation Plan (v1.148)
+# Voxilian Backend — Implementation Plan (v1.149)
 
-> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.78).
+> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.79).
 > This file is the WHAT-ORDER + WHO-DOES-IT tracker.
 > If implementation discovers the spec is wrong, change the SPEC first
 > (separate commit), then implement — never silently diverge.
@@ -1542,6 +1542,9 @@ Exit: prod compose deployable; outage/shutdown behaviors demonstrated; load gate
   and restart. Test forbidden DDL, seeding, audit updates and migrations.
 - [x] **M12-T1d1** Prevent migration and seed writes while a world is
   running. Prove mutual exclusion, status checks and release on failure.
+- [ ] **M12-T1d1b** After claiming ownership, verify the release again
+  under the world lock. Reject a migration, catalog or grant change
+  between the initial read-only checks and exclusive startup.
 - [ ] **M12-T1d2** Require verified TLS and safe server settings in
   production mode before connecting. Cover migration, grant, seed and
   serve. Preserve the local setup.

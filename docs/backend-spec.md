@@ -1,4 +1,4 @@
-# Voxilian Backend SPEC (v0.4.78)
+# Voxilian Backend SPEC (v0.4.79)
 
 > Living backend contract. See [the implementation plan](implementation-plan.md)
 > for verified work, dependencies and release gates. Requirements describe
@@ -15952,6 +15952,12 @@ and an already-current upgrade remain available. Drain the previous
 server before the first deployment step. Do not start a competing
 world between steps.
 
+Once the world claim succeeds, verify the login, schema and catalog
+again on the claimed pool before loading mutable state. Deployment
+can finish during the interval between the initial checks and the
+claim, including during discovery of identity keys. Discard the
+claim and exit if the new deployment differs from the release.
+
 The production profile sets `production: true` through
 `VOX_PRODUCTION` for every game command. Require authenticated
 PostgreSQL TLS with hostname verification on every configured host,
@@ -16250,6 +16256,7 @@ give SUB SLOT PROTO QTY
 
 ## 14. Version history
 
+- v0.4.79 — recheck the deployed release after acquiring world ownership.
 - v0.4.78 — specify offline deployment locks and verified production connections.
 - v0.4.77 — specify database grant and startup checks for the production role.
 - v0.4.76 — specify isolated deployment, image promotion and runtime database access.
