@@ -7,6 +7,8 @@ func (s SpellProfile) Executable() bool {
 		return true
 	}
 	switch s.Effect {
+	case "enfeeble", "dement", "vertigo":
+		return true
 	case "purge", "purify":
 		return true
 	case "cure_poison", "cure_disease":
@@ -35,9 +37,9 @@ func KnownSpellEffect(effect string) bool {
 		"bait", "blind", "blood_inheritance", "bond", "bramble_wall",
 		"brittle", "civility", "cloak", "conciliation", "create_food", "create_weapon",
 		"crystalize_mana", "curse_weapon", "darkness", "dazzle",
-		"death_link", "defile", "dement", "denial", "detect_evil", "detect_good",
+		"death_link", "defile", "denial", "detect_evil", "detect_good",
 		"detect_invisible", "discordance", "disharmony", "dispel_illusion", "distill",
-		"eagle_eyes", "eavesdrop", "elusion", "enchant_weapon", "enfeeble", "evil_twin", "fade",
+		"eagle_eyes", "eavesdrop", "elusion", "enchant_weapon", "evil_twin", "fade",
 		"feign_death", "final_rites", "flash", "fog", "forces_of_light", "foresight",
 		"free_action", "gaze_of_the_basilisk", "glow", "haste", "heat", "hold",
 		"holy_symbol", "holy_weapon", "hunt", "identify", "illusionary_form",
@@ -51,7 +53,7 @@ func KnownSpellEffect(effect string) bool {
 		"sacred_resonance", "sandstorm", "seance", "seduce", "shadow_rift",
 		"shalillebane", "shatter", "shatterlock", "shroud", "silence", "spellbane", "spider_web",
 		"spiritual_hammer", "spore_burst", "summon_cow", "swap", "sweep",
-		"truce", "truth", "unholy_weapon", "vertigo", "warp_time",
+		"truce", "truth", "unholy_weapon", "warp_time",
 		"winds":
 		return true
 	}

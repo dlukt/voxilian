@@ -18,6 +18,11 @@ func (p *entity) refreshAttributes(tick uint32) {
 	if x := p.condition("dementia", tick); x != nil {
 		effective.Intellect = max(1, effective.Intellect-x.amount)
 	}
+	if x := p.condition("vertigo", tick); x != nil {
+		effective.Might = max(1, effective.Might-x.amount)
+		effective.Aim = max(1, effective.Aim-x.amount)
+		effective.Agility = max(1, effective.Agility-x.amount)
+	}
 	effective.Might = min(70, effective.Might)
 	p.combat = effective
 }
@@ -55,7 +60,7 @@ func (e *Engine) applyExposure(a, b *entity, x Exposure) error {
 		id = 15
 	case "palsy":
 		id = 16
-		amount = min(amount, b.combat.Might-1)
+		amount = min(amount, b.naturalCombat.Might-1)
 	case "dementia":
 		id = 69
 		amount = min(amount, b.combat.Intellect-1)
@@ -71,7 +76,16 @@ func (e *Engine) startCondition(p *entity, c *timedSpell) {
 		v := p.vitals
 		v.Vigor = max(1, v.Vigor-20)
 		e.commitRuntimeVitals(p, v, "poison vigor")
-	case "palsy", "dementia", "super_strength":
+	case "palsy":
+		delete(p.conditions, "super_strength")
+		if p.isPlayer {
+			c.amount = min(c.amount, p.naturalCombat.Might-1)
+		}
+		p.refreshAttributes(c.start)
+	case "dementia":
+		c.amount = min(c.amount, p.naturalCombat.Intellect-1)
+		p.refreshAttributes(c.start)
+	case "super_strength", "vertigo":
 		p.refreshAttributes(c.start)
 	}
 }
@@ -107,4 +121,25 @@ func (e *Engine) stepConditions(p *entity, tick uint32) {
 			e.combatEffect(EffectHit, poison.source, p, poison.spell.ID, result.Applied)
 		}
 	}
+}
+
+// A spell and creature contact may inflict the same disease. Preserve
+// the casting spell number for combat events but share the condition.
+func spellAilment(effect string, p int) (key string, ms, amount int) {
+	switch effect {
+	case "enfeeble":
+		return "palsy", (300 + 16*p) * 100, 1 + p/3
+	case "dement":
+		return "dementia", (300 + 16*p) * 100, 1 + p/3
+	case "vertigo":
+		return "vertigo", (10 + p/2) * 250, 15 + p/10
+	}
+	return "", 0, 0
+}
+
+func (p *entity) palsyAdjusted(value int, tick uint32) int {
+	if p.condition("palsy", tick) != nil {
+		return max(1, value*3/4)
+	}
+	return value
 }

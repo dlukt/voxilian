@@ -20,8 +20,13 @@ func (s SpellProfile) selfCast() bool {
 }
 
 func (e *Engine) spellTarget(a, b *entity, s SpellProfile, power int) (TargetResolution, error) {
-	if b.mob != nil && (s.Effect != "attack" && s.Effect != "drain" && s.Effect != "illusion" || !s.Harmful) {
+	if b.mob != nil && (s.Effect != "attack" && s.Effect != "drain" && s.Effect != "illusion" && s.Effect != "enfeeble" || !s.Harmful) {
 		return TargetResolution{}, ErrActionDenied
+	}
+	if key, _, _ := spellAilment(s.Effect, power); key != "" {
+		if !s.Harmful || b.condition(key, e.CurrentTick()) != nil {
+			return TargetResolution{}, ErrActionDenied
+		}
 	}
 	if _, ward := personalWard(s.Effect, power); ward {
 		if s.Harmful || b.condition(s.Effect, e.CurrentTick()) != nil {

@@ -94,6 +94,11 @@ func (e *Engine) stepTrance(a *entity, tick uint32) {
 
 func (e *Engine) resolvePaidSpell(a, b *entity, c *pendingCast) error {
 	s := c.spell
+	if key, ms, amount := spellAilment(s.Effect, c.power); key != "" {
+		disease := *c
+		disease.spell.Effect = key
+		return e.variableEnchantment(a, b, &disease, ms, amount)
+	}
 	if spec, ok := personalWard(s.Effect, c.power); ok {
 		if spec.variable {
 			return e.variableEnchantment(a, b, c, spec.ms, spec.amount)

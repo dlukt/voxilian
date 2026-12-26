@@ -14,6 +14,7 @@ func (e *Engine) stepMob(p *entity, tick uint32) {
 	if m.hp <= 0 {
 		return
 	}
+	e.expireConditions(p, tick)
 	e.stepIllusions(p, tick)
 	if m.mana < m.slot.profile.Mana && slotDue(m.manaDue, tick) {
 		m.mana++
@@ -54,6 +55,9 @@ func (e *Engine) mobSpellAllowed(a, b *entity, s SpellProfile) bool {
 	d2 := distanceSquared(a.position, b.position)
 	if d2 > float64(s.Range*s.Range) || !e.clearSight(a.position, b.position, d2) {
 		return false
+	}
+	if key, _, _ := spellAilment(s.Effect, mobSpellPower); key != "" {
+		return b.condition(key, e.CurrentTick()) == nil
 	}
 	switch s.Effect {
 	case "attack", "drain", "illusion":

@@ -59,7 +59,7 @@ func (e *Engine) Mob(id EntityID) (MobView, error) {
 	if m == nil {
 		return MobView{}, ErrActionDenied
 	}
-	return MobView{Held: ent.heldAt(e.CurrentTick()), Activity: m.ai.activity, Target: m.ai.target, Entity: ent.snapshot(), Proto: m.slot.profile.ID, HP: m.hp, MaxHP: m.maxHP, Mana: m.mana, Offense: m.rating, Defense: m.rating, Home: m.home}, nil
+	return MobView{Held: ent.heldAt(e.CurrentTick()), Activity: m.ai.activity, Target: m.ai.target, Entity: ent.snapshot(), Proto: m.slot.profile.ID, HP: m.hp, MaxHP: m.maxHP, Mana: m.mana, Offense: ent.palsyAdjusted(m.rating, e.CurrentTick()), Defense: m.rating, Home: m.home}, nil
 }
 
 func (e *Engine) Population() PopulationStats {
