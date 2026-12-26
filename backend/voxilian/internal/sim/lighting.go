@@ -86,6 +86,7 @@ func (e *Engine) perceive(p *entity) Perception {
 	return out
 }
 func (e *Engine) updatePerception(p *entity) {
+	e.updateAppearance(p)
 	if p.flashUntil <= e.elapsedTicks && p.perception == (Perception{}) && len(e.areas.cells[p.cell]) == 0 && len(p.conditions) == 0 {
 		return
 	}

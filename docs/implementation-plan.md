@@ -1012,7 +1012,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   notices and validated chat audiences (§9.7.27).
 - [x] **M9-T14d3ii** Implement Detect Good, Evil and Invisible,
   Cloak, Fade and Invisibility. Compute per-observer visual cues.
-- [ ] **M9-T14d3iiiA** Emit changes from the simulation with retry on
+- [x] **M9-T14d3iiiA** Emit changes from the simulation with retry on
   queue saturation. Include initial creature traits in WorldEvent.
 - [ ] **M9-T14d3iiiB** Project cues on existing handles during entry,
   movement, expiry and observer changes. Test audience isolation.

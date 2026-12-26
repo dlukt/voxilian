@@ -199,7 +199,7 @@ func (e *Engine) mobEvent(p *entity, removed bool) {
 	} else if profile.Hostile() {
 		kind = KindHostile
 	}
-	e.worldEvents(WorldEvent{Entity: p.id, Kind: kind, Proto: profile.ID, Tick: e.CurrentTick(), Position: p.position, Removed: removed})
+	e.worldEvents(WorldEvent{Appearance: p.look(e.CurrentTick()), Entity: p.id, Kind: kind, Proto: profile.ID, Tick: e.CurrentTick(), Position: p.position, Removed: removed})
 }
 func (e *Engine) retireMob(p *entity) {
 	s := p.mob.slot

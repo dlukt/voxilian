@@ -59,3 +59,19 @@ func (v Appearance) Project(subject Appearance, kind uint8) VisualState {
 	}
 	return out
 }
+
+// AppearanceObserver optionally shares the movement queue. A rejected
+// update is re-evaluated next tick against the last admitted state.
+type AppearanceObserver interface {
+	OnAppearance(EntityID, Appearance) bool
+}
+
+func (e *Engine) updateAppearance(p *entity) {
+	next := p.look(e.CurrentTick())
+	if next == p.appearance {
+		return
+	}
+	if sink, ok := e.movement.(AppearanceObserver); !ok || sink.OnAppearance(p.id, next) {
+		p.appearance = next
+	}
+}

@@ -23,12 +23,13 @@ const (
 )
 
 type WorldEvent struct {
-	Entity   EntityID
-	Kind     uint8
-	Proto    uint16
-	Position world.Vec3
-	Tick     uint32
-	Removed  bool
+	Appearance Appearance
+	Entity     EntityID
+	Kind       uint8
+	Proto      uint16
+	Position   world.Vec3
+	Tick       uint32
+	Removed    bool
 }
 
 type WorldObserver func(WorldEvent)

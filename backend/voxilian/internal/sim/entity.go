@@ -73,6 +73,7 @@ type entity struct {
 	weather        weatherState
 	flashUntil     uint64
 	perception     Perception
+	appearance     Appearance
 	followers      []EntityID
 	acceptsGifts   bool
 	mob            *liveMob

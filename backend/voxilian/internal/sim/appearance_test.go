@@ -78,3 +78,42 @@ func TestFadeBreakAndCloakChance(t *testing.T) {
 		t.Fatal(got)
 	}
 }
+
+type retryAppearance struct {
+	last   Appearance
+	called int
+	allow  bool
+}
+
+func (r *retryAppearance) OnMovement(MovementUpdate) {}
+func (r *retryAppearance) OnAppearance(id EntityID, v Appearance) bool {
+	if id == 1 {
+		r.last = v
+		r.called++
+	}
+	return r.allow
+}
+func TestAppearanceRetriesAndClears(t *testing.T) {
+	r := &retryAppearance{}
+	fade := restoreProfile("fade", 65)
+	fade.Target = "self"
+	fade.Duration = 1
+	e, a, _ := spellPair(t, EngineDeps{Movement: r}, fade)
+	if a != 1 {
+		t.Fatal(a)
+	}
+	payNow(t, e, a, a, fade.ID)
+	e.Step()
+	if !r.last.Hidden || r.called != 1 {
+		t.Fatal(r)
+	}
+	r.allow = true
+	steps(t, e, 18)
+	if r.called != 2 || !r.last.Hidden {
+		t.Fatal(r)
+	}
+	e.Step()
+	if r.called != 3 || r.last.Hidden || r.last.Karma != 20 {
+		t.Fatal(r)
+	}
+}
