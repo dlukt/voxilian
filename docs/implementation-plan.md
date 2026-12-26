@@ -1,6 +1,6 @@
-# Voxilian Backend — Implementation Plan (v1.111)
+# Voxilian Backend — Implementation Plan (v1.112)
 
-> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.51).
+> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.52).
 > This file is the WHAT-ORDER + WHO-DOES-IT tracker.
 > If implementation discovers the spec is wrong, change the SPEC first
 > (separate commit), then implement — never silently diverge.
@@ -1192,9 +1192,19 @@ Exit: both `classic` (starter region) and `procedural` (seeded) playable; portal
   and travel sites (§4.2, §9.7).
 - [x] **M10-T2aiv** Resolve live rest recovery on the owner, including
   changes of position and overlapping healing regions (§4.2, §9.4).
-- [ ] **M10-T2b** Author the protected Underworld, resolve both real
-  respawn placements and connect its exit to the durable penalty
-  workflow, including retries, remap and reconnect (§4, §9.5).
+- [ ] **M10-T2bi** Author the protected Underworld, install home
+  and Underworld placements and exercise both real death routes.
+  Check the release gate and access protections (§4.3, §9.5).
+- [ ] **M10-T2bii** Validate entry against live geometry and pending
+  death. Handle sub-millimetre rounding beside solids and reject
+  incompatible placements (§4.3).
+- [ ] **M10-T2biii** Resolve LeaveHold on the owner. Freeze the exit
+  destination in the penalty capture and remap on success only.
+  Cover lock contention, delayed retries, stale deliveries, one
+  penalty roll and destination history (§4.3, §9.5).
+- [ ] **M10-T2biv** Connect the penalty executor to the recovery
+  path and verify exit, disconnect and reconnect with real PG,
+  including fail-closed error notification (§4.3, §9.5).
 - [ ] **M10-T2c** Classic first dungeon band + portal remaps/snapshot swaps (no-loading-screen guarantee testable via session continuity). Spec: §4, D1.
 - [ ] **M10-T3** Procedural generator v1: deterministic seeded terrain (versioned algo id), same cell/volume/flag pipeline; client-regenerable from `world{mode,seed,version}`. Determinism test (same seed → identical cells). Spec: §4.
 - [ ] **M10-T4** Real baseline integration: swap M3's fake `BaselineProvider` (completed by T4a/T4b) for real cells/chunks/vendors; `world_ready` barrier + reconnect-mid-stream recovery + bandwidth-vs-low-end-budget measurement. Spec: §6.1, §6.3, §7.1.

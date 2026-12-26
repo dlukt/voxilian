@@ -1,4 +1,4 @@
-# Voxilian Backend SPEC (v0.4.51)
+# Voxilian Backend SPEC (v0.4.52)
 
 > Living backend contract. See [the implementation plan](implementation-plan.md)
 > for verified work, dependencies and release gates. Requirements describe
@@ -218,6 +218,49 @@ unknown fields, inconsistent geometry and files over 1 MiB.
   Keep hostile spawns outside the protected core. At a rest pulse
   use the live location to resolve TripleHeal ×3, Sanctuary ×2,
   otherwise ×1, in that order. Never multiply both bonuses.
+
+### 4.3 Underworld and durable release (M10-T2b)
+
+* Install both death placements from the validated atlas before
+  gameplay starts. The newbie-area route lands at home without
+  pending death. Other real deaths land at the Underworld spawn
+  in a sealed district with Underworld, Interior, NoCombat, NoPK
+  and NoMagic throughout. Keep the path from spawn to the marked
+  gate walkable. Its sole destination is the home site. Exclude
+  the Underworld from all ordinary portals and travel spells.
+* At live entry require a pending death exactly in the Underworld.
+  Check the stored Y = 0 position against the active map. If §9.5
+  millimetre rounding placed the player inside a solid, try one
+  millimetre toward −X, −Z, then both, only on the integer planes
+  crossed by rounding. Require the same district and pending state.
+  Reject other invalid placements before publishing the player.
+  A recovered character on the gate remains subject to LeaveHold.
+* The owner recognizes LeaveHold by an Alive character with pending
+  death occupying the marked exit after movement or on recovery.
+  No client message directly invokes it. Keep 120, Portal of Life
+  and ordinary movement semantics in §9.5. Each event resolves the
+  configured default cost and current frenzy state (off in v1).
+  While a Portal of Life result or a character write is outstanding,
+  defer exit. If capacity is unavailable before reservation, spend
+  no RNG and retry only while still on the pad. Limit retries to
+  one per simulated second per player. Use the same cadence for
+  frozen attempts after definitive pre-Store failures.
+* For this event only, freeze the gate destination as the position
+  of the complete character image in §9.5.11a. Keep the live actor
+  in the Underworld until success. The position, ability losses,
+  vitals, flags and pending deletion must all commit together.
+  Reuse §9.5's token, lock, single penalty roll, ordered Saver
+  reservation, retry and lost-ack proof. Preserve the existing
+  in-place owner operation for non-remapping callers. Never replay
+  a Store-crossed attempt on an unproven outcome. Fence it from
+  ordinary saves and disconnect for authoritative recovery.
+* Apply the matching completion once. For the gate, finish with an
+  owner handoff to the frozen destination, a stopped movement
+  sample, cleared position history and refreshed personal state.
+  Preserve identity, session, input sequence and the §9.5 penalty
+  reconciliation rules. A reconnect sees either the prior pending
+  Underworld image or the complete returned image. A retry or late
+  completion may never move a second player or grant a second exit.
 
 ## 5. Sim loop & tick rates (ported from M59, adapted)
 
@@ -15505,6 +15548,7 @@ Use the player's own handle as the source for private 209 replies.
 
 ## 14. Version history
 
+- v0.4.52 — specify atomic Underworld exits and recovery through the live atlas.
 - v0.4.51 — specify the shared atlas, authored terrain layers and settlement checks.
 - v0.4.50 — specify shared world constants, portals, district visibility and classic voxel encoding.
 - v0.4.49 — define playable temple and armsmaster trials for the three required lesson unlocks.
