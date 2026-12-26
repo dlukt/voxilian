@@ -155,7 +155,7 @@ func (c *Catalog) validate() error {
 		if i.kindID() < 0 || len(i.Slot) > 1024 || i.Hits < 0 || i.Family < 0 || i.Family > 2 || i.Quality < 0 || i.Quality > 3 {
 			return fmt.Errorf("invalid item %q", i.Record.Key)
 		}
-		if err := i.validateEquipment(); err != nil {
+		if err := c.cacheEquipment(i); err != nil {
 			return fmt.Errorf("item %q: %w", i.Record.Key, err)
 		}
 		if i.School < 0 || i.School > 7 || i.School != 0 && i.Kind != "potion" {
@@ -167,6 +167,9 @@ func (c *Catalog) validate() error {
 		if i.Proficiency != 0 && c.skills[i.Proficiency].Record.ID == 0 {
 			return fmt.Errorf("item %q: unknown proficiency", i.Record.Key)
 		}
+	}
+	if err := c.validateAmmunition(); err != nil {
+		return err
 	}
 	for _, m := range c.mobs {
 		if err := c.validateMob(m); err != nil {

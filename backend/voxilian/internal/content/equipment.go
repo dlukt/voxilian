@@ -36,31 +36,55 @@ func resistances(values map[string]int) ([]sim.ResistanceEntry, error) {
 	}
 	return entries, nil
 }
-func (i item) validateEquipment() error {
-	if _, err := resistances(i.Resists); err != nil {
+func (c *Catalog) cacheEquipment(i item) error {
+	entries, err := resistances(i.Resists)
+	if err != nil {
 		return err
 	}
 	if i.Reduction < 0 || i.Reduction > 1000 || i.Defense < -1000 || i.Defense > 1000 || i.SpellMod < -100 || i.SpellMod > 100 || i.Range < 0 || i.Range > 100 {
 		return fmt.Errorf("invalid modifiers")
 	}
+	var kind sim.EquipmentKind
 	switch i.Kind {
 	case "weapon":
+		kind = sim.EquipWeapon
 		if i.Slot != "hand" || (i.Proficiency == 456 && i.Range == 0) {
 			return fmt.Errorf("invalid weapon slot or range")
 		}
+	case "ammo":
+		kind = sim.EquipAmmo
+		if i.Slot != "quiver" || i.Range != 0 || i.Proficiency != 0 || i.SpellMod != 0 || i.Defense != 0 || i.Reduction != 0 || len(i.Resists) > 0 {
+			return fmt.Errorf("invalid ammunition slot or modifiers")
+		}
 	case "shield":
+		kind = sim.EquipShield
 		if i.Slot != "offhand" {
 			return fmt.Errorf("invalid shield slot")
 		}
 	case "armor":
+		kind = sim.EquipArmor
 		if !slices.Contains([]string{"chest", "head", "legs", "feet", "neck", "ring", "hands", "back"}, i.Slot) {
 			return fmt.Errorf("invalid armor slot")
 		}
 	default:
-		if i.Slot != "" {
+		if i.Slot != "" || i.Combat != nil {
 			return fmt.Errorf("unexpected equipment slot")
 		}
+		return nil
 	}
+	eq := sim.Equipment{InitialHits: i.Hits,
+		Kind: kind, Slot: i.Slot, Family: sim.WeaponFamily(i.Family), Quality: sim.WeaponQuality(i.Quality),
+		Proficiency: i.Proficiency, Ranged: i.Proficiency == 456, Range: min(i.Range, 96),
+		Defense: i.Defense, Reduction: i.Reduction, SpellMod: i.SpellMod,
+		AlwaysReduce: i.Record.Key == "soldier_shield", ReagentRing: i.Record.Key == "reagent_ring", Resists: entries,
+	}
+	if err := i.Combat.project(&eq); err != nil {
+		return err
+	}
+	if c.equipment == nil {
+		c.equipment = make(map[uint16]sim.Equipment)
+	}
+	c.equipment[i.Record.ID] = eq
 	return nil
 }
 
@@ -69,23 +93,7 @@ func (c *Catalog) Equipment(protoID int32) (sim.Equipment, bool) {
 	if protoID <= 0 || protoID > 65535 {
 		return sim.Equipment{}, false
 	}
-	row := c.items[uint16(protoID)]
-	var kind sim.EquipmentKind
-	switch row.Kind {
-	case "weapon":
-		kind = sim.EquipWeapon
-	case "shield":
-		kind = sim.EquipShield
-	case "armor":
-		kind = sim.EquipArmor
-	default:
-		return sim.Equipment{}, false
-	}
-	entries, _ := resistances(row.Resists)
-	return sim.Equipment{
-		Kind: kind, Slot: row.Slot, Family: sim.WeaponFamily(row.Family), Quality: sim.WeaponQuality(row.Quality),
-		Proficiency: row.Proficiency, Ranged: row.Proficiency == 456, Range: min(row.Range, 96),
-		Defense: row.Defense, Reduction: row.Reduction, SpellMod: row.SpellMod,
-		AlwaysReduce: row.Record.Key == "soldier_shield", ReagentRing: row.Record.Key == "reagent_ring", Resists: entries,
-	}, true
+	eq, ok := c.equipment[uint16(protoID)]
+	eq.Resists = slices.Clone(eq.Resists)
+	return eq, ok
 }

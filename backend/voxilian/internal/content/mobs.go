@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"maps"
 	"slices"
-	"strings"
 
 	"github.com/dlukt/voxilian/internal/sim"
 	"github.com/dlukt/voxilian/internal/world"
@@ -31,16 +30,10 @@ func (c *Catalog) profile(m mob) (sim.MobProfile, error) {
 	if m.Attack == "" {
 		m.Attack = "hit"
 	}
-	for _, name := range strings.Split(m.Attack, "+") {
-		if tag, ok := weaponTags[name]; ok {
-			p.Attack.Weapon |= uint32(tag)
-		} else if tag, ok := spellTags[name]; ok {
-			p.Attack.Spell |= uint32(tag)
-		} else {
-			return p, fmt.Errorf("unknown attack %q", name)
-		}
-	}
 	var err error
+	if p.Attack, err = attackSignature(m.Attack); err != nil {
+		return p, err
+	}
 	if p.Resists, err = resistances(m.Resists); err != nil {
 		return p, err
 	}

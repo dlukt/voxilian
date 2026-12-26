@@ -81,7 +81,8 @@ func (c *Catalog) batch() store.CatalogBatch {
 	for _, id := range slices.Sorted(maps.Keys(c.items)) {
 		i := c.items[id]
 		params := struct {
-			Bulk                                                           uint16 `json:",omitempty"`
+			Combat                                                         *combatModifiers `json:",omitempty"`
+			Bulk                                                           uint16           `json:",omitempty"`
 			Key                                                            string
 			Family, Quality                                                int
 			Proficiency                                                    uint16
@@ -89,7 +90,7 @@ func (c *Catalog) batch() store.CatalogBatch {
 			Nutrition, Filling, Mana, Defense, Reduction, SpellMod, School int
 			Resists                                                        map[string]int
 			Range                                                          int `json:",omitempty"`
-		}{i.Bulk, i.Record.Key, i.Family, i.Quality, i.Proficiency, i.Hits, i.Nutrition, i.Filling, i.Mana, i.Defense, i.Reduction, i.SpellMod, i.School, i.Resists, i.Range}
+		}{i.Combat, i.Bulk, i.Record.Key, i.Family, i.Quality, i.Proficiency, i.Hits, i.Nutrition, i.Filling, i.Mana, i.Defense, i.Reduction, i.SpellMod, i.School, i.Resists, i.Range}
 		b.Items = append(b.Items, store.ItemProtoRecord{ID: int32(id), Kind: i.kindID(), Slot: optional(i.Slot), Base: payload(params), Version: i.Record.Version})
 	}
 	for _, id := range slices.Sorted(maps.Keys(c.mobs)) {

@@ -840,7 +840,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   Verify inventory, floor and ledger after a live attack and reload.
 - [x] **M9-T13a** Typed equipment adapter and validation for M5-T7.
   Validate modifiers, resistance keys, slots and immutable results.
-- [ ] **M9-T13b1** Carry equipment attack signatures, ammunition,
+- [x] **M9-T13b1** Carry equipment attack signatures, ammunition,
   per-bow bonuses and durability through the validated registry (§8.2.4).
 - [ ] **M9-T13b2** Seed all named weapons, ammunition, armor, shields
   and combat accessories. Verify source modifiers and live loadouts.

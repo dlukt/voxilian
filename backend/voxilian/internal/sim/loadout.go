@@ -12,11 +12,24 @@ const (
 	EquipWeapon EquipmentKind = iota + 1
 	EquipArmor
 	EquipShield
+	EquipAmmo
+)
+
+type Ammunition uint8
+
+const (
+	Arrow Ammunition = iota + 1
+	Bolt
 )
 
 // Equipment is resolved from the immutable, verified prototype registry.
 // Instance bonuses are read from the owner's actual equipped item.
 type Equipment struct {
+	Ammo                         Ammunition
+	HitMod, DamageMod, Min, Max  int
+	InitialHits                  int32
+	Attack                       DamageSignature
+	NoDamage                     bool
 	ReagentRing                  bool
 	Kind                         EquipmentKind
 	Slot                         string

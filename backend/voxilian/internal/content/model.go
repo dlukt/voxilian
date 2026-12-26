@@ -46,6 +46,7 @@ type spell struct {
 	Damage     string
 }
 type item struct {
+	Combat                       *combatModifiers
 	Bulk                         uint16
 	Range                        int
 	Record                       record `yaml:",inline"`
@@ -116,12 +117,13 @@ type file struct {
 // Catalog is constructed once, then shared by reference. No maps,
 // slices or pointers in a gameplay result alias mutable registry data.
 type Catalog struct {
-	spells   map[uint16]spell
-	skills   map[uint16]ability
-	items    map[uint16]item
-	mobs     map[uint16]mob
-	creation creation
-	policy   character.NamePolicy
+	equipment map[uint16]sim.Equipment
+	spells    map[uint16]spell
+	skills    map[uint16]ability
+	items     map[uint16]item
+	mobs      map[uint16]mob
+	creation  creation
+	policy    character.NamePolicy
 }
 
 var _ character.Content = (*Catalog)(nil)
