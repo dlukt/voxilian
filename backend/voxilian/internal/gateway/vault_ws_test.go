@@ -38,7 +38,10 @@ func TestVaultAoiSwapWS(t *testing.T) {
 	}
 	e.sendMove102(t, conn, 1, 77, sim.MoveDirLeft, 0)
 	eventually(t, "west input admitted", func() bool { return e.ingress.lastMove.Load() == 77 })
-	e.tickUntil(t, 80, "arrival", func() bool {
+	// Stop on the exact landing tick. Pumping until the independent
+	// network writer runs could walk the player out of the next cell.
+	e.pulse(t, 2) // 0.2 m at 0.175 m per tick
+	eventually(t, "arrival", func() bool {
 		now, err := e.presence.Snapshot(sid)
 		return err == nil && w.InteriorAt(now.CenterCell) == 1
 	})
@@ -66,11 +69,16 @@ func TestVaultAoiSwapWS(t *testing.T) {
 	}
 	e.sendMove102(t, conn, 2, 78, sim.MoveDirRight, 0)
 	eventually(t, "east input admitted", func() bool { return e.ingress.lastMove.Load() == 78 })
-	e.tickUntil(t, 200, "back to the road", func() bool {
+	e.pulse(t, 46) // 8 m to the return gate at the same walking speed
+	eventually(t, "back to the road", func() bool {
 		now, err := e.presence.Snapshot(sid)
 		return err == nil && w.InteriorAt(now.CenterCell) == 0
 	})
 	eventually(t, "vault sentry removed", func() bool { return r.count(proto.OpcodeEntityRemove) == 2 && r.count(proto.OpcodeEntityCreate) == 4 })
+	v, err := e.engine.EnqueuePlayerView(t.Context(), start.EntityID)
+	if err != nil || v.Entity.Position != (world.Vec3{X: -80}) || v.Entity.LastProcessedInputSeq != 78 {
+		t.Fatal(v.Entity, err)
+	}
 	if r.isClosed() || r.count(proto.OpcodeWorldReady) != 1 {
 		t.Fatal(r.trace())
 	}
@@ -81,7 +89,7 @@ func TestVaultAoiSwapWS(t *testing.T) {
 		t.Fatal("stale vault handle")
 	}
 	if h, ok, _ := e.presence.VisibleHandle(sid, 9001); !ok || h == road {
-		t.Fatal("reused old handle", h)
+		t.Fatal("missing or reused road handle", h)
 	}
 }
 

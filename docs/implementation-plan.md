@@ -43,7 +43,7 @@ independently buildable. Local commits do not imply release or deployment.
   teardown. Repeat the stale-session retry test and full race suite after
   the race observed while verifying M9-T12b.
 
-- [ ] **V4** Stabilize the portal WebSocket trace exposed during
+- [x] **V4** Stabilize the portal WebSocket trace exposed during
   M10-T4c. Drive the owner to the two landing ticks independently
   of network delivery and verify the exact return position.
 
