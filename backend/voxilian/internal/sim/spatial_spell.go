@@ -58,6 +58,10 @@ func (e *Engine) spellTarget(a, b *entity, s SpellProfile, power int) (TargetRes
 		if s.Target != "combatant" || !s.Harmful {
 			return TargetResolution{}, ErrActionDenied
 		}
+	case "rescue":
+		if a != b || s.Target != "self" || s.Harmful || a.rescueDue != 0 || !e.mayTravel(a) || !e.legalTransit(e.deathRuntime.Home) {
+			return TargetResolution{}, ErrActionDenied
+		}
 	case "nodeburst":
 		if _, _, err := e.burstState(a); err != nil || a != b || s.Harmful || s.Target != "self" {
 			return TargetResolution{}, ErrActionDenied

@@ -996,7 +996,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   contents, revisions, the movement ledger and failed transactions.
 - [x] **M9-T14d1** Complete Mystic Touch and Spore Burst, including
   transfer caps and the single moving-target cloud (§9.7.24).
-- [ ] **M9-T14d2i** Implement the delayed Rescue return with
+- [x] **M9-T14d2i** Implement the delayed Rescue return with
   anti-escape, destination, death and wraparound checks (§9.7.25).
 - [ ] **M9-T14d2ii** Define validated travel sites and a private
   prompt. Resolve Elusion through a time-limited spoken choice.

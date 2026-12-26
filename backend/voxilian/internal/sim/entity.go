@@ -80,6 +80,7 @@ type entity struct {
 	potionWarning  int64
 	lessons        map[uint16]AbilityRef
 	aggressorUntil uint64
+	rescueDue      uint64
 	killTarget     EntityID
 	killCredits    []KillCredit
 	contributors   []creditRecipient

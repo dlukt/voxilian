@@ -323,6 +323,7 @@ func (e *Engine) Step() {
 			}
 			e.stepPlayerVitalsRuntime(ent, tick)
 			e.stepSpellEffects(ent, tick)
+			e.stepRescue(ent)
 			if ent.trance != nil {
 				e.stepTrance(ent, tick)
 			}

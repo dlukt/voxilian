@@ -63,6 +63,7 @@ func (e *Engine) PlayerQuiesceForDeath(id EntityID) error {
 	}
 	ent.touch, ent.hold, ent.conditions, ent.illusions = nil, nil, nil, nil
 	ent.moveCost = movementCost{}
+	ent.rescueDue = 0
 	ent.listener = songListener{}
 	ent.linkReward = linkGains{}
 	e.endAreas(id)
