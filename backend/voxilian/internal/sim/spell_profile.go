@@ -10,6 +10,8 @@ func (s SpellProfile) Executable() bool {
 		return true
 	}
 	switch s.Effect {
+	case "nodeburst":
+		return true
 	case "bait", "holy_symbol":
 		return true
 	case "mana_bomb":
@@ -81,7 +83,7 @@ func KnownSpellEffect(effect string) bool {
 		"invisibility",
 
 		"mend", "morph",
-		"mystic_touch", "nodeburst", "poison_fog", "portal_of_life",
+		"mystic_touch", "poison_fog", "portal_of_life",
 		"profane_resonance", "reflection",
 		"remove_curse", "rescue",
 		"reveal", "ring_of_flames",

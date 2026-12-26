@@ -70,6 +70,7 @@ type PlayerChange struct {
 }
 
 type heldChange struct {
+	release       *pendingCast
 	shot          *pendingShot
 	service       *Quote
 	transfer      OpID
@@ -215,6 +216,9 @@ func (e *Engine) FinishPlayerChange(token ChangeToken, outcome ChangeOutcome) (P
 	e.validateTrade(ent.id)
 	if changed && e.progression.Changed != nil {
 		e.progression.Changed(ent.view())
+	}
+	if held.release != nil {
+		e.finishRelease(ent, held.release, outcome == ChangeCommitted)
 	}
 	if outcome == ChangeCommitted && held.forget != nil {
 		e.finishForget(ent, held.forget)

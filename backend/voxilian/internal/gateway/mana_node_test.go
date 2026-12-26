@@ -2,6 +2,7 @@ package gateway
 
 import (
 	"encoding/json"
+	"errors"
 	"testing"
 	"time"
 
@@ -102,5 +103,86 @@ func TestVisibleManaNodeSurvivesRelogPG(t *testing.T) {
 		if err = players.Release(ctx, char); err != nil {
 			t.Fatal(err)
 		}
+	}
+}
+
+func TestNodeburstReleaseSurvivesRelogPG(t *testing.T) {
+	ctx := t.Context()
+	st, catalog := seededGameStore(t)
+	account, err := st.EnsureAccount(ctx, "burst", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	v, _ := sim.NewPlayerVitals(25)
+	v.MaxMana, v.HP = 44, 10
+	raw, _ := json.Marshal(v)
+	char, err := st.CreateCharacter(ctx, store.NewCharacter{
+		AccountID: account, Name: "Roughsea", Hometown: "Saltwind",
+		Might: 25, Agility: 25, Intellect: 25, Aim: 25, Stamina: 25, Mysticism: 25, Face: []byte("{}"),
+		Vitals: raw, Karma: -50, Advancement: []byte(`{"mana_nodes":{"1":6,"2":6,"512":12},"other":true}`),
+		Spells: []store.NewCharacterAbility{{ID: 73, Ability: 80}},
+		Items:  []store.NewCharacterItem{{ProtoID: 1008, Qty: 3, Slot: "pack"}, {ProtoID: 1009, Qty: 3, Slot: "pack"}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var players *persist.Players
+	clk := new(gwTestClock)
+	e, err := sim.NewEngine(sim.EngineConfig{TickHz: 20}, sim.EngineDeps{
+		Clock: clk, RNG: &gwTestRNG{}, Collision: gwOpenCollision{}, RunGate: gwStaticGate{true}, Spells: catalog.CastProfile,
+		AutomaticChanges: func(change sim.PlayerChange) bool { return players.SubmitChange(change) },
+		DeathRuntime:     sim.DeathRuntime{NowSeconds: func() int64 { return 42 * 86400 }},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	saver, err := sim.NewSaver(sim.SaverConfig{Interval: time.Minute, Clock: clk})
+	if err != nil {
+		t.Fatal(err)
+	}
+	players, err = persist.NewPlayers(st, e, saver, 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	players.Failed = func(tok sim.ChangeToken, err error) { t.Errorf("release %v failed %v", tok, err) }
+	cancel, done := runSimOwner(t, e)
+	defer stopSimOwner(t, cancel, done)
+	boot, err := players.LoadPlayerBootstrap(ctx, char)
+	if err != nil {
+		t.Fatal(err)
+	}
+	actor, err := e.EnqueueAddPlayerEntityWithRecovery(ctx, boot)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = players.Cast(ctx, actor.ID, 0, 73); err != nil {
+		t.Fatal(err)
+	}
+	view, err := e.EnqueuePlayerView(ctx, actor.ID)
+	if err != nil || len(view.Durable.Items) != 0 || view.Status.Vitals.Mana != 19 || view.Status.Vitals.MaxMana != 44 {
+		t.Fatal(view, err)
+	}
+	env := &wsFanoutEnv{clk: clk, engine: e}
+	// Power 45 modifies the 3000 ms base to 3150 ms at 20 Hz.
+	env.pulse(t, 63)
+	env.waitTick(t, 63, time.Now().Add(2*time.Second))
+	// Wait for the owner's final step before joining the release worker.
+	if _, err = e.EnqueuePlayerView(ctx, actor.ID); err != nil && !errors.Is(err, sim.ErrPlayerBusy) {
+		t.Fatal(err)
+	}
+	players.WaitChanges()
+	if err = e.EnqueueRemoveEntity(ctx, actor.ID); err != nil {
+		t.Fatal(err)
+	}
+	if err = players.Release(ctx, char); err != nil {
+		t.Fatal(err)
+	}
+	boot, err = players.LoadPlayerBootstrap(ctx, char)
+	if err != nil {
+		t.Fatal(err)
+	}
+	state, err := sim.DecodeAdvancement(boot.Durable.Advancement)
+	if err != nil || len(state.ManaNodes) != 2 || state.ManaNodes[512] != 12 || state.NodeburstDay == nil || *state.NodeburstDay != 42 || len(boot.Durable.Items) != 0 || boot.Vitals.MaxMana != 38 || boot.Vitals.Mana != 32 || boot.Vitals.HP != 16 {
+		t.Fatal(boot.Vitals, string(boot.Durable.Advancement), boot.Durable.Items, err)
 	}
 }

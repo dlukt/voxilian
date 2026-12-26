@@ -978,7 +978,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   entities and durable meld bonuses without overwriting advancement.
 - [x] **M9-T14c7iv** Expose node melding through owner-checked use
   and prove persistence and recovery with a PG-backed client.
-- [ ] **M9-T14c7v** Implement Nodeburst with once-per-day state,
+- [x] **M9-T14c7v** Implement Nodeburst with once-per-day state,
   node removal and vital gains in a correlated release transaction.
   Seance, Final Rites and Dispel Illusion belong to T14d.
 - [ ] **M9-T14c8** Resolve the remaining walls, hazards, Ring

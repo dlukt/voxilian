@@ -99,6 +99,9 @@ func (e *Engine) stepTrance(a *entity, tick uint32) {
 		e.combatEffect(EffectCastFailed, a.id, a, c.spell.ID, 0)
 		return
 	}
+	if a.change != nil && a.change.release == c {
+		return
+	}
 	e.schoolFeedback(a, c.spell)
 	if c.spell.Effect != "forget" && a.lifeState == PlayerLifeAlive && a.vitals.HP > 0 {
 		use := practiceUse{ref: AbilityRef{ID: c.spell.ID, Spell: true}}
@@ -131,6 +134,8 @@ func (e *Engine) resolvePaidSpell(a, b *entity, c *pendingCast) error {
 	switch s.Effect {
 	case "bait", "holy_symbol":
 		return e.influenceMonsters(a, c)
+	case "nodeburst":
+		return e.nodeburst(a, c)
 	case "mana_bomb":
 		return e.manaBomb(a, c)
 	case "flash":

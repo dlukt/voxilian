@@ -42,6 +42,10 @@ func (e *Engine) spellTarget(a, b *entity, s SpellProfile, power int) (TargetRes
 	}
 	var unlawful bool
 	switch s.Effect {
+	case "nodeburst":
+		if _, _, err := e.burstState(a); err != nil || a != b || s.Harmful || s.Target != "self" {
+			return TargetResolution{}, ErrActionDenied
+		}
 	case "bait", "holy_symbol":
 		if s.Harmful || s.Target != "room" {
 			return TargetResolution{}, ErrActionDenied
