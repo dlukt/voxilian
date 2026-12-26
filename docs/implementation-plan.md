@@ -27,6 +27,14 @@ independently buildable. Local commits do not imply release or deployment.
    soak results require independent evidence. Keep these gates open
    until tested. No launch claim follows from unit tests.
 
+### Verification during integration
+
+- [ ] **V1** Retain PG18 testcontainers while bounding full-suite start-up
+  cost. Use one lazy disposable cluster per participating test process
+  with a new database for every test. Prove simultaneous schema isolation,
+  repeated runs and cleanup. Keep the dedicated cluster path for tests
+  that exercise whole-server behavior. No external DSN is permitted.
+
 ## Working directory rule (binding)
 
 ```text
