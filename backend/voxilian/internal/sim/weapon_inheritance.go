@@ -19,11 +19,11 @@ func (e *Engine) inheritedHit(a, b *entity, out AttackResult) {
 			}
 		}
 	case "blinding":
-		if roll < 15 && !out.Killed && b.canBlind("blind", e.CurrentTick()) {
+		if roll < 15 && !out.Killed && b.canBlind("blind", e.gameTick()) {
 			_ = e.castBlind(a, b, &pendingCast{spell: SpellProfile{ID: 46, Effect: "blind", Harmful: true}, power: 50})
 		}
 	case "paralysis":
-		if roll <= 15 && !out.Killed && b.canHold(e.CurrentTick()) {
+		if roll <= 15 && !out.Killed && b.canHold(e.gameTick()) {
 			_ = e.castHold(a, b, &pendingCast{spell: SpellProfile{ID: holdSpell, Effect: "hold", Harmful: true}, power: 99})
 		}
 	}

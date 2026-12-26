@@ -85,3 +85,46 @@ func TestDeathReceiptStaysOnGameplayClock(t *testing.T) {
 		t.Fatal("different post-death deadlines", expected, got)
 	}
 }
+
+func TestGameplayClockSwingAndFood(t *testing.T) {
+	t.Run("swing", func(t *testing.T) {
+		rng := &scriptRNG{vals: []uint64{99}}
+		e := mustEngine(t, 20, EngineDeps{RNG: rng, Clock: newManualClock(), Equipment: testEquipment})
+		a := fighter(t, e, 1, world.Vec3{}, 40, PlayerDurableState{Items: []PlayerInventoryItemState{gearItem(1, "hand")}})
+		b := fighter(t, e, 2, world.Vec3{X: 1}, 40, PlayerDurableState{})
+		if _, err := e.prepareSwing(a, b); !errors.Is(err, ErrActionDenied) {
+			t.Fatal(err)
+		}
+		if _, err := e.PlayerPersonalAction(a, PersonalAction{Kind: ToggleSafety}); err != nil {
+			t.Fatal(err)
+		}
+		steps(t, e, 19)
+		pauseGameplay(e, 1200)
+		if _, err := e.prepareSwing(a, b); !errors.Is(err, ErrCombatCooldown) || rng.at != 0 {
+			t.Fatal("swing unlocked early", err, rng.at)
+		}
+		e.Step()
+		if _, err := e.prepareSwing(a, b); err != nil || rng.at == 0 {
+			t.Fatal("swing stayed locked", err)
+		}
+	})
+	t.Run("food", func(t *testing.T) {
+		e := mustEngine(t, 20, EngineDeps{RNG: newTestRNG(9), Clock: newManualClock(), Food: func(id int32) (Food, bool) { return Food{Nutrition: 10, Filling: 24}, id == 42 }})
+		item := PlayerInventoryItemState{ID: 91, ProtoID: 42, Qty: 1, Enchants: []byte("{}")}
+		v := testVitals()
+		v.Stomach = 77
+		p, err := e.AddPlayerEntityWithDurableState(7, world.Vec3{}, v, testRuntimeInputs(), PlayerDurableState{Advancement: []byte("{}"), Items: []PlayerInventoryItemState{item}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		pauseGameplay(e, 1200)
+		if _, err = e.BeginItemUse(p.ID, 91, true); !errors.Is(err, ErrActionDenied) {
+			t.Fatal("digested during grace", err)
+		}
+		steps(t, e, 9*20)
+		change, err := e.BeginItemUse(p.ID, 91, true)
+		if err != nil || change.After.Status.Vitals.Stomach != 100 || len(change.Debits) != 1 {
+			t.Fatal("wrong food cost", change, err)
+		}
+	})
+}

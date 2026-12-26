@@ -73,7 +73,7 @@ type loadout struct {
 
 func (e *Engine) loadout(p *entity) (loadout, error) {
 	var result loadout
-	result.form = p.morph(e.CurrentTick())
+	result.form = p.morph(e.gameTick())
 	if result.form != nil {
 		result.resists = append(result.resists, result.form.Resists...)
 	}
@@ -198,7 +198,7 @@ func (e *Engine) loadout(p *entity) (loadout, error) {
 		result.defense = append(result.defense, shield)
 	}
 	if len(p.conditions) != 0 {
-		result.addWards(p, e.CurrentTick())
+		result.addWards(p, e.gameTick())
 	}
 	return result, nil
 }

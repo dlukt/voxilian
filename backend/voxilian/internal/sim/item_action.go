@@ -167,7 +167,7 @@ func (e *Engine) planItemAction(r ItemAction) (itemPlan, error) {
 			return itemPlan{}, err
 		}
 	case EquipItem:
-		if e.jigAt(actor) != nil || actor.morph(e.CurrentTick()) != nil {
+		if e.jigAt(actor) != nil || actor.morph(e.gameTick()) != nil {
 			return itemPlan{}, ErrActionDenied
 		}
 		if err := p.equip(e, actor, r.Item); err != nil {

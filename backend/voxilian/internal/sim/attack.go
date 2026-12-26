@@ -158,7 +158,7 @@ func (e *Engine) applySwing(source, target EntityID, swing SwingResult) (AttackR
 		e.inheritedHit(a, b, out)
 	}
 	if err == nil && out.Applied > 0 && !out.Killed {
-		if form := a.morph(e.CurrentTick()); form != nil && swing.Stroke == 0 {
+		if form := a.morph(e.gameTick()); form != nil && swing.Stroke == 0 {
 			e.expose(a, b, form.Exposures)
 		} else {
 			e.disarm(a, b)

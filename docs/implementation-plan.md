@@ -1479,7 +1479,7 @@ Exit: E2E login → WS → world against configured realm using a headless test 
 - [x] **R4c1** Separate public movement ticks from gameplay time.
   Preserve history, serial input checks and observer timestamps. Test
   regeneration, digestion and death deadlines at wrap (§5.2, §10.2).
-- [ ] **R4c2** Use gameplay time for combat, equipment and item changes.
+- [x] **R4c2** Use gameplay time for combat, equipment and item changes.
   Check cooldowns and item costs with paused timers.
 - [ ] **R4c3** Preserve spell timing for casts, item spells, restoration,
   combat spells, room effects and travel. Check grace across tick wrap.

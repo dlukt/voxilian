@@ -65,11 +65,11 @@ func (e *Engine) resolveSwing(source, target EntityID, paid *pendingShot) (Swing
 	if err != nil {
 		return result, err
 	}
-	if a.cannotAttack(e.CurrentTick()) {
+	if a.cannotAttack(e.gameTick()) {
 		return result, ErrActionDenied
 	}
 	if paid == nil {
-		now := e.CurrentTick()
+		now := e.gameTick()
 		ready, err := SwingReady(a.hasSwung, a.lastSwing, now, e.tickHz)
 		if err != nil {
 			return result, err
@@ -127,7 +127,7 @@ func (e *Engine) resolveSwing(source, target EntityID, paid *pendingShot) (Swing
 	}
 	result.Stroke, result.Proficiency = s.ability, s.proficiency
 	result.Unlawful = check.Unlawful
-	eagle := a.condition("eagle_eyes", e.CurrentTick())
+	eagle := a.condition("eagle_eyes", e.gameTick())
 	if a.touch != nil || !attack.weapon.Ranged {
 		eagle = nil
 	}
@@ -146,9 +146,9 @@ func (e *Engine) resolveSwing(source, target EntityID, paid *pendingShot) (Swing
 	}
 	if attack.form != nil && a.touch == nil {
 		result.Stroke, result.Proficiency = 0, 0
-		result.Offense, err = attack.form.formRating(hitMod + a.battleOffense(e.CurrentTick()))
+		result.Offense, err = attack.form.formRating(hitMod + a.battleOffense(e.gameTick()))
 	} else {
-		result.Offense, err = PlayerOffense(PlayerOffenseInput{Stroke: strokePower, Proficiency: profPower, Aim: aim, BaseMaxHP: a.vitals.BaseMaxHP, WeaponHitMod: hitMod, ExtraMods: a.battleOffense(e.CurrentTick())})
+		result.Offense, err = PlayerOffense(PlayerOffenseInput{Stroke: strokePower, Proficiency: profPower, Aim: aim, BaseMaxHP: a.vitals.BaseMaxHP, WeaponHitMod: hitMod, ExtraMods: a.battleOffense(e.gameTick())})
 	}
 	if err != nil {
 		return result, err

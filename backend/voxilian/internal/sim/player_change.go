@@ -171,7 +171,7 @@ func (e *Engine) BeginItemUse(id EntityID, itemID int64, foodOnly bool) (PlayerC
 	if !ok || it.Qty <= 0 {
 		return PlayerChange{}, ErrActionDenied
 	}
-	elapsed := e.CurrentTick() - ent.stomachAnchorTick
+	elapsed := e.gameTick() - ent.stomachAnchorTick
 	if elapsed >= 1<<31 {
 		return PlayerChange{}, ErrInvalidRuntimeElapsed
 	}
@@ -226,10 +226,10 @@ func (e *Engine) FinishPlayerChange(token ChangeToken, outcome ChangeOutcome) (P
 		}
 		e.commitRuntimeVitals(ent, held.after.Status.Vitals, "committed player change")
 		if ent.vitals.Mana != before.Mana || ent.vitals.MaxMana != before.MaxMana {
-			e.reconcileMana(ent, e.CurrentTick())
+			e.reconcileMana(ent, e.gameTick())
 		}
 		if ent.vitals.HP != before.HP || ent.vitals.MaxHP != before.MaxHP {
-			e.reconcileHealth(ent, e.CurrentTick())
+			e.reconcileHealth(ent, e.gameTick())
 		}
 	case ChangeAborted:
 	case ChangeUncertain:
