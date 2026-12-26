@@ -1,4 +1,4 @@
-# Voxilian Backend SPEC (v0.4.59)
+# Voxilian Backend SPEC (v0.4.60)
 
 > Living backend contract. See [the implementation plan](implementation-plan.md)
 > for verified work, dependencies and release gates. Requirements describe
@@ -15773,9 +15773,14 @@ give SUB SLOT PROTO QTY
 * Give requires explicit development mode and a separate server
   opt-in flag, both off by default. Require an offline character
   under its account guard. Validate item and quantity (positive u16
-  within stack limits), carry capacity and revision. Insert the item,
-  placement and ledger kind 30 with issuing account, recipient
-  character, quantity and item in one transaction.
+  within stack limits), carry capacity and revision. Give one new
+  unenchanted pack stack at catalog durability. Currency, ammunition,
+  reagents, food and potions may stack up to 65535 units. Issue
+  weapons, armor, shields, containers and miscellaneous items singly.
+  Reject a final inventory above 1024 instances including nested
+  items. Advance the recipient's live character revision by CAS.
+  Insert the item, placement and ledger kind 30 with issuing account,
+  recipient character, quantity and item in that same transaction.
 * Record structured operator attempts and outcomes with actor account,
   canonical action, target identity where resolved, and safe numeric
   operands. Record no raw subject, name, reason or token. An unexpected
@@ -15861,6 +15866,7 @@ give SUB SLOT PROTO QTY
 
 ## 14. Version history
 
+- v0.4.60 — specify gift stack sizes, catalog durability and capacity checks.
 - v0.4.59 — specify the shared WebSocket and CLI operator contract and split implementation.
 - v0.4.58 — pin production token validation, signing-key rotation and authentication limits.
 - v0.4.57 — specify the Keycloak realm, loopback client and test login contract.
