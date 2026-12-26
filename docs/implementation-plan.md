@@ -1,4 +1,4 @@
-# Voxilian Backend — Implementation Plan (v1.140)
+# Voxilian Backend — Implementation Plan (v1.141)
 
 > Source of truth for WHAT: `docs/backend-spec.md` (v0.4.73).
 > This file is the WHAT-ORDER + WHO-DOES-IT tracker.
@@ -1464,9 +1464,12 @@ Exit: E2E login → WS → world against configured realm using a headless test 
 - [x] **R4a2** Gate character, entry, leave and gameplay handling in the
   service (§10.2). Verify every opcode class over WS, including fresh
   login, movement rate, ACK, reauth, admin and successful retry.
-- [ ] **R4a3** Recheck availability under contended account guards for
-  character changes, entry, leave and operator commands. Test races
-  with outages, expiry, sanctions and shutdown.
+- [ ] **R4a3i** Recheck availability under contended account guards for
+  character deletion, entry and leave. Verify a failed lookup boundary
+  cannot delete or take over a resident (§10.2).
+- [ ] **R4a3ii** Recheck availability and live operator authority after
+  waiting for a target account. Race sanctions against outages, expiry,
+  role loss, disconnect and shutdown (§10.2, §11.3).
 - [ ] **R4b** Protect simulation owner dispatch when policy changes after
   gateway admission. Retain completions, cleanup and monitoring. Check
   entry, gameplay, admin and persistence error propagation (§10.2).
