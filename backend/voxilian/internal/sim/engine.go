@@ -114,6 +114,7 @@ type EngineDeps struct {
 type Engine struct {
 	loop             LoopObserver
 	policy           func() (bool, bool, uint64)
+	observed         ownerPolicy
 	quiescent        bool
 	hunts            []*hunt
 	lastMurderer     CharacterID
@@ -196,7 +197,7 @@ func NewEngine(cfg EngineConfig, deps EngineDeps) (*Engine, error) {
 		return nil, fmt.Errorf("%w: invalid travel sites", ErrInvalidConfig)
 	}
 	return &Engine{
-		loop: deps.Loop, policy: deps.Policy,
+		loop: deps.Loop, policy: deps.Policy, observed: ownerPolicy{mode: stepActive},
 		travelSites: slices.Clone(deps.TravelSites), notice: deps.Notice,
 		automaticChanges: deps.AutomaticChanges,
 

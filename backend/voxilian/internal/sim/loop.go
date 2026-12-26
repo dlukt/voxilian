@@ -27,7 +27,7 @@ func (e *Engine) observeAdmission(err error) {
 }
 
 func (e *Engine) runPulse() {
-	if e.samplePolicy().mode == stepHeld {
+	if e.syncPolicy() == stepHeld {
 		if e.loop != nil {
 			e.loop.OwnerPulse(0, true)
 		}

@@ -1502,7 +1502,7 @@ Exit: E2E login → WS → world against configured realm using a headless test 
 - [x] **R4d3** Flush deferred zero-speed samples on a movement cutoff
   through the ordered fanout queue. Test wrap, rate limits, supersession
   and owner-only acknowledgements (§7.4.5).
-- [ ] **R4d4** Clear motion on owner policy transitions before accepting
+- [x] **R4d4** Clear motion on owner policy transitions before accepting
   new controls or stepping. Preserve sequence frontiers and reset
   parked controls. Exercise lost grace windows and rollback.
 - [ ] **R4d5** Enforce walking eligibility at both input and consumption.

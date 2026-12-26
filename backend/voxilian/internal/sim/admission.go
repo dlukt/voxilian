@@ -36,7 +36,7 @@ func (e *Engine) samplePolicy() ownerPolicy {
 // begun must not run on a stale gateway decision. An accepted write can
 // still be delivered once, without replay or a second mailbox.
 func (e *Engine) executeIngress(cmd ingressCommand) {
-	mode := e.samplePolicy().mode
+	mode := e.syncPolicy()
 	if mode != stepActive && !admittedDuringOutage(cmd, mode) {
 		cmd.fail(ErrPersistenceUnavailable)
 		return
