@@ -115,3 +115,47 @@ func TestMalformedServiceFileAndOverrides(t *testing.T) {
 		}
 	}
 }
+
+func TestProductionSettings(t *testing.T) {
+	clearEnv(t)
+	path := writeFile(t, `production: true
+pg_runtime_role: game
+ws_bind: '127.0.0.1:8080'
+trusted_proxies: 127.0.0.1/32
+oidc:
+  issuer: https://login.example/realm
+  jwks_url: https://login.example/keys
+`)
+	c, err := Load(path)
+	if err != nil || !c.Production || c.ValidateServe() != nil {
+		t.Fatal("valid production config", err)
+	}
+	for _, change := range []func(*Config){
+		func(c *Config) { c.Development = true },
+		func(c *Config) { c.AllowGive = true },
+		func(c *Config) { c.PGRuntimeRole = "" },
+		func(c *Config) { c.PGRuntimeRole = "   " },
+		func(c *Config) { c.WSBind = ":8080" },
+		func(c *Config) { c.WSBind = "0.0.0.0:8080" },
+		func(c *Config) { c.TrustedProxies = "" },
+		func(c *Config) { c.TrustedProxies = "127.0.0.0/8" },
+		func(c *Config) { c.TrustedProxies = "192.0.2.1/32" },
+		func(c *Config) { c.TrustedProxies = "127.0.0.1/32,192.0.2.1/32" },
+		func(c *Config) { c.OIDC.Issuer = "http://127.0.0.1/realm" },
+		func(c *Config) { c.OIDC.JWKSURL = "http://127.0.0.1/keys" },
+	} {
+		b := c
+		change(&b)
+		if b.ValidateServe() == nil {
+			t.Fatal("accepted unsafe production config")
+		}
+	}
+	t.Setenv("VOX_PRODUCTION", "false")
+	if c, err = Load(path); err != nil || c.Production {
+		t.Fatal("environment override", err)
+	}
+	t.Setenv("VOX_PRODUCTION", "invalid-secret")
+	if _, err = Load(path); err == nil || strings.Contains(err.Error(), "invalid-secret") {
+		t.Fatal("invalid mode accepted or leaked")
+	}
+}

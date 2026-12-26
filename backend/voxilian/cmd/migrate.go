@@ -9,14 +9,13 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// migrateDSN loads config (defaults < file < VOX_*) and returns the
-// effective PostgreSQL DSN. Callers must never print it.
-func migrateDSN() (string, error) {
+// Use the same verified connection policy for every migration command.
+func migrationDatabase() (store.Database, error) {
 	cfg, err := config.Load(cfgFile)
 	if err != nil {
-		return "", err
+		return store.Database{}, err
 	}
-	return cfg.PGDSN, nil
+	return store.Database{DSN: cfg.PGDSN, RequireVerifiedTLS: cfg.Production}, nil
 }
 
 func newMigrateCmd() *cobra.Command {
@@ -29,11 +28,11 @@ func newMigrateCmd() *cobra.Command {
 		Short: "Apply all pending embedded migrations",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			dsn, err := migrateDSN()
+			db, err := migrationDatabase()
 			if err != nil {
 				return err
 			}
-			m, err := store.OpenMigrator(cmd.Context(), dsn)
+			m, err := db.OpenMigrator(cmd.Context())
 			if err != nil {
 				return err
 			}
@@ -46,11 +45,11 @@ func newMigrateCmd() *cobra.Command {
 		Short: "Roll back exactly one applied migration",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			dsn, err := migrateDSN()
+			db, err := migrationDatabase()
 			if err != nil {
 				return err
 			}
-			m, err := store.OpenMigrator(cmd.Context(), dsn)
+			m, err := db.OpenMigrator(cmd.Context())
 			if err != nil {
 				return err
 			}
@@ -63,11 +62,11 @@ func newMigrateCmd() *cobra.Command {
 		Short: "Show embedded migration state",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			dsn, err := migrateDSN()
+			db, err := migrationDatabase()
 			if err != nil {
 				return err
 			}
-			m, err := store.OpenMigrator(cmd.Context(), dsn)
+			m, err := db.OpenMigrator(cmd.Context())
 			if err != nil {
 				return err
 			}
@@ -95,11 +94,11 @@ func newMigrateCmd() *cobra.Command {
 		Short: "Grant and verify access for the existing game login while the world is offline",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			dsn, err := migrateDSN()
+			db, err := migrationDatabase()
 			if err != nil {
 				return err
 			}
-			st, err := store.Open(cmd.Context(), dsn, nil)
+			st, err := db.Open(cmd.Context(), nil)
 			if err != nil {
 				return err
 			}

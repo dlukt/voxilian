@@ -1561,7 +1561,7 @@ Exit: prod compose deployable; outage/shutdown behaviors demonstrated; load gate
   between the initial read-only checks and exclusive startup.
 - [x] **M12-T1d2a** Validate the actual PostgreSQL pool and migration
   connections for verified TLS on all hosts before any dial.
-- [ ] **M12-T1d2b** Wire production mode through migration, grant,
+- [x] **M12-T1d2b** Wire production mode through migration, grant,
   seed and serve. Require safe identity and role settings. Preserve
   local development and offline seed validation.
 - [ ] **M12-T1d3** Ship the isolated prod Compose profile with GHCR

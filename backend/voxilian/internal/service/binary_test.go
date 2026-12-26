@@ -18,6 +18,7 @@ import (
 
 	"github.com/dlukt/voxilian/internal/config"
 	"github.com/dlukt/voxilian/internal/sim"
+	"github.com/dlukt/voxilian/internal/store"
 )
 
 // A fresh working directory, explicit configuration and no inherited
@@ -173,5 +174,32 @@ func TestCompiledServeSignalsPG(t *testing.T) {
 	log := p.log.String()
 	if strings.Contains(log, token) || strings.Contains(log, e.dsn) || strings.Contains(log, "world stopped") || !strings.Contains(log, "deadline exceeded") {
 		t.Fatal("unsafe or missing shutdown failure")
+	}
+}
+
+func TestCompiledProductionTLS(t *testing.T) {
+	cfg := config.Defaults()
+	cfg.WorldConstantsPath = "../../world.toml"
+	cfg.SeedDataDir = "../../seed"
+	cfg.PGDSN = "postgres://game:DO-NOT-PRINT@127.0.0.1:1/world?sslmode=disable"
+	cfg.PGRuntimeRole = "game"
+	cfg.OIDC.Issuer = "https://login.invalid/realm"
+	cfg.OIDC.JWKSURL = "https://login.invalid/keys"
+	exe := compileGame(t, cfg)
+	for _, args := range [][]string{{"migrate", "up"}, {"migrate", "down"}, {"migrate", "status"}, {"migrate", "grant-runtime", "game"}, {"seed"}, {"serve"}, {"seed", "--check"}} {
+		cmd := exe.command(t.Context(), args...)
+		cmd.Env = append(cmd.Env, "VOX_PRODUCTION=true", "VOX_WS_BIND=127.0.0.1:8080", "VOX_TRUSTED_PROXIES=127.0.0.1/32")
+		raw, err := cmd.CombinedOutput()
+		out := string(raw)
+		if strings.Contains(out, "DO-NOT-PRINT") {
+			t.Fatalf("%v leaked database credentials", args)
+		}
+		if args[len(args)-1] == "--check" {
+			if err != nil || !strings.HasPrefix(out, "validated spells=") {
+				t.Fatal("offline check failed", err)
+			}
+		} else if err == nil || !strings.Contains(out, store.ErrDatabaseTLS.Error()) {
+			t.Fatalf("%v did not reject insecure PostgreSQL: %v, %s", args, err, out)
+		}
 	}
 }

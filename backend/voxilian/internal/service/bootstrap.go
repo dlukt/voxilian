@@ -107,7 +107,8 @@ func bootstrap(ctx context.Context, c config.Config, output io.Writer) (*environ
 
 	ready := observe.NewReadiness()
 	metrics := observe.New(ready)
-	st, err := store.Open(ctx, c.PGDSN, metrics.Registry())
+	db := store.Database{DSN: c.PGDSN, RequireVerifiedTLS: c.Production}
+	st, err := db.Open(ctx, metrics.Registry())
 	if err != nil {
 		return nil, errors.Join(ctx.Err(), fmt.Errorf("service: database: %w", err))
 	}

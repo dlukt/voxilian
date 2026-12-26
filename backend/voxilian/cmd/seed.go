@@ -31,7 +31,8 @@ func newSeedCmd() *cobra.Command {
 			if !check {
 				ctx, cancel := context.WithTimeout(cmd.Context(), 2*time.Minute)
 				defer cancel()
-				st, err := store.Open(ctx, cfg.PGDSN, nil)
+				db := store.Database{DSN: cfg.PGDSN, RequireVerifiedTLS: cfg.Production}
+				st, err := db.Open(ctx, nil)
 				if err != nil {
 					return err
 				}

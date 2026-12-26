@@ -19,6 +19,7 @@ type OIDCConfig struct {
 }
 
 type ServiceConfig struct {
+	Production bool `yaml:"production"`
 	// Empty only for local deployments that share a single PG account.
 	PGRuntimeRole          string     `yaml:"pg_runtime_role"`
 	DeathCost              int        `yaml:"death_cost"`
@@ -73,6 +74,7 @@ func (c *ServiceConfig) applyServiceEnv() error {
 		name  string
 		value *bool
 	}{
+		{"VOX_PRODUCTION", &c.Production},
 		{"VOX_DEVELOPMENT", &c.Development}, {"VOX_ALLOW_GIVE", &c.AllowGive},
 	} {
 		if raw, ok := lookupEnv(v.name); ok {
@@ -117,6 +119,12 @@ func (c Config) ValidateServe() error {
 		return err
 	}
 	switch {
+	case c.Production && (c.Development || c.AllowGive):
+		return fmt.Errorf("config: production forbids development and item grants")
+	case c.Production && strings.TrimSpace(c.PGRuntimeRole) == "":
+		return fmt.Errorf("config: production requires pg_runtime_role")
+	case c.Production && (!strings.HasPrefix(c.OIDC.Issuer, "https://") || !strings.HasPrefix(c.OIDC.JWKSURL, "https://")):
+		return fmt.Errorf("config: production requires HTTPS identity endpoints")
 	case c.DeathCost < 1 || c.DeathCost > 100:
 		return fmt.Errorf("config: death_cost out of range 1..100")
 	case c.WorkerID < 1 || c.WorkerID > 1023:
@@ -132,8 +140,15 @@ func (c Config) ValidateServe() error {
 	case int64(c.SnapshotIntervalSeconds) > math.MaxInt64/int64(time.Second):
 		return fmt.Errorf("config: snapshot_interval_seconds exceeds timer range")
 	}
-	if _, err := c.ProxyNetworks(); err != nil {
+	trusted, err := c.ProxyNetworks()
+	if err != nil {
 		return err
+	}
+	if c.Production {
+		bind, err := netip.ParseAddrPort(c.WSBind)
+		if err != nil || !bind.Addr().IsLoopback() || len(trusted) != 1 || trusted[0] != netip.PrefixFrom(bind.Addr(), bind.Addr().BitLen()) {
+			return fmt.Errorf("config: production requires a loopback listener and its single trusted proxy address")
+		}
 	}
 	return c.AccessConfig().Validate()
 }
