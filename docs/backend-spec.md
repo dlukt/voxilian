@@ -13321,8 +13321,21 @@ Keep abilities, game time, bonus rolls and target eligibility server-side.
   distance ≤3 m, clear sight, the NPC's exact roster and any required
   unlocks again on the owner. Trainer lists use a separate vendor
   identity from item merchants. Reuse 202/13 for ineligible lessons.
+  Use the catalog's fixed skill/spell namespace. A previously qualified
+  level needs no new point check when the player knows a higher level
+  in that school, a peer at level 3 or above, or at least two peers.
+  Otherwise require some previous level knowledge above level 1.
+  For temple schools require the level's karma and no learned opposing
+  school. Check server-issued prerequisites against a string array in
+  `advancement.unlocks` (empty if missing). Use `shalille_disciple` or
+  `qor_disciple` for their level 3+ lessons and `scimitar` for skill 453.
+  Creation entitlements are separate from trainer access.
 * Only award HP for eligible opponents actually damaged. Apply §6.5 of
-  the digest with these details. Near-level +1 requires a monster kill,
+  the digest with these details. At defeat capture assistants and the
+  killer within the 96 m area who damaged this opponent as their current
+  target. Credit a still-alive generation on confirmed death only. Never
+  transfer a pending award across a logout or show a speculative gain.
+  Near-level +1 requires a monster kill,
   killing blow and damage taken. Halve and suppress the roll when
   MaxHP > twice base and the opponent is below MaxHP. Use strict
   less-than on the highmark roll, cap base at min(100 + Stamina, 150)

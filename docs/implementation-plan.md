@@ -684,9 +684,11 @@ Exit: skills/HP advance by use per M59 math; trainers gate by learn points.
   Prove write-through and the 1–99 curve on PG.
 - [x] **M6-T2a** Highmark HP math and eligible kill events, including
   assistance, caps, anti-buff rules and death failure boundaries.
-- [ ] **M6-T2b** Trainer checks, projected learn points, prior-level
-  scarcity and prerequisites. Prove 114 lessons and soft-delete safety.
-  M7 supplies the live NPC population, M9 the rosters.
+- [ ] **M6-T2b1** Training gates and owner lesson admission, including
+  projected learn points, prior-level scarcity, karma and prerequisites.
+- [ ] **M6-T2b2** Route 114 through trainer visibility and held character
+  changes. Test persistence and concurrent soft deletion on PG.
+  M7 supplies the live NPC population, M9 the rosters and M10 the 220s.
 - [ ] **M6-T3** Permanent school potions, temporary Riija Forget and
   optional atrophy with disabled default (§9.7.6).
 - [ ] **M6 exit criteria met** (bot grinds 1→99 tracked skill on schedule curve within tolerance).
