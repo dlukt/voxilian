@@ -49,7 +49,10 @@ func TestDisarmPlayerSettlement(t *testing.T) {
 				t.Fatalf("spent %d want %d", got, spent)
 			}
 			draws := rng.at
-			r := TransferReceipt{ID: tr.ID, GroundRevision: 3}
+			r := TransferReceipt{ID: tr.ID}
+			if tc.wantKind == DropItem {
+				r.GroundRevisions = map[int64]int64{101: 3}
+			}
 			if !tc.busy {
 				if _, err = e.PlayerView(b); !errors.Is(err, ErrPlayerBusy) {
 					t.Fatal(err)

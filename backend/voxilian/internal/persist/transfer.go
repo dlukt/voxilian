@@ -90,7 +90,10 @@ func (p *Players) writeTransfer(ctx context.Context, tr sim.Transfer) (sim.Trans
 			m := &req.Moves[i]
 			m.ExpectedRevision = rev[deathItemKey(m.ID)]
 			if m.Kind == store.LedgerDrop {
-				receipt.GroundRevision = m.ExpectedRevision + 1
+				if receipt.GroundRevisions == nil {
+					receipt.GroundRevisions = make(map[int64]int64)
+				}
+				receipt.GroundRevisions[m.ID] = m.ExpectedRevision + 1
 			}
 		}
 		res, err := p.transfers.CommitTransfer(ctx, req)

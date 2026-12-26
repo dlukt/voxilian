@@ -55,7 +55,7 @@ func TestShadowRiftLearnCarryOpenAndTraverse(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err = e.FinishTransfer(TransferReceipt{ID: tr.ID, GroundRevision: 2}, ChangeCommitted); err != nil {
+	if err = e.FinishTransfer(TransferReceipt{ID: tr.ID, GroundRevisions: map[int64]int64{555: 2}}, ChangeCommitted); err != nil {
 		t.Fatal(err)
 	}
 	ritual(world.Vec3{})

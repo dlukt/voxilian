@@ -1035,7 +1035,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   and suppress incompatible gear and equipment changes.
 - [x] **M9-T14d4ivC** Enable Morph and verify its presentation,
   equipment recovery and clearing of overrides over the wire.
-- [ ] **M9-T14d4v** Support multi-drop transfer receipts including
+- [x] **M9-T14d4v** Support multi-drop transfer receipts including
   ground revisions and rejection of missing receipts. Verify in PG.
 - [ ] **M9-T14d4vi** Implement Feign Death with atomic drops,
   appearance, AI avoidance, defense and interruption.

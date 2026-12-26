@@ -2,6 +2,7 @@ package sim
 
 import (
 	"context"
+	"maps"
 	"slices"
 )
 
@@ -16,9 +17,9 @@ type Transfer struct {
 }
 
 type TransferReceipt struct {
-	ID             OpID
-	Created        []int64 // order of split movements
-	GroundRevision int64
+	ID              OpID
+	Created         []int64 // order of split movements
+	GroundRevisions map[int64]int64
 }
 type pendingTransfer struct {
 	release *pendingCast
@@ -142,18 +143,24 @@ func (e *Engine) applyTransfer(t *pendingTransfer, r TransferReceipt) error {
 			return err
 		}
 	}
-	if p.drop != nil {
-		if r.GroundRevision <= 0 {
+	if len(p.drops) != len(r.GroundRevisions) {
+		return ErrStaleChange
+	}
+	for i := range p.drops {
+		revision := r.GroundRevisions[p.drops[i].ID]
+		if revision <= 0 {
 			return ErrStaleChange
 		}
-		p.drop.Revision = r.GroundRevision
-		if err := e.InstallGround([]GroundObject{*p.drop}); err != nil {
-			return err
-		}
+		p.drops[i].Revision = revision
 	}
 	for _, root := range p.pickups {
 		if e.ground.claims[root] != r.ID || e.ground.objects[root].Kind != KindGroundItem {
 			return ErrStaleChange
+		}
+	}
+	if len(p.drops) > 0 {
+		if err := e.InstallGround(p.drops); err != nil {
+			return err
 		}
 	}
 	for _, root := range p.pickups {
@@ -242,6 +249,7 @@ func (r finishTransfer) apply(e *Engine) (struct{}, error) {
 }
 func (e *Engine) EnqueueFinishTransfer(ctx context.Context, r TransferReceipt, outcome ChangeOutcome) error {
 	r.Created = slices.Clone(r.Created)
+	r.GroundRevisions = maps.Clone(r.GroundRevisions)
 	_, err := submitOwner(ctx, e, finishTransfer{r, outcome})
 	return err
 }

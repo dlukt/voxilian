@@ -67,7 +67,7 @@ func TestItemActionProposals(t *testing.T) {
 			if tc.kind == GiveItem && tc.item == 8 && len(p.Players[1].Contents) != 2 {
 				t.Fatal("gift lost children")
 			}
-			if tc.kind == DropItem && (p.drop == nil || len(p.drop.Contents) != 2 || p.drop.Item.Slot != "") {
+			if tc.kind == DropItem && (len(p.drops) != 1 || len(p.drops[0].Contents) != 2 || p.drops[0].Item.Slot != "") {
 				t.Fatal("drop lost children")
 			}
 		}

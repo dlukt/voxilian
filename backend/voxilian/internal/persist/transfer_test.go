@@ -126,3 +126,56 @@ func TestItemTransferLifecyclePG(t *testing.T) {
 		t.Fatal(err, saver.TrackedCount())
 	}
 }
+
+func TestMultiDropReceiptsPG(t *testing.T) {
+	pool, q := openPG(t)
+	st, err := store.New(pool, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := t.Context()
+	owner := pgAccountChar(t, q, "multi-drop", "Scarlet")
+	bag, other := pgBootstrapState(t, ctx, pool, owner)
+	if _, err = pool.Exec(ctx, "UPDATE item_instances SET revision=7 WHERE id=$1", other); err != nil {
+		t.Fatal(err)
+	}
+	e, err := sim.NewEngine(sim.EngineConfig{TickHz: 20}, sim.EngineDeps{Clock: captureTestClock{}, RNG: &captureTestRNG{}, Collision: liveDeathCollision{}, RunGate: captureTestRunGate{}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	p, err := NewPlayers(st, e, mustSaverForPersist(t), 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	boot, err := p.LoadPlayerBootstrap(ctx, owner)
+	if err != nil {
+		t.Fatal(err)
+	}
+	snap, err := e.AddPlayerEntityWithRecovery(boot)
+	if err != nil {
+		t.Fatal(err)
+	}
+	v, err := e.PlayerView(snap.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tr := sim.Transfer{ID: 124, At: 100}
+	for _, it := range v.Durable.Items {
+		tr.Moves = append(tr.Moves, sim.ItemMove{Kind: sim.DropItem, Qty: it.Qty, Item: it, From: sim.ItemPlace{Owner: sim.CharacterID(owner), Slot: it.Slot}, To: sim.ItemPlace{Position: snap.Position}})
+	}
+	v.Durable.Items, v.Contents = nil, nil
+	tr.Players = []sim.PlayerView{v}
+	receipt, err := p.writeTransfer(ctx, tr)
+	if err != nil || len(receipt.GroundRevisions) != 2 || receipt.GroundRevisions[bag] != 1 || receipt.GroundRevisions[other] != 8 {
+		t.Fatal(receipt, err)
+	}
+	ground, err := st.LoadGround(ctx, nil, time.Now())
+	if err != nil || len(ground.Items) != 2 {
+		t.Fatal(ground, err)
+	}
+	for _, item := range ground.Items {
+		if receipt.GroundRevisions[item.ID] != item.Revision {
+			t.Fatal(item)
+		}
+	}
+}

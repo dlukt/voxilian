@@ -45,7 +45,7 @@ type itemPlan struct {
 	Moves   []ItemMove
 	At      int64
 	pickups []EntityID
-	drop    *GroundObject
+	drops   []GroundObject
 }
 
 type giftPreference struct {
@@ -123,13 +123,9 @@ func (e *Engine) planItemAction(r ItemAction) (itemPlan, error) {
 		}
 		p.pickup(r.Ground, o)
 	case DropItem:
-		bag, err := v.extractRoot(r.Item)
-		if err != nil {
+		if err := p.dropRoot(r.Item); err != nil {
 			return itemPlan{}, err
 		}
-		p.move(r.Kind, bag.item, directPlace(owner, bag.item), ItemPlace{Position: actor.position}, bag.item.Qty)
-		bag.item.Slot = ""
-		p.drop = &GroundObject{Kind: KindGroundItem, ID: r.Item, Item: bag.item, Position: actor.position, Contents: bag.contents}
 	case PutItem:
 		bag, err := v.extractRoot(r.Item)
 		if err != nil {
@@ -229,4 +225,17 @@ func (p *itemPlan) equip(e *Engine, id int64) error {
 	}
 	_, err := e.loadout(&entity{durable: &v.Durable})
 	return err
+}
+
+func (p *itemPlan) dropRoot(id int64) error {
+	v := &p.Players[0]
+	bag, err := v.extractRoot(id)
+	if err != nil {
+		return err
+	}
+	pos := v.Entity.Position
+	p.move(DropItem, bag.item, directPlace(v.Entity.CharacterID, bag.item), ItemPlace{Position: pos}, bag.item.Qty)
+	bag.item.Slot = ""
+	p.drops = append(p.drops, GroundObject{Kind: KindGroundItem, ID: id, Item: bag.item, Position: pos, Contents: bag.contents})
+	return nil
 }
