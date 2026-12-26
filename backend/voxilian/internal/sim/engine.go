@@ -352,7 +352,7 @@ func (e *Engine) stepEntity(ent *entity, tick uint32) (MovementUpdate, bool) {
 	}
 
 	dx, dz, active := heldDirectionVector(ent.activeHeldDirs, ent.yaw)
-	if (active || processedNew) && (ent.trance != nil || len(ent.conditions) > 0) {
+	if (active || processedNew) && (ent.trance != nil || len(ent.conditions) > 0 || e.channel(ent.id) != nil) {
 		e.breakTrance(ent)
 	}
 	if !active {

@@ -926,7 +926,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
 - [x] **M9-T14c1** Implement bounded, indexed room enchantments
   in the seamless world. Verify boundaries, overlap, teardown and
   deterministic ordering across handoff and tick wrap (§9.7.16).
-- [ ] **M9-T14c2a** Sustain a channel with recurring mana,
+- [x] **M9-T14c2a** Sustain a channel with recurring mana,
   release-order service, interruption, cancellation and safe
   behavior across payment barriers.
 - [ ] **M9-T14c2b** Perform Jala with a carried instrument, volume

@@ -36,6 +36,7 @@ func (e *Engine) combatEffect(effect CombatEffect, source EntityID, target *enti
 }
 
 func (e *Engine) startPaidCast(a *entity, c *pendingCast) {
+	e.stopChannel(a.id)
 	if c.spell.Effect != "attack" && c.spell.Effect != "drain" {
 		delete(a.conditions, "mana_focus")
 	}
@@ -52,6 +53,7 @@ func (e *Engine) startPaidCast(a *entity, c *pendingCast) {
 }
 
 func (e *Engine) breakTrance(a *entity) {
+	e.stopChannel(a.id)
 	delete(a.conditions, "mana_focus")
 	if c := a.trance; c != nil {
 		a.trance = nil

@@ -13,6 +13,8 @@ const (
 )
 
 type areaSpell struct {
+	period    uint32
+	suspended bool
 	timedSpell
 	center world.Vec3
 	radius int
@@ -49,7 +51,7 @@ func areaCells(center world.Vec3, radius int) []world.CellCoord {
 // The cell index is only a candidate list. Crossing a cell boundary,
 // entering a warded volume or stepping behind a wall takes effect now.
 func (e *Engine) covers(area *areaSpell, p *entity) bool {
-	if area.ended || area.duration != 0 && e.CurrentTick()-area.start >= area.duration {
+	if area.ended || area.suspended || area.duration != 0 && e.CurrentTick()-area.start >= area.duration {
 		return false
 	}
 	d2 := distanceSquared(area.center, p.position)
@@ -144,6 +146,11 @@ func (e *Engine) endArea(a *areaSpell) {
 		forgetArea(idx.cells, cell, a)
 	}
 	forgetArea(idx.sources, a.source, a)
+	if a.period != 0 {
+		if p, err := e.registry.lookup(a.source); err == nil {
+			e.combatEffect(EffectInterrupted, p.id, p, a.spell.ID, 0)
+		}
+	}
 }
 
 func (e *Engine) endAreas(id EntityID) {
@@ -154,8 +161,15 @@ func (e *Engine) endAreas(id EntityID) {
 
 func (e *Engine) stepAreas(tick uint32) {
 	for _, a := range e.areas.order {
-		if !a.ended && a.duration != 0 && tick-a.start >= a.duration {
+		if a.ended {
+			continue
+		}
+		if a.duration != 0 && tick-a.start >= a.duration {
 			e.endArea(a)
+			continue
+		}
+		if a.period != 0 {
+			e.serviceChannel(a, tick)
 		}
 	}
 	e.areas.compact()
