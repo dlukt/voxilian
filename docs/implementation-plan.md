@@ -1608,7 +1608,7 @@ Exit: prod compose deployable; outage/shutdown behaviors demonstrated; load gate
 - [x] **M12-T2c** Kill the process during a real checkpoint and after
   a committed change. Verify restart, ownership, snapshot revisions,
   stale-write rejection and absence of duplicate debits (§8.1).
-- [ ] **M12-T2d** Exercise process loss on both sides of trade commit.
+- [x] **M12-T2d** Exercise process loss on both sides of trade commit.
   Reconnect both players and reconcile identities, quantities, owners,
   revisions and audit rows (§§8.1, 12).
 - [ ] **M12-T2e** Exercise process loss on both sides of death commit.
