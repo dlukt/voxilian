@@ -1,6 +1,6 @@
-# Voxilian Backend — Implementation Plan (v1.123)
+# Voxilian Backend — Implementation Plan (v1.124)
 
-> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.61).
+> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.62).
 > This file is the WHAT-ORDER + WHO-DOES-IT tracker.
 > If implementation discovers the spec is wrong, change the SPEC first
 > (separate commit), then implement — never silently diverge.
@@ -1341,8 +1341,41 @@ Exit: E2E login → WS → world against configured realm using a headless test 
   reaper, periodic and takeover races on PG18 (§8.3, §9.9.1).
 - [x] **R1 complete** Verify live recovery and registration, periodic
   and operator saves, quiescence, logout and re-entry as one path.
-- [ ] **R2** Replace the `serve` stub. Connect real services and observers,
-  require compatible migrations and content, supervise startup and shutdown.
+- [ ] **R2a** Add explicit service configuration. Test precedence, trust
+  inputs, worker IDs, bounds, admin opt-in and offline CLI behavior.
+- [ ] **R2b** Verify the exact applied schema against the embedded migration
+  set without writing. Reject missing, future, gapped and rolled-back
+  migrations on PG18. Check the content manifest before admission.
+- [ ] **R2c** Build the service bootstrap and rollback path using real
+  catalog, world, PG, key cache, logger, readiness and system dependencies.
+  Test failed validation, key fetch and resource release.
+- [ ] **R2d** Observe fixed-step work, owner ingress and stalled ticks.
+  Add explicit run readiness and a quiescence control that still permits
+  owner completions. Preserve deterministic stepping (§5.2, §10).
+- [ ] **R2e** Observe bounded WS session, opcode, AOI traffic, anomaly,
+  queue and persistence outcomes. Prove label bounds and isolated scrapes
+  with real transport and owner events (§7, §8.3, §10).
+- [ ] **R2f** Give each persistence worker an observable startup and
+  drain contract. Test admission races, saturation, failure and cancellation
+  without stranding accepted operations or dropping owner completions.
+- [ ] **R2g** Compose the world and persistence services in one runtime.
+  Install landmarks, content, population, registrations and durable ground.
+  Wire every owner observer, automatic action and death stage. Test both
+  modes and a real PG18 recovery with the production dependencies.
+- [ ] **R2h** Compose the authenticated game edge, admin and all gameplay
+  handlers. Exercise the real chain and the streamed, durable lifecycle
+  with no fake gateway, presence or player paths (§6–§11).
+- [ ] **R2i** Supervise WS upgrades, active intents and disconnect work.
+  Stop admission, wait for in-progress operations, retire world sessions
+  and close upgraded connections within a common deadline (§7.4, §10).
+- [ ] **R2j** Supervise the complete process lifecycle, private HTTP
+  listener, metrics, readiness, checkpoints, key refresh and PG monitor.
+  Verify startup order, background failures, shutdown order and timeouts.
+- [ ] **R2k** Replace the Cobra serve stub, handle TERM and INT, return
+  nonzero on incomplete startup or shutdown, and document an executable
+  local setup. Check real invocation and secret-safe diagnostics.
+- [ ] **R2 complete** Rebuild, regenerate, run race and integration checks
+  and verify the service contract (§9.9.2, §10).
 - [ ] **R3** Run a compiled-server WS smoke test from a clean database
   through seeded creation, entry, actions, save, reconnect and shutdown.
 - [ ] **R4** Wire outage gating and admin authorization into the same
@@ -1437,6 +1470,7 @@ Exit: prod compose deployable; outage/shutdown behaviors demonstrated; load gate
 | 121–123 char CRUD, 126 leave | M3-T3b | lifecycle |
 | 124 enter_world | M3-T4a baseline, M3-T4b takeover | lifecycle |
 | 125 ack | M3-T5b | flow control |
+| 127 admin | M11-T3 | verified role and private 221 result |
 
 ## Plan history
 

@@ -1,4 +1,4 @@
-# Voxilian Backend SPEC (v0.4.61)
+# Voxilian Backend SPEC (v0.4.62)
 
 > Living backend contract. See [the implementation plan](implementation-plan.md)
 > for verified work, dependencies and release gates. Requirements describe
@@ -15597,6 +15597,48 @@ Use the same Saver for all periodic, operator, exit and critical work.
   available, quiesces active players and flushes within the service
   deadline (§10). The owner and store close last.
 
+#### 9.9.2 Executable world service (R2)
+
+One process hosts one world, one simulation owner and one operation
+ID generator. Configure the worker ID explicitly per deployment, using
+1 for the single-server default (§5.5.3). Only one active process may
+own a given world database. No overlapping rolling replacement.
+The production composition must use the following order.
+
+1. Parse configuration and initialize structured logging. Validate
+   world constants, the selected descriptor, seed data, creation policy
+   and complete catalogs. Verify the applied Goose migration set equals
+   the embedded set and the live content matches the release manifest.
+   Start on an already migrated and seeded database. Serving never
+   migrates, seeds, creates an identity provider or accepts a development
+   identity in place of a verified access token.
+2. Require the initial verified JWKS and PG probe. Construct isolated
+   diagnostics, shared session and presence registries, fanout, a single
+   Saver and the authoritative owner. Install landmarks, population
+   and unexpired durable ground before ticks. Attach all handlers and
+   workers before admitting gameplay. Start the owner and workers,
+   await actual readiness, then expose the service. Abort incomplete
+   initialization and release acquired resources on any failure.
+3. Serve the binary protocol at `/ws` and the three §10 endpoints
+   on the configured private HTTP listener. The TLS proxy exposes
+   the upgrade route only. Require the same world descriptor in
+   welcome, entry, collision, remapping and terrain. Route all gameplay
+   through the existing presence, rate, authority and visibility
+   checks. Use §9.9.1 for periodic saves, save-now and every exit.
+   Run one key refresher and one PG monitor. Monitor worker exits and
+   surface fatal failures to the supervisor. Never log DSNs, token
+   contents, raw request bodies or secret-bearing configuration.
+4. On TERM, INT or fatal service failure, clear readiness and reject
+   new admissions first. Cancel startup, monitors and periodic
+   scheduling. Bound existing gameplay requests and admitted durable
+   work. Quiesce ticks while keeping the owner mailbox available to
+   complete accepted work. Flush and retire live players under account
+   guards, finish outstanding writes and close upgraded connections.
+   Join workers, fanout and the owner before releasing the pool. Share
+   one shutdown deadline across phases. An incomplete drain is a
+   process failure. A new process reloads only materialized state.
+   Never claim successful persistence after an unproven result.
+
 ## 10. Config / deployment / ops
 
 - Config: env + file (`config.yaml` default, env override `VOX_*`); MUST
@@ -15636,6 +15678,36 @@ Use the same Saver for all periodic, operator, exit and critical work.
   into the §8.2 catalog tables by stable `u16` ID, so the full-scope port
   is reviewable in chunks. Seed files are validated against the same
   CHECK constraints as live writes; re-running seed is idempotent.
+
+### 10.1 Service configuration and diagnostics (R2)
+
+Apply defaults, one YAML document, then environment overrides. Keep
+the existing offline and maintenance commands independent of sign-in.
+The following settings extend the common configuration for `serve`.
+
+| YAML | Environment | Default and meaning |
+|---|---|---|
+| `oidc.issuer` | `VOX_OIDC_ISSUER` | Required issuer URL (§11.2) |
+| `oidc.jwks_url` | `VOX_OIDC_JWKS_URL` | Required public key endpoint (§11.2) |
+| `oidc.audience` | `VOX_OIDC_AUDIENCE` | `voxilian-server` |
+| `oidc.client_id` | `VOX_OIDC_CLIENT_ID` | `voxilian-game` |
+| `trusted_proxies` | `VOX_TRUSTED_PROXIES` | Empty. Comma-separated canonical network prefixes. Never trust a default route. |
+| `worker_id` | `VOX_WORKER_ID` | 1, range 1–1023 |
+| `development` | `VOX_DEVELOPMENT` | false |
+| `allow_give` | `VOX_ALLOW_GIVE` | false. Requires development and verified operator authority. |
+| `startup_timeout_seconds` | `VOX_STARTUP_TIMEOUT_SECONDS` | 60, range 1–300 |
+| `shutdown_timeout_seconds` | `VOX_SHUTDOWN_TIMEOUT_SECONDS` | 30, range 1–300 |
+
+Reject unknown settings in the file, malformed overrides and overflow
+before serving. No insecure identity fallback. Keep the §13.2 movement
+limit at or below ten per second. Publish per-process Prometheus
+metrics (§10) with finite label sets. Include tick work duration and
+overruns, accepted and refused owner commands, processed frames and
+bytes, active sockets, queue outcomes, stale writes and saver delay.
+No player, address, cell or session identifiers in labels. Report
+stalled simulation in liveness separately from a persistence hold.
+During an intentional hold the owner must still respond to control
+and completion messages.
 
 ## 11. Security
 
@@ -15914,6 +15986,7 @@ give SUB SLOT PROTO QTY
 
 ## 14. Version history
 
+- v0.4.62 — specify executable startup, bounded shutdown and service settings and split production integration.
 - v0.4.61 — specify live snapshot ordering and divide retirement and recovery verification.
 - v0.4.60 — specify gift stack sizes, catalog durability and capacity checks.
 - v0.4.59 — specify the shared WebSocket and CLI operator contract and split implementation.
