@@ -1,6 +1,6 @@
-# Voxilian Backend — Implementation Plan (v1.109)
+# Voxilian Backend — Implementation Plan (v1.110)
 
-> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.49).
+> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.50).
 > This file is the WHAT-ORDER + WHO-DOES-IT tracker.
 > If implementation discovers the spec is wrong, change the SPEC first
 > (separate commit), then implement — never silently diverge.
@@ -1173,9 +1173,22 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
 
 Exit: both `classic` (starter region) and `procedural` (seeded) playable; portals seamless; chunk pacing verified.
 
-- [ ] **M10-T1** `WorldSource` interface + `world.toml` constants (chunk 16³, cell 32 m, AOI 96 m, volume flags, portal format — Godot-agreed). Spec: §4, §13.1/13.5.
-- [ ] **M10-T2a** Classic starter region: hometown + surroundings + newbie area (M59-inspired layouts, NOT copies); volume flags. Spec: §4, D1.
-- [ ] **M10-T2b** Classic Underworld region + volume flags + respawn targeting. Spec: §4, §9 death.
+- [ ] **M10-T1a** Freeze the WorldSource interface, shared world.toml
+  values and portal format. Test malformed manifests, boundaries and
+  the same portal fixture in Go and headless Godot (§4.1).
+- [ ] **M10-T1b** Encode and decode the classic 218 chunk payload.
+  Verify negative cells, limits, corrupt inputs and cross-language
+  golden vectors (§4.1).
+- [ ] **M10-T1c** Add strict world configuration, environment
+  precedence and image packaging (§4.1, §10). Mount one source for
+  both simulation and streaming during R1–R2.
+- [ ] **M10-T2a** Load and validate the shared atlas, classic starter
+  town, surroundings, island and newbie area. Publish actual sites
+  and mana nodes. Verify the authored service and encounter locations
+  and world boundaries (§4, §8.2, §9.7).
+- [ ] **M10-T2b** Author the protected Underworld, resolve both real
+  respawn placements and connect its exit to the durable penalty
+  workflow, including retries, remap and reconnect (§4, §9.5).
 - [ ] **M10-T2c** Classic first dungeon band + portal remaps/snapshot swaps (no-loading-screen guarantee testable via session continuity). Spec: §4, D1.
 - [ ] **M10-T3** Procedural generator v1: deterministic seeded terrain (versioned algo id), same cell/volume/flag pipeline; client-regenerable from `world{mode,seed,version}`. Determinism test (same seed → identical cells). Spec: §4.
 - [ ] **M10-T4** Real baseline integration: swap M3's fake `BaselineProvider` (completed by T4a/T4b) for real cells/chunks/vendors; `world_ready` barrier + reconnect-mid-stream recovery + bandwidth-vs-low-end-budget measurement. Spec: §6.1, §6.3, §7.1.

@@ -1,4 +1,4 @@
-# Voxilian Backend SPEC (v0.4.49)
+# Voxilian Backend SPEC (v0.4.50)
 
 > Living backend contract. See [the implementation plan](implementation-plan.md)
 > for verified work, dependencies and release gates. Requirements describe
@@ -125,6 +125,59 @@ PG 18 (durable) · memory (ephemeral; rebuilt on restart) · /metrics /healthz
   admin summons use remaps outside portals (logged).
 - Portals/doors/locks (M59 shatter-lock, guildhall keys) are volume
   edge-rules evaluated by sim.
+
+### 4.1 Shared world contract (M10-T1)
+
+Use `backend/voxilian/world.toml` as the shared manifest. Keep its
+sections, keys, decimal integers, one-line strings and integer arrays
+readable with Godot ConfigFile as well as a strict TOML decoder.
+Use separate named sections such as `[portal.west_gate]` in the
+authored atlas under `seed/world`. Both sides must pass the shared
+fixtures in `testdata/world`. A headless format check leaves actual
+client rendering, hardware and UX validation to the client project.
+
+* Start with v1. The welcome descriptor uses classic mode 0, seed 0,
+  or procedural mode 1, all 64 seed bits. Version 1 pins the published
+  layout, materials, movement geometry and procedural rules. Increment
+  the version before changing any shipped mapping. Accept `world.mode`
+  (default `classic`) and `world.seed` (default 0, unsigned decimal)
+  from config, with `VOX_WORLD_MODE` and `VOX_WORLD_SEED` overrides.
+  Keep the existing constants-path and seed-directory settings.
+  Validate configuration and every shared constant at startup. Fail
+  closed on missing, conflicting, unsupported or malformed data.
+* `internal/world.WorldSource` is read-only after construction. Expose
+  the descriptor, cell chunks, `SolidAt`, `VolumeFlagsAt`, `InteriorAt`,
+  `PortalAt`, `IslandAt`, home and Underworld placements, travel sites
+  and mana nodes. No disk, network or database access on the owner.
+  Detach mutable results. Keep §5.3's exact XZ movement, point samples
+  and negative-coordinate floor semantics. All authored points are
+  in whole metres with Y up, X east, −Z north. The collision surface
+  for walking is Y = 0. Unit voxels are half-open. Air is material 0.
+  Nonzero voxels are solid, including deep water at foot height. Do
+  not place passes under solid walls or walk across the world edge.
+* An axis-aligned box consists of `min` and `max`, each a three-element
+  [x,y,z] array. Include min and exclude max. Every extent is positive.
+  A portal additionally has `destination`, a safe [x,0,z] outside all
+  triggers. The named source must include the walking surface. Reject
+  intersecting triggers, invalid bounds and blocked destinations.
+  Remaps are directed. A return trip needs a second trigger. Interiors
+  occupy distinct whole XZ cells. Use district 0 for the surface and
+  stable positive district IDs for separated interiors. Restrict the
+  §7.2.6 neighborhood to the observer's district. Combine all matching
+  volume flags with OR. Metadata, encounter footprints and protected
+  travel corridors are identical in both modes.
+* Each 32 m cell holds four 16³ chunks. For local horizontal chunk
+  coordinates (u,v) in 0..1, `chunkIdx = u + 2v`, origin
+  (32cx + 16u, −1, 32cz + 16v). The lowest layer is the floor.
+  Within a chunk the index is x + 16z + 256y in local voxel units.
+  The manifest fixes the material and flag numbers. A classic 218
+  carries one entire chunk, fragIdx 0, fragCount 1. Its bytes start
+  with format byte 1 followed by maximal equal-material runs in index
+  order. Each run is a little-endian u16 count followed by a u8
+  material. Require exactly 4096 voxels with known materials, reject
+  zero runs, adjacent identical runs, overflow and trailing data.
+  Worst case is 12289 bytes. Keep the existing outer message length
+  and extension behavior. Procedural sessions receive no 218 frames.
 
 ## 5. Sim loop & tick rates (ported from M59, adapted)
 
@@ -15356,7 +15409,8 @@ Use the player's own handle as the source for private 209 replies.
    **32 m**, AOI radius **96 m** default (tunable to 128 m on min-spec
    evidence); 1 M59 square ≈ 1 m for range ports. Low-end clients targeted:
    conservative streaming/AOI budgets, validated on min-spec hardware.
-   Still open: portal volume format (needs Godot-side agreement).
+   Portal volume format is defined in §4.1. Use the same fixtures in
+   the engine and backend. Keep the visual client sign-off separate.
 2. **Movement authority**: DECIDED — **server-authoritative** (M59 was
    client-authoritative with log-only enforcement; we do the opposite).
    `102 move {inputSeq, heldDirs, runFlag, yaw}` ≤ 10 Hz, never positions;
@@ -15388,9 +15442,9 @@ Use the player's own handle as the source for private 209 replies.
    seeded generation). Mode + seed are server config (`world.mode`,
    `world.seed`); sim runs against a `WorldSource` interface so both feed the
    same cells/volumes/flags pipeline. Layouts are M59-*inspired*, not copied
-   (trademark/content note in `meridian59.md` header). Still open: authored
-   format details (Tiled/custom → `world.toml`?); generator algorithm +
-   versioning; whether classic regions can embed inside procedural worlds.
+   (trademark/content note in `meridian59.md` header). Use the shared TOML
+   atlas and versioned descriptors in §4.1. Both modes use the same
+   fixed sites, volumes, entry paths and interiors.
 6. **Prod target**: DECIDED — **single VPS + compose**; app image from
    **GHCR** (`ghcr.io/dlukt/voxilian`, CI-published); PG is the **existing
    prod instance** (dedicated database + owner user, external to compose).
@@ -15411,6 +15465,7 @@ Use the player's own handle as the source for private 209 replies.
 
 ## 14. Version history
 
+- v0.4.50 — specify shared world constants, portals, district visibility and classic voxel encoding.
 - v0.4.49 — define playable temple and armsmaster trials for the three required lesson unlocks.
 - v0.4.48 — keep inactive spells out of character choices, lessons and learn-point counts.
 - v0.4.47 — specify trusted item casts and target selection for charged implements.
