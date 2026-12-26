@@ -747,7 +747,7 @@ Exit: bestiary live with spawners, AI timers, caster mobs, loot rolls.
   graph locks, split inserts, CAS and audit. Verify racing pickups.
 - [x] **M7-T4d** Bounded persistence and registration transfer through
   the Saver. Exercise real PG, simultaneous claims, stale CAS and rollback.
-- [ ] **M7-T4e** Wire authenticated item intents, private gift controls,
+- [x] **M7-T4e** Wire authenticated item intents, private gift controls,
   inventory and world presentation. Test stale handles and pickup after
   death with real WebSockets.
 - [ ] **M7-T5** Run a repeatable, opt-in 5–15 minute smoke with

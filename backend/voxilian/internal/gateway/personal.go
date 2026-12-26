@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/dlukt/voxilian/internal/proto"
 	"github.com/dlukt/voxilian/internal/session"
@@ -11,6 +12,7 @@ import (
 )
 
 type PersonalSim interface {
+	EnqueueSetGifts(context.Context, sim.EntityID, bool) error
 	EnqueuePersonalAction(context.Context, sim.EntityID, sim.PersonalAction) (sim.PlayerStatus, error)
 	EnqueueChat(context.Context, sim.ChatRequest) ([]sim.EntityID, error)
 }
@@ -18,6 +20,7 @@ type PersonalSim interface {
 // ItemUser coordinates trusted use with persistence before reporting
 // success. The last parameter limits 116 to food.
 type ItemUser interface {
+	MoveItem(context.Context, sim.ItemAction) error
 	UseItem(context.Context, sim.EntityID, int64, bool) error
 }
 
@@ -75,6 +78,8 @@ func (h *PersonalHandler) Handle(ctx context.Context, sid session.ID, header pro
 			return invalidIntent()
 		}
 		action.Kind = sim.ToggleSafety
+	case proto.OpcodeGet, proto.OpcodeDrop, proto.OpcodePut, proto.OpcodeGive:
+		return h.moveItem(ctx, sid, header.Opcode, d)
 	case proto.OpcodeEat:
 		msg, err := proto.DecodeEat(d)
 		if err != nil {
@@ -151,6 +156,9 @@ func (h *PersonalHandler) chat(ctx context.Context, sid session.ID, channel uint
 	sender, err := f.presence.Snapshot(sid)
 	if err != nil {
 		return err
+	}
+	if channel == sim.ChatSpeech && strings.Fields(text)[0] == "/gifts" {
+		return h.gifts(ctx, sender, text)
 	}
 	if h.Muted == nil {
 		return retryAction()

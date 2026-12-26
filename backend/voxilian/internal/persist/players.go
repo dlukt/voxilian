@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"sync"
 	"time"
 
@@ -225,6 +226,11 @@ func (p *Players) commit(ctx context.Context, c sim.PlayerChange) error {
 			outcome = sim.ChangeUncertain
 		}
 	}
+	if outcome == sim.ChangeCommitted {
+		if err = p.retireConsumed(c); err != nil {
+			outcome = sim.ChangeUncertain
+		}
+	}
 	view, finishErr := p.finish(c.Token, outcome)
 	if finishErr != nil {
 		return errors.Join(err, finishErr)
@@ -234,6 +240,35 @@ func (p *Players) commit(ctx context.Context, c sim.PlayerChange) error {
 	}
 	if p.Publish != nil {
 		return p.Publish(view, c.Debits)
+	}
+	return nil
+}
+
+// A depleted stack has no location. Retire its registration before the
+// owner can release the character or adopt a new inventory tree. Deferring
+// this to logout loses the key on the next transfer.
+func (p *Players) retireConsumed(c sim.PlayerChange) error {
+	id := int64(c.After.Entity.CharacterID)
+	for _, d := range c.Debits {
+		if d.Before != d.Amount {
+			continue
+		}
+		key := deathItemKey(d.ItemID)
+		p.mu.Lock()
+		keys := p.roots[id]
+		i := slices.Index(keys, key)
+		if i < 0 || p.retiring[id] {
+			p.mu.Unlock()
+			return sim.ErrStaleChange
+		}
+		err := p.saver.Untrack(key)
+		if err == nil {
+			p.roots[id] = slices.Delete(keys, i, i+1)
+		}
+		p.mu.Unlock()
+		if err != nil {
+			return err
+		}
 	}
 	return nil
 }

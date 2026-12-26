@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"testing"
 	"time"
 
@@ -31,7 +33,21 @@ func sendIntent(t *testing.T, conn *websocket.Conn, op uint16, seq uint32, encod
 	wsSendFrame(t, conn, frame)
 }
 
-func TestScriptedDuelWebSocketPG(t *testing.T) {
+type pairGame struct {
+	left, right      *websocket.Conn
+	attacker, victim *wsRecorder
+	sid              session.ID
+	target           uint32
+	advance          func()
+	st               *store.PGStore
+	a, b             int64
+	saver            *sim.Saver
+	presence         *PresenceRegistry
+	eng              *sim.Engine
+}
+
+func newPairGame(t *testing.T) pairGame {
+	t.Helper()
 	ctx := t.Context()
 	pg := simtest.StartPostgres18(t)
 	migrator, err := store.OpenMigrator(ctx, pg.DSN)
@@ -48,7 +64,14 @@ func TestScriptedDuelWebSocketPG(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(st.Close)
-	catalog, err := content.Load("../../seed")
+	dir := t.TempDir()
+	if err := os.CopyFS(dir, os.DirFS("../../seed")); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "fixture.yaml"), []byte("format: 1\nitems:\n  - {id: 30000, key: test_bag, version: 1, kind: container}\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	catalog, err := content.Load(dir)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -63,9 +86,14 @@ func TestScriptedDuelWebSocketPG(t *testing.T) {
 		}
 		v, _ := sim.NewPlayerVitals(25)
 		raw, _ := json.Marshal(v)
-		char, err := st.CreateCharacter(ctx, store.NewCharacter{AccountID: account, Name: name, Hometown: "Saltwind", Might: 25, Agility: 25, Intellect: 25, Aim: 25, Stamina: 25, Mysticism: 25, Face: []byte("{}"), Vitals: raw, Advancement: []byte("{}"), Karma: 20, PosX: x,
+		data := store.NewCharacter{AccountID: account, Name: name, Hometown: "Saltwind", Might: 25, Agility: 25, Intellect: 25, Aim: 25, Stamina: 25, Mysticism: 25, Face: []byte("{}"), Vitals: raw, Advancement: []byte("{}"), Karma: 20, PosX: x,
 			Items:  []store.NewCharacterItem{{ProtoID: 1, Qty: 1, Hits: 150, Slot: "hand"}, {ProtoID: 2, Qty: 500, Slot: "pack"}, {ProtoID: 4, Qty: 1, Slot: "pack"}},
-			Spells: []store.NewCharacterAbility{{ID: 2, Ability: 80}}, Skills: []store.NewCharacterAbility{{ID: 421, Ability: 80}, {ID: 452, Ability: 80}}})
+			Spells: []store.NewCharacterAbility{{ID: 2, Ability: 80}}, Skills: []store.NewCharacterAbility{{ID: 421, Ability: 80}, {ID: 452, Ability: 80}}}
+		if x == 0 {
+			data.Flags = sim.FlagPKEnabled
+			data.Items = append(data.Items, store.NewCharacterItem{ProtoID: 30000, Qty: 1, Slot: "pack"})
+		}
+		char, err := st.CreateCharacter(ctx, data)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -74,7 +102,7 @@ func TestScriptedDuelWebSocketPG(t *testing.T) {
 	aa, a := create("Rook", 0)
 	bb, b := create("Wren", 1000)
 	reg := session.NewRegistry()
-	presence, err := NewPresenceRegistry(testPolicy())
+	presence, err := NewPresenceRegistry(RateLimitPolicy{MovePerSec: 10, IntentPerSec: 32})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -92,7 +120,7 @@ func TestScriptedDuelWebSocketPG(t *testing.T) {
 		t.Fatal(err)
 	}
 	var executor *persist.DeathExecutor
-	eng, err := sim.NewEngine(sim.EngineConfig{TickHz: 20}, sim.EngineDeps{Clock: clk, RNG: &gwTestRNG{}, Collision: duelWorld{}, RunGate: gwStaticGate{true}, Movement: live, Vitals: fan, Food: catalog.Food, Equipment: catalog.Equipment, Spells: catalog.SpellProfile, CombatEvents: fan.OnCombatEvent, WorldEvents: live.OnWorldEvent, Refresh: live.OnPlayerRefresh, Death: wire, DeathRuntime: sim.DeathRuntime{Cost: 100, NowSeconds: func() int64 { return time.Now().Unix() }, Underworld: world.Vec3{X: 512}, Reserve: func() (sim.ImmediateDeathWorkReservation, error) { return executor.ReserveImmediateDeath() }}})
+	eng, err := sim.NewEngine(sim.EngineConfig{TickHz: 20}, sim.EngineDeps{Clock: clk, RNG: &gwTestRNG{}, Collision: duelWorld{}, RunGate: gwStaticGate{true}, Movement: live, Vitals: fan, Food: catalog.Food, Container: catalog.Container, Equipment: catalog.Equipment, Spells: catalog.SpellProfile, CombatEvents: fan.OnCombatEvent, WorldEvents: live.OnWorldEvent, Refresh: live.OnPlayerRefresh, Death: wire, DeathRuntime: sim.DeathRuntime{Cost: 100, NowSeconds: func() int64 { return time.Now().Unix() }, Underworld: world.Vec3{X: 512}, Reserve: func() (sim.ImmediateDeathWorkReservation, error) { return executor.ReserveImmediateDeath() }}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -169,17 +197,28 @@ func TestScriptedDuelWebSocketPG(t *testing.T) {
 		t.Fatal(err)
 	}
 	target := createB.Entity.Entity
-	assertDenied := func(n int, code uint16) {
-		t.Helper()
-		eventually(t, "denial", func() bool { return attacker.count(202) >= n })
-		_, d, _ := proto.DecodeFrame(attacker.of(202)[n-1].raw)
-		msg, err := proto.DecodeErrorMessage(d)
-		if err != nil || msg.Code != code {
-			t.Fatalf("denial %+v %v", msg, err)
-		}
+	return pairGame{left, right, attacker, victim, sid, target, advance, st, a, b, saver, presence, eng}
+}
+
+func expectDenial(t *testing.T, attacker *wsRecorder, n int, code uint16) {
+	t.Helper()
+	eventually(t, "denial", func() bool { return attacker.count(202) >= n })
+	_, d, _ := proto.DecodeFrame(attacker.of(202)[n-1].raw)
+	msg, err := proto.DecodeErrorMessage(d)
+	if err != nil || msg.Code != code {
+		t.Fatalf("denial %+v %v", msg, err)
 	}
+}
+
+func TestScriptedDuelWebSocketPG(t *testing.T) {
+	gme := newPairGame(t)
+	ctx := t.Context()
+	attacker, victim := gme.attacker, gme.victim
+	left, right, target, advance := gme.left, gme.right, gme.target, gme.advance
+	presence, sid, eng := gme.presence, gme.sid, gme.eng
+	st, b, saver := gme.st, gme.b, gme.saver
 	sendIntent(t, left, 103, 1, proto.Attack{Target: ^uint32(0)}.Encode)
-	assertDenied(1, 12)
+	expectDenial(t, attacker, 1, 12)
 	sendIntent(t, left, 104, 2, proto.Cast{Spell: 2}.Encode)
 	eventually(t, "trance starts and reagent retired", func() bool { return attacker.count(210) >= 1 && attacker.count(206) >= 1 })
 	advance()
@@ -195,7 +234,7 @@ func TestScriptedDuelWebSocketPG(t *testing.T) {
 		t.Fatal(victim.trace())
 	}
 	sendIntent(t, left, 103, 10, proto.Attack{Target: target}.Encode)
-	assertDenied(2, 12)
+	expectDenial(t, attacker, 2, 12)
 	p, err := presence.Snapshot(sid)
 	if err != nil {
 		t.Fatal(err)
@@ -215,7 +254,33 @@ func TestScriptedDuelWebSocketPG(t *testing.T) {
 	if err != nil || boot.PosX != 512000 || len(boot.Items) != 0 || boot.Pending == nil || boot.Pending.CorpseID == nil || *boot.Pending.CorpseID != g.Corpses[0].ID {
 		t.Fatalf("recovery %+v %v", boot, err)
 	}
+	// Only the ground handle is redeemable. The old handle must be
+	// invalid as soon as the server confirms the acquisition.
+	loot := spawnHandle(t, attacker, 2)
+	before := attacker.count(211)
+	get := proto.Get{Entity: loot, Item: loot}
+	sendIntent(t, left, 106, 11, get.Encode)
+	eventually(t, "protected pickup", func() bool { return attacker.count(211) > before })
+	g, err = st.LoadGround(ctx, nil, time.Now())
+	if err != nil || len(g.Items) != 2 || len(g.Corpses) != 1 {
+		t.Fatalf("post pickup %+v %v", g, err)
+	}
+	boot, err = st.LoadPlayerBootstrapRecovery(ctx, gme.a)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var total int32
+	for _, it := range boot.Items {
+		if it.ProtoID == 2 {
+			total += it.Qty
+		}
+	}
+	if total != 1000 {
+		t.Fatal("coin total", total)
+	}
+	sendIntent(t, left, 106, 12, get.Encode)
+	expectDenial(t, attacker, 3, proto.ErrorCodeInvalidHandle)
 	sendIntent(t, right, 126, 2, proto.LeaveWorld{}.Encode)
-	sendIntent(t, left, 126, 11, proto.LeaveWorld{}.Encode)
-	eventually(t, "only ground remains tracked", func() bool { return presence.Len() == 0 && saver.TrackedCount() == 3 })
+	sendIntent(t, left, 126, 13, proto.LeaveWorld{}.Encode)
+	eventually(t, "only ground remains tracked", func() bool { return presence.Len() == 0 && saver.TrackedCount() == 2 })
 }
