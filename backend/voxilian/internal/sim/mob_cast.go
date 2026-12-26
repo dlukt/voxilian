@@ -23,6 +23,7 @@ func (e *Engine) stepMob(p *entity, tick uint32) {
 		m.mana++
 		m.manaDue = tick + uint32(e.tickHz)
 	}
+	e.stepSeduction(p, tick)
 	if p.heldAt(tick) {
 		return
 	}

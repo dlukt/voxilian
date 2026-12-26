@@ -92,9 +92,9 @@ spells:
      reagents: {1023: 3, 1025: 3}}
 
   # Level 6
-  - {id: 103, key: seduce, version: 1, school: 5, level: 6,
+  - {id: 103, key: seduce, version: 2, school: 5, level: 6,
      requisite: intellect, chance: 15, mana: 15, exertion: 6,
-     effect: seduce, target: mob, range: 16, harmful: true, outlaw: true,
+     effect: seduce, target: combatant, range: 16, harmful: true, outlaw: true,
      reagents: {1010: 5, 1025: 5}}
   - {id: 135, key: summon_cow, version: 1, school: 5, level: 6,
      requisite: intellect, chance: 15, mana: 5, exertion: 10, cast_ms: 20000,

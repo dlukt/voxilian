@@ -1053,7 +1053,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   crowd limits, redirection and target cleanup.
 - [x] **M9-T14d5iv** Select and bind Apparitions, including
   weighted fallback and valid player or monster targets.
-- [ ] **M9-T14d5v** Support Seduce against eligible creatures and
+- [x] **M9-T14d5v** Support Seduce against eligible creatures and
   the informational player interaction, including expiry and dispel.
 - [ ] **M9-T14d6** Connect Animate, Defile, Final Rites and Portal of
   Life to verified corpses, pending deaths and durable outcomes.

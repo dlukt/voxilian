@@ -37,6 +37,9 @@ func (e *Engine) battleDamage(a *entity, raw int) (int, error) {
 func (e *Engine) endCondition(p *entity, key string, now uint32) {
 	c := p.conditions[key]
 	delete(p.conditions, key)
+	if key == "seduce" && p.mob != nil && c != nil {
+		p.mob.resetAllegiance(now)
+	}
 	if key == "feign_death" && c != nil {
 		e.stopChannel(p.id)
 	}
