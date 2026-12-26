@@ -136,6 +136,7 @@ func (s gatewayBaselineSink) ShopList(m proto.ShopList) error {
 // SendFunc, and the cross-session kicked frame goes through the old
 // session's own session.Connection.
 type EnterWorldHandler struct {
+	Ready      func() bool
 	Characters CharacterLookup
 	Registry   *session.Registry
 	Baseline   BaselineProvider
@@ -250,6 +251,9 @@ func (h *EnterWorldHandler) enter(
 	snap, ok := h.Registry.Get(sid)
 	if !ok {
 		return fmt.Errorf("gateway: enter for vanished session %d", uint64(sid))
+	}
+	if h.Ready != nil && !h.Ready() {
+		return retryAction()
 	}
 	unlock, err := h.Registry.LockAccountContext(ctx, snap.AccountID)
 	if err != nil {

@@ -140,6 +140,42 @@ func TestGameplayIngressRequiresDeps(t *testing.T) {
 	}
 }
 
+func TestOutageKeepsIngressLimits(t *testing.T) {
+	f := newIngressFixture(t, RateLimitPolicy{MovePerSec: 1, IntentPerSec: 1})
+	f.activatePresence(t, 1, 7)
+	f.h.Ready = func() bool { return false }
+	f.h.AllowMovement = func() bool { return false }
+	f.h.Now = func() time.Time { return f.now }
+	move := encodeMove(t, proto.Header{Opcode: proto.OpcodeMove, MsgVersion: 1}, proto.Move{InputSeq: 3})
+	intent, err := proto.EncodeFrame(proto.Header{Opcode: proto.OpcodeBuy, MsgVersion: 1}, func(*proto.Encoder) error { return nil })
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, frame := range [][]byte{move, intent} {
+		for _, code := range []uint16{proto.ErrorCodeRetry, proto.ErrorCodeRateLimited} {
+			if err := callIngress(t, f.h, 1, frame, nil); clientErrorOf(t, err).Code != code {
+				t.Fatal(err)
+			}
+		}
+	}
+	if f.fakeSim.moveCount() != 0 || f.next.count() != 0 {
+		t.Fatal("unavailable actions escaped")
+	}
+	f.now = f.now.Add(time.Second)
+	f.h.AllowMovement = func() bool { return true }
+	if err = callIngress(t, f.h, 1, move, nil); err != nil || f.fakeSim.moveCount() != 1 {
+		t.Fatal(err)
+	}
+	if err = callIngress(t, f.h, 1, intent, nil); clientErrorOf(t, err).Code != proto.ErrorCodeRetry {
+		t.Fatal(err)
+	}
+	f.now = f.now.Add(time.Second)
+	f.h.Ready = func() bool { return true }
+	if err = callIngress(t, f.h, 1, intent, nil); err != nil || f.next.count() != 1 {
+		t.Fatal(err)
+	}
+}
+
 func TestMoveMalformedNoChargeNoSim(t *testing.T) {
 	f := newIngressFixture(t, testPolicy())
 	f.activatePresence(t, 1, 7)

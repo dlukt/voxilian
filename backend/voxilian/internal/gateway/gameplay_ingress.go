@@ -33,10 +33,13 @@ type SimIngress interface {
 // delegate unchanged. 100/101/121..126 are never charged, so rate
 // limiting cannot block reauth, ACK, or leave_world.
 type GameplayIngressHandler struct {
-	Presence *PresenceRegistry
-	Sim      SimIngress
-	Now      NowFunc
-	Next     MessageHandler
+	// Check admission after charging. Movement has its own outage grace.
+	Ready         func() bool
+	AllowMovement func() bool
+	Presence      *PresenceRegistry
+	Sim           SimIngress
+	Now           NowFunc
+	Next          MessageHandler
 }
 
 // NewGameplayIngressHandler wires a GameplayIngressHandler.
@@ -107,6 +110,9 @@ func (h *GameplayIngressHandler) move(
 	if !allowed {
 		return &ClientError{Code: proto.ErrorCodeRateLimited, Message: "movement rate limited"}
 	}
+	if h.AllowMovement != nil && !h.AllowMovement() {
+		return retryAction()
+	}
 	intent := sim.MoveIntent{
 		InputSeq:   mv.InputSeq,
 		HeldDirs:   mv.HeldDirs,
@@ -141,6 +147,9 @@ func (h *GameplayIngressHandler) gateIntent(
 	}
 	if !allowed {
 		return &ClientError{Code: proto.ErrorCodeRateLimited, Message: "gameplay rate limited"}
+	}
+	if h.Ready != nil && !h.Ready() {
+		return retryAction()
 	}
 	if h.Next == nil {
 		return nil

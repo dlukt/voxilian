@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"slices"
 	"testing"
 	"time"
 
@@ -202,6 +203,31 @@ func (c *binaryClient) enter() proto.Position {
 	c.send(proto.OpcodeAck, proto.Ack{AckSeq: c.in}.Encode)
 	return pos
 }
+func checkPurchase(t *testing.T, items []proto.InventoryEntry, lots int) {
+	t.Helper()
+	got := map[uint16]int{}
+	for _, item := range items {
+		if item.Item == 0 || item.Qty == 0 {
+			t.Fatal("empty inventory entry")
+		}
+		got[item.Proto] += int(item.Qty)
+	}
+	if got[1] != 1 || got[2] != 500-200*lots || got[2201] != 20*lots || len(items) != 2+min(lots, 1) {
+		t.Fatal("expected mace, coin balance and arrow lots", lots, got)
+	}
+}
+
+func (c *binaryClient) fletcher() uint32 {
+	c.t.Helper()
+	for handle, entry := range c.entities {
+		if entry.Proto == 2022 && slices.Contains(c.shops[handle], proto.ShopListingEntry{Listing: 2201, Qty: 20, Price: 200}) {
+			return handle
+		}
+	}
+	c.t.Fatal("no Saltwind fletcher with the expected arrow listing")
+	return 0
+}
+
 func (c *binaryClient) move(input uint32, dir uint8) proto.Position {
 	c.t.Helper()
 	c.send(proto.OpcodeMove, proto.Move{InputSeq: input, HeldDirs: dir}.Encode)

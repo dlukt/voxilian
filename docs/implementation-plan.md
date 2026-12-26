@@ -1461,7 +1461,7 @@ Exit: E2E login → WS → world against configured realm using a headless test 
 - [x] **R4a1** Check availability at account provisioning and login
   publication, including a loss during guarded sanction checks. Retain
   reauth, frame validation, login limits and correct error precedence.
-- [ ] **R4a2** Gate character, entry, leave and gameplay handling in the
+- [x] **R4a2** Gate character, entry, leave and gameplay handling in the
   service (§10.2). Verify every opcode class over WS, including fresh
   login, movement rate, ACK, reauth, admin and successful retry.
 - [ ] **R4a3** Recheck availability under contended account guards for

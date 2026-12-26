@@ -80,6 +80,8 @@ func (f WorldExitFunc) ExitWorld(
 // WebSocket connection: all replies go through SendFunc, and
 // machine-readable failures use ClientError.
 type CharacterHandler struct {
+	// Ready is the service's nonblocking persistence admission check.
+	Ready      func() bool
 	Characters CharacterService
 	Registry   *session.Registry
 	WorldExit  WorldExit
@@ -149,6 +151,9 @@ func (h *CharacterHandler) snapshot(sid session.ID) (session.Snapshot, error) {
 	snap, ok := h.Registry.Get(sid)
 	if !ok {
 		return session.Snapshot{}, fmt.Errorf("gateway: character op for vanished session %d", uint64(sid))
+	}
+	if h.Ready != nil && !h.Ready() {
+		return session.Snapshot{}, retryAction()
 	}
 	return snap, nil
 }

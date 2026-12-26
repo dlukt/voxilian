@@ -37,7 +37,13 @@ func (r *worldRuntime) gameplay() (gateway.MessageHandler, error) {
 	if err != nil {
 		return nil, err
 	}
-	return gateway.NewGameplayIngressHandler(r.presence, r.engine, time.Now, ack)
+	ingress, err := gateway.NewGameplayIngressHandler(r.presence, r.engine, time.Now, ack)
+	if err != nil {
+		return nil, err
+	}
+	ingress.Ready = r.availability.Ready
+	ingress.AllowMovement = r.availability.AllowMovement
+	return ingress, nil
 }
 
 // newEdge installs one entry/exit runtime across baseline publication,
@@ -55,6 +61,7 @@ func (r *worldRuntime) newEdge() (*gameEdge, error) {
 	if err != nil {
 		return nil, err
 	}
+	enter.Ready = r.availability.Ready
 	enter.Next, err = r.gameplay()
 	if err != nil {
 		return nil, err
@@ -63,6 +70,7 @@ func (r *worldRuntime) newEdge() (*gameEdge, error) {
 	if err != nil {
 		return nil, err
 	}
+	chars.Ready = r.availability.Ready
 	reaper, err := gateway.NewSessionReaper(r.sessions, r.presence, rt)
 	if err != nil {
 		return nil, err
