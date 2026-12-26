@@ -110,3 +110,16 @@ func TestShippedStock(t *testing.T) {
 		}
 	}
 }
+
+func TestPrizePricesUseUnitLots(t *testing.T) {
+	c, err := content.Load("../../seed")
+	if err != nil {
+		t.Fatal(err)
+	}
+	commerce := c.Commerce()
+	for id, want := range map[int32]uint32{1: 50, 2: 1, 3: 25, 2201: 10, 2203: 30, 3055: 800, 3059: 30} {
+		if p, ok := commerce.Product(id); !ok || p.UnitPrice != want {
+			t.Fatal(id, p, ok)
+		}
+	}
+}

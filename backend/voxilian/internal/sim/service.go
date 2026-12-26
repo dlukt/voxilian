@@ -11,6 +11,7 @@ type Commerce struct {
 }
 
 type Product struct {
+	UnitPrice     uint32
 	Hits, Version int32
 	Bulk          uint16
 	Currency      bool

@@ -45,7 +45,7 @@ func (e *Engine) spellTarget(a, b *entity, s SpellProfile, power int) (TargetRes
 	}
 	var unlawful bool
 	switch s.Effect {
-	case "remove_curse", "brittle":
+	case "remove_curse", "brittle", "shatter":
 		if !e.inventorySpellReady(a, b, s) {
 			return TargetResolution{}, ErrActionDenied
 		}

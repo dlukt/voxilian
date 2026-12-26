@@ -193,6 +193,15 @@ func (c *Catalog) Container(id int32) bool {
 // Commerce resolves all merchandise metadata from the same immutable
 // versioned source as character creation and the vendor's roster.
 func (c *Catalog) Commerce() sim.Commerce {
+	prices := make(map[uint16]uint32)
+	for _, vendor := range c.mobs {
+		for _, l := range vendor.Listings {
+			unit := max(1, l.Price/uint32(l.Qty))
+			if old := prices[l.Item]; old == 0 || unit < old {
+				prices[l.Item] = unit
+			}
+		}
+	}
 	return sim.Commerce{Coins: int32(c.creation.Coins), Product: func(id int32) (sim.Product, bool) {
 		if id <= 0 || id > 65535 {
 			return sim.Product{}, false
@@ -201,7 +210,13 @@ func (c *Catalog) Commerce() sim.Commerce {
 		if !ok {
 			return sim.Product{}, false
 		}
-		return sim.Product{Currency: it.Kind == "currency", Version: it.Record.Version, Hits: it.Hits, Bulk: max(1, it.Bulk)}, true
+		price := prices[uint16(id)]
+		if it.Kind == "currency" {
+			price = 1
+		} else if price == 0 {
+			price = max(10, uint32(it.Bulk))
+		}
+		return sim.Product{UnitPrice: price, Currency: it.Kind == "currency", Version: it.Record.Version, Hits: it.Hits, Bulk: max(1, it.Bulk)}, true
 	}}
 }
 

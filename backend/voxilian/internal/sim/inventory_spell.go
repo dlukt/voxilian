@@ -25,6 +25,8 @@ func (e *Engine) inventorySpellReady(a, b *entity, s SpellProfile) bool {
 		return false
 	}
 	switch s.Effect {
+	case "shatter":
+		return e.commerce.Product != nil
 	case "brittle":
 		l, err := e.loadout(b)
 		return err == nil && l.armed && l.weaponItem.Hits > 0 && !e.resistantGear(l.weaponItem)
@@ -37,6 +39,10 @@ func (e *Engine) inventorySpell(a, b *entity, c *pendingCast) error {
 	index := len(plan.Players) - 1
 	v := &plan.Players[index]
 	switch c.spell.Effect {
+	case "shatter":
+		if err := e.shatter(&plan, c.power); err != nil {
+			return err
+		}
 	case "remove_curse":
 		// Force unuse without modifying the curse on the instance.
 		for j, it := range v.Durable.Items {

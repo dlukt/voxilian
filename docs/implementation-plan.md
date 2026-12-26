@@ -1113,7 +1113,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   against real seed and PostgreSQL and check post-reload effects.
 - [x] **M9-T14e5i** Force release of worn cursed items and apply
   Brittle to a legal target's eligible weapon.
-- [ ] **M9-T14e5ii** Derive selection prices, sample direct roots
+- [x] **M9-T14e5ii** Derive selection prices, sample direct roots
   and implement Shatter with exclusions and partial stack debits.
 - [ ] **M9-T14e5iii** Apply reciprocal Swap with ownership and
   protection checks after sampling. Verify denial and rollback.
