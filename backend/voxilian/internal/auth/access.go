@@ -45,9 +45,17 @@ func trustedEndpoint(raw string) bool {
 	return err == nil && u.Scheme == "http" && addr.IsLoopback()
 }
 
-func NewAccessValidator(ctx context.Context, c AccessConfig) (*AccessValidator, error) {
+// Validate checks trust settings without performing a network request.
+func (c AccessConfig) Validate() error {
 	if !trustedEndpoint(c.Issuer) || !trustedEndpoint(c.JWKSURL) || strings.TrimSpace(c.Audience) == "" || strings.TrimSpace(c.ClientID) == "" || c.ClientID == c.Audience {
-		return nil, errors.New("auth: expected trusted issuer and JWKS URLs and distinct API and client IDs")
+		return errors.New("auth: expected trusted issuer and JWKS URLs and distinct API and client IDs")
+	}
+	return nil
+}
+
+func NewAccessValidator(ctx context.Context, c AccessConfig) (*AccessValidator, error) {
+	if err := c.Validate(); err != nil {
+		return nil, err
 	}
 	if c.Clock == nil {
 		c.Clock = systemClock{}

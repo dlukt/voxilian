@@ -1,0 +1,113 @@
+package config
+
+import (
+	"math"
+	"net/netip"
+	"strings"
+	"testing"
+)
+
+func TestServeSettings(t *testing.T) {
+	clearEnv(t)
+	file := writeFile(t, `oidc:
+  issuer: https://accounts.example/realms/voxilian
+  jwks_url: https://keys.example/voxilian
+  client_id: client
+trusted_proxies: '10.0.0.0/8, 2001:db8::/32'
+worker_id: 3
+startup_timeout_seconds: 45
+shutdown_timeout_seconds: 15
+development: true
+allow_give: true
+`)
+	c, err := Load(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = c.ValidateServe(); err != nil {
+		t.Fatal(err)
+	}
+	a := c.AccessConfig()
+	if a.ClientID != "client" || a.Audience != "voxilian-server" || a.JWKSURL != "https://keys.example/voxilian" || a.Issuer != "https://accounts.example/realms/voxilian" || c.WorkerID != 3 || !c.Development || !c.AllowGive || c.StartupTimeoutSeconds != 45 || c.ShutdownTimeoutSeconds != 15 {
+		t.Fatal("file values")
+	}
+	p, err := c.ProxyNetworks()
+	if err != nil || len(p) != 2 || p[0] != netip.MustParsePrefix("10.0.0.0/8") || p[1] != netip.MustParsePrefix("2001:db8::/32") {
+		t.Fatal(p, err)
+	}
+	for k, v := range map[string]string{
+		"OIDC_ISSUER": "http://127.0.0.1:8089/realms/v", "OIDC_JWKS_URL": "http://[::1]:8089/keys", "OIDC_CLIENT_ID": "other", "OIDC_AUDIENCE": "api",
+		"WORKER_ID": "1023", "STARTUP_TIMEOUT_SECONDS": "300", "SHUTDOWN_TIMEOUT_SECONDS": "1", "TRUSTED_PROXIES": "", "DEVELOPMENT": "false", "ALLOW_GIVE": "false",
+	} {
+		t.Setenv("VOX_"+k, v)
+	}
+	c, err = Load(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = c.ValidateServe(); err != nil {
+		t.Fatal(err)
+	}
+	a = c.AccessConfig()
+	if a.ClientID != "other" || a.Audience != "api" || a.JWKSURL != "http://[::1]:8089/keys" || a.Issuer != "http://127.0.0.1:8089/realms/v" || c.WorkerID != 1023 || c.Development || c.AllowGive || c.StartupTimeoutSeconds != 300 || c.ShutdownTimeoutSeconds != 1 {
+		t.Fatal("overrides")
+	}
+	if p, err = c.ProxyNetworks(); err != nil || len(p) != 0 {
+		t.Fatal(p, err)
+	}
+}
+
+func TestServeFailsClosed(t *testing.T) {
+	clearEnv(t)
+	c, err := Load(writeFile(t, "log_level: warn\n"))
+	if err != nil || c.WorkerID != 1 || c.OIDC.ClientID != "voxilian-game" || c.Development || c.AllowGive || c.StartupTimeoutSeconds != 60 || c.ShutdownTimeoutSeconds != 30 || c.ValidateServe() == nil {
+		t.Fatal("offline defaults", err)
+	}
+	c.OIDC.Issuer = "https://accounts.example/realm"
+	c.OIDC.JWKSURL = "https://accounts.example/keys"
+	c.PGDSN = "postgres://user:DO-NOT-PRINT@host/db"
+	if err = c.ValidateServe(); err != nil {
+		t.Fatal(err)
+	}
+	for i, invalid := range []func(*Config){
+		func(c *Config) { c.OIDC.Issuer = "http://accounts.example" },
+		func(c *Config) { c.OIDC.JWKSURL = "https://DO-NOT-PRINT@example/keys" },
+		func(c *Config) { c.OIDC.Audience = c.OIDC.ClientID },
+		func(c *Config) { c.OIDC.ClientID = " " },
+		func(c *Config) { c.AllowGive = true },
+		func(c *Config) { c.StartupTimeoutSeconds = 0 },
+		func(c *Config) { c.ShutdownTimeoutSeconds = 301 },
+		func(c *Config) { c.WorkerID = 0 },
+		func(c *Config) { c.WorkerID = 1024 },
+		func(c *Config) { c.RateLimits.MovePerSec = 11 },
+		func(c *Config) { c.SnapshotIntervalSeconds = math.MaxInt },
+	} {
+		x := c
+		invalid(&x)
+		if err = x.ValidateServe(); err == nil || strings.Contains(err.Error(), "DO-NOT-PRINT") {
+			t.Errorf("variant %d accepted or leaked settings", i)
+		}
+	}
+	for _, raw := range []string{"1.2.3.4", "0.0.0.0/0", "::/0", "192.0.2.1/24", "::ffff:192.0.2.1/128", "192.0.2.0/24,", " ", "abc", "10.0.0.0/8,,::1/128"} {
+		c.TrustedProxies = raw
+		if c.ValidateServe() == nil {
+			t.Error(raw)
+		}
+	}
+}
+
+func TestMalformedServiceFileAndOverrides(t *testing.T) {
+	clearEnv(t)
+	for _, file := range []string{"oidc: {wat: false}", "log_level: warn\n---\nallow_give: true", "development: invalid", "oidc: [client]", "worker_id: too-many"} {
+		if _, err := Load(writeFile(t, file)); err == nil {
+			t.Error(file)
+		}
+	}
+	for _, name := range []string{"WORKER_ID", "STARTUP_TIMEOUT_SECONDS", "SHUTDOWN_TIMEOUT_SECONDS", "DEVELOPMENT", "ALLOW_GIVE"} {
+		clearEnv(t)
+		t.Setenv("VOX_"+name, "not-a-setting")
+		if _, err := Load(""); err == nil || !strings.Contains(err.Error(), name) {
+			t.Error(name, err)
+		}
+	}
+}

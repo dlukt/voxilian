@@ -11,6 +11,7 @@ package config
 
 import (
 	"fmt"
+	"io"
 	"os"
 	"strconv"
 	"strings"
@@ -52,8 +53,9 @@ type WorldConfig struct {
 
 // Config is the typed server configuration model (spec §10).
 type Config struct {
-	World   WorldConfig `yaml:"world"`
-	Atrophy bool        `yaml:"atrophy"`
+	ServiceConfig `yaml:",inline"`
+	World         WorldConfig `yaml:"world"`
+	Atrophy       bool        `yaml:"atrophy"`
 	// PGDSN is the PostgreSQL connection string (VOX_PG_DSN).
 	PGDSN string `yaml:"pg_dsn"`
 	// WSBind is the WebSocket listen address, e.g. ":8080" (VOX_WS_BIND).
@@ -80,6 +82,7 @@ const DefaultPath = "config.yaml"
 // Defaults returns the base configuration. Every field is usable as-is.
 func Defaults() Config {
 	return Config{
+		ServiceConfig:           defaultService(),
 		PGDSN:                   "postgres://vox:voxdev@localhost:5432/voxilian?sslmode=disable",
 		WSBind:                  ":8080",
 		WorldConstantsPath:      "world.toml",
@@ -119,7 +122,8 @@ type fileOutboundConfig struct {
 // fileConfig mirrors Config with pointer fields so YAML overlay can
 // distinguish "absent" from "explicit zero".
 type fileConfig struct {
-	World struct {
+	ServiceConfig `yaml:",inline"`
+	World         struct {
 		Mode yaml.Node `yaml:"mode"`
 		Seed yaml.Node `yaml:"seed"`
 	} `yaml:"world"`
@@ -155,12 +159,16 @@ func Load(path string) (Config, error) {
 		}
 	}
 	if raw != nil {
-		var fc fileConfig
+		fc := fileConfig{ServiceConfig: cfg.ServiceConfig}
 		dec := yaml.NewDecoder(strings.NewReader(string(raw)))
 		dec.KnownFields(true)
 		if err := dec.Decode(&fc); err != nil {
 			return Config{}, fmt.Errorf("config: parse %s: %w", path, err)
 		}
+		if err := dec.Decode(&yaml.Node{}); err != io.EOF {
+			return Config{}, fmt.Errorf("config: expected one YAML document in %s", path)
+		}
+		cfg.ServiceConfig = fc.ServiceConfig
 		if fc.PGDSN != nil {
 			cfg.PGDSN = *fc.PGDSN
 		}
@@ -245,6 +253,9 @@ func lookupEnv(name string) (string, bool) {
 }
 
 func applyEnv(cfg Config) (Config, error) {
+	if err := cfg.applyServiceEnv(); err != nil {
+		return Config{}, err
+	}
 	if v, ok := lookupEnv("VOX_PG_DSN"); ok {
 		cfg.PGDSN = v
 	}

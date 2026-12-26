@@ -1341,7 +1341,7 @@ Exit: E2E login → WS → world against configured realm using a headless test 
   reaper, periodic and takeover races on PG18 (§8.3, §9.9.1).
 - [x] **R1 complete** Verify live recovery and registration, periodic
   and operator saves, quiescence, logout and re-entry as one path.
-- [ ] **R2a** Add explicit service configuration. Test precedence, trust
+- [x] **R2a** Add explicit service configuration. Test precedence, trust
   inputs, worker IDs, bounds, admin opt-in and offline CLI behavior.
 - [ ] **R2b** Verify the exact applied schema against the embedded migration
   set without writing. Reject missing, future, gapped and rolled-back
