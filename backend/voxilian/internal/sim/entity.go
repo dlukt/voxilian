@@ -79,6 +79,8 @@ type entity struct {
 	killTarget     EntityID
 	killCredits    []KillCredit
 	contributors   []creditRecipient
+	linkAtDeath    deathLink
+	linkReward     linkGains
 
 	listener   songListener
 	conditions map[string]*timedSpell

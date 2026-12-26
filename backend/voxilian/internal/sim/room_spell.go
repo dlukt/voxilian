@@ -8,6 +8,8 @@ type fieldDuration struct{ low, high, unit int }
 
 func (s SpellProfile) finiteField(p int) fieldDuration {
 	switch s.Effect {
+	case "death_link":
+		return fieldDuration{71 + p, 100 + p, 1000}
 	case "truce":
 		return halfToFull((20+p)*1000, 1)
 	case "qorbane", "shalillebane":

@@ -291,6 +291,9 @@ func (e *Engine) Step() {
 			ent.history.Append(PositionSample{Tick: tick, Position: ent.position})
 			continue
 		}
+		if ent.linkReward.spell != 0 {
+			e.applyLinkGains(ent)
+		}
 		if len(ent.conditions) > 0 && ent.lifeState == PlayerLifeAlive {
 			e.expireConditions(ent, tick)
 		}

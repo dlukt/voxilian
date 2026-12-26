@@ -105,6 +105,9 @@ func (p *entity) recordFight(enemy EntityID, flag int32) {
 }
 
 func (e *Engine) recordDefeat(victim *entity, killer EntityID, level int, monster, excluded bool) {
+	if !excluded {
+		e.captureDeathLink(victim)
+	}
 	if !e.progression.enabled() || excluded || e.collision.VolumeFlagsAt(victim.position)&(world.SafeDeath|world.Arena) != 0 {
 		return
 	}
@@ -124,6 +127,7 @@ func (e *Engine) recordDefeat(victim *entity, killer EntityID, level int, monste
 }
 
 func (e *Engine) confirmDefeat(victim *entity) {
+	e.grantDeathLink(victim)
 	recipients := victim.contributors
 	victim.contributors = nil
 	victim.killTarget = 0
@@ -159,6 +163,7 @@ func (e *Engine) defensePractice(p *entity, level int) {
 // If a previous award is in flight, keep subsequent credits on this
 // generation only. Process them in defeat order after completion.
 func (e *Engine) applyCredits(p *entity) {
+	e.applyLinkGains(p)
 	for len(p.killCredits) > 0 && p.change == nil && !p.recoveryRequired && !p.portalInFlight && p.lifeState == PlayerLifeAlive {
 		k := p.killCredits[0]
 		p.killCredits = p.killCredits[1:]

@@ -952,7 +952,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   to legal actions and current occupants. Check attack outcomes.
 - [x] **M9-T14c5ii** Apply Discordance in stable field order.
   Include song resistance, automatic removal and Yeti spell AI.
-- [ ] **M9-T14c5iii** Capture Death Link on lethal damage and
+- [x] **M9-T14c5iii** Capture Death Link on lethal damage and
   grant benefits once after committed death. Cover player and mob.
 - [ ] **M9-T14c5iv** Support bounded, owned, non-respawning mobs
   from installed profiles. Cover cleanup and reward exclusions.
