@@ -1,4 +1,4 @@
-# Voxilian Backend SPEC (v0.4.34)
+# Voxilian Backend SPEC (v0.4.35)
 
 > Living backend contract. See [the implementation plan](implementation-plan.md)
 > for verified work, dependencies and release gates. Requirements describe
@@ -121,8 +121,8 @@ PG 18 (durable) · memory (ephemeral; rebuilt on restart) · /metrics /healthz
   a portal to a distant coordinate band IS a server-side coordinate
   remap under the hood — the "seamless" guarantee is no loading screen,
   no session break, uninterrupted input (optionally masked by a short
-  fade), followed by a cell-snapshot swap. Only death-respawn and admin
-  summons use explicit remaps outside portals (logged).
+  fade), followed by a cell-snapshot swap. Death-respawn, explicit movement spells (§9.7.4 and §9.7.25) and
+  admin summons use remaps outside portals (logged).
 - Portals/doors/locks (M59 shatter-lock, guildhall keys) are volume
   edge-rules evaluated by sim.
 
@@ -14321,6 +14321,38 @@ as recognized but ineligible before payment. Resolve every other
 catalog ID, including multi-caster spells through their stated
 Voxilian rules.
 
+#### 9.7.25 Rescue and Elusion (M9-T14d2i–iii)
+
+Both are self casts. Use the supplied settings.kod values. Deny
+departure for 600 s after attacking a player. Use the same timestamp
+as the 900 s aggressor flag, evaluated at admission and departure.
+Exclude Arena, Underworld, NoMagic and solid or invalid endpoints.
+Recheck the destination and caster at departure. A failed departure
+does not refund payment. Relocate like Blink, retaining the session,
+clearing held input and rewind history, and publishing a stop at the
+destination. Break other ongoing trances and cancel out-of-reach trades.
+
+- Rescue schedules one return to the server's home after
+  15000 − floor(15000p/400) ms plus a 50% chance of adding an inclusive
+  5000..10000 ms. Round up to ticks. A second Rescue cannot stack.
+  The timer survives movement, unrelated casts and damage, waits behind
+  pending writes and is discarded on death or departure from the world.
+- Elusion requires a named travel site within 12 m and at least one
+  other valid site. The world supplies up to six distinct public
+  settlements, never a client coordinate. Draw clamp(p/16,1,6)
+  alternatives without replacement, limited by available destinations.
+  Send the choices privately. Accept the first unmuted 117 speech
+  during the next 30 seconds as an exact case-insensitive name after
+  trimming outer whitespace. Consume that message privately. An invalid
+  choice, interruption or timeout ends the paid trance without travel.
+  Spend the cost and roll for practice at most once.
+- Use channel 0 of 209 on the current controller's own visible handle
+  for private spell prompts and outcomes. Only successfully validated
+  speech can supply a spell answer. Preserve the existing routing of all
+  other chat. Never broadcast answers or forward names to observers.
+  The same prompt and answer rules apply to other spoken-choice spells
+  except where a spell defines its own timeout.
+
 ### 9.8 Inventory and economy (M5–M8)
 
 * Every externally referenced object has a typed handle. Sim checks
@@ -14732,6 +14764,7 @@ Use the player's own handle as the source for private 209 replies.
 
 ## 14. Version history
 
+- v0.4.35 — specify delayed rescue, private spell choices and named travel sites.
 - v0.4.34 — distinguish movement clouds, mana transfers and the seven deferred catalog entries.
 - v0.4.33 — specify visible spell walls, overlapping hazards and atomic sweep pickups.
 - v0.4.32 — cross-reference mana nodes in the wire and world handle tables.

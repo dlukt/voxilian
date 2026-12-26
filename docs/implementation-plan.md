@@ -1,6 +1,6 @@
-# Voxilian Backend — Implementation Plan (v1.87)
+# Voxilian Backend — Implementation Plan (v1.88)
 
-> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.34).
+> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.35).
 > This file is the WHAT-ORDER + WHO-DOES-IT tracker.
 > If implementation discovers the spec is wrong, change the SPEC first
 > (separate commit), then implement — never silently diverge.
@@ -996,8 +996,15 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   contents, revisions, the movement ledger and failed transactions.
 - [x] **M9-T14d1** Complete Mystic Touch and Spore Burst, including
   transfer caps and the single moving-target cloud (§9.7.24).
-- [ ] **M9-T14d2** Resolve Rescue, Elusion and Shadow Rift with
-  validated world destinations, anti-escape rules and interruption.
+- [ ] **M9-T14d2i** Implement the delayed Rescue return with
+  anti-escape, destination, death and wraparound checks (§9.7.25).
+- [ ] **M9-T14d2ii** Define validated travel sites and a private
+  prompt. Resolve Elusion through a time-limited spoken choice.
+- [ ] **M9-T14d2iii** Deliver private spell notices to the current
+  controller, including invalid choices and timeouts.
+- [ ] **M9-T14d2iv** Supply movable prisms and shared ritual channels.
+  Use the prism lifecycle for Shadow Rift with legal anchor, expiry
+  and walk-through remap checks.
 - [ ] **M9-T14d3** Resolve senses, tracking, concealment, Foresight
   and communication spells, including recipient-specific presentation.
 - [ ] **M9-T14d4** Resolve denial, disguises, Feign Death and Dispel
