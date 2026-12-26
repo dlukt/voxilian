@@ -1564,7 +1564,7 @@ Exit: prod compose deployable; outage/shutdown behaviors demonstrated; load gate
 - [x] **M12-T1d2b** Wire production mode through migration, grant,
   seed and serve. Require safe identity and role settings. Preserve
   local development and offline seed validation.
-- [ ] **M12-T1d3** Ship the isolated prod Compose profile with GHCR
+- [x] **M12-T1d3** Ship the isolated prod Compose profile with GHCR
   digest pinning, one-shot migration, grants and seed, external PG, TLS
   proxy and private diagnostics. Test invalid deployment settings and
   ensure bare and dev Compose remain intact.

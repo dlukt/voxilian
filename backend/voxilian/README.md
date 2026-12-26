@@ -95,6 +95,60 @@ descriptor stable for a given database.
 See [the service specification](../../docs/backend-spec.md) for wire
 formats, persistence, settings and release gates.
 
+## Production profile
+
+Use [compose.prod.yaml](compose.prod.yaml) on its own with Docker
+Compose and a Linux/amd64 host. The profile uses an existing PostgreSQL
+18 database, an existing Keycloak realm and a TLS certificate. It never
+builds an image, imports a realm or starts a database. Keep the launch
+checks in [§13](../../docs/backend-spec.md) open until verified.
+
+Keep the release environment file outside the checkout with mode
+`0600`. Use URL-encoded credentials and quote values containing
+Compose interpolation characters. Never print the resolved configuration
+or include it in support logs. Operators with Docker access can inspect
+the container environment.
+
+| Setting | Required value |
+|---|---|
+| `VOX_IMAGE_DIGEST` | Approved GHCR index digest, `sha256:` followed by 64 hex digits. Record the matching commit. |
+| `VOX_PG_MIGRATE_DSN` | Dedicated database and game object owner with permission to install `citext`. |
+| `VOX_PG_DSN` | Separate dedicated, unprivileged login on the same database. |
+| `VOX_PG_RUNTIME_ROLE` | Exact name of that existing game login. The grant step sets its permissions. |
+| `VOX_OIDC_ISSUER`, `VOX_OIDC_JWKS_URL` | HTTPS issuer and signing keys for the [configured realm](deploy/keycloak/README.md). |
+| `VOX_TLS_DIR` | Absolute directory containing `fullchain.pem` and `privkey.pem`. Grant read access to the proxy UID 65532 and restrict other access. |
+
+Use `sslmode=verify-full` for both database URLs, via private
+session-capable connections. For a private CA, mount its public root
+read-only in the affected containers and specify `sslrootcert` in the
+DSNs or `SSL_CERT_FILE` for HTTPS. Keep the server private key in
+the proxy alone. Preserve the existing `VOX_WORLD_MODE` and
+`VOX_WORLD_SEED` for this database. The defaults are classic and zero.
+The proxy binds IPv4 port 443 by default. Override with `VOX_TLS_BIND`
+and `VOX_TLS_PORT`. Expose only `wss://<host>/ws`.
+
+After checking backups, use a protected release file, verify that
+the previous server stopped cleanly, and keep it offline while updating.
+The commands below assume `RELEASE` points to the environment file.
+
+```sh
+prod_compose() {
+  docker compose -p voxilian-prod --env-file "$RELEASE" -f compose.prod.yaml --profile prod "$@"
+}
+prod_compose config --quiet
+prod_compose pull
+prod_compose up --wait --wait-timeout 240
+prod_compose exec -T app wget -qO- http://127.0.0.1:8080/readyz
+```
+
+A healthy TLS proxy precedes migration, permission setup, seed and
+serve. A failed step blocks its dependents. For shutdown run
+`prod_compose stop app`, check `prod_compose ps --all app` and
+`prod_compose logs --tail=20 app` for exit 0 and `world stopped`.
+Investigate any other result before proceeding. Run
+`prod_compose down` with the old release file after a clean stop.
+Keep the previous digest, settings, backups and migration record.
+
 ## Verification
 
 ```sh

@@ -19,6 +19,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - run: bash ../../.github/scripts/promote_test.sh
+      - run: python3 deploy/test_compose.py
       - uses: actions/setup-go@v6
         with:
           go-version-file: backend/voxilian/go.mod
