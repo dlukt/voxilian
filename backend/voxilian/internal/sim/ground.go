@@ -37,6 +37,7 @@ type WorldObserver func(WorldEvent)
 // GroundObject is the owner-only projection of an item or corpse.
 // Only its public presentation crosses the observation boundary.
 type GroundObject struct {
+	WasGood                   bool
 	Contents                  []ContainedItem
 	Mob                       uint16
 	Kind                      uint8
@@ -73,7 +74,7 @@ func (o GroundObject) valid() bool {
 	if len(o.Contents) > 0 && (o.Kind != KindGroundItem || ValidateInventory([]PlayerInventoryItemState{o.Item}, o.Contents) != nil) {
 		return false
 	}
-	if o.Kind != KindMobCorpse && o.Mob != 0 {
+	if o.Kind != KindMobCorpse && o.Mob != 0 || o.WasGood && o.Kind != KindCorpse {
 		return false
 	}
 	switch o.Kind {

@@ -1290,3 +1290,25 @@ func TestCommitDeathEntryNewbieHomeRejectsNonzeroCost(t *testing.T) {
 		t.Fatalf("item stale = %v, want 0", got)
 	}
 }
+
+func TestGroundCorpseRetainsKarmaAtDeath(t *testing.T) {
+	for _, karma := range []int32{-1, 0, 1} {
+		f := newDeathFixture(t)
+		ctx := context.Background()
+		ch := f.deathCharSnapshot(0)
+		ch.Karma = karma
+		res, err := f.st.CommitDeathEntry(ctx, DeathEntryRequest{Character: ch, EffectiveDeathCost: 100, DeathTimeSeconds: deathTimeSeconds, CorpseLifetime: deathCorpseLifetime})
+		if err != nil {
+			t.Fatal(err)
+		}
+		ch.ExpectedRevision = res.CharacterRevision
+		ch.Karma = 1 - karma
+		if _, err = f.st.SaveCharacterSnapshot(ctx, ch); err != nil {
+			t.Fatal(err)
+		}
+		g, err := f.st.LoadGround(ctx, nil, time.Unix(deathTimeSeconds, 0))
+		if err != nil || len(g.Corpses) != 1 || g.Corpses[0].ID != res.CorpseID || g.Corpses[0].WasGood != (karma > 0) {
+			t.Fatal(karma, g, err)
+		}
+	}
+}

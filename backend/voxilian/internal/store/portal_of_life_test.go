@@ -585,3 +585,19 @@ func TestCommitPortalOfLifeValidation(t *testing.T) {
 		t.Fatalf("character stale = %v, want 0", got)
 	}
 }
+
+func TestPortalRejectsConsumedCorpse(t *testing.T) {
+	f := newPortalFixture(t)
+	ctx := context.Background()
+	id := f.seedPortalPending(t, 100, 504, false)
+	if n, err := f.q.ConsumeCorpse(ctx, gen.ConsumeCorpseParams{ID: id, CharacterID: f.victimID, AsOf: pgtype.Timestamptz{Time: time.Now(), Valid: true}}); err != nil || n != 1 {
+		t.Fatal(n, err)
+	}
+	if _, err := f.st.CommitPortalOfLife(ctx, PortalOfLifeRequest{Character: f.portalCharSnapshot(0), CorpseID: id, ProposedCost: 12}); !errors.Is(err, ErrPortalCorpseMismatch) {
+		t.Fatal(err)
+	}
+	pending, err := f.q.GetPendingDeathByCharacter(ctx, f.victimID)
+	if err != nil || pending.PortalUsed || pending.EffectiveCost != 100 || readRoot(t, f.q, f.victimID).Revision != 0 {
+		t.Fatal(pending, err)
+	}
+}

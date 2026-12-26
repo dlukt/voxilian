@@ -364,6 +364,7 @@ func commitDeathEntryTx(ctx context.Context, tx pgx.Tx, req DeathEntryRequest) (
 		return DeathEntryResult{}, err
 	}
 	corpse, err := q.InsertCorpse(ctx, gen.InsertCorpseParams{
+		WasGood:     req.Character.Karma > 0,
 		CharacterID: req.Character.ID,
 		PosX:        req.DeathPosX,
 		PosY:        req.DeathPosY,

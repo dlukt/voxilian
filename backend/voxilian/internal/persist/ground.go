@@ -26,7 +26,7 @@ func groundObjects(g store.GroundSnapshot) []sim.GroundObject {
 		objects = append(objects, o)
 	}
 	for _, c := range g.Corpses {
-		objects = append(objects, sim.GroundObject{Kind: sim.KindCorpse, ID: c.ID, Position: groundPosition(c.Position), Victim: sim.CharacterID(c.VictimID), ExpiresAt: c.ExpiresAt.Unix()})
+		objects = append(objects, sim.GroundObject{Kind: sim.KindCorpse, WasGood: c.WasGood, ID: c.ID, Position: groundPosition(c.Position), Victim: sim.CharacterID(c.VictimID), ExpiresAt: c.ExpiresAt.Unix()})
 	}
 	for _, c := range g.Mobs {
 		objects = append(objects, sim.GroundObject{Kind: sim.KindMobCorpse, Mob: uint16(c.MobID), ID: c.ID, Position: groundPosition(c.Position), ExpiresAt: c.ExpiresAt.Unix()})

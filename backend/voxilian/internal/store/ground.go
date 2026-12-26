@@ -21,6 +21,7 @@ type GroundItem struct {
 	ProtectedUntil     time.Time
 }
 type GroundCorpse struct {
+	WasGood              bool
 	ID, VictimID         int64
 	Position             GroundPosition
 	CreatedAt, ExpiresAt time.Time
@@ -82,7 +83,7 @@ func (s *PGStore) LoadGround(ctx context.Context, position *GroundPosition, now 
 		out.Items = append(out.Items, GroundItem{Contents: subtrees[i.ID], ID: i.ID, Revision: i.Revision, ProtoID: i.Proto, Qty: i.Qty, Hits: i.Hits, Enchants: i.Enchants, Position: GroundPosition{i.PosX.Int64, i.PosY.Int64, i.PosZ.Int64}, VictimID: i.VictimCharacterID.Int64, ProtectedUntil: i.ExpiresAt.Time})
 	}
 	for _, c := range corpses {
-		out.Corpses = append(out.Corpses, GroundCorpse{ID: c.ID, VictimID: c.CharacterID, Position: GroundPosition{c.PosX, c.PosY, c.PosZ}, CreatedAt: c.CreatedAt.Time, ExpiresAt: c.ExpiresAt.Time})
+		out.Corpses = append(out.Corpses, GroundCorpse{WasGood: c.WasGood, ID: c.ID, VictimID: c.CharacterID, Position: GroundPosition{c.PosX, c.PosY, c.PosZ}, CreatedAt: c.CreatedAt.Time, ExpiresAt: c.ExpiresAt.Time})
 	}
 	for _, c := range mobs {
 		out.Mobs = append(out.Mobs, GroundMobCorpse{ID: c.ID, MobID: c.MobID, Position: GroundPosition{c.PosX, c.PosY, c.PosZ}, CreatedAt: c.CreatedAt.Time, ExpiresAt: c.ExpiresAt.Time})

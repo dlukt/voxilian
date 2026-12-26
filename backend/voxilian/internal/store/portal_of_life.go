@@ -121,21 +121,29 @@ func commitPortalOfLifeTx(ctx context.Context, tx pgx.Tx, req PortalOfLifeReques
 		return PortalOfLifeResult{}, fmt.Errorf("store: commit portal of life character: %w", err)
 	}
 
-	updated, err := q.ApplyPendingDeathPortal(ctx, gen.ApplyPendingDeathPortalParams{
-		ProposedCost: req.ProposedCost,
-		CharacterID:  req.Character.ID,
-		CorpseID:     pgtype.Int8{Int64: req.CorpseID, Valid: true},
-	})
-	if err == nil {
-		return PortalOfLifeResult{
-			CharacterRevision: charRev,
-			EffectiveCost:     updated.EffectiveCost,
-		}, nil
+	// Match the cleanup lock order (corpse before pending death) and
+	// serialize Portal with Animate and Defile across transactions.
+	_, lockErr := q.LockUnconsumedCorpse(ctx, req.CorpseID)
+	if lockErr != nil && !errors.Is(lockErr, pgx.ErrNoRows) {
+		return PortalOfLifeResult{}, fmt.Errorf("store: lock portal corpse: %w", lockErr)
 	}
-	if !errors.Is(err, pgx.ErrNoRows) {
-		return PortalOfLifeResult{}, fmt.Errorf("store: commit portal of life portal update: %w", err)
-	}
+	if lockErr == nil {
+		updated, err := q.ApplyPendingDeathPortal(ctx, gen.ApplyPendingDeathPortalParams{
+			ProposedCost: req.ProposedCost,
+			CharacterID:  req.Character.ID,
+			CorpseID:     pgtype.Int8{Int64: req.CorpseID, Valid: true},
+		})
+		if err == nil {
+			return PortalOfLifeResult{
+				CharacterRevision: charRev,
+				EffectiveCost:     updated.EffectiveCost,
+			}, nil
+		}
+		if !errors.Is(err, pgx.ErrNoRows) {
+			return PortalOfLifeResult{}, fmt.Errorf("store: commit portal of life portal update: %w", err)
+		}
 
+	}
 	pending, gerr := q.GetPendingDeathByCharacter(ctx, req.Character.ID)
 	if gerr != nil {
 		if errors.Is(gerr, pgx.ErrNoRows) {
@@ -144,7 +152,7 @@ func commitPortalOfLifeTx(ctx context.Context, tx pgx.Tx, req PortalOfLifeReques
 		}
 		return PortalOfLifeResult{}, fmt.Errorf("store: commit portal of life pending read: %w", gerr)
 	}
-	if !pending.CorpseID.Valid || pending.CorpseID.Int64 != req.CorpseID {
+	if lockErr != nil || !pending.CorpseID.Valid || pending.CorpseID.Int64 != req.CorpseID {
 		return PortalOfLifeResult{}, fmt.Errorf(
 			"store: commit portal of life character=%d corpse=%d: %w",
 			req.Character.ID, req.CorpseID, ErrPortalCorpseMismatch)
