@@ -43,7 +43,13 @@ func TestDeathPublishesMaterializedGroundPG(t *testing.T) {
 				t.Fatal(err)
 			}
 			var executor *DeathExecutor
-			now := time.Now().Unix()
+			now := time.Now().Unix() - 3 // Owner sampled before the database transaction.
+			// Another corpse of the same victim at this exact position and
+			// expiry must never be published instead of the committed row.
+			expiry := time.Unix(now, 0).Add(time.Duration(sim.PlayerCorpseDecomposeMs) * time.Millisecond)
+			if _, err := pool.Exec(ctx, `INSERT INTO corpses(character_id,pos_x,pos_y,pos_z,expires_at) VALUES ($1,400500,-1000,-300250,$2)`, victim, expiry); err != nil {
+				t.Fatal(err)
+			}
 			ground := make(chan sim.WorldEvent, 8)
 			deaths := make(liveDeaths, 1)
 			failed := make(chan sim.DeathAttemptToken, 1)
@@ -83,6 +89,7 @@ func TestDeathPublishesMaterializedGroundPG(t *testing.T) {
 				if fenceErr := players.FenceDeath(ctx, token); fenceErr != nil {
 					t.Errorf("fence: %v", fenceErr)
 				}
+				t.Logf("death outcome: %v", err)
 				failed <- token
 			}})
 			done := make(chan error, 1)
@@ -156,5 +163,27 @@ func TestDeathPublishesMaterializedGroundPG(t *testing.T) {
 				t.Fatalf("keys after logout %d", saver.TrackedCount())
 			}
 		})
+	}
+}
+
+func TestRecoveredCorpseProjection(t *testing.T) {
+	req := store.DeathEntryRequest{Character: store.CharacterSnapshot{ID: 99}, DeathTimeSeconds: 1200, CorpseLifetime: time.Minute}
+	first := store.GroundCorpse{ID: 1, VictimID: 99, CreatedAt: time.Unix(1210, 0), ExpiresAt: time.Unix(1260, 0)}
+	second := first
+	second.ID = 2
+	rows := []store.GroundCorpse{first, second}
+	if got, err := committedCorpses(req, 2, rows); err != nil || len(got) != 1 || got[0].ID != 2 {
+		t.Fatal(got, err)
+	}
+	if got, err := committedCorpses(req, 0, rows); err != nil || len(got) != 0 {
+		t.Fatal("expired reference", got, err)
+	}
+	req.NewbieHomeRespawn = true
+	if _, err := committedCorpses(req, 0, rows); err == nil {
+		t.Fatal("ambiguous direct-home placement")
+	}
+	rows[0].ExpiresAt = time.Unix(1259, 0)
+	if got, err := committedCorpses(req, 0, rows); err != nil || len(got) != 1 || got[0].ID != 2 {
+		t.Fatal(got, err)
 	}
 }

@@ -81,9 +81,31 @@ func retryOwner(ctx context.Context, op func() error) error {
 	}
 }
 
+// The store query already restricts rows to the captured position.
+// Creation uses the database clock and is not an identity. A recovered
+// direct-home death has no pending row, so only its deterministic expiry
+// and victim are available. Fail closed if there are multiple matches.
+func committedCorpses(req store.DeathEntryRequest, id int64, rows []store.GroundCorpse) ([]store.GroundCorpse, error) {
+	if id == 0 && !req.NewbieHomeRespawn {
+		return nil, nil
+	}
+	expires := time.Unix(req.DeathTimeSeconds, 0).Add(req.CorpseLifetime).Truncate(time.Microsecond)
+	var found []store.GroundCorpse
+	for _, c := range rows {
+		if c.VictimID != req.Character.ID || !c.ExpiresAt.Equal(expires) || id != 0 && c.ID != id {
+			continue
+		}
+		found = append(found, c)
+	}
+	if len(found) != 1 {
+		return nil, fmt.Errorf("persist: expected one committed corpse for character %d, got %d", req.Character.ID, len(found))
+	}
+	return found, nil
+}
+
 // MaterializeDeath runs on the fixed worker after commit. Project only
 // this death's placements, never replay older items at the same position.
-func (p *Players) MaterializeDeath(ctx context.Context, req store.DeathEntryRequest) error {
+func (p *Players) MaterializeDeath(ctx context.Context, req store.DeathEntryRequest, corpseID int64) error {
 	pos := store.GroundPosition{X: req.DeathPosX, Y: req.DeathPosY, Z: req.DeathPosZ}
 	g, err := p.store.LoadGround(ctx, &pos, time.Unix(req.DeathTimeSeconds, 0))
 	if err != nil {
@@ -96,8 +118,11 @@ func (p *Players) MaterializeDeath(ctx context.Context, req store.DeathEntryRequ
 	}
 	g.Mobs = nil
 	g.Items = slices.DeleteFunc(g.Items, func(i store.GroundItem) bool { return !dropped[i.ID] })
-	g.Corpses = slices.DeleteFunc(g.Corpses, func(c store.GroundCorpse) bool { return c.VictimID != id || c.CreatedAt.Unix() != req.DeathTimeSeconds })
-	if len(g.Items) != len(dropped) || len(g.Corpses) != 1 {
+	g.Corpses, err = committedCorpses(req, corpseID, g.Corpses)
+	if err != nil {
+		return err
+	}
+	if len(g.Items) != len(dropped) {
 		return fmt.Errorf("persist: missing committed death placements for character %d", id)
 	}
 	for _, item := range g.Items {

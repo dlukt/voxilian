@@ -35,7 +35,7 @@ independently buildable. Local commits do not imply release or deployment.
   repeated runs and cleanup. Keep the dedicated cluster path for tests
   that exercise whole-server behavior. No external DSN is permitted.
 
-- [ ] **V2** Fix the intermittent death materialization failure observed
+- [x] **V2** Fix the intermittent death materialization failure observed
   during M9-T13b3. Test a delayed transaction and two corpses at the
   same position. Use committed identity and proven recovery data (§9.5).
 
