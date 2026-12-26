@@ -1,6 +1,6 @@
-# Voxilian Backend — Implementation Plan (v1.129)
+# Voxilian Backend — Implementation Plan (v1.130)
 
-> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.66).
+> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.67).
 > This file is the WHAT-ORDER + WHO-DOES-IT tracker.
 > If implementation discovers the spec is wrong, change the SPEC first
 > (separate commit), then implement — never silently diverge.
@@ -56,9 +56,15 @@ independently buildable. Local commits do not imply release or deployment.
 - [x] **V7** Verify server-side cancellation and retry when PostgreSQL
   closes the blocked connection before the test can poll again.
 
-- [ ] **V8** Classify remaining GitHub Actions failures, reproduce and
-  fix intermittent tests, then verify all required jobs and the publish
-  gate on a new main push before resuming runtime composition.
+- [ ] **V8a** Reproduce and prevent stale movement after retirement
+  when a second 205 is queued behind a matching write (§7.1.13).
+  Verify sequence, capacity, physical order and streamed portal traces.
+
+- [ ] **V8b** Remove the lost notification from the session takeover
+  and leave fixtures. Bound waits and repeat the concurrent paths.
+
+- [ ] **V8c** Verify GitHub Actions on main through the publish gate.
+  Check subsequent pushes for regressions during implementation.
 
 ## Working directory rule (binding)
 

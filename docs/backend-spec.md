@@ -1,4 +1,4 @@
-# Voxilian Backend SPEC (v0.4.66)
+# Voxilian Backend SPEC (v0.4.67)
 
 > Living backend contract. See [the implementation plan](implementation-plan.md)
 > for verified work, dependencies and release gates. Requirements describe
@@ -3122,12 +3122,13 @@ MUST use only the outbound queue's existing short mutex
 
 A matching queued state item is removed, its message + byte
 residency is released, capacity waiters are woken, and normal
-post-mutation queue-depth observations MAY be emitted. The
-currently-writing item is NEVER cancelled: an in-flight match
-returns `InFlight` and is allowed to finish, which is safe because
-it already owns physical writer serialization and therefore MUST
-physically complete before any later `206` can write. `NotQueued`
-means no queued or writing match. `Closed` means the queue is
+post-mutation queue-depth observations MAY be emitted. A writing
+item and one queued successor can share a key. In that case remove
+the successor and return `Canceled`. Only a writing match with no
+queued successor returns `InFlight`. Never interrupt the writing
+item. It already owns writer serialization and MUST physically
+complete before any later `206` can write. `NotQueued` means no
+queued or writing match. `Closed` means the queue is
 closed; the recipient already requires resync.
 
 A canceled queued state frame receives no S→C sequence, creates no
@@ -16031,6 +16032,7 @@ give SUB SLOT PROTO QTY
 
 ## 14. Version history
 
+- v0.4.67 — specify cancellation precedence for queued and writing movement on one handle.
 - v0.4.66 — expose the specified death cost through world service settings.
 - v0.4.65 — require recovery after an unproven portal commit and plan the live world composition.
 - v0.4.64 — separate persistence admission, in-flight completion and quiescent retries.
