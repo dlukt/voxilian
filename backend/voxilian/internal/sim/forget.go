@@ -148,3 +148,24 @@ func (e *Engine) finishForget(p *entity, app *forgetApplication) {
 		e.train(a, practiceUse{ref: AbilityRef{ID: app.spell, Spell: true}})
 	}
 }
+
+// An early dispel cannot rely on the persisted timestamp expiring.
+// Publish restored abilities only after the durable shadow is replaced.
+func (e *Engine) releaseForget(p *entity) bool {
+	if p.forget == nil || p.portalInFlight || !e.progression.enabled() {
+		return false
+	}
+	after := p.view()
+	var fields map[string]json.RawMessage
+	if json.Unmarshal(after.Durable.Advancement, &fields) != nil || fields["forget"] == nil {
+		return false
+	}
+	delete(fields, "forget")
+	after.Durable.Advancement, _ = json.Marshal(fields)
+	after.Suppressed = nil
+	if err := e.submitGain(p, after); err != nil {
+		return false
+	}
+	p.change.clearForget = true
+	return true
+}

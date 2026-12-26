@@ -70,6 +70,7 @@ type PlayerChange struct {
 }
 
 type heldChange struct {
+	clearForget   bool
 	release       *pendingCast
 	shot          *pendingShot
 	service       *Quote
@@ -189,6 +190,10 @@ func (e *Engine) FinishPlayerChange(token ChangeToken, outcome ChangeOutcome) (P
 		changed = !sameAbilities(ent.durable.Skills, held.after.Durable.Skills) || !sameAbilities(ent.durable.Spells, held.after.Durable.Spells)
 		ent.durable = &held.after.Durable
 		ent.contents = held.after.Contents
+		if held.clearForget {
+			ent.forget = nil
+			changed = true
+		}
 		if held.forget != nil {
 			ent.forget = &held.forget.state
 			changed = true

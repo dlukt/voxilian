@@ -1041,7 +1041,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   channel, corpse presentation, defense and AI avoidance.
 - [x] **M9-T14d4viB** Enable Feign Death through atomic drops,
   retention rules and confirmed release.
-- [ ] **M9-T14d4vii** Resolve Dispel Illusion, including early
+- [x] **M9-T14d4vii** Resolve Dispel Illusion, including early
   refunds and retirement of affected walls and summons.
 - [ ] **M9-T14d5** Resolve Reflection, Apparition, Evil Twin, Seduce
   and Summon Cow using the transient creature lifecycle.

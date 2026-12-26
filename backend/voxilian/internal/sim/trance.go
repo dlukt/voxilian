@@ -165,6 +165,8 @@ func (e *Engine) resolvePaidSpell(a, b *entity, c *pendingCast) error {
 		return e.seance(a, c)
 	case "foresight":
 		return e.foresight(a, b, c)
+	case "dispel_illusion":
+		return e.dispelIllusion(a, c)
 	case "feign_death":
 		return e.feign(a, c)
 	case "eavesdrop":
