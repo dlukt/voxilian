@@ -1,6 +1,6 @@
-# Voxilian Backend — Implementation Plan (v1.107)
+# Voxilian Backend — Implementation Plan (v1.108)
 
-> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.47).
+> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.48).
 > This file is the WHAT-ORDER + WHO-DOES-IT tracker.
 > If implementation discovers the spec is wrong, change the SPEC first
 > (separate commit), then implement — never silently diverge.
@@ -1148,8 +1148,18 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
 - [x] **M9-T14e7vii** Verify all 53 seeded spell-bearing items and
   special implements at the simulation boundary, including the
   setup needed by conditional effects.
-- [ ] **M9-T14f** Audit spell coverage, validate all live school
-  adapters and exercise representative learned casts on the wire.
+- [ ] **M9-T14f1** Exclude the seven data-only spells from startup
+  selection, trainers and progression while retaining their catalog
+  and persisted identities. Check live school counts. Spec §9.7.38.
+- [ ] **M9-T14f2** Exercise every ordinary executable learned spell
+  with its real profile, initial payment, valid target and resolution.
+- [ ] **M9-T14f3** Exercise the remaining context-dependent learned
+  spells and verify the full 143/150 live coverage partition.
+- [ ] **M9-T14f4** Verify representative learned casts from all six
+  schools through WebSocket, applied effects and PG18 payments.
+- [ ] **M9-T14f5** Check that every required lesson unlock is
+  obtainable through an authoritative path. Document and address
+  gaps before closing the content milestone.
 - [ ] **M9 exit criteria met** (`seed` from scratch reproduces full content; counts asserted in test).
 
 ## M10 — World sources + streaming

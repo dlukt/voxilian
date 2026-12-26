@@ -1,4 +1,4 @@
-# Voxilian Backend SPEC (v0.4.47)
+# Voxilian Backend SPEC (v0.4.48)
 
 > Living backend contract. See [the implementation plan](implementation-plan.md)
 > for verified work, dependencies and release gates. Requirements describe
@@ -14939,6 +14939,21 @@ or charge selection. Only a direct pack instance is eligible.
   Skip a target on 1 of 1..8. No damage. Use the existing combat
   event with spell zero for implements without a spell ID.
 
+#### 9.7.38 Active catalog boundary (M9-T14f)
+
+Preserve the 150 registered spell IDs (§8.2.3), the intrinsic attack
+117 and the free Blink entitlement. The executable set contains 143
+player spells. Keep Shatter Lock 139 and hinder IDs 88, 170–174 as
+data for the excluded guild and Jala features (§1). Prior stored rows
+remain readable and recoverable. These seven cannot be selected at
+creation, taught, counted toward the previous level's availability,
+used to qualify for training, practiced or cast. Exclude them from
+the roster materialized for shops and reject an offered or taught
+inactive spell during seed validation. Version the affected entries.
+Level 2 of Jala therefore uses the one-available-ability rule for
+the level 3 gate. Offer 142 spell lessons plus 16 skill lessons.
+Free Blink still occupies no learn points and has no trainer.
+
 ### 9.8 Inventory and economy (M5–M8)
 
 * Every externally referenced object has a typed handle. Sim checks
@@ -15350,6 +15365,7 @@ Use the player's own handle as the source for private 209 replies.
 
 ## 14. Version history
 
+- v0.4.48 — keep inactive spells out of character choices, lessons and learn-point counts.
 - v0.4.47 — specify trusted item casts and target selection for charged implements.
 - v0.4.46 — specify permanent equipment rituals and split the ownership and combat checks.
 - v0.4.45 — specify curse release and hostile inventory spell settlement.
