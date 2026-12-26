@@ -1086,7 +1086,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   across movement, services, trades, death and Feign Death.
 - [x] **M9-T14e2iv** Resolve Create Weapon and Spiritual Hammer,
   including durability, attack bonus and confirmed expiry.
-- [ ] **M9-T14e2v** Verify seeded creation, consumption and weapon
+- [x] **M9-T14e2v** Verify seeded creation, consumption and weapon
   expiry with the running owner and PostgreSQL.
 - [ ] **M9-T14e3** Implement Distill, Crystalize Mana and the live
   consumption path for created potions and crystals.
