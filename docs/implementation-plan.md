@@ -1,4 +1,4 @@
-# Voxilian Backend — Implementation Plan (v1.57)
+# Voxilian Backend — Implementation Plan (v1.58)
 
 > Source of truth for WHAT: `docs/backend-spec.md` (v0.4.10).
 > This file is the WHAT-ORDER + WHO-DOES-IT tracker.
@@ -772,8 +772,10 @@ Exit: atomic player trade + bank/vault with ledger audit; race tests green.
   and lawful refusals for all NPC services (§9.8.3).
 - [x] **M8-T2a1b** Validate the catalog, including bulk, stable listings,
   service scopes and round-trip data for multiple bank branches.
-- [ ] **M8-T2a2** Reversible PG service audit fields, scoped queries and
-  migration gate. Verify current listing and bank creation semantics.
+- [ ] **M8-T2a2a** Reversible PG service audit fields and migration
+  gate. Verify preservation of historical ledger rows across rollback.
+- [ ] **M8-T2a2b** Scoped queries. Verify current listing and bank
+  creation semantics.
 - [ ] **M8-T2b1** Owner settlement and correlated issuance for banking
   and purchases. Prove conservation, capacity and stale result handling.
 - [ ] **M8-T2b2** Atomic PG cash changes for banks and merchants.
