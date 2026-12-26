@@ -367,3 +367,38 @@ func TestGameplayClockMob(t *testing.T) {
 		t.Fatal("delayed AI", e.Population())
 	}
 }
+
+func TestGameplayClockPresentation(t *testing.T) {
+	fade, vision := restoreProfile("invisibility", 51), restoreProfile("night_vision", 4)
+	fade.Duration, vision.Duration = 3, 3
+	e, a, b := spellPair(t, EngineDeps{}, fade, vision)
+	payNow(t, e, a, a, fade.ID)
+	payNow(t, e, b, b, vision.ID)
+	p, q := entOf(t, e, a), entOf(t, e, b)
+	pauseGameplay(e, 1200)
+	steps(t, e, 59)
+	if !p.appearance.Hidden || q.perception.LightDelta != 91 {
+		t.Fatal("lost presentation before expiry", p.appearance, q.perception)
+	}
+	e.Step()
+	if p.appearance.Hidden || q.perception.LightDelta != 0 {
+		t.Fatal("stale presentation", p.appearance, q.perception)
+	}
+}
+func TestGameplayClockWeather(t *testing.T) {
+	sand := hazardProfile("sandstorm", 75)
+	e, a, b := spellPair(t, EngineDeps{}, sand)
+	payNow(t, e, a, a, sand.ID)
+	q := entOf(t, e, b)
+	q.healthArmed = false
+	steps(t, e, 190)
+	pauseGameplay(e, 5)
+	steps(t, e, 9)
+	if q.vitals.HP != 39 {
+		t.Fatal("early sandstorm hit", q.vitals)
+	}
+	e.Step()
+	if q.vitals.HP != 37 {
+		t.Fatal("missed sandstorm hit", q.vitals)
+	}
+}

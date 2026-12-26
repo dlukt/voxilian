@@ -87,7 +87,7 @@ type AppearanceObserver interface {
 }
 
 func (e *Engine) updateAppearance(p *entity) {
-	next := p.look(e.CurrentTick())
+	next := p.look(e.gameTick())
 	if next == p.appearance {
 		return
 	}

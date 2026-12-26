@@ -65,7 +65,7 @@ func (e *Engine) weatherContact(p *entity, key string, w *weatherExposure) {
 	if f == nil || w.last == e.elapsedTicks+1 || p.change != nil || a.change != nil {
 		return
 	}
-	age := e.CurrentTick() - f.start
+	age := e.gameTick() - f.start
 	period := uint32(10 * e.tickHz)
 	if key == "heat" {
 		period = uint32((170 - f.power) / 10 * e.tickHz)

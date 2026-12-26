@@ -68,7 +68,7 @@ func (e *Engine) OperatorSpawn(proto uint16, dest world.Vec3) (EntityID, error) 
 	}
 	slot := &spawnSlot{profile: &m, disc: SpawnDisc{Center: dest}}
 	binding := &summons{kind: operatorSummon, ends: e.elapsedTicks + uint64(300*e.tickHz)}
-	p, err := e.activateMob(slot, dest, e.CurrentTick(), binding)
+	p, err := e.activateMob(slot, dest, e.gameTick(), binding)
 	if err != nil {
 		return 0, err
 	}

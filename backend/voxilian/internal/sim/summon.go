@@ -69,7 +69,7 @@ func (e *Engine) spawnSummon(p *entity, spec summonSpec) (*entity, error) {
 	if spec.duration != 0 {
 		binding.ends = e.elapsedTicks + uint64(spec.duration)
 	}
-	a, err := e.activateMob(slot, spec.position, e.CurrentTick(), binding)
+	a, err := e.activateMob(slot, spec.position, e.gameTick(), binding)
 	if err != nil {
 		return nil, err
 	}
@@ -132,7 +132,7 @@ func (e *Engine) summonExpired(p *entity) bool {
 			s.next = e.elapsedTicks + uint64(8*e.tickHz)
 		}
 	}
-	if _, fixed := p.controller(e.CurrentTick()); fixed != 0 {
+	if _, fixed := p.controller(e.gameTick()); fixed != 0 {
 		b, err := e.registry.lookup(fixed)
 		return err != nil || b.recoveryRequired || b.lifeState != PlayerLifeAlive || b.mob != nil && b.mob.hp <= 0 || b.isPlayer && b.vitals.HP <= 0 || !p.mob.inLeash(b.position) || !p.mob.inLeash(owner.position)
 	}

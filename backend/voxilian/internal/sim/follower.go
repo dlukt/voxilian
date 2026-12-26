@@ -28,10 +28,10 @@ func (e *Engine) allyOpponent(p, owner *entity, fixed EntityID) (*entity, bool) 
 		return nil, false
 	}
 	if b.mob != nil {
-		if master, _ := b.controller(e.CurrentTick()); master == owner.id {
+		if master, _ := b.controller(e.gameTick()); master == owner.id {
 			return nil, false
 		}
-	} else if b.condition("feign_death", e.CurrentTick()) != nil || e.collision.VolumeFlagsAt(p.position)&world.NoPK != 0 {
+	} else if b.condition("feign_death", e.gameTick()) != nil || e.collision.VolumeFlagsAt(p.position)&world.NoPK != 0 {
 		return nil, false
 	}
 	check, err := e.checkTarget(owner, b, TargetCheck{Reach: 32, Hostile: true})
@@ -106,7 +106,7 @@ func (e *Engine) allyStrike(p, owner, b *entity, unlawful bool) {
 	if unlawful {
 		owner.durable.Flags |= FlagOutlaw
 	}
-	hit, err := RollHit(e.rng, p.palsyAdjusted(attack.offense, e.CurrentTick()), rating)
+	hit, err := RollHit(e.rng, p.palsyAdjusted(attack.offense, e.gameTick()), rating)
 	if err != nil {
 		return
 	}
@@ -118,7 +118,7 @@ func (e *Engine) allyStrike(p, owner, b *entity, unlawful bool) {
 	if err != nil {
 		return
 	}
-	raw = p.palsyAdjusted(raw, e.CurrentTick())
+	raw = p.palsyAdjusted(raw, e.gameTick())
 	var damage int
 	if b.mob != nil {
 		damage, err = b.mob.mitigate(raw, attack.sig)

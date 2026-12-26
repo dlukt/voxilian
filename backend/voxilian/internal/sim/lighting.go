@@ -15,10 +15,10 @@ func (e *Engine) roomLight(p *entity) int {
 
 func (e *Engine) personalLight(p *entity) int {
 	level := 0
-	if ward := p.condition("night_vision", e.CurrentTick()); ward != nil {
+	if ward := p.condition("night_vision", e.gameTick()); ward != nil {
 		level = ward.amount
 	}
-	if p.durable == nil || p.morph(e.CurrentTick()) != nil {
+	if p.durable == nil || p.morph(e.gameTick()) != nil {
 		return level
 	}
 	if jig := e.jigAt(p); jig != nil && jig.source != p.id {
@@ -39,7 +39,7 @@ func (e *Engine) defenderLoadout(attacker, defender *entity) (loadout, error) {
 	if err != nil {
 		return loadout{}, err
 	}
-	if shadow := defender.condition("shadow_form", e.CurrentTick()); shadow != nil {
+	if shadow := defender.condition("shadow_form", e.gameTick()); shadow != nil {
 		level := e.roomLight(defender) + e.personalLight(attacker)
 		// Adjust the neutral bonus before the total defense is bounded.
 		bonus := min(150, max(10, 30+neutralLight-level))
@@ -91,7 +91,7 @@ func (e *Engine) perceive(p *entity) Perception {
 	if p.flashUntil > e.elapsedTicks {
 		out.Effects |= visualFlash
 	}
-	if p.blinded(e.CurrentTick()) {
+	if p.blinded(e.gameTick()) {
 		out.Effects |= visualBlind
 	}
 	if song := e.jigAt(p); song != nil && song.source != p.id {
@@ -110,7 +110,7 @@ func (e *Engine) updatePerception(p *entity) {
 // An equipment commit can introduce light on an otherwise idle player.
 // A form or death can temporarily hide it until the last condition ends.
 func (e *Engine) refreshPerception(p *entity) {
-	p.recheckLight = p.lifeState != PlayerLifeAlive || p.morph(e.CurrentTick()) != nil
+	p.recheckLight = p.lifeState != PlayerLifeAlive || p.morph(e.gameTick()) != nil
 	next := e.perceive(p)
 	if prev := p.perception; next != prev {
 		p.perception = next

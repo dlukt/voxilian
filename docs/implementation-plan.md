@@ -1491,7 +1491,7 @@ Exit: E2E login → WS → world against configured realm using a headless test 
   detection, concealment and temporary transformation against pause.
 - [x] **R4c7** Freeze mob and spawn timers and verify respawn delay
   and decision timing. Keep public creation and movement ticks current.
-- [ ] **R4c8** Finish the presentation, follower, lighting, operator and
+- [x] **R4c8** Finish the presentation, follower, lighting, operator and
   weather audit. Verify that only public event timestamps, history
   and input checks read public time. Rebuild and run the race suite.
 - [ ] **R4d** Implement the movement-only owner phase and hold transitions.

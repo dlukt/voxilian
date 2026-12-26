@@ -24,7 +24,7 @@ func (e *Engine) StagePlayerEntry(boot PlayerRecoveryBootstrap) (PlayerEntry, er
 	r.detachResident(p)
 	p.healthArmed, p.manaArmed = false, false
 	r.staged[p.id] = p
-	return PlayerEntry{View: p.view(), Appearance: p.look(e.CurrentTick()), Tick: e.CurrentTick()}, nil
+	return PlayerEntry{View: p.view(), Appearance: p.look(e.gameTick()), Tick: e.CurrentTick()}, nil
 }
 
 // ActivatePlayerEntry is admitted only after the physical ready barrier.
