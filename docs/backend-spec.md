@@ -1,4 +1,4 @@
-# Voxilian Backend SPEC (v0.4.29)
+# Voxilian Backend SPEC (v0.4.30)
 
 > Living backend contract. See [the implementation plan](implementation-plan.md)
 > for verified work, dependencies and release gates. Requirements describe
@@ -14139,8 +14139,8 @@ actual swing or paid shot, including touch attacks.
 
 These are local enchantments. The global weather and hour cycle
 remain out of scope. Use the existing 207 and 208 stat format on
-the owner's handle. Extend §9.6 with ID 8 for perceived light
-(0–255, neutral 164) and ID 9 for transient visual effects
+the owner's handle. Extend §9.6 with ID 12 for perceived light
+(0–255, neutral 164) and ID 13 for transient visual effects
 (0–255, bits 0–5 for blind, Jig dancing, Flash, Winds, Sandstorm
 and Heat). Send the current state on entry and changes on owner
 ticks. These values carry no authority and are never saved.
@@ -14598,6 +14598,7 @@ Use the player's own handle as the source for private 209 replies.
 
 ## 14. Version history
 
+- v0.4.30 — keep light and visual effect ids separate from the ability group.
 - v0.4.29 — specify perceived light, private effects and weather spells.
 - v0.4.28 — specify combat fields, discordance and committed death reactions.
 - v0.4.27 — specify area magic restrictions and school damage.
