@@ -14,4 +14,3 @@ items:
   - {id: 4, key: herbs, version: 1, kind: reagent}
 spells:
   - {id: 32, key: blink, version: 1, school: 5, level: 1, initial: 10, effect: blink, mana: 15, exertion: 20, chance: 15, requisite: mysticism, cast_ms: 10000}
-  - {id: 2, key: minor_heal, version: 1, school: 1, level: 1, initial: 10, offered: true, effect: heal, mana: 3, exertion: 2, chance: 20, requisite: mysticism, cast_ms: 600, range: 16, min: 1, max: 5, reagents: {4: 1}}

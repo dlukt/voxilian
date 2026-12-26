@@ -822,7 +822,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   Focus and Jala metadata. Include all reagent prototypes (§8.2.3).
 - [x] **M9-T2b** Reject inactive effects before payment. Resolve
   attack-specific Mana Focus bonuses and the Swap lesson prerequisite.
-- [ ] **M9-T2c** Shal'ille school definitions and recipe checks (29).
+- [x] **M9-T2c** Shal'ille school definitions and recipe checks (29).
 - [ ] **M9-T3** Qor school definitions and recipe checks (26).
 - [ ] **M9-T4** Kraanan school definitions and recipe checks (27).
 - [ ] **M9-T5** Faren school definitions and recipe checks (28).

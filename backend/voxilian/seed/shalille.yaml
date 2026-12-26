@@ -1,0 +1,131 @@
+format: 1
+spells:
+  # Level 1
+  - {id: 2, key: minor_heal, version: 2, school: 1, level: 1, initial: 10, offered: true,
+     requisite: mysticism, chance: 20, mana: 3, exertion: 2, cast_ms: 600,
+     effect: heal, target: player, range: 16,
+     min: 1, max: 5,
+     reagents: {4: 1}}
+  - {id: 125, key: detect_evil, version: 1, school: 1, level: 1, initial: 10, offered: true,
+     requisite: mysticism, chance: 15, mana: 10, exertion: 5, cast_ms: 3000,
+     effect: detect_evil, target: player, range: 16,
+     reagents: {1009: 1}}
+  - {id: 132, key: holy_symbol, version: 1, school: 1, level: 1, initial: 10, offered: true,
+     requisite: mysticism, chance: 15, mana: 8, exertion: 15, cast_ms: 2000,
+     effect: holy_symbol, target: room, range: 20,
+     reagents: {1006: 3}}
+  - {id: 148, key: breath_of_life, version: 1, school: 1, level: 1, initial: 10, offered: true,
+     requisite: mysticism, chance: 20, mana: 3, exertion: 2,
+     effect: breath_of_life, target: player, range: 16,
+     reagents: {4: 1}}
+  - {id: 154, key: seance, version: 1, school: 1, level: 1, initial: 10, offered: true,
+     requisite: mysticism, chance: 20, mana: 10, exertion: 20,
+     effect: seance, target: room, range: 20,
+     reagents: {4: 2}}
+
+  # Level 2
+  - {id: 21, key: holy_touch, version: 1, school: 1, level: 2, initial: 10, offered: true,
+     requisite: mysticism, chance: 10, mana: 12, exertion: 3,
+     effect: touch, target: self,
+     damage: holy, min: 3, max: 6,
+     reagents: {1007: 2}}
+  - {id: 31, key: remove_curse, version: 1, school: 1, level: 2, initial: 10, offered: true,
+     requisite: mysticism, chance: 30, mana: 9, exertion: 2,
+     effect: remove_curse, target: player, range: 16,
+     reagents: {1007: 1}}
+  - {id: 37, key: cure_poison, version: 1, school: 1, level: 2, initial: 10, offered: true,
+     requisite: mysticism, chance: 30, mana: 10, exertion: 2,
+     effect: cure_poison, target: player, range: 16,
+     reagents: {4: 2, 1006: 1}}
+  - {id: 60, key: holy_weapon, version: 1, school: 1, level: 2, initial: 10, offered: true,
+     requisite: mysticism, chance: 20, mana: 17, exertion: 20, cast_ms: 30000,
+     effect: holy_weapon, target: equipment,
+     reagents: {1009: 3, 1014: 1}}
+  - {id: 149, key: resist_acid, version: 1, school: 1, level: 2, initial: 10, offered: true,
+     requisite: mysticism, chance: 30, mana: 9, exertion: 2,
+     effect: resist_acid, target: player, range: 16,
+     reagents: {4: 2, 1008: 1}}
+
+  # Level 3
+  - {id: 7, key: rescue, version: 1, school: 1, level: 3,
+     requisite: mysticism, chance: 10, mana: 16, exertion: 2,
+     effect: rescue, target: self,
+     reagents: {1007: 1}}
+  - {id: 40, key: cure_disease, version: 1, school: 1, level: 3,
+     requisite: mysticism, chance: 40, mana: 9, exertion: 2,
+     effect: cure_disease, target: player, range: 16,
+     reagents: {4: 3, 1006: 2}}
+  - {id: 41, key: hospice, version: 1, school: 1, level: 3,
+     requisite: mysticism, chance: 15, mana: 10, exertion: 2, cast_ms: 600,
+     effect: hospice, target: player, range: 16,
+     reagents: {4: 3}}
+  - {id: 62, key: holy_resolve, version: 1, school: 1, level: 3,
+     requisite: mysticism, chance: 35, mana: 3, exertion: 2,
+     effect: holy_resolve, target: player, range: 16,
+     reagents: {1009: 1, 1023: 1}}
+  - {id: 80, key: identify, version: 1, school: 1, level: 3,
+     requisite: mysticism, chance: 15, mana: 10, exertion: 15, cast_ms: 15000,
+     effect: identify, target: equipment,
+     reagents: {1014: 1}}
+  - {id: 100, key: spiritual_hammer, version: 1, school: 1, level: 3,
+     requisite: mysticism, chance: 20, mana: 15, exertion: 5, cast_ms: 5000,
+     effect: spiritual_hammer, target: self,
+     reagents: {1007: 2, 1014: 1}}
+
+  # Level 4
+  - {id: 26, key: truce, version: 1, school: 1, level: 4,
+     requisite: mysticism, chance: 15, mana: 20, exertion: 10,
+     effect: truce, target: room, range: 20,
+     reagents: {1007: 1, 1026: 1}}
+  - {id: 27, key: forces_of_light, version: 1, school: 1, level: 4,
+     requisite: mysticism, chance: 40, mana: 12, exertion: 2,
+     effect: forces_of_light, target: room, range: 20,
+     reagents: {1006: 2, 1007: 1}}
+  - {id: 44, key: mark_of_dishonor, version: 1, school: 1, level: 4,
+     requisite: mysticism, chance: 30, mana: 12, exertion: 2,
+     effect: mark_of_dishonor, target: combatant, range: 16, harmful: true, outlaw: true,
+     reagents: {1007: 1}}
+  - {id: 72, key: purify, version: 1, school: 1, level: 4,
+     requisite: mysticism, chance: 10, mana: 10, exertion: 2,
+     effect: purify, target: self,
+     reagents: {1006: 2, 1007: 2}}
+  - {id: 119, key: qorbane, version: 1, school: 1, level: 4,
+     requisite: mysticism, chance: 40, mana: 15, exertion: 5, cast_ms: 5000,
+     effect: qorbane, target: room, range: 20, harmful: true,
+     reagents: {1009: 1, 1026: 1}}
+  - {id: 161, key: dazzle, version: 1, school: 1, level: 4,
+     requisite: mysticism, chance: 15, mana: 12, exertion: 6,
+     effect: dazzle, target: combatant, range: 16, harmful: true, outlaw: true,
+     reagents: {1007: 1, 1016: 1}}
+
+  # Level 5
+  - {id: 42, key: major_heal, version: 1, school: 1, level: 5,
+     requisite: mysticism, chance: 20, mana: 20, exertion: 2,
+     effect: major_heal, target: player, range: 16,
+     reagents: {4: 5}}
+  - {id: 50, key: umbrella, version: 1, school: 1, level: 5,
+     requisite: mysticism, chance: 35, mana: 15, exertion: 2,
+     effect: umbrella, target: self,
+     reagents: {1007: 2, 1015: 1}}
+  - {id: 81, key: reveal, version: 1, school: 1, level: 5,
+     requisite: mysticism, chance: 30, mana: 30, exertion: 20, cast_ms: 30000,
+     effect: reveal, target: equipment,
+     reagents: {1014: 3}}
+  - {id: 133, key: final_rites, version: 1, school: 1, level: 5,
+     requisite: mysticism, chance: 20, mana: 20, exertion: 15, cast_ms: 10000,
+     effect: final_rites, target: room, range: 20, harmful: true, outlaw: true,
+     reagents: {1006: 5, 1007: 2}}
+  - {id: 168, key: purge, version: 1, school: 1, level: 5,
+     requisite: mysticism, chance: 10, mana: 15, exertion: 2,
+     effect: purge, target: player, range: 16, harmful: true, outlaw: true,
+     reagents: {1007: 5, 1016: 2}}
+
+  # Level 6
+  - {id: 110, key: portal_of_life, version: 1, school: 1, level: 6,
+     requisite: mysticism, chance: 25, mana: 30, exertion: 2, cast_ms: 10000,
+     effect: portal_of_life, target: corpse, range: 3,
+     reagents: {1007: 2, 1015: 1}}
+  - {id: 145, key: bond, version: 1, school: 1, level: 6,
+     requisite: mysticism, chance: 66, mana: 50, exertion: 50, cast_ms: 20000,
+     effect: bond, target: equipment,
+     drain: 1, drain_ms: 1000, reagents: {1004: 50, 1011: 1, 1015: 50}}

@@ -1,0 +1,104 @@
+package content_test
+
+import (
+	"maps"
+	"testing"
+
+	"github.com/dlukt/voxilian/internal/content"
+	"github.com/dlukt/voxilian/internal/sim"
+)
+
+type spellTotals struct {
+	mana, exertion, castMS, chance      int
+	harmful, outlaw, drain, ingredients int
+}
+
+// Check every ID against the registrations grouped by school and level,
+// including spells withheld from the creation and training selections.
+func checkSchool(t *testing.T, school int, levels [6][]uint16, want spellTotals) *content.Catalog {
+	t.Helper()
+	c, err := content.Load("../../seed")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got spellTotals
+	seen := map[uint16]bool{}
+	for i, ids := range levels {
+		available := 0
+		for _, id := range ids {
+			s, ok := c.SpellProfile(id)
+			if seen[id] || !ok || s.ID != id || s.School != school || s.Level != i+1 || s.Target == "" || !sim.KnownSpellEffect(s.Effect) {
+				t.Fatalf("school %d level %d spell %d: %+v", school, i+1, id, s)
+			}
+			seen[id] = true
+			a, ok := c.Ability(sim.AbilityRef{ID: id, Spell: true})
+			if !ok || a.Requisite != ([7]string{"", "mysticism", "mysticism", "stamina", "mysticism", "intellect", "intellect"})[school] || a.Excluded != (id == 32) || a.MinHP != s.MinHP {
+				t.Fatalf("training %d: %+v", id, a)
+			}
+			if !a.Excluded {
+				available++
+			}
+			v, ok := c.Spell(id)
+			if !ok || v.Offered != (i < 2 && id != 32) || i < 2 && v.InitialAbility != 10 {
+				t.Fatalf("selection %d: %+v", id, v)
+			}
+			got.mana += s.Mana
+			got.exertion += s.Exertion
+			got.castMS += s.CastMS
+			got.chance += a.Chance
+			got.drain += s.Drain
+			if s.Harmful {
+				got.harmful++
+			}
+			if s.Outlaw {
+				got.outlaw++
+			}
+			for _, cost := range s.Reagents {
+				got.ingredients += int(cost.Qty)
+			}
+		}
+		if n := c.Available(school, i+1); n != available {
+			t.Fatalf("level %d count %d want %d", i+1, n, available)
+		}
+	}
+	if got != want {
+		t.Fatalf("school %d totals %+v want %+v", school, got, want)
+	}
+	return c
+}
+
+func checkRecipe(t *testing.T, c *content.Catalog, id uint16, want map[int32]int32) sim.SpellProfile {
+	t.Helper()
+	s, ok := c.SpellProfile(id)
+	got := map[int32]int32{}
+	for _, cost := range s.Reagents {
+		got[cost.ProtoID] = cost.Qty
+	}
+	if !ok || !maps.Equal(got, want) || len(got) != len(s.Reagents) {
+		t.Fatalf("spell %d recipe %v want %v", id, got, want)
+	}
+	return s
+}
+
+func TestShalilleSchool(t *testing.T) {
+	c := checkSchool(t, 1, [6][]uint16{
+		{2, 125, 132, 148, 154},
+		{21, 31, 37, 60, 149},
+		{7, 40, 41, 62, 80, 100},
+		{26, 27, 44, 72, 119, 161},
+		{42, 50, 81, 133, 168},
+		{110, 145},
+	}, spellTotals{415, 221, 131200, 701, 5, 4, 1, 179})
+	r, _ := c.SpellProfile(7)
+	if r.Level != 3 || r.Mana != 16 || r.Target != "self" {
+		t.Fatal(r)
+	}
+	major := checkRecipe(t, c, 42, map[int32]int32{4: 5})
+	if major.Mana != 20 || major.Target != "player" {
+		t.Fatal(major)
+	}
+	bond := checkRecipe(t, c, 145, map[int32]int32{1015: 50, 1004: 50, 1011: 1})
+	if bond.Drain != 1 || bond.DrainMS != 1000 || bond.Target != "equipment" {
+		t.Fatal(bond)
+	}
+}
