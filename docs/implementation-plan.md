@@ -1208,7 +1208,7 @@ Exit: both `classic` (starter region) and `procedural` (seeded) playable; portal
 - [x] **M10-T2ci** Author the Western Vaults and the two directed
   gates. Walk to all 27 encounters, the trainer, nodes and return
   gate through real collision and remaps (§4.4, D1).
-- [ ] **M10-T2cii** Remap walking players at collision substeps.
+- [x] **M10-T2cii** Remap walking players at collision substeps.
   Preserve input, handoff and history invariants. Test an unbroken
   journey from home to the vaults and back (§4.4, §5.3).
 - [ ] **M10-T2ciii** Restrict session and simulation visibility to

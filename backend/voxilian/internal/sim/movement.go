@@ -123,6 +123,9 @@ type RunGate interface {
 // real processed anchor (M4-T5 later zeroes the anchor for non-owner
 // viewers on the wire).
 type MovementUpdate struct {
+	// Remapped identifies a discontinuity for owner-side observers.
+	// This flag never changes the motion frame's wire shape.
+	Remapped              bool
 	Tick                  uint32
 	EntityID              EntityID
 	Position              world.Vec3

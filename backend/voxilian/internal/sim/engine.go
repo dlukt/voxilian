@@ -335,7 +335,7 @@ func (e *Engine) Step() {
 			e.expireConditions(ent, tick)
 		}
 		prev := ent.position
-		if update, emit := e.stepEntity(ent, tick); emit && !e.crossRift(ent, prev) && e.movement != nil {
+		if update, emit := e.stepEntity(ent, tick); emit && (update.Remapped || !e.crossRift(ent, prev)) && e.movement != nil {
 			e.movement.OnMovement(update)
 		}
 		if ent.isPlayer && ent.pendingDeath != nil && ent.lifeState == PlayerLifeAlive {
@@ -492,6 +492,9 @@ func (e *Engine) stepEntity(ent *entity, tick uint32) (MovementUpdate, bool) {
 		if e.collision.SolidAt(candidate) {
 			blocked = true
 			break
+		}
+		if landing, ok := e.enteredGate(ent, final, candidate); ok {
+			return e.crossGate(ent, landing, wireSpeed, tick), true
 		}
 		final = candidate
 	}

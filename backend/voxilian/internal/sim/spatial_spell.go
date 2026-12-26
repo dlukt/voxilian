@@ -294,6 +294,15 @@ func (e *Engine) relocate(p *entity, dest world.Vec3) error {
 // Placement can fail. Compound operations publish the stopped sample
 // only after their remaining infallible state changes are complete.
 func (e *Engine) placeStopped(p *entity, dest world.Vec3) error {
+	if err := e.placeRemap(p, dest); err != nil {
+		return err
+	}
+	p.activeHeldDirs, p.activeRun, p.hasPending = 0, false, false
+	p.pending = MoveIntent{}
+	return nil
+}
+
+func (e *Engine) placeRemap(p *entity, dest world.Vec3) error {
 	cell, err := world.CellForPosition(dest)
 	if err != nil {
 		return err
@@ -310,14 +319,13 @@ func (e *Engine) placeStopped(p *entity, dest world.Vec3) error {
 	} else {
 		p.position = dest
 	}
-	p.activeHeldDirs, p.activeRun, p.hasPending = 0, false, false
-	p.pending = MoveIntent{}
 	p.history.Reset()
 	return nil
 }
 
 func (e *Engine) publishRelocation(p *entity) {
 	update := e.finalize(p, e.CurrentTick(), 0, false, false)
+	update.Remapped = true
 	if e.movement != nil {
 		e.movement.OnMovement(update)
 	}
