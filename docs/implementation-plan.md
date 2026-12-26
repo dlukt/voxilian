@@ -1,4 +1,4 @@
-# Voxilian Backend — Implementation Plan (v1.142)
+# Voxilian Backend — Implementation Plan (v1.143)
 
 > Source of truth for WHAT: `docs/backend-spec.md` (v0.4.74).
 > This file is the WHAT-ORDER + WHO-DOES-IT tracker.
@@ -1476,9 +1476,24 @@ Exit: E2E login → WS → world against configured realm using a headless test 
 - [x] **R4b2** Connect the owner policy to the world service. Verify
   movement, entry, death, operator and save behavior at the second
   admission boundary (§7.3.2, §10.2).
-- [ ] **R4c** Separate gameplay deadlines from the movement tick, preserving
-  sample validation, history and outbound sequencing. Audit owner time
-  uses in small batches before enabling grace (§5.2, §10.2).
+- [ ] **R4c1** Separate public movement ticks from gameplay time.
+  Preserve history, serial input checks and observer timestamps. Test
+  regeneration, digestion and death deadlines at wrap (§5.2, §10.2).
+- [ ] **R4c2** Use gameplay time for combat, equipment and item changes.
+  Check cooldowns and item costs with paused timers.
+- [ ] **R4c3** Preserve spell timing for casts, item spells, restoration,
+  combat spells, room effects and travel. Check grace across tick wrap.
+- [ ] **R4c4** Preserve time for areas, holds, walls, summons, trances,
+  nodes and transfers. Check expiry and event timestamps.
+- [ ] **R4c5** Check temporary combat conditions and their removal using
+  the gameplay clock, including immunity and control deadlines.
+- [ ] **R4c6** Preserve form, illusion and detection timers. Test
+  detection, concealment and temporary transformation against pause.
+- [ ] **R4c7** Freeze mob and spawn timers and verify respawn delay
+  and decision timing. Keep public creation and movement ticks current.
+- [ ] **R4c8** Finish the presentation, follower, lighting, operator and
+  weather audit. Verify that only public event timestamps, history
+  and input checks read public time. Rebuild and run the race suite.
 - [ ] **R4d** Implement the movement-only owner phase and hold transitions.
   Exercise collision, control reset, immobility, stale samples, no
   gameplay progression and resume across wrap (§10.2).
