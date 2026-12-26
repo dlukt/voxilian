@@ -65,6 +65,9 @@ func (p *Players) writeTransfer(ctx context.Context, tr sim.Transfer) (sim.Trans
 	if err != nil {
 		return receipt, err
 	}
+	if err = p.witnessContents(tr, &req); err != nil {
+		return receipt, err
+	}
 	_, err = p.saver.WriteCriticalSet(ctx, keys, func(ctx context.Context, expected []sim.AggregateRevision) ([]sim.AggregateRevision, error) {
 		rev := make(map[sim.AggregateKey]int64, len(expected))
 		for _, v := range expected {
@@ -91,6 +94,9 @@ func (p *Players) writeTransfer(ctx context.Context, tr sim.Transfer) (sim.Trans
 		}
 		return expected, nil
 	})
+	if errors.Is(err, store.ErrProtectedItem) && p.reconcileDeniedTrade(ctx, req, keys) {
+		return receipt, sim.ErrActionDenied
+	}
 	return receipt, err
 }
 
