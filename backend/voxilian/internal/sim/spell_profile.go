@@ -10,6 +10,8 @@ func (s SpellProfile) Executable() bool {
 		return true
 	}
 	switch s.Effect {
+	case "qorbane", "shalillebane":
+		return true
 	case "antimagic_aura":
 		return true
 	case "silence":
@@ -60,11 +62,11 @@ func KnownSpellEffect(effect string) bool {
 		"mana_bomb",
 		"martyrs_battleground", "mend", "morph",
 		"mystic_touch", "night_vision", "nodeburst", "poison_fog", "portal_of_life",
-		"profane_resonance", "qorbane", "reflection",
+		"profane_resonance", "reflection",
 		"remove_curse", "rescue",
 		"reveal", "ring_of_flames",
 		"sacred_resonance", "sandstorm", "seance", "seduce", "shadow_rift",
-		"shalillebane", "shatter", "shatterlock", "shroud", "spider_web",
+		"shatter", "shatterlock", "shroud", "spider_web",
 		"spiritual_hammer", "spore_burst", "summon_cow", "swap", "sweep",
 		"truce", "truth", "unholy_weapon",
 		"winds":

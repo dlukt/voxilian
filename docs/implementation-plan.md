@@ -946,7 +946,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   Silence and Spellbane. Seed innate immunity for two species.
 - [x] **M9-T14c4iii** Implement Antimagic Aura with equipment
   and song order, expiry and creature chance adjustments.
-- [ ] **M9-T14c4iv** Resolve opposing school banes on successful
+- [x] **M9-T14c4iv** Resolve opposing school banes on successful
   releases. Verify safety, damage, expiry and no recursion.
 - [ ] **M9-T14c5** Apply Truce, Killing Fields, Forces of Light,
   Martyr's Battleground, Death Link and Discordance. Include Yeti.

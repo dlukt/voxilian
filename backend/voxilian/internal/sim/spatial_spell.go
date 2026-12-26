@@ -45,7 +45,7 @@ func (e *Engine) spellTarget(a, b *entity, s SpellProfile, power int) (TargetRes
 			return TargetResolution{}, ErrActionDenied
 		}
 		fallthrough
-	case "spellbane":
+	case "spellbane", "qorbane", "shalillebane":
 		var err error
 		unlawful, err = e.checkHostileField(a, s)
 		if err != nil {

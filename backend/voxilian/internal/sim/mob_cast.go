@@ -153,5 +153,7 @@ func (e *Engine) releaseMobCast(a *entity, tick uint32) {
 	}
 	if err != nil {
 		e.combatEffect(EffectCastFailed, a.id, a, s.ID, 0)
+		return
 	}
+	e.schoolFeedback(a, s)
 }
