@@ -1097,7 +1097,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
 - [x] **M9-T14e3iv** Implement confirmed crystal consumption and test
   both forms of alchemy through real seed and PostgreSQL. Route
   distilled potion consumption through the shared item path in e7.
-- [ ] **M9-T14e4i** Route cast handles by kind in the gateway.
+- [x] **M9-T14e4i** Route cast handles by kind in the gateway.
   Test session, generation and namespace isolation.
 - [ ] **M9-T14e4ii** Add direct equipment targeting through persistence
   and owner revalidation. Implement Mend with per-instance maximum hits.
