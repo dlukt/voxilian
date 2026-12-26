@@ -1,4 +1,4 @@
-# Voxilian Backend SPEC (v0.4.52)
+# Voxilian Backend SPEC (v0.4.53)
 
 > Living backend contract. See [the implementation plan](implementation-plan.md)
 > for verified work, dependencies and release gates. Requirements describe
@@ -261,6 +261,37 @@ unknown fields, inconsistent geometry and files over 1 MiB.
   reconciliation rules. A reconnect sees either the prior pending
   Underworld image or the complete returned image. A retry or late
   completion may never move a second player or grant a second exit.
+
+### 4.4 The Western Vaults and walking portals (M10-T2c)
+
+* Connect the western road from Saltwind to district 1, an authored
+  dungeon with a separate outward gate back to that road. Keep the
+  27 underground encounter sites, trainer and three underground
+  nodes accessible from the entrance. Verify their routes in both
+  modes through the same §4.1 controls and collision geometry.
+* Only translating Alive players can use an ordinary gate. Resolve
+  the first open collision substep that enters its half-open volume
+  from outside. Give it priority over temporary rifts. Exclude both
+  ends of §4.3's special release path from ordinary remaps. Landing
+  consumes the rest of the tick's translation. Use a single ownership
+  transfer to the landing point, charge movement once, and publish
+  only the landing sample for that tick. Abort safely on failed
+  handoff. Never walk or remap a creature through an exit.
+* Keep the same player, session, yaw, held directions, run state and
+  accepted input anchor across the transfer. Permit the next tick to
+  continue with held input. Clear old position history, interrupt
+  trances, end out-of-range trades, recompute flags, and apply the
+  §9.4b.16 entry reset to unsafe arrivals. Technical cell transfers
+  alone never trigger these rules.
+* Filter the sorted §7.2.6 cell set by the center's district before
+  indexing subscribers, preparing snapshots or streaming chunks.
+  Remove departed entities and introduce the destination population
+  on the same connection. Keep the controlled handle stable. Keep
+  spatial targeting and local speech within the same district.
+  §6.3's entry barrier occurs once per actual world entry. A gate
+  crossing updates cell coverage without another handshake or 219.
+  Test the authoritative trace here and the emitted stream in M10-T4.
+  Client display and fade timing remain client-side tests.
 
 ## 5. Sim loop & tick rates (ported from M59, adapted)
 
@@ -15548,6 +15579,7 @@ Use the player's own handle as the source for private 209 replies.
 
 ## 14. Version history
 
+- v0.4.53 — specify the Western Vaults, continuous gate traversal and district visibility.
 - v0.4.52 — specify atomic Underworld exits and recovery through the live atlas.
 - v0.4.51 — specify the shared atlas, authored terrain layers and settlement checks.
 - v0.4.50 — specify shared world constants, portals, district visibility and classic voxel encoding.

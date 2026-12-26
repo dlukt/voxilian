@@ -1,6 +1,6 @@
-# Voxilian Backend — Implementation Plan (v1.112)
+# Voxilian Backend — Implementation Plan (v1.113)
 
-> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.52).
+> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.53).
 > This file is the WHAT-ORDER + WHO-DOES-IT tracker.
 > If implementation discovers the spec is wrong, change the SPEC first
 > (separate commit), then implement — never silently diverge.
@@ -1205,7 +1205,16 @@ Exit: both `classic` (starter region) and `procedural` (seeded) playable; portal
 - [x] **M10-T2biv** Connect the penalty executor to the recovery
   path and verify exit, disconnect and reconnect with real PG,
   including fail-closed error notification (§4.3, §9.5).
-- [ ] **M10-T2c** Classic first dungeon band + portal remaps/snapshot swaps (no-loading-screen guarantee testable via session continuity). Spec: §4, D1.
+- [ ] **M10-T2ci** Author the Western Vaults and the two directed
+  gates. Walk to all 27 encounters, the trainer, nodes and return
+  gate through real collision and remaps (§4.4, D1).
+- [ ] **M10-T2cii** Remap walking players at collision substeps.
+  Preserve input, handoff and history invariants. Test an unbroken
+  journey from home to the vaults and back (§4.4, §5.3).
+- [ ] **M10-T2ciii** Restrict session and simulation visibility to
+  the correct district. Test the live AOI swap across the gate
+  without changing the session or local player handle. Trace the
+  streamed 203 and 218 cutover in M10-T4 (§4.4, §7.2.6).
 - [ ] **M10-T3** Procedural generator v1: deterministic seeded terrain (versioned algo id), same cell/volume/flag pipeline; client-regenerable from `world{mode,seed,version}`. Determinism test (same seed → identical cells). Spec: §4.
 - [ ] **M10-T4** Real baseline integration: swap M3's fake `BaselineProvider` (completed by T4a/T4b) for real cells/chunks/vendors; `world_ready` barrier + reconnect-mid-stream recovery + bandwidth-vs-low-end-budget measurement. Spec: §6.1, §6.3, §7.1.
 - [ ] **M10 exit criteria met** (walk classic→portal→dungeon with zero session breaks, traced in test).
