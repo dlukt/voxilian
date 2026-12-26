@@ -1,0 +1,61 @@
+package sim
+
+// Appearance stays server-side. Only the result of Project belongs
+// on a viewer's connection. In particular karma never crosses the wire.
+type Appearance struct {
+	Karma  int
+	Senses uint8
+	Hidden bool
+}
+type VisualState struct {
+	Flags uint8
+	Proto uint16
+	Kind  uint8
+}
+
+const (
+	drawHidden uint8 = 1 << iota
+	drawDetected
+	drawEvil
+	drawGood
+)
+
+func (p *entity) look(tick uint32) Appearance {
+	if p.durable == nil && p.mob == nil {
+		return Appearance{}
+	}
+	v := Appearance{Karma: p.karma()}
+	if len(p.conditions) == 0 || p.lifeState != PlayerLifeAlive {
+		return v
+	}
+	v.Hidden = p.condition("invisibility", tick) != nil || p.condition("fade", tick) != nil
+	if p.condition("detect_invisible", tick) != nil {
+		v.Senses |= drawDetected
+	}
+	if p.condition("detect_good", tick) != nil {
+		v.Senses |= drawGood
+	}
+	if p.condition("detect_evil", tick) != nil {
+		v.Senses |= drawEvil
+	}
+	return v
+}
+
+// Project never changes eligibility for targeting or interest management.
+func (v Appearance) Project(subject Appearance, kind uint8) VisualState {
+	var out VisualState
+	if subject.Hidden {
+		if v.Senses&drawDetected != 0 {
+			out.Flags |= drawDetected
+		} else {
+			out.Flags |= drawHidden
+		}
+	}
+	switch {
+	case v.Karma > 0 && v.Senses&drawEvil != 0 && subject.Karma < -10 && (kind == KindPlayer || subject.Karma < -v.Karma):
+		out.Flags |= drawEvil
+	case v.Karma < 0 && v.Senses&drawGood != 0 && subject.Karma > 10 && (kind == KindPlayer || subject.Karma > -v.Karma):
+		out.Flags |= drawGood
+	}
+	return out
+}

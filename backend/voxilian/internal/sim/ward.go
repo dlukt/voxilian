@@ -50,7 +50,7 @@ func (l *loadout) addWards(p *entity, tick uint32) {
 		l.umbrella = t.amount
 		l.defense = append(l.defense, DefenseModifier{DefensePower: 250})
 	}
-	for _, key := range []string{"magic_shield", "shadow_form"} {
+	for _, key := range []string{"magic_shield", "shadow_form", "invisibility"} {
 		if t := p.condition(key, tick); t != nil {
 			l.defense = append(l.defense, DefenseModifier{DefensePower: t.amount})
 		}
@@ -97,6 +97,14 @@ func personalWard(key string, p int) (personalEffect, bool) {
 		return personalEffect{(120 + 2*p) * 1000, min(100, max(10, p+1)), true}, true
 	case "deflect":
 		return personalEffect{(20 + p) * 1000, min(75, max(10, 3*p/4)), true}, true
+	case "detect_good", "detect_evil", "detect_invisible":
+		return personalEffect{2400 * (100 + p), 0, true}, true
+	case "fade":
+		return personalEffect{(120 + 5*p) * 1000, 0, false}, true
+	case "cloak":
+		return personalEffect{(300 + 33*p) * 1000, min(50, max(10, p/2+5)), true}, true
+	case "invisibility":
+		return personalEffect{(20 + 2*p) * 1000, 25 + p, true}, true
 	case "night_vision":
 		return personalEffect{(1500 + 25*p) * 1000, 50 + p, true}, true
 	case "shadow_form":

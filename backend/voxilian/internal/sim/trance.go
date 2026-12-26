@@ -42,6 +42,7 @@ func (e *Engine) startPaidCast(a *entity, c *pendingCast) {
 		}
 	}
 	e.stopChannel(a.id)
+	delete(a.conditions, "fade")
 	if c.spell.Effect != "attack" && c.spell.Effect != "drain" {
 		delete(a.conditions, "mana_focus")
 	}
@@ -61,6 +62,7 @@ func (e *Engine) startPaidCast(a *entity, c *pendingCast) {
 
 func (e *Engine) breakTrance(a *entity) {
 	e.stopChannel(a.id)
+	delete(a.conditions, "fade")
 	delete(a.conditions, "mana_focus")
 	if c := a.trance; c != nil {
 		if c.choice != nil {

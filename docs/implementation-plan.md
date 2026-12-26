@@ -1010,7 +1010,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   on the same movable prism, with visible expiry and movement tests.
 - [x] **M9-T14d3i** Resolve Foresight and Eavesdrop through private
   notices and validated chat audiences (§9.7.27).
-- [ ] **M9-T14d3ii** Implement Detect Good, Evil and Invisible,
+- [x] **M9-T14d3ii** Implement Detect Good, Evil and Invisible,
   Cloak, Fade and Invisibility. Compute per-observer visual cues.
 - [ ] **M9-T14d3iii** Project cues on existing handles during entry,
   movement, expiry and observer changes. Test audience isolation.
