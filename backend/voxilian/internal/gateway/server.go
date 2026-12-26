@@ -37,6 +37,12 @@ type AccountProvisioner interface {
 	EnsureAccount(ctx context.Context, sub string, email *string) (int64, error)
 }
 
+// LoginSanctions is implemented alongside AccountProvisioner by the
+// live store. A failed lookup must leave the session unbound.
+type LoginSanctions interface {
+	Banned(ctx context.Context, accountID int64, at time.Time) (bool, error)
+}
+
 // AccountProvisionerFunc adapts a plain function to an
 // AccountProvisioner (nil-guard defaults, tests).
 type AccountProvisionerFunc func(ctx context.Context, sub string, email *string) (int64, error)
@@ -532,7 +538,7 @@ func (s *Server) handleHello(
 	if err != nil {
 		return &ClientError{Code: proto.ErrorCodeRetry, Message: "account provisioning unavailable"}
 	}
-	if err := s.Registry.AuthenticateWithAccess(sid, id.Sub, accountID, session.Access{ExpiresAt: id.ExpiresAt, Admin: id.Admin}); err != nil {
+	if err := s.publishLogin(ctx, sid, accountID, id); err != nil {
 		if errors.Is(err, session.ErrBadState) || errors.Is(err, session.ErrNotFound) {
 			return &ClientError{
 				Code:    proto.ErrorCodeBadState,
@@ -547,6 +553,27 @@ func (s *Server) handleHello(
 		welcome.Encode(e)
 		return nil
 	})
+}
+
+// Publish under the same guard as operator bans. A racing ban either
+// precedes the check or observes this session when it enumerates sockets.
+// Never wait for the welcome write under the account guard.
+func (s *Server) publishLogin(ctx context.Context, sid session.ID, accountID int64, id auth.Identity) error {
+	if checks, ok := s.accounts.(LoginSanctions); ok {
+		unlock := s.Registry.LockAccount(accountID)
+		defer unlock()
+		banned, err := checks.Banned(ctx, accountID, s.now())
+		if err != nil {
+			return &ClientError{Code: proto.ErrorCodeRetry, Message: "access check unavailable"}
+		}
+		if banned {
+			return &ClientError{Code: proto.ErrorCodeKicked, Message: "access suspended"}
+		}
+	}
+	if !s.now().Before(id.ExpiresAt) {
+		return &ClientError{Code: proto.ErrorCodeSessionExpired, Message: "authorization expired"}
+	}
+	return s.Registry.AuthenticateWithAccess(sid, id.Sub, accountID, session.Access{ExpiresAt: id.ExpiresAt, Admin: id.Admin})
 }
 
 // handleReauth serves opcode 101 over an established session: decode,

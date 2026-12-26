@@ -207,7 +207,7 @@ func newPairGameWithEquipment(t *testing.T, market bool, configure func(*store.N
 
 	rt.SetRespawnForgetter(wire.ForgetSession)
 	chars := &multiChars{byAccount: map[int64]int64{aa: a, bb: b}}
-	combat := &CombatHandler{Presence: presence, Attacks: eng, Casts: players, Next: &PersonalHandler{Sim: eng, Fanout: fan, Items: players, Banker: players, Trials: players, Muted: func(context.Context, int64) (bool, error) { return false, nil }, Next: &TradeHandler{Fanout: fan, Trades: players, Next: &ShopHandler{Presence: presence, Shop: players}}}}
+	combat := &CombatHandler{Presence: presence, Attacks: eng, Casts: players, Next: &PersonalHandler{Sim: eng, Fanout: fan, Items: players, Banker: players, Trials: players, Muted: func(ctx context.Context, charID int64) (bool, error) { return st.Muted(ctx, charID, time.Now()) }, Next: &TradeHandler{Fanout: fan, Trades: players, Next: &ShopHandler{Presence: presence, Shop: players}}}}
 	ack, err := NewDeathAckHandler(wire, eng, combat)
 	if err != nil {
 		t.Fatal(err)
