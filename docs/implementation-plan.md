@@ -1246,7 +1246,7 @@ Exit: both `classic` (starter region) and `procedural` (seeded) playable; portal
 - [x] **M10-T4diii** Verify physical ready ordering, failure and
   catch-up with the real baseline over WebSockets in both world modes
   (§4.6, §7.3.5).
-- [ ] **M10-T4ei** Admit full 203s for newly entered cells. Preserve
+- [x] **M10-T4ei** Admit full 203s for newly entered cells. Preserve
   existing handles and introduce new subjects and shops once. Cover
   canonical order, departures and failure before publication (§4.6).
 - [ ] **M10-T4eii** Wire coverage changes to movement and relocation.
