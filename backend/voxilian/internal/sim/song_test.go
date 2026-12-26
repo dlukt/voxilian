@@ -144,3 +144,51 @@ func TestSongCompetitionRevalidatedOnPaidRelease(t *testing.T) {
 		t.Fatal(p.vitals, e.channel(a))
 	}
 }
+
+func TestJalaNecklaceInterruptionRules(t *testing.T) {
+	for _, tc := range []struct {
+		slot, action string
+		survives     bool
+	}{
+		{"neck", "move", true}, {"neck", "damage", true}, {"neck", "attack", true},
+		{"pack", "move", false}, {"pack", "damage", false}, {"pack", "attack", false},
+		{"neck", "rest", false}, {"neck", "hold", false}, {"neck", "exit", false},
+	} {
+		t.Run(tc.slot+" "+tc.action, func(t *testing.T) {
+			s := songProfile("invigorate", 175, 1)
+			deps := EngineDeps{Equipment: func(id int32) (Equipment, bool) {
+				if id == 2522 {
+					return Equipment{Slot: "neck", Kind: EquipArmor}, true
+				}
+				return testEquipment(id)
+			}}
+			e, a, b := spellPair(t, deps, s)
+			p, _ := e.registry.lookup(a)
+			p.durable.Items = []PlayerInventoryItemState{reagentStack(1, 3052, 1), gearItem(2522, tc.slot)}
+			payNow(t, e, a, a, s.ID)
+			var err error
+			switch tc.action {
+			case "move", "exit":
+				_, err = e.SubmitMove(a, MoveIntent{InputSeq: 1, HeldDirs: MoveDirForward, RunFlag: 1})
+			case "damage":
+				_, _, err = e.PlayerLoseHealth(a, 1, false)
+			case "attack":
+				_, err = e.PlayerAttack(a, b)
+			case "hold":
+				e.applyHold(p, b, 40, false)
+			case "rest":
+				err = e.PlayerStartResting(a)
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			e.Step()
+			if tc.action == "exit" {
+				steps(t, e, 57)
+			}
+			if (e.channel(a) != nil) != tc.survives {
+				t.Fatal(tc, p.position, e.channel(a))
+			}
+		})
+	}
+}

@@ -931,7 +931,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   behavior across payment barriers.
 - [x] **M9-T14c2b1** Check instruments, arbitrate Jala volume,
   and wire Invigorate, Restorate and Rejuvenate to timer creation.
-- [ ] **M9-T14c2b2** Respect the equipped Jala necklace when
+- [x] **M9-T14c2b2** Respect the equipped Jala necklace when
   processing damage, movement and physical attack interruptions.
 - [ ] **M9-T14c3** Integrate Mirth, Melancholy, Warp Time, Mana
   Convergence and Jig. Crystalize Mana belongs to T14e. Keep the

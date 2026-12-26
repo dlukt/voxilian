@@ -240,7 +240,7 @@ func (e *Engine) PlayerLoseHealth(id EntityID, amount int, decay bool) (PlayerVi
 		return ent.vitals, HealthLossResult{}, err
 	}
 	if res.Applied > 0 && !decay {
-		e.breakTrance(ent)
+		e.disruptAction(ent)
 	}
 	e.reconcileHealth(ent, e.tick.Load())
 	return after, res, nil

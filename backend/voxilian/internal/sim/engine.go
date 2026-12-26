@@ -353,7 +353,7 @@ func (e *Engine) stepEntity(ent *entity, tick uint32) (MovementUpdate, bool) {
 
 	dx, dz, active := heldDirectionVector(ent.activeHeldDirs, ent.yaw)
 	if (active || processedNew) && (ent.trance != nil || len(ent.conditions) > 0 || e.channel(ent.id) != nil) {
-		e.breakTrance(ent)
+		e.disruptAction(ent)
 	}
 	if !active {
 		// Stationary: no translation, no gate/collision queries.
@@ -504,6 +504,9 @@ func (e *Engine) stepEntity(ent *entity, tick uint32) (MovementUpdate, bool) {
 func (e *Engine) finalize(ent *entity, tick uint32, speed uint8, blocked, handoff bool) MovementUpdate {
 	ent.speed = speed
 	ent.volumeFlags = e.collision.VolumeFlagsAt(ent.position)
+	if a := e.channel(ent.id); a != nil && (ent.volumeFlags&world.NoMagic != 0 || distanceSquared(a.center, ent.position) > float64(a.radius*a.radius)) {
+		e.endArea(a)
+	}
 	return e.update(ent, tick, speed, blocked, handoff)
 }
 

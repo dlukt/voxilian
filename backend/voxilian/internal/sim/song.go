@@ -84,3 +84,26 @@ func (e *Engine) performSong(p *entity, c *pendingCast) error {
 	}
 	return nil
 }
+
+func (p *entity) wearsJalaNecklace() bool {
+	if p.durable == nil {
+		return false
+	}
+	for _, item := range p.durable.Items {
+		if item.ProtoID == 2522 && item.Slot == "neck" && item.Qty == 1 {
+			return true
+		}
+	}
+	return false
+}
+
+// Only ordinary movement, physical attacks and damage use this
+// exception. Rest, incapacitation, death and another cast still stop
+// the channel. The necklace cannot protect an unrelated trance.
+func (e *Engine) disruptAction(p *entity) {
+	if a := e.channel(p.id); a != nil && a.spell.song() && p.wearsJalaNecklace() && p.trance == nil {
+		delete(p.conditions, "mana_focus")
+		return
+	}
+	e.breakTrance(p)
+}
