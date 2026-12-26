@@ -33,7 +33,7 @@ func (f *PlayerFanout) OnWorldEvent(ev sim.WorldEvent) {
 		f.clearRelocationTick(ev.Entity)
 		return
 	}
-	p := EntityPresentation{EntityID: ev.Entity, Tick: ev.Tick, Position: ev.Position, Kind: ev.Kind, Proto: ev.Proto}
+	p := EntityPresentation{Appearance: ev.Appearance, EntityID: ev.Entity, Tick: ev.Tick, Position: ev.Position, Kind: ev.Kind, Proto: ev.Proto}
 	cell, err := world.CellForPosition(p.Position)
 	if err != nil || f.Index.Put(p) != nil {
 		return

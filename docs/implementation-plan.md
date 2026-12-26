@@ -1014,7 +1014,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   Cloak, Fade and Invisibility. Compute per-observer visual cues.
 - [x] **M9-T14d3iiiA** Emit changes from the simulation with retry on
   queue saturation. Include initial creature traits in WorldEvent.
-- [ ] **M9-T14d3iiiB** Project cues on existing handles during entry,
+- [x] **M9-T14d3iiiB** Project cues on existing handles during entry,
   movement, expiry and observer changes. Test audience isolation.
 - [ ] **M9-T14d3iv** Recover character display names for spoken spell
   targets. Resolve Seance from confirmed murders with Cloak checks.

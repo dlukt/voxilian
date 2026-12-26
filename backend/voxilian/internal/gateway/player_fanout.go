@@ -11,7 +11,7 @@ import (
 	"github.com/dlukt/voxilian/internal/world"
 )
 
-// PresentationIndex holds public, ready-world display data only.
+// PresentationIndex holds server-side presentation data for the ready world.
 // Never traverse the simulation registry from a gateway goroutine.
 type PresentationIndex struct {
 	mu       sync.RWMutex
@@ -116,7 +116,7 @@ func (f *PlayerFanout) BootstrapSession(ctx context.Context, sid session.ID) err
 		return err
 	}
 	id := v.Entity.ID
-	if err = f.Index.Put(EntityPresentation{EntityID: id, Kind: sim.KindPlayer, Position: v.Entity.Position, Yaw: v.Entity.Yaw, Speed: v.Entity.Speed, Tick: f.Engine.CurrentTick()}); err != nil {
+	if err = f.Index.Put(EntityPresentation{Appearance: sim.Appearance{Karma: int(v.Durable.Karma)}, EntityID: id, Kind: sim.KindPlayer, Position: v.Entity.Position, Yaw: v.Entity.Yaw, Speed: v.Entity.Speed, Tick: f.Engine.CurrentTick()}); err != nil {
 		return err
 	}
 	if err = f.FanoutRuntime.BootstrapSession(ctx, sid); err == nil {

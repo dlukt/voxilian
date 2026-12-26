@@ -52,8 +52,9 @@ var (
 // content/world layer (fakes in tests); only Position/Yaw/Speed may
 // be overridden by the MovementUpdate that caused visibility.
 type EntityPresentation struct {
-	EntityID sim.EntityID
-	Tick     uint32
+	Appearance sim.Appearance
+	EntityID   sim.EntityID
+	Tick       uint32
 
 	Kind  uint8
 	Proto uint16
@@ -88,16 +89,18 @@ const (
 	fanoutMovement fanoutEventKind = iota
 	fanoutBootstrap
 	fanoutRemove
+	fanoutAppearance
 )
 
 // fanoutEvent is the private typed pump-union (spec §7.4.3):
-// movement updates plus bootstrap/remove controls. No arbitrary
+// movement, appearance and bootstrap/remove controls. No arbitrary
 // callbacks cross this boundary.
 type fanoutEvent struct {
-	kind   fanoutEventKind
-	update sim.MovementUpdate
-	sid    session.ID
-	entity sim.EntityID
+	appearance sim.Appearance
+	kind       fanoutEventKind
+	update     sim.MovementUpdate
+	sid        session.ID
+	entity     sim.EntityID
 	// res is the cap-1 control completion signal; nil for movement.
 	res chan error
 }
@@ -446,6 +449,8 @@ func (r *FanoutRuntime) drain() {
 func (r *FanoutRuntime) dispatch(ev fanoutEvent) {
 	var err error
 	switch ev.kind {
+	case fanoutAppearance:
+		r.handleAppearance(ev.entity, ev.appearance)
 	case fanoutMovement:
 		r.handleMovement(ev.update)
 	case fanoutBootstrap:
@@ -688,7 +693,7 @@ func (r *FanoutRuntime) emitCreate(sid session.ID, entity sim.EntityID, u *sim.M
 		return
 	}
 	r.deleteThrottle(fanoutThrottleKey{sid: sid, entity: entity})
-	_ = r.emitShop(sid, pres, h)
+	_ = r.afterCreate(sid, pres, h)
 }
 
 // removeViewerDestroy emits 206 with the OLD handle then retires the
@@ -1030,7 +1035,7 @@ func (r *FanoutRuntime) emitCreateBoot(sid session.ID, snap PresenceSnapshot, en
 		return err
 	}
 	r.deleteThrottle(fanoutThrottleKey{sid: sid, entity: entity})
-	return r.emitShop(sid, pres, h)
+	return r.afterCreate(sid, pres, h)
 }
 
 // notifyExistingViewers exposes a freshly bootstrapped controlled
