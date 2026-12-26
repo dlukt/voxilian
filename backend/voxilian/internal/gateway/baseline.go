@@ -16,6 +16,7 @@ import (
 // entryBaseline is private to one admission. Only frames and shops
 // cross the wire. The other fields survive through catch-up after 219.
 type entryBaseline struct {
+	budget   terrainBudget
 	player   sim.PlayerEntry
 	subjects []EntityPresentation
 	handles  map[sim.EntityID]NetEntityID
