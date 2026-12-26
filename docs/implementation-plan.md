@@ -1,4 +1,4 @@
-# Voxilian Backend — Implementation Plan (v1.152)
+# Voxilian Backend — Implementation Plan (v1.153)
 
 > Source of truth for WHAT: `docs/backend-spec.md` (v0.4.80).
 > This file is the WHAT-ORDER + WHO-DOES-IT tracker.
@@ -1568,9 +1568,18 @@ Exit: prod compose deployable; outage/shutdown behaviors demonstrated; load gate
   digest pinning, one-shot migration, grants and seed, external PG, TLS
   proxy and private diagnostics. Test invalid deployment settings and
   ensure bare and dev Compose remain intact.
-- [ ] **M12-T1e** Run the published image in a disposable production
-  rehearsal. Exercise TLS and WSS, real login, one purchase, graceful
-  shutdown and durable reconnect. Keep secrets out of evidence.
+- [ ] **M12-T1e1** Provide isolated certificate roots and a TLS
+  PostgreSQL 18 fixture outside the application Compose project.
+  Test hostname verification and the owner and runtime logins.
+- [ ] **M12-T1e2** Exercise HTTPS Keycloak discovery, PKCE login,
+  key retrieval and refresh with one isolated realm and trust root.
+- [ ] **M12-T1e3** Rehearse the production profile with a published
+  GHCR digest. Test failed setup, private diagnostics, WSS login,
+  purchase, graceful shutdown, audit and durable reconnect using
+  the two external fixtures. Ensure cleanup on every exit.
+- [ ] **M12-T1e4** Record the release digest, image revision, schema,
+  content fingerprint and reproducible rehearsal results without
+  credentials. Distinguish the drill from an actual rollout.
 - [ ] **M12-T1f** Demonstrate PostgreSQL point-in-time recovery in a
   disposable cluster with gameplay invariants. Document a repeatable
   operator check for the external service.
