@@ -87,6 +87,14 @@ func (r *WorldSessionRuntime) discardStaged(ctx context.Context, id sim.EntityID
 	}
 }
 
+// SetEntryReadiness binds the service gate to provisional streaming.
+// Configure before the first connection is accepted.
+func (r *WorldSessionRuntime) SetEntryReadiness(ready func() bool) {
+	if r.stream != nil {
+		r.stream.terrain.entryReady = ready
+	}
+}
+
 // StreamBaseline runs synchronously under the account guard. Claim
 // each plan once, including a partial write. A failed transfer must
 // abort that epoch and start a fresh admission.

@@ -50,10 +50,11 @@ func (b *terrainBudget) admit(now time.Time, tick uint32, size int) time.Duratio
 // TerrainStream shares immutable geometry and timing functions across
 // sessions. No per-session queue of encoded chunks is retained.
 type TerrainStream struct {
-	source world.WorldSource
-	tick   TickFunc
-	now    NowFunc
-	wait   func(context.Context, time.Duration) error
+	entryReady func() bool
+	source     world.WorldSource
+	tick       TickFunc
+	now        NowFunc
+	wait       func(context.Context, time.Duration) error
 }
 
 func NewTerrainStream(w world.WorldSource, tick TickFunc) (*TerrainStream, error) {
@@ -89,9 +90,21 @@ func (s *TerrainStream) fragment(cell proto.Cell, index uint32) (proto.ChunkFrag
 	return proto.ChunkFragment{Cell: cell, ChunkIdx: index, FragCount: 1, Bytes: data}, nil
 }
 
-func (s *TerrainStream) pace(ctx context.Context, b *terrainBudget, m proto.ChunkFragment) error {
+func transferStatus(ctx context.Context, ready func() bool) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if ready != nil && !ready() {
+		return ErrWorldEntryRetry
+	}
+	return nil
+}
+
+// Live senders pass nil and use their subscription lifetime. Provisional
+// entry must roll back when the next simulation tick may never arrive.
+func (s *TerrainStream) pace(ctx context.Context, b *terrainBudget, m proto.ChunkFragment, ready func() bool) error {
 	for {
-		if err := ctx.Err(); err != nil {
+		if err := transferStatus(ctx, ready); err != nil {
 			return err
 		}
 		delay := b.admit(s.now(), s.tick(), len(m.Bytes)+fragmentOverhead)
@@ -122,7 +135,7 @@ func (s *TerrainStream) written(b *terrainBudget, m proto.ChunkFragment) {
 
 func (s *TerrainStream) sendBaseline(ctx context.Context, b *entryBaseline, sink BaselineSink) error {
 	for _, f := range b.frames {
-		if err := ctx.Err(); err != nil {
+		if err := transferStatus(ctx, s.entryReady); err != nil {
 			return err
 		}
 		if err := sink.CellSnapshot(f); err != nil {
@@ -130,7 +143,7 @@ func (s *TerrainStream) sendBaseline(ctx context.Context, b *entryBaseline, sink
 		}
 	}
 	for _, m := range b.shops {
-		if err := ctx.Err(); err != nil {
+		if err := transferStatus(ctx, s.entryReady); err != nil {
 			return err
 		}
 		if err := sink.ShopList(m); err != nil {
@@ -138,7 +151,7 @@ func (s *TerrainStream) sendBaseline(ctx context.Context, b *entryBaseline, sink
 		}
 	}
 	if s.source.Info().Mode == world.ModeProcedural {
-		return ctx.Err()
+		return transferStatus(ctx, s.entryReady)
 	}
 	for _, f := range b.frames {
 		for i := range uint32(world.ChunksPerCell) {
@@ -146,7 +159,7 @@ func (s *TerrainStream) sendBaseline(ctx context.Context, b *entryBaseline, sink
 			if err != nil {
 				return err
 			}
-			if err = s.pace(ctx, &b.budget, m); err != nil {
+			if err = s.pace(ctx, &b.budget, m, s.entryReady); err != nil {
 				return err
 			}
 			if err = sink.ChunkFragment(m); err != nil {
@@ -155,5 +168,5 @@ func (s *TerrainStream) sendBaseline(ctx context.Context, b *entryBaseline, sink
 			s.written(&b.budget, m)
 		}
 	}
-	return ctx.Err()
+	return transferStatus(ctx, s.entryReady)
 }

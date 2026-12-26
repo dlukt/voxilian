@@ -48,6 +48,7 @@ func (r *worldRuntime) newEdge() (*gameEdge, error) {
 		return nil, err
 	}
 	rt.SetRespawnForgetter(r.deathWire.ForgetSession)
+	rt.SetEntryReadiness(r.availability.Ready)
 	enter, err := gateway.NewEnterWorldHandler(gateway.EnterWorldHandlerDeps{
 		Characters: r.characters, Registry: r.sessions, Baseline: rt, WorldEnter: rt, WorldExit: rt, Tick: r.engine.CurrentTick,
 	})

@@ -101,7 +101,7 @@ func (s *terrainSender) send(item *terrainCell) error {
 	if err != nil {
 		return err
 	}
-	if err = s.stream.pace(item.ctx, &s.budget, m); err != nil {
+	if err = s.stream.pace(item.ctx, &s.budget, m, nil); err != nil {
 		return err
 	}
 	if err = item.ctx.Err(); err != nil {

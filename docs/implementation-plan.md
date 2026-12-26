@@ -1422,7 +1422,7 @@ Exit: E2E login → WS → world against configured realm using a headless test 
 - [x] **R2i3** Seal WebSocket upgrades and intents, join admitted work
   and liveness, and separately close and join upgraded connections.
   Verify paused requests, late disconnects and timeouts (§7.4, §10).
-- [ ] **R2i4** Test the shutdown barriers over real streamed entry,
+- [x] **R2i4** Test the shutdown barriers over real streamed entry,
   concurrent connections and PG18 retirement. Check the durable result,
   including a connection interrupted during terrain transfer.
 - [ ] **R2j** Supervise the complete process lifecycle, private HTTP
