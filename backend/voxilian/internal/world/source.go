@@ -77,10 +77,18 @@ type Landmarks struct {
 	Nodes            []Node
 }
 
+// Encounter is the geometry protected from procedural generation.
+// Multiple creatures may share the same footprint.
+type Encounter struct {
+	Center Vec3
+	Radius int
+}
+
 // WorldSource can be shared by the owner and all streaming sessions.
 // Implementations are immutable. Query results belong to the caller.
 type WorldSource interface {
 	ValidateRelease() error
+	ValidateEncounters([]Encounter) error
 	Info() Info
 	Landmarks() Landmarks
 	SolidAt(Vec3) bool

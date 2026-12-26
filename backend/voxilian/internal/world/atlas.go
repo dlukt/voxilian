@@ -60,6 +60,7 @@ type atlas struct {
 	info      Info
 	bounds    Box
 	landmarks Landmarks
+	protected map[Encounter]bool
 	cells     map[CellCoord]*terrainCell
 }
 

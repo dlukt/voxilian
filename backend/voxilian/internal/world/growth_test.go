@@ -80,3 +80,52 @@ func TestProceduralRejectsBadReserves(t *testing.T) {
 		}
 	}
 }
+
+func TestGeneratedCollisionAndProtectedBorders(t *testing.T) {
+	a, err := LoadClassic("../../world.toml", "../../seed/world")
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, err := Load("../../world.toml", "../../seed/world", Info{Mode: ModeProcedural, Version: 1, Seed: math.MaxUint64})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var changes int
+	for x := -18; x < 18; x++ {
+		for z := -8; z < 8; z++ {
+			cell := CellCoord{int32(x), int32(z)}
+			if a.InteriorAt(cell) != b.InteriorAt(cell) {
+				t.Fatal(cell)
+			}
+			for i := range uint32(ChunksPerCell) {
+				origin, _ := ChunkOrigin(cell, i)
+				c, _ := a.Chunk(cell, i)
+				g, _ := b.Chunk(cell, i)
+				for j, m := range g {
+					p := Vec3{X: origin.X + float64(j%16) + 0.25, Y: origin.Y + float64(j/256), Z: origin.Z + float64(j/16%16) + 0.75}
+					if b.SolidAt(p) != (m != MatAir) {
+						t.Fatal("collision mismatch", p, m)
+					}
+					if p.Y != 0 {
+						continue
+					}
+					da, pa := a.PortalAt(p)
+					db, pb := b.PortalAt(p)
+					if a.VolumeFlagsAt(p) != b.VolumeFlagsAt(p) || a.IslandAt(p) != b.IslandAt(p) || pa != pb || da != db {
+						t.Fatal("metadata mismatch", p)
+					}
+					if m != c[j] {
+						changes++
+						u, v := j%8, j/16%8
+						if a.VolumeFlagsAt(p) != 0 || pa || u == 0 || u == 7 || v == 0 || v == 7 || c[j] != MatAir || c[j-256] != MatGrass {
+							t.Fatal("blocked protected route", p, m)
+						}
+					}
+				}
+			}
+		}
+	}
+	if changes < 1000 {
+		t.Fatal("too few generated obstacles", changes)
+	}
+}

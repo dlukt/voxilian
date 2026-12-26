@@ -2,6 +2,7 @@ package world
 
 import (
 	"fmt"
+	"maps"
 	"path/filepath"
 )
 
@@ -31,13 +32,17 @@ func (w *atlas) protectedTiles(dir string) (map[tile]bool, error) {
 	if g.Version != Version || len(g.Encounters) == 0 || len(g.Encounters) > 512 {
 		return nil, fmt.Errorf("%w: growth header", ErrInvalidWorld)
 	}
-	seen := make(map[[3]int]bool)
+	w.protected = make(map[Encounter]bool)
 	reserved := make(map[tile]bool)
 	for i, d := range g.Encounters {
-		if len(d) != 3 || d[2] < 0 || d[2] > 64 || seen[[3]int(d)] || !w.bounds.Contains(Vec3{X: float64(d[0]), Z: float64(d[1])}) {
+		if len(d) != 3 || d[2] < 0 || d[2] > 64 {
 			return nil, fmt.Errorf("%w: encounter %d", ErrInvalidWorld, i)
 		}
-		seen[[3]int(d)] = true
+		area := Encounter{Center: Vec3{X: float64(d[0]), Z: float64(d[1])}, Radius: d[2]}
+		if !w.bounds.Contains(area.Center) || w.protected[area] {
+			return nil, fmt.Errorf("%w: invalid or duplicate encounter %d", ErrInvalidWorld, i)
+		}
+		w.protected[area] = true
 		x, z, r := d[0], d[1], d[2]
 		start := tileAt(x-r, z-r)
 		for a := start.x; a <= x+r; a += tileSide {
@@ -63,6 +68,28 @@ func (w *atlas) protectedTiles(dir string) (map[tile]bool, error) {
 		}
 	}
 	return reserved, nil
+}
+
+// ValidateEncounters compares the authored mask with the real surface
+// population before any entity is published. Districts are fixed terrain.
+func (w *atlas) ValidateEncounters(hostile []Encounter) error {
+	if w.info.Mode != ModeProcedural {
+		return nil
+	}
+	wanted := make(map[Encounter]bool)
+	for _, area := range hostile {
+		cell := w.cellAt(area.Center)
+		if cell == nil {
+			return fmt.Errorf("%w: encounter outside map at %v", ErrInvalidWorld, area.Center)
+		}
+		if cell.district == 0 {
+			wanted[area] = true
+		}
+	}
+	if !maps.Equal(wanted, w.protected) {
+		return fmt.Errorf("%w: catalog and growth encounters differ", ErrInvalidWorld)
+	}
+	return nil
 }
 
 func (w *atlas) grow(dir string) error {

@@ -1218,7 +1218,7 @@ Exit: both `classic` (starter region) and `procedural` (seeded) playable; portal
 - [x] **M10-T3a** Compile procedural v1 through the world source,
   including the protected encounter list. Check the descriptor,
   whole-map equality, seed sensitivity and strict data (§4.5).
-- [ ] **M10-T3b** Check every protected spawn footprint, service,
+- [x] **M10-T3b** Check every protected spawn footprint, service,
   landmark, district, gate and route in generated worlds. Verify
   collision and chunk consistency across boundaries (§4.5).
 - [ ] **M10-T3c** Regenerate fixed seed and chunk vectors in headless

@@ -124,6 +124,20 @@ func (e *Engine) InstallPopulation(profiles []MobProfile) error {
 	if len(setup.slots) > 0 && (e.registry.nextEntityID == 0 || uint64(len(setup.slots)-1) > ^uint64(0)-uint64(e.registry.nextEntityID)) {
 		return ErrEntityIDExhausted
 	}
+	if w, ok := e.collision.(world.WorldSource); ok && w.Info().Mode == world.ModeProcedural {
+		var hostile []world.Encounter
+		for _, profile := range rows {
+			if !profile.Hostile() {
+				continue
+			}
+			for _, d := range profile.Spawns {
+				hostile = append(hostile, world.Encounter{Center: d.Center, Radius: d.Radius})
+			}
+		}
+		if err := w.ValidateEncounters(hostile); err != nil {
+			return err
+		}
+	}
 	setup.stats.Waiting = len(setup.slots)
 	e.population = setup
 	e.stepSpawns(e.CurrentTick())
