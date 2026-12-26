@@ -1055,7 +1055,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   weighted fallback and valid player or monster targets.
 - [x] **M9-T14d5v** Support Seduce against eligible creatures and
   the informational player interaction, including expiry and dispel.
-- [ ] **M9-T14d6i** Target live undead with Final Rites (§9.7.30).
+- [x] **M9-T14d6i** Target live undead with Final Rites (§9.7.30).
 - [ ] **M9-T14d6iiA** Add corpse flags and transactional SQL. Check
   migrations, regenerated queries and consumed-body visibility.
 - [ ] **M9-T14d6iiB** Capture good alignment at death. Materialize

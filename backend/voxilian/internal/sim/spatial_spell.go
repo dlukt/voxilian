@@ -131,6 +131,15 @@ func (e *Engine) spellTarget(a, b *entity, s SpellProfile, power int) (TargetRes
 		if _, _, err := e.burstState(a); err != nil || a != b || s.Harmful || s.Target != "self" {
 			return TargetResolution{}, ErrActionDenied
 		}
+	case "final_rites":
+		if s.Range != 20 {
+			return TargetResolution{}, ErrActionDenied
+		}
+		var err error
+		unlawful, err = e.checkHostileField(a, s)
+		if err != nil {
+			return TargetResolution{}, err
+		}
 	case "bait", "holy_symbol":
 		if s.Harmful || s.Target != "room" {
 			return TargetResolution{}, ErrActionDenied

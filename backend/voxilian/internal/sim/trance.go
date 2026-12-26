@@ -180,6 +180,8 @@ func (e *Engine) resolvePaidSpell(a, b *entity, c *pendingCast) error {
 		local.spell.DrainMS += 100 * (c.power / 10)
 		_, err := e.startChannel(a, &local)
 		return err
+	case "final_rites":
+		return e.finalRites(a, c)
 	case "bait", "holy_symbol":
 		return e.influenceMonsters(a, c)
 	case "sweep":

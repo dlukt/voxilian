@@ -47,3 +47,25 @@ func (e *Engine) influenceMonsters(a *entity, c *pendingCast) error {
 	e.combatEffect(EffectCastResolved, a.id, a, c.spell.ID, count)
 	return nil
 }
+
+func (e *Engine) finalRites(a *entity, c *pendingCast) error {
+	count := 0
+	for _, b := range e.nearby(a.position, 20) {
+		if b.mob == nil || b.mob.slot.profile.Flags&MobUndead == 0 || !e.legalSplash(a, b, 20) {
+			continue
+		}
+		draw, err := rollBounded(e.rng, 1, 5)
+		if err != nil {
+			return err
+		}
+		damage := draw + c.power/20 + 2*((a.karma()-b.karma())/40)
+		if damage <= 0 {
+			continue
+		}
+		if _, err = e.areaHit(a, b, c, damage, DamageSignature{Spell: uint32(ResistSpellHoly)}); err == nil {
+			count++
+		}
+	}
+	e.combatEffect(EffectCastResolved, a.id, a, c.spell.ID, count)
+	return nil
+}
