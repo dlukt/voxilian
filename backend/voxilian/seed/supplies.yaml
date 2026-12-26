@@ -89,3 +89,4 @@ items:
 
   - {id: 3101, key: canvas_bag, version: 1, kind: container, bulk: 25}
   - {id: 3102, key: satchel, version: 1, kind: container, bulk: 12}
+  - {id: 3103, key: three_sided_prism, version: 1, kind: misc, bulk: 10}

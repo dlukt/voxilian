@@ -3,7 +3,7 @@ format: 1
 mobs:
   - id: 2021
     key: saltwind_provisions
-    version: 1
+    version: 2
     role: vendor
     level: 25
     difficulty: 1
@@ -24,6 +24,7 @@ mobs:
       - {id: 3055, item: 3055, qty: 1, price: 800} # lute
       - {id: 3101, item: 3101, qty: 1, price: 90} # canvas_bag
       - {id: 3102, item: 3102, qty: 1, price: 140} # satchel
+      - {id: 3103, item: 3103, qty: 1, price: 500} # three_sided_prism
   - id: 2022
     key: saltwind_fletcher
     version: 1

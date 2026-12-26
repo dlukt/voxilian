@@ -1002,7 +1002,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   prompt. Resolve Elusion through a time-limited spoken choice.
 - [x] **M9-T14d2iii** Deliver private spell notices to the current
   controller, including invalid choices and timeouts.
-- [ ] **M9-T14d2ivA** Add a three-sided prism to the stock and verify
+- [x] **M9-T14d2ivA** Add a three-sided prism to the stock and verify
   the new counts through the seed command.
 - [ ] **M9-T14d2ivB** Support shared ritual admission, payment,
   contribution and cleanup without exposing unfinished effects.

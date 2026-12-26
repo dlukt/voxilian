@@ -37,7 +37,7 @@ func TestSeedBinary(t *testing.T) {
 		}
 		return string(out)
 	}
-	const counts = "spells=150 skills=19 items=181 mobs=87 listings=96"
+	const counts = "spells=150 skills=19 items=182 mobs=87 listings=97"
 	const invalid = "postgres://leak-secret@%zz"
 	if out := run(invalid, true, "seed", "--check"); !strings.Contains(out, "validated "+counts) {
 		t.Fatal(out)

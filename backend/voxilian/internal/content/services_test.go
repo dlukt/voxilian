@@ -96,7 +96,7 @@ func TestShippedStock(t *testing.T) {
 			sold[l.Item] = true
 		}
 	}
-	if vendors != 5 || c.Counts().Listings != 96 {
+	if vendors != 5 || c.Counts().Listings != 97 {
 		t.Fatal(vendors, c.Counts())
 	}
 	for id := uint16(1001); id <= 1026; id++ {
@@ -104,7 +104,7 @@ func TestShippedStock(t *testing.T) {
 			t.Errorf("no reagent %d", id)
 		}
 	}
-	for _, id := range []uint16{1, 3, 4, 2101, 2107, 2201, 2202, 2203, 2204, 2205, 2301, 2401, 3001, 3101, 3102} {
+	for _, id := range []uint16{1, 3, 4, 2101, 2107, 2201, 2202, 2203, 2204, 2205, 2301, 2401, 3001, 3101, 3102, 3103} {
 		if !sold[id] {
 			t.Errorf("no stock %d", id)
 		}
