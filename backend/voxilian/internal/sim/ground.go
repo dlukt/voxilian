@@ -33,6 +33,7 @@ type WorldObserver func(WorldEvent)
 // GroundObject is the owner-only projection of an item or corpse.
 // Only its public presentation crosses the observation boundary.
 type GroundObject struct {
+	Contents                  []ContainedItem
 	Mob                       uint16
 	Kind                      uint8
 	ID, Revision              int64
@@ -55,11 +56,15 @@ func newGroundState() groundState {
 	return groundState{objects: make(map[EntityID]GroundObject), byKey: make(map[groundKey]EntityID)}
 }
 func (o GroundObject) clone() GroundObject {
+	o.Contents = cloneContents(o.Contents)
 	o.Item.Enchants = slices.Clone(o.Item.Enchants)
 	return o
 }
 func (o GroundObject) valid() bool {
 	if o.ID <= 0 || o.Revision < 0 || o.Victim < 0 || world.ValidatePosition(o.Position) != nil {
+		return false
+	}
+	if len(o.Contents) > 0 && (o.Kind != KindGroundItem || ValidateInventory([]PlayerInventoryItemState{o.Item}, o.Contents) != nil) {
 		return false
 	}
 	if o.Kind != KindMobCorpse && o.Mob != 0 {

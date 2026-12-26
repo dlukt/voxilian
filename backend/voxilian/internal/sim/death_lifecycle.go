@@ -447,6 +447,7 @@ func (e *Engine) PlayerAcceptImmediateDeathCompletion(completion ImmediateDeathC
 		return EntitySnapshot{}, DeathCompletionApplied, err
 	}
 	ent.durable = &frozen
+	ent.retainOwnedContents()
 	ent.pendingDeath = frozenPending
 	ent.lifeState = PlayerLifeAwaitingRespawn
 	e.confirmDefeat(ent)

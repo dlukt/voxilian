@@ -88,6 +88,7 @@ func (e *Engine) emitDeathCompleted(ev DeathCompletedEvent) {
 // gameplay. Treat values as immutable: typed ingress
 // freezes the payload before publication.
 type PlayerRecoveryBootstrap struct {
+	Contents      []ContainedItem
 	Combat        CombatAttributes
 	CharacterID   CharacterID
 	Position      world.Vec3
@@ -103,6 +104,7 @@ type PlayerRecoveryBootstrap struct {
 // d1 deep-freeze (including the optional CorpseID
 // pointer). Plain values copy by assignment.
 func freezePlayerRecoveryBootstrap(b PlayerRecoveryBootstrap) PlayerRecoveryBootstrap {
+	b.Contents = cloneContents(b.Contents)
 	b.Durable = freezePlayerDurableState(b.Durable)
 	b.Pending = freezePendingDeathRuntime(b.Pending)
 	return b
@@ -138,6 +140,9 @@ func (e *Engine) AddPlayerEntityWithRecovery(boot PlayerRecoveryBootstrap) (Enti
 	if err := ValidatePendingDeathRuntime(boot.Pending); err != nil {
 		return EntitySnapshot{}, err
 	}
+	if err := ValidateInventory(boot.Durable.Items, boot.Contents); err != nil {
+		return EntitySnapshot{}, err
+	}
 	forget, err := e.recoverForget(&boot.Durable)
 	if err != nil {
 		return EntitySnapshot{}, err
@@ -156,6 +161,7 @@ func (e *Engine) AddPlayerEntityWithRecovery(boot PlayerRecoveryBootstrap) (Enti
 	if err != nil {
 		return EntitySnapshot{}, fmt.Errorf("sim: entity %d vanished after recovery add: %w", uint64(snap.ID), err)
 	}
+	ent.contents = cloneContents(boot.Contents)
 	ent.forget = forget
 	ent.combat = boot.Combat
 	ent.pendingDeath = frozenPending

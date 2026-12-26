@@ -19,6 +19,7 @@ type FoodResolver func(protoID int32) (Food, bool)
 
 // PlayerView is a coherent, private copy from a single owner turn.
 type PlayerView struct {
+	Contents   []ContainedItem
 	Suppressed []AbilityRef
 	Entity     EntitySnapshot
 	Status     PlayerStatus
@@ -26,7 +27,7 @@ type PlayerView struct {
 }
 
 func (ent *entity) view() PlayerView {
-	return PlayerView{Suppressed: ent.suppressed(), Entity: ent.snapshot(), Status: ent.status(), Durable: freezePlayerDurableState(*ent.durable)}
+	return PlayerView{Contents: cloneContents(ent.contents), Suppressed: ent.suppressed(), Entity: ent.snapshot(), Status: ent.status(), Durable: freezePlayerDurableState(*ent.durable)}
 }
 
 func (e *Engine) PlayerView(id EntityID) (PlayerView, error) {
@@ -96,12 +97,16 @@ func (ent *entity) changeError() error {
 // holdChange retains a separate private image: no caller, worker, or
 // aborted attempt can change what a later completion will install.
 func (ent *entity) holdChange(after PlayerView, anchor uint32, debits []StackDebit) (PlayerChange, error) {
+	if len(after.Contents) > 0 && ValidateInventory(after.Durable.Items, after.Contents) != nil {
+		return PlayerChange{}, ErrActionDenied
+	}
 	if ent.changeEpoch == math.MaxUint64 || ent.portalInFlight {
 		return PlayerChange{}, ErrPlayerBusy
 	}
 	ent.changeEpoch++
 	token := ChangeToken{EntityID: ent.id, Epoch: ent.changeEpoch}
 	ent.change = &heldChange{token: token, after: after, stomachAnchor: anchor}
+	after.Contents = cloneContents(after.Contents)
 	after.Suppressed = slices.Clone(after.Suppressed)
 	after.Durable = freezePlayerDurableState(after.Durable)
 	return PlayerChange{Token: token, After: after, Debits: debits}, nil
@@ -171,6 +176,7 @@ func (e *Engine) FinishPlayerChange(token ChangeToken, outcome ChangeOutcome) (P
 		before := ent.vitals
 		changed = !sameAbilities(ent.durable.Skills, held.after.Durable.Skills) || !sameAbilities(ent.durable.Spells, held.after.Durable.Spells)
 		ent.durable = &held.after.Durable
+		ent.contents = held.after.Contents
 		if held.forget != nil {
 			ent.forget = &held.forget.state
 			changed = true

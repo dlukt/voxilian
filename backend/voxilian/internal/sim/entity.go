@@ -134,7 +134,8 @@ type entity struct {
 	// object through cell handoff and is discarded with the
 	// entity on removal. Never persisted, never sent on the wire,
 	// never a Store type.
-	durable *PlayerDurableState
+	durable  *PlayerDurableState
+	contents []ContainedItem
 
 	// Owner-only transaction hold and uncertain-commit fence (§9.6.1).
 	changeEpoch      uint64

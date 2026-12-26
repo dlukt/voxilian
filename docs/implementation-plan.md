@@ -733,7 +733,7 @@ Exit: bestiary live with spawners, AI timers, caster mobs, loot rolls.
   Exercise duplicate effect delivery and handoff with real combat.
 - [x] **M7-T4a1** Read contained items and revisions on the same PG
   snapshots as their direct inventory and ground roots (§9.8.1).
-- [ ] **M7-T4a2** Maintain validated, detached contents in owner views and
+- [x] **M7-T4a2** Maintain validated, detached contents in owner views and
   remove descendants with dropped roots during player death.
 - [ ] **M7-T4a3** Load, transfer and retire all reachable registrations.
   Publish private 211 trees and invalidate stale handles on 206.
