@@ -1,6 +1,6 @@
-# Voxilian Backend — Implementation Plan (v1.108)
+# Voxilian Backend — Implementation Plan (v1.109)
 
-> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.48).
+> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.49).
 > This file is the WHAT-ORDER + WHO-DOES-IT tracker.
 > If implementation discovers the spec is wrong, change the SPEC first
 > (separate commit), then implement — never silently diverge.
@@ -1157,9 +1157,16 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   spells and verify the full 143/150 live coverage partition.
 - [x] **M9-T14f4** Verify representative learned casts from all six
   schools through WebSocket, applied effects and PG18 payments.
-- [ ] **M9-T14f5** Check that every required lesson unlock is
-  obtainable through an authoritative path. Document and address
-  gaps before closing the content milestone.
+- [ ] **M9-T14f5i** Add durable trainer trials and contact checks.
+  Prove the two temple journeys authorize their own level 3+ lessons,
+  support retries and preserve unrelated advancement data (§9.7.39).
+- [ ] **M9-T14f5ii** Tie the armsmaster's three stages to confirmed
+  eligible kill credits, including delayed and failed commits. Verify
+  unlock of the gated skill and ordered returns (§9.7.39).
+- [ ] **M9-T14f5iii** Route private trial commands and committed replies
+  through WS and PG18. Check the shipped trainers, hunt targets,
+  reconnect and actual purchases with authoritative unlocks.
+  Verify current lesson prerequisites are all obtainable (§9.7.39).
 - [ ] **M9 exit criteria met** (`seed` from scratch reproduces full content; counts asserted in test).
 
 ## M10 — World sources + streaming

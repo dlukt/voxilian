@@ -1,4 +1,4 @@
-# Voxilian Backend SPEC (v0.4.48)
+# Voxilian Backend SPEC (v0.4.49)
 
 > Living backend contract. See [the implementation plan](implementation-plan.md)
 > for verified work, dependencies and release gates. Requirements describe
@@ -14954,6 +14954,52 @@ Level 2 of Jala therefore uses the one-available-ability rule for
 the level 3 gate. Offer 142 spell lessons plus 16 skill lessons.
 Free Blink still occupies no learn points and has no trainer.
 
+#### 9.7.39 Trainer trials (M9-T14f5)
+
+Lesson checks already require three server-issued unlocks (§9.7).
+Use the supplied quest templates 12–14, 42–44 and 45–48 in
+`kod/util/questengine.kod` for their sequence and time limits. Adapt
+the participants to Saltwind's tutors, using the opposing tutor as
+each temple's fixed messenger destination. Use original dialogue.
+These three journeys are the v1 scope for lesson prerequisites.
+
+* Send 117 channel 0 with `/trial <trainer> <name>`. Use a visible
+  trainer handle in canonical unsigned decimal and the literal
+  `shalille`, `qor` or `scimitar`. Reject public use or bad syntax
+  as 202/1, stale handles as 202/12 and ineligible contacts as
+  202/13. Recheck the live trainer prototype and the same service
+  contact as a lesson, including 3 m, sight and lawful restrictions.
+  Return only to the caller on 209 channel 0. Requesting the same
+  trial at its giver reports the outstanding objective when there
+  is no eligible transition. A successful visit represents the
+  necessary conversation, including carrying the temple's message.
+* A student of Shalille starts at tutor 2001, delivers to 2002 within
+  three hours and returns to 2001 within three hours of delivery.
+  Qor starts at 2002, delivers to 2001 within two hours and returns
+  to 2002 within three hours of delivery. Issue the matching
+  `shalille_disciple` or `qor_disciple` on return. The independent
+  karma and opposing-school gates still apply to buying a lesson.
+* At armsmaster 2007 start by hunting Cave Orc 1007. Return to the
+  armsmaster to start a Yeti 1069 hunt, then return to start a
+  second Yeti hunt. Return a final time for `scimitar`. Each stage
+  permits twelve hours including the return. Count a killing blow
+  from its eligible live participant only, subject to normal
+  monster progression rules. No summons, assistants or kills before
+  acceptance. Match the stage and deadline at defeat and on applying
+  confirmed credit. Only one credited kill can await each return.
+  Persist this mark with any HP and karma gain in the same character
+  change. Tell the hunter to return only after that change commits.
+* Use a character-owned `advancement.lesson_trials` object keyed by
+  trial name. Each entry holds `step` (1-based), `deadline_ms`
+  (absolute Unix milliseconds) and optional boolean `credited` for
+  hunts. Require server time strictly before the deadline. Restart
+  an expired journey at its giver. No repeated grant, timer reset by
+  querying, coin cost or practice charge. Clear the entry and append
+  the key once to `advancement.unlocks` on the final visit. Keep all
+  other advancement fields, including unrelated unlocks. Save each
+  transition through the normal character CAS before revealing it.
+  Existing skill, karma and learning checks always run on purchase.
+
 ### 9.8 Inventory and economy (M5–M8)
 
 * Every externally referenced object has a typed handle. Sim checks
@@ -15365,6 +15411,7 @@ Use the player's own handle as the source for private 209 replies.
 
 ## 14. Version history
 
+- v0.4.49 — define playable temple and armsmaster trials for the three required lesson unlocks.
 - v0.4.48 — keep inactive spells out of character choices, lessons and learn-point counts.
 - v0.4.47 — specify trusted item casts and target selection for charged implements.
 - v0.4.46 — specify permanent equipment rituals and split the ownership and combat checks.
