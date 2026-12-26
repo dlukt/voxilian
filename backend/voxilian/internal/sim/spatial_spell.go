@@ -24,7 +24,7 @@ func (s SpellProfile) targetsMob() bool {
 		return false
 	}
 	switch s.Effect {
-	case "attack", "drain", "illusion", "enfeeble", "mark_of_dishonor", "hold", "blind", "dazzle":
+	case "ring_of_flames", "attack", "drain", "illusion", "enfeeble", "mark_of_dishonor", "hold", "blind", "dazzle":
 		return true
 	}
 	return false
@@ -42,6 +42,10 @@ func (e *Engine) spellTarget(a, b *entity, s SpellProfile, power int) (TargetRes
 	}
 	var unlawful bool
 	switch s.Effect {
+	case "ring_of_flames":
+		if s.Target != "combatant" || !s.Harmful {
+			return TargetResolution{}, ErrActionDenied
+		}
 	case "nodeburst":
 		if _, _, err := e.burstState(a); err != nil || a != b || s.Harmful || s.Target != "self" {
 			return TargetResolution{}, ErrActionDenied
@@ -128,6 +132,9 @@ func (e *Engine) spellTarget(a, b *entity, s SpellProfile, power int) (TargetRes
 		}
 	}
 	check, err := e.checkTarget(a, b, TargetCheck{Reach: s.Range, Hostile: s.Harmful && !s.selfCast(), Magic: true})
+	if s.Effect == "ring_of_flames" && !check.ClearSight {
+		return TargetResolution{}, ErrActionDenied
+	}
 	check.Unlawful = check.Unlawful || unlawful
 	return check, err
 }

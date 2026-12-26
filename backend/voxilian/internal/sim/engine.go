@@ -723,7 +723,7 @@ func (e *Engine) RemoveEntity(id EntityID) error {
 		if ent != nil {
 			e.dismissSummons(ent)
 		}
-		delete(e.walls, id)
+		e.endWalls(id)
 		e.endAreas(id)
 		if ent != nil && ent.mob != nil {
 			e.retireMob(ent)

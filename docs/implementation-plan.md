@@ -981,7 +981,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
 - [x] **M9-T14c7v** Implement Nodeburst with once-per-day state,
   node removal and vital gains in a correlated release transaction.
   Seance, Final Rites and Dispel Illusion belong to T14d.
-- [ ] **M9-T14c8i** Give wall elements visible identities, atomic
+- [x] **M9-T14c8i** Give wall elements visible identities, atomic
   replacement and complete cleanup. Resolve Ring of Flames around its
   release target, observing immunity and per-cycle suppression (§9.7.23).
 - [ ] **M9-T14c8ii** Place passive Fog, Poison Fog and movement-only
