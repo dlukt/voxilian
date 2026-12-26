@@ -34,6 +34,9 @@ func optional(v string) *string {
 }
 
 type spellParams struct {
+	Target                            string `json:",omitempty"`
+	Drain, DrainMS, Hinders           int    `json:",omitempty"`
+	FocusBonus                        *int   `json:",omitempty"`
 	Key, Requisite, Effect, Damage    string
 	Min, Max, Range, Duration, Chance int
 	Offered                           bool
@@ -59,7 +62,7 @@ func (c *Catalog) batch() store.CatalogBatch {
 	for _, id := range slices.Sorted(maps.Keys(c.spells)) {
 		s := c.spells[id]
 		a := s.Ability
-		params := spellParams{Key: a.Record.Key, Requisite: a.Requisite, Effect: s.Effect, Damage: s.Damage, Min: s.Min, Max: s.Max, Range: s.Range, Duration: s.Duration, Chance: a.Chance, Offered: a.Offered, Initial: a.Initial}
+		params := spellParams{Target: s.Target, Drain: s.Drain, DrainMS: s.DrainMS, Hinders: s.Hinders, FocusBonus: s.FocusBonus, Key: a.Record.Key, Requisite: a.Requisite, Effect: s.Effect, Damage: s.Damage, Min: s.Min, Max: s.Max, Range: s.Range, Duration: s.Duration, Chance: a.Chance, Offered: a.Offered, Initial: a.Initial}
 		if id == c.creation.FreeSpell {
 			params.Creation = &c.creation
 		}

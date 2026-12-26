@@ -27,18 +27,23 @@ type ability struct {
 }
 
 type spell struct {
-	Ability  ability `yaml:",inline"`
-	Mana     int32
-	CastMS   int32 `yaml:"cast_ms"`
-	MinHP    int32 `yaml:"min_hp"`
-	Outlaw   bool
-	Harmful  bool
-	Reagents map[uint16]uint16
-	Effect   string
-	Min, Max int
-	Range    int
-	Duration int
-	Damage   string
+	Target     string
+	Drain      int
+	DrainMS    int `yaml:"drain_ms"`
+	Hinders    int
+	FocusBonus *int    `yaml:"focus_bonus"`
+	Ability    ability `yaml:",inline"`
+	Mana       int32
+	CastMS     int32 `yaml:"cast_ms"`
+	MinHP      int32 `yaml:"min_hp"`
+	Outlaw     bool
+	Harmful    bool
+	Reagents   map[uint16]uint16
+	Effect     string
+	Min, Max   int
+	Range      int
+	Duration   int
+	Damage     string
 }
 type item struct {
 	Bulk                         uint16

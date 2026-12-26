@@ -12,6 +12,9 @@ type ReagentCost struct{ ProtoID, Qty int32 }
 // SpellProfile describes an executable spell. All input except the
 // stable ID and the target comes from a verified server-side lookup.
 type SpellProfile struct {
+	Target                        string
+	Drain, DrainMS, Hinders       int
+	FocusBonus                    *int
 	ID                            uint16
 	School, Level                 int
 	Mana, Exertion, CastMS, MinHP int

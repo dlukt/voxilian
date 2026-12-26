@@ -137,7 +137,7 @@ func (c *Catalog) validate() error {
 		return errors.New("invalid starter items")
 	}
 	for _, s := range c.spells {
-		if !s.Ability.valid(true) || !keyPattern.MatchString(s.Effect) || s.Mana < 0 || s.CastMS < 0 || s.MinHP < 0 || s.Min < 0 || s.Max < s.Min || s.Range < 0 || s.Duration < 0 || s.Duration > 86400 || s.Range > 96 || s.Max > 65535 || s.CastMS > 3600000 || (s.Damage != "" && spellTags[s.Damage] == 0) {
+		if !s.validParams() || !s.Ability.valid(true) || !keyPattern.MatchString(s.Effect) || s.Mana < 0 || s.CastMS < 0 || s.MinHP < 0 || s.Min < 0 || s.Max < s.Min || s.Range < 0 || s.Duration < 0 || s.Duration > 86400 || s.Range > 96 || s.Max > 65535 || s.CastMS > 3600000 || (s.Damage != "" && spellTags[s.Damage] == 0) {
 			return fmt.Errorf("invalid spell %q", s.Ability.Record.Key)
 		}
 		for id, qty := range s.Reagents {

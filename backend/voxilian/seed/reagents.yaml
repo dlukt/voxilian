@@ -1,0 +1,29 @@
+format: 1
+# Herbs retain the starter ID 4.
+items:
+  - {id: 1001, key: blue_dragon_scale, version: 1, kind: reagent}
+  - {id: 1002, key: blue_mushroom, version: 1, kind: reagent}
+  - {id: 1003, key: dark_angel_feather, version: 1, kind: reagent}
+  - {id: 1004, key: diamond, version: 1, kind: reagent}
+  - {id: 1005, key: dragonfly_eye, version: 1, kind: reagent}
+  - {id: 1006, key: elderberry, version: 1, kind: reagent}
+  - {id: 1007, key: emerald, version: 1, kind: reagent}
+  - {id: 1008, key: entroot_berry, version: 1, kind: reagent}
+  - {id: 1009, key: fairy_wing, version: 1, kind: reagent}
+  - {id: 1010, key: fire_sand, version: 1, kind: reagent}
+  - {id: 1011, key: heartstone, version: 1, kind: reagent}
+  - {id: 1012, key: kriipa_claw, version: 1, kind: reagent}
+  - {id: 1013, key: mushroom, version: 1, kind: reagent}
+  - {id: 1014, key: orc_tooth, version: 1, kind: reagent}
+  - {id: 1015, key: polished_seraphym, version: 1, kind: reagent}
+  - {id: 1016, key: purple_mushroom, version: 1, kind: reagent}
+  - {id: 1017, key: rainbow_fern, version: 1, kind: reagent}
+  - {id: 1018, key: red_mushroom, version: 1, kind: reagent}
+  - {id: 1019, key: ruby, version: 1, kind: reagent}
+  - {id: 1020, key: sapphire, version: 1, kind: reagent}
+  - {id: 1021, key: shaman_blood, version: 1, kind: reagent}
+  - {id: 1022, key: snack, version: 1, kind: reagent}
+  - {id: 1023, key: solagh, version: 1, kind: reagent}
+  - {id: 1024, key: uncut_seraphym, version: 1, kind: reagent}
+  - {id: 1025, key: web_moss, version: 1, kind: reagent}
+  - {id: 1026, key: yrxl_sap, version: 1, kind: reagent}
