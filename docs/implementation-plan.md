@@ -1,6 +1,6 @@
-# Voxilian Backend — Implementation Plan (v1.164)
+# Voxilian Backend — Implementation Plan (v1.165)
 
-> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.87).
+> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.88).
 > This file is the WHAT-ORDER + WHO-DOES-IT tracker.
 > If implementation discovers the spec is wrong, change the SPEC first
 > (separate commit), then implement — never silently diverge.
@@ -1695,14 +1695,45 @@ Exit: prod compose deployable; outage/shutdown behaviors demonstrated; load gate
 - [x] **M12-T3h2** Repeat the cohort exercise in both modes. Record
   measured login and retirement times, baseline traffic and
   reconciliation separately from uninterrupted play.
-- [ ] **M12-T3i** Run stepped classic and procedural loads and a
-  longer bounded soak. Record raw evidence, measured limits, bottlenecks
-  and the single-owner or sharding recommendation (§12.1).
+- [ ] **M12-T3i1a** Measure driver and dedicated PostgreSQL CPU
+  and peak memory separately from the game. Verify resource
+  attribution and reject invalid or reset samples on Linux.
+- [ ] **M12-T3i1b** Include these measures in the capacity report.
+  Independently check all three intervals. Test corrupted evidence
+  and document the runner and format, retaining v1 replay.
+- [ ] **M12-T3i2** Run stepped classic and procedural loads on the
+  same clean build. Archive and verify raw measurements including
+  failing steps. Record actual workload, limits and failure causes.
+- [ ] **M12-T3i3** Repeat the load around the first limiting step.
+  Distinguish application, transport, driver and storage limits.
+  Investigate any correctness failure before sustained play.
+- [ ] **M12-T3i4** Run a longer bounded soak at a demonstrated
+  healthy load. Archive the result with renewals, checkpoints and
+  independent reconciliation. Independent T4 operator checks can
+  proceed during this trial.
+- [ ] **M12-T3i5** Report the measured range, bottleneck and
+  single-owner or sharding recommendation (§12.1). Link all trials
+  with their build revisions and limitations.
 - [ ] **M12-T3j** External capacity gate. Record the approved minimum
   host, player target and representative network conditions. Recheck
   the load gates on that target before launch. Keep the local results
   and proceed with the remaining operator work meanwhile.
-- [ ] **M12-T4** Launch checklist: seed counts, realm export, runbook (migrate/rollback, ban/kick, snapshot-now, log triage), nightly 24 h soak result RECORDED (manual/nightly job — not an LLM blocking task), `docs/` updated, spec version bumped to v1.0-frozen.
+- [ ] **M12-T4a** Verify the shipped seed, schema and realm export
+  against their release requirements. Make the counts reproducible
+  from the checkout and detect missing or inconsistent inputs.
+- [ ] **M12-T4b** Rehearse the operator procedures for a pinned
+  release, migration, rollback and repeatable recovery in isolation.
+  Document preconditions, stop conditions, access and rollback.
+- [ ] **M12-T4c** Exercise and document moderation, save-now,
+  log and metric triage, graceful restarts and incident response.
+- [ ] **M12-T4d** Review the spec, task index, operator links and
+  launch checklist against the implemented server. Record release
+  evidence and pending external and client checks separately.
+- [ ] **M12-T4e** Record an actual 24-hour soak with zero item or
+  coin divergence. This manual release gate stays open until that
+  evidence is available.
+- [ ] **M12-T4f** Freeze the spec at v1.0 only after all launch
+  evidence and the remaining M12 gates pass.
 - [ ] **M12 exit criteria met** (all prior milestones `[x]`; bounded smoke soaks green + 24 h result recorded with zero item/coin divergence in ledger reconciliation).
 
 ---

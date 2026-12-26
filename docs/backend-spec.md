@@ -1,4 +1,4 @@
-# Voxilian Backend SPEC (v0.4.87)
+# Voxilian Backend SPEC (v0.4.88)
 
 > Living backend contract. See [the implementation plan](implementation-plan.md)
 > for verified work, dependencies and release gates. Requirements describe
@@ -16259,8 +16259,14 @@ mode, seed, concurrency, scenario, duration and measurement boundary.
 State which resources are outside the budget. A local comparison
 budget is provisional. External hardware and the concurrent player
 target remain unconfirmed. Keep application work separate from
-driver load and database capacity. Use a dedicated test database
-for the capacity comparison. Record PostgreSQL version and verify
+driver load and database capacity. For local stepped and sustained
+runs, report the CPU seconds, interval duration, mean cores and
+lifetime memory peak for the game, driver and dedicated PostgreSQL
+container separately. Record the driver's CPU affinity. State the
+basis for each peak, including any page cache. Take samples around
+the same admission, warm-up and measured intervals. Reject a reset
+or a change of identity. Use a dedicated test database for the
+capacity comparison. Record PostgreSQL version and verify
 `fsync`, `synchronous_commit` and `full_page_writes` are on before
 admission. Short functional tests on a faster disposable fixture
 do not establish a performance baseline. Local loopback tests cannot
@@ -16370,6 +16376,7 @@ intended environment. A bounded soak cannot close the 24-hour gate.
 
 ## 14. Version history
 
+- v0.4.88 — separate driver and database costs in the capacity and launch plan.
 - v0.4.87 — check all three Keycloak clock readings within the token exchange.
 - v0.4.86 — require durable database writes for local capacity evidence.
 - v0.4.85 — preserve the live authentication budget during local load tests.
