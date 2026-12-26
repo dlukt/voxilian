@@ -1435,7 +1435,7 @@ Exit: E2E login → WS → world against configured realm using a headless test 
 - [x] **R2j2** Claim the database before loading mutable state. Test
   overlapping claims, reconnect after a lost connection, recovery of the
   same process and refusal of a superseded writer (§9.9.2).
-- [ ] **R2j3** Start and supervise the owner, persistence executors, key
+- [x] **R2j3** Start and supervise the owner, persistence executors, key
   refresh, availability, checkpoints and anomaly logging. Verify readiness
   ordering, failed starts, early exits and cancellation.
 - [ ] **R2j4** Join background work, durable completions, player retirement,
