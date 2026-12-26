@@ -1660,7 +1660,7 @@ Exit: prod compose deployable; outage/shutdown behaviors demonstrated; load gate
 - [x] **M12-T3f2** Test the health gates on measured and altered
   windows. Distinguish missing observations, input or delivery
   failures, server saturation and incomplete reconciliation.
-- [ ] **M12-T3f3a** Run the isolated group fixture on dedicated
+- [x] **M12-T3f3a** Run the isolated group fixture on dedicated
   PostgreSQL 18 with durable commits. Inspect the active configuration
   and refuse to measure a database with durability disabled.
 - [ ] **M12-T3f3b** Capture build, machine, entry, workload and

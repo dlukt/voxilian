@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/testcontainers/testcontainers-go"
 	"github.com/testcontainers/testcontainers-go/modules/postgres"
 )
 
@@ -104,7 +105,19 @@ func StartPostgres18(t *testing.T) *Postgres {
 // such as role membership or server availability.
 func StartDedicatedPostgres18(t *testing.T) *Postgres {
 	t.Helper()
-	pg := startCluster(t)
+	return dedicated(t)
+}
+
+// StartDurablePostgres18 opts out of the module's test-only fsync
+// shortcut. Always isolate these settings from package-level clusters.
+func StartDurablePostgres18(t *testing.T) *Postgres {
+	t.Helper()
+	return dedicated(t, testcontainers.WithCmd("postgres", "-c", "fsync=on", "-c", "full_page_writes=on", "-c", "synchronous_commit=on"))
+}
+
+func dedicated(t *testing.T, opts ...testcontainers.ContainerCustomizer) *Postgres {
+	t.Helper()
+	pg := startCluster(t, opts...)
 	t.Cleanup(func() {
 		if err := pg.terminate(); err != nil {
 			t.Errorf("simtest: terminate postgres: %v", err)
@@ -113,11 +126,12 @@ func StartDedicatedPostgres18(t *testing.T) *Postgres {
 	return pg
 }
 
-func startCluster(t *testing.T) *Postgres {
+func startCluster(t *testing.T, opts ...testcontainers.ContainerCustomizer) *Postgres {
 	t.Helper()
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
-	ctr, err := postgres.Run(ctx, "postgres:18-alpine", postgres.WithDatabase("voxtest"), postgres.WithUsername("vox"), postgres.WithPassword("voxtest"), postgres.BasicWaitStrategies())
+	base := []testcontainers.ContainerCustomizer{postgres.WithDatabase("voxtest"), postgres.WithUsername("vox"), postgres.WithPassword("voxtest"), postgres.BasicWaitStrategies()}
+	ctr, err := postgres.Run(ctx, "postgres:18-alpine", append(base, opts...)...)
 	if err != nil {
 		t.Fatalf("simtest: start postgres:18-alpine: %v", err)
 	}

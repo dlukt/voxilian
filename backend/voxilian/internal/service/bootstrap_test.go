@@ -36,18 +36,27 @@ type fixture struct {
 
 func isolatedConfig(t *testing.T) config.Config {
 	t.Helper()
+	return testConfig(simtest.StartPostgres18(t))
+}
+
+func testConfig(pg *simtest.Postgres) config.Config {
 	cfg := config.Defaults()
 	cfg.WSBind = "127.0.0.1:0"
 	cfg.WorldConstantsPath = "../../world.toml"
 	cfg.SeedDataDir = "../../seed"
-	cfg.PGDSN = simtest.StartPostgres18(t).DSN
+	cfg.PGDSN = pg.DSN
 	cfg.WorkerID = 37
 	return cfg
 }
 
 func serviceFixture(t *testing.T) *fixture {
 	t.Helper()
-	f := &fixture{cfg: isolatedConfig(t)}
+	return fixtureOn(t, simtest.StartPostgres18(t))
+}
+
+func fixtureOn(t *testing.T, pg *simtest.Postgres) *fixture {
+	t.Helper()
+	f := &fixture{cfg: testConfig(pg)}
 	key, err := rsa.GenerateKey(rand.Reader, 2048)
 	if err != nil {
 		t.Fatal(err)

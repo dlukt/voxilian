@@ -15,6 +15,7 @@ import (
 	"github.com/dlukt/voxilian/internal/loadtest"
 	"github.com/dlukt/voxilian/internal/proto"
 	"github.com/dlukt/voxilian/internal/sim"
+	"github.com/dlukt/voxilian/internal/simtest"
 	"github.com/dlukt/voxilian/internal/store"
 	"github.com/dlukt/voxilian/internal/world"
 )
@@ -30,6 +31,7 @@ type loadActor struct {
 }
 
 type loadGroup struct {
+	database        loadDatabase
 	fixture         *fixture
 	game            executable
 	actors          []loadActor
@@ -54,7 +56,7 @@ func prepareLoad(t *testing.T, ctx context.Context, mode uint8, n, snapshotSecon
 	if n < 8 || n > 4096 || mode > world.ModeProcedural {
 		t.Fatal("invalid group", n, mode)
 	}
-	f := serviceFixture(t)
+	f := fixtureOn(t, simtest.StartDurablePostgres18(t))
 	f.cfg.World.Mode = modeLabel(mode)
 	if mode == world.ModeProcedural {
 		f.cfg.World.Seed = 257
@@ -62,13 +64,15 @@ func prepareLoad(t *testing.T, ctx context.Context, mode uint8, n, snapshotSecon
 	f.cfg.SnapshotIntervalSeconds = snapshotSeconds
 	f.migrate(t)
 	f.seed(t)
+	settings := loadDatabaseSettings(t, ctx, f)
 	db, err := store.Open(ctx, f.cfg.PGDSN, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer db.Close()
 	g := &loadGroup{
-		fixture: f, game: compileGame(t, f.cfg), actors: make([]loadActor, n), bankers: (n + 15) / 16,
+		database: settings,
+		fixture:  f, game: compileGame(t, f.cfg), actors: make([]loadActor, n), bankers: (n + 15) / 16,
 		expiry: make([]time.Time, n), renewAt: make([]time.Time, n),
 	}
 	info := proto.WorldInfo{Mode: mode, Seed: f.cfg.World.Seed, Version: world.Version}
