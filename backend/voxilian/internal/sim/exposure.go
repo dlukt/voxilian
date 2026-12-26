@@ -71,6 +71,12 @@ func (e *Engine) applyExposure(a, b *entity, x Exposure) error {
 
 func (e *Engine) startCondition(p *entity, c *timedSpell) {
 	switch c.spell.Effect {
+	case "blind", "dazzle":
+		e.breakTrance(p)
+		if p.mob != nil {
+			ai := &p.mob.ai
+			ai.target, ai.activity, ai.wanderDue = 0, MobWaiting, c.start
+		}
 	case "poison":
 		c.next = c.start + uint32(10*e.tickHz)
 		v := p.vitals

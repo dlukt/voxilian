@@ -24,7 +24,7 @@ func (s SpellProfile) targetsMob() bool {
 		return false
 	}
 	switch s.Effect {
-	case "attack", "drain", "illusion", "enfeeble", "hold":
+	case "attack", "drain", "illusion", "enfeeble", "hold", "blind", "dazzle":
 		return true
 	}
 	return false
@@ -45,6 +45,10 @@ func (e *Engine) spellTarget(a, b *entity, s SpellProfile, power int) (TargetRes
 		}
 	}
 	switch s.Effect {
+	case "blind", "dazzle":
+		if !s.Harmful || !b.canBlind(s.Effect, e.CurrentTick()) {
+			return TargetResolution{}, ErrActionDenied
+		}
 	case "hold":
 		if !s.Harmful || !b.canHold(e.CurrentTick()) {
 			return TargetResolution{}, ErrActionDenied

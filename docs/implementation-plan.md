@@ -903,7 +903,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   Free Action and Eagle Eyes wards including ranged bonuses.
 - [x] **M9-T14b5ii** Apply directed Hold, including Free Action,
   target exclusions and enemy spell selection.
-- [ ] **M9-T14b5iii** Enforce Blind and Dazzle against player
+- [x] **M9-T14b5iii** Enforce Blind and Dazzle against player
   attacks, magic and creature AI. Test Eagle Eyes.
 - [ ] **M9-T14b5iv** Integrate Gaze of the Basilisk with committed
   swings, ranged attacks and monster contact.

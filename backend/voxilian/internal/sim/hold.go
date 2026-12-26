@@ -5,7 +5,7 @@ func (p *entity) heldAt(tick uint32) bool {
 }
 
 func (p *entity) cannotAttack(tick uint32) bool {
-	return p.heldAt(tick)
+	return p.heldAt(tick) || p.blinded(tick)
 }
 
 // Holding a character discards directional intent without disturbing
