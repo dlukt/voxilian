@@ -38,3 +38,28 @@ func TestVerifiedEquipment(t *testing.T) {
 		}
 	}
 }
+
+func TestArmorHeatDamage(t *testing.T) {
+	c, err := content.Load("../../seed")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i, want := range []int{1, 2, 3, 4, 2, 0, 0, 0} {
+		gear, ok := c.Equipment(int32(2301 + i))
+		if !ok || gear.Heat != want {
+			t.Fatal(i, gear)
+		}
+	}
+	body := strings.Replace(sample, "spells:", "  - {id: 4, key: scale, version: 1, kind: armor, slot: chest, heat: 255}\nspells:", 1)
+	if _, err := content.Load(manifest(t, body)); err != nil {
+		t.Fatal(err)
+	}
+	for _, bad := range []string{"-1", "256", "2.5", "'5'"} {
+		if _, err := content.Load(manifest(t, strings.Replace(body, "255", bad, 1))); err == nil {
+			t.Fatal("invalid heat", bad)
+		}
+	}
+	if _, err := content.Load(manifest(t, strings.Replace(body, "slot: chest", "slot: head", 1))); err == nil {
+		t.Fatal("helmet heat")
+	}
+}

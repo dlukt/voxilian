@@ -25,6 +25,7 @@ const (
 // Equipment is resolved from the immutable, verified prototype registry.
 // Instance bonuses are read from the owner's actual equipped item.
 type Equipment struct {
+	Heat                         int
 	Ammo                         Ammunition
 	HitMod, DamageMod, Min, Max  int
 	InitialHits                  int32
@@ -50,6 +51,7 @@ type bonuses struct {
 	Damage int `json:"damage"`
 }
 type loadout struct {
+	heat                                       int
 	gort, umbrella                             int
 	ammoItem                                   PlayerInventoryItemState
 	ammo                                       Equipment
@@ -132,6 +134,10 @@ func (e *Engine) loadout(p *entity) (loadout, error) {
 			result.weapon = gear
 			result.damageBonus += enchant.Damage
 		case EquipArmor:
+			if gear.Heat < 0 || gear.Heat > 255 || gear.Heat != 0 && gear.Slot != "chest" {
+				return loadout{}, ErrActionDenied
+			}
+			result.heat += gear.Heat
 			result.hitMod += gear.HitMod
 			result.damageBonus += gear.DamageMod
 			result.defense = append(result.defense, DefenseModifier{DefensePower: gear.Defense, DamageReduce: gear.Reduction})

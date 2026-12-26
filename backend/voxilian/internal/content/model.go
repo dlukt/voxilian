@@ -46,6 +46,7 @@ type spell struct {
 	Damage     string
 }
 type item struct {
+	Heat                         *armorHeat
 	UseSpell                     uint16 `yaml:"use_spell"`
 	Combat                       *combatModifiers
 	Bulk                         uint16

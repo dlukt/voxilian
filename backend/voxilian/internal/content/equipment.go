@@ -6,6 +6,7 @@ import (
 	"slices"
 
 	"github.com/dlukt/voxilian/internal/sim"
+	"gopkg.in/yaml.v3"
 )
 
 var weaponTags = map[string]sim.ResistanceTag{
@@ -36,7 +37,24 @@ func resistances(values map[string]int) ([]sim.ResistanceEntry, error) {
 	}
 	return entries, nil
 }
+
+type armorHeat uint8
+
+func (h *armorHeat) UnmarshalYAML(n *yaml.Node) error {
+	if n.ShortTag() != "!!int" {
+		return fmt.Errorf("heat must be an integer")
+	}
+	return n.Decode((*uint8)(h))
+}
+
 func (c *Catalog) cacheEquipment(i item) error {
+	heat := 0
+	if i.Heat != nil {
+		if i.Kind != "armor" || i.Slot != "chest" {
+			return fmt.Errorf("heat requires chest armor")
+		}
+		heat = int(*i.Heat)
+	}
 	entries, err := resistances(i.Resists)
 	if err != nil {
 		return err
@@ -72,7 +90,7 @@ func (c *Catalog) cacheEquipment(i item) error {
 		}
 		return nil
 	}
-	eq := sim.Equipment{InitialHits: i.Hits,
+	eq := sim.Equipment{Heat: heat, InitialHits: i.Hits,
 		Kind: kind, Slot: i.Slot, Family: sim.WeaponFamily(i.Family), Quality: sim.WeaponQuality(i.Quality),
 		Proficiency: i.Proficiency, Ranged: i.Proficiency == 456, Range: min(i.Range, 96),
 		Defense: i.Defense, Reduction: i.Reduction, SpellMod: i.SpellMod,
