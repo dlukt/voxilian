@@ -782,7 +782,7 @@ Exit: atomic player trade + bank/vault with ledger audit; race tests green.
   Check costs, inventory, protected items, version drift and rollback.
 - [x] **M8-T2b3** Bounded persistence and Saver registration lifetime
   for bank changes and vendor purchases. Verify recovery against PG18.
-- [ ] **M8-T2b4** Handle private bank commands through the shared
+- [x] **M8-T2b4** Handle private bank commands through the shared
   admission gate. Demonstrate isolation and no chat leakage on the wire.
 - [ ] **M8-T2c1** Scoped vault snapshots and tree verification in PG18.
 - [ ] **M8-T2c2** Vault fees, placement and correlated tree movement.

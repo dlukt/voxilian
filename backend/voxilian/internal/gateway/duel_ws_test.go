@@ -36,7 +36,7 @@ func sendIntent(t *testing.T, conn *websocket.Conn, op uint16, seq uint32, encod
 type pairGame struct {
 	left, right      *websocket.Conn
 	attacker, victim *wsRecorder
-	sid              session.ID
+	sid, leftSID     session.ID
 	target           uint32
 	advance          func()
 	st               *store.PGStore
@@ -46,7 +46,8 @@ type pairGame struct {
 	eng              *sim.Engine
 }
 
-func newPairGame(t *testing.T) pairGame {
+func newPairGame(t *testing.T) pairGame { t.Helper(); return newPairGameWithMarket(t, false) }
+func newPairGameWithMarket(t *testing.T, market bool) pairGame {
 	t.Helper()
 	ctx := t.Context()
 	pg := simtest.StartPostgres18(t)
@@ -68,7 +69,11 @@ func newPairGame(t *testing.T) pairGame {
 	if err := os.CopyFS(dir, os.DirFS("../../seed")); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(dir, "fixture.yaml"), []byte("format: 1\nitems:\n  - {id: 30000, key: test_bag, version: 1, kind: container}\n"), 0600); err != nil {
+	fixture := "format: 1\nitems:\n  - {id: 30000, key: test_bag, version: 1, kind: container}\n"
+	if market {
+		fixture += testMarketYAML
+	}
+	if err := os.WriteFile(filepath.Join(dir, "fixture.yaml"), []byte(fixture), 0600); err != nil {
 		t.Fatal(err)
 	}
 	catalog, err := content.Load(dir)
@@ -120,11 +125,27 @@ func newPairGame(t *testing.T) pairGame {
 		t.Fatal(err)
 	}
 	var executor *persist.DeathExecutor
-	eng, err := sim.NewEngine(sim.EngineConfig{TickHz: 20}, sim.EngineDeps{Clock: clk, RNG: &gwTestRNG{}, Collision: duelWorld{}, RunGate: gwStaticGate{true}, Movement: live, Vitals: fan, Food: catalog.Food, Container: catalog.Container, TradeEvents: fan.OnTrade, Equipment: catalog.Equipment, Spells: catalog.SpellProfile, CombatEvents: fan.OnCombatEvent, WorldEvents: live.OnWorldEvent, Refresh: live.OnPlayerRefresh, Death: wire, DeathRuntime: sim.DeathRuntime{Cost: 100, NowSeconds: func() int64 { return time.Now().Unix() }, Underworld: world.Vec3{X: 512}, Reserve: func() (sim.ImmediateDeathWorkReservation, error) { return executor.ReserveImmediateDeath() }}})
+	eng, err := sim.NewEngine(sim.EngineConfig{TickHz: 20}, sim.EngineDeps{Clock: clk, RNG: &gwTestRNG{}, Collision: duelWorld{}, RunGate: gwStaticGate{true}, Movement: live, Vitals: fan, Food: catalog.Food, Commerce: catalog.Commerce(), Container: catalog.Container, TradeEvents: fan.OnTrade, Equipment: catalog.Equipment, Spells: catalog.SpellProfile, CombatEvents: fan.OnCombatEvent, WorldEvents: live.OnWorldEvent, Refresh: live.OnPlayerRefresh, Death: wire, DeathRuntime: sim.DeathRuntime{Cost: 100, NowSeconds: func() int64 { return time.Now().Unix() }, Underworld: world.Vec3{X: 512}, Reserve: func() (sim.ImmediateDeathWorkReservation, error) { return executor.ReserveImmediateDeath() }}})
 	if err != nil {
 		t.Fatal(err)
 	}
 	live.Engine = eng
+	count := 2
+	if market {
+		var services []sim.MobProfile
+		for _, m := range catalog.Mobs() {
+			if m.ID >= 30001 && m.ID <= 30004 {
+				services = append(services, m)
+			}
+		}
+		if len(services) != 4 {
+			t.Fatal(services)
+		}
+		if err := eng.InstallPopulation(services); err != nil {
+			t.Fatal(err)
+		}
+		count += len(services)
+	}
 	saver, err := sim.NewSaver(sim.SaverConfig{Interval: time.Minute, Clock: clk})
 	if err != nil {
 		t.Fatal(err)
@@ -158,7 +179,7 @@ func newPairGame(t *testing.T) pairGame {
 
 	rt.SetRespawnForgetter(wire.ForgetSession)
 	chars := &multiChars{byAccount: map[int64]int64{aa: a, bb: b}}
-	combat := &CombatHandler{Presence: presence, Attacks: eng, Casts: players, Next: &PersonalHandler{Sim: eng, Fanout: fan, Items: players, Next: &TradeHandler{Fanout: fan, Trades: players}}}
+	combat := &CombatHandler{Presence: presence, Attacks: eng, Casts: players, Next: &PersonalHandler{Sim: eng, Fanout: fan, Items: players, Banker: players, Muted: func(context.Context, int64) (bool, error) { return false, nil }, Next: &TradeHandler{Fanout: fan, Trades: players}}}
 	ack, err := NewDeathAckHandler(wire, eng, combat)
 	if err != nil {
 		t.Fatal(err)
@@ -195,17 +216,19 @@ func newPairGame(t *testing.T) pairGame {
 		env.pulse(t, 20)
 		env.waitTick(t, want, time.Now().Add(time.Second))
 	}
-	_, left, attacker := env.connect(t, aa, "Rook")
+	leftSID, left, attacker := env.connect(t, aa, "Rook")
 	eventually(t, "attacker ready", func() bool { return attacker.count(211) == 1 })
 	sid, right, victim := env.connect(t, bb, "Wren")
-	eventually(t, "mutual visibility", func() bool { return attacker.count(204) == 2 && victim.count(204) == 2 && victim.count(211) == 1 })
-	_, d, _ := proto.DecodeFrame(attacker.of(204)[1].raw)
+	eventually(t, "mutual visibility", func() bool {
+		return attacker.count(204) == count && victim.count(204) == count && victim.count(211) == 1
+	})
+	_, d, _ := proto.DecodeFrame(attacker.of(204)[count-1].raw)
 	createB, err := proto.DecodeEntityCreate(d)
 	if err != nil {
 		t.Fatal(err)
 	}
 	target := createB.Entity.Entity
-	return pairGame{left, right, attacker, victim, sid, target, advance, st, a, b, saver, presence, eng}
+	return pairGame{left, right, attacker, victim, sid, leftSID, target, advance, st, a, b, saver, presence, eng}
 }
 
 func expectDenial(t *testing.T, attacker *wsRecorder, n int, code uint16) {

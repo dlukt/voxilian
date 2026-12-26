@@ -1,0 +1,99 @@
+package gateway
+
+import (
+	"context"
+	"fmt"
+	"strconv"
+	"strings"
+
+	"github.com/dlukt/voxilian/internal/proto"
+	"github.com/dlukt/voxilian/internal/session"
+	"github.com/dlukt/voxilian/internal/sim"
+)
+
+type Banker interface {
+	Bank(context.Context, sim.ServiceRequest) (int64, error)
+}
+
+type serviceCommand struct {
+	kind sim.ServiceKind
+	npc  uint32
+	qty  uint16
+}
+
+func serviceNumber(text string, bits int) (uint32, bool) {
+	if len(text) == 0 || text[0] < '1' || text[0] > '9' {
+		return 0, false
+	}
+	n, err := strconv.ParseUint(text, 10, bits)
+	return uint32(n), err == nil
+}
+
+func parseService(text string) (serviceCommand, bool) {
+	var c serviceCommand
+	if len(text) > 512 {
+		return c, false
+	}
+	parts := strings.Split(text, " ")
+	if len(parts) < 3 || len(parts) > 4 {
+		return c, false
+	}
+	npc, ok := serviceNumber(parts[1], 32)
+	if !ok {
+		return c, false
+	}
+	c.npc = npc
+	switch parts[0] {
+	case "/bank":
+		switch parts[2] {
+		case "balance":
+			c.kind = sim.BankBalance
+			return c, len(parts) == 3
+		case "withdraw":
+			c.kind = sim.BankWithdraw
+		case "deposit":
+			c.kind = sim.BankDeposit
+		default:
+			return c, false
+		}
+		if len(parts) != 4 {
+			return c, false
+		}
+		qty, ok := serviceNumber(parts[3], 16)
+		c.qty = uint16(qty)
+		return c, ok
+	}
+	return c, false
+}
+
+// Fail closed for a service command accidentally sent to a public
+// channel. Malformed commands must never enter chat or its fanout.
+func reservedService(text string) bool {
+	prefix := strings.ToLower(strings.TrimSpace(text))
+	return strings.HasPrefix(prefix, "/bank") || strings.HasPrefix(prefix, "/vault")
+}
+
+func (h *PersonalHandler) service(ctx context.Context, sid session.ID, text string) error {
+	c, ok := parseService(text)
+	if !ok {
+		return invalidIntent()
+	}
+	f := h.Fanout
+	sender, err := f.presence.Snapshot(sid)
+	if err != nil {
+		return err
+	}
+	npc, ok := f.presence.ResolveHandle(sid, NetEntityID(c.npc))
+	if !ok {
+		return invalidHandle()
+	}
+	if h.Banker == nil {
+		return retryAction()
+	}
+	balance, err := h.Banker.Bank(ctx, sim.ServiceRequest{Actor: sender.EntityID, NPC: npc, Kind: c.kind, Qty: c.qty})
+	if err != nil {
+		return actionError(err)
+	}
+	reply := proto.Said{From: uint32(sender.OwnNetID), Channel: 0, Text: fmt.Sprintf("Balance %d", balance)}
+	return f.privateFrame(sid, proto.OpcodeSaid, reply.Encode)
+}

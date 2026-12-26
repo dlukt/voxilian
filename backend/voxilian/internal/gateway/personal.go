@@ -27,6 +27,7 @@ type ItemUser interface {
 // PersonalHandler belongs downstream of GameplayIngressHandler. The
 // general intent rate gate has already charged exactly once.
 type PersonalHandler struct {
+	Banker Banker
 	Sim    PersonalSim
 	Fanout *FanoutRuntime
 	Items  ItemUser
@@ -148,6 +149,12 @@ func (h *PersonalHandler) use(ctx context.Context, sid session.ID, handle uint32
 }
 
 func (h *PersonalHandler) chat(ctx context.Context, sid session.ID, channel uint8, text string) error {
+	if channel == 0 {
+		return h.service(ctx, sid, text)
+	}
+	if reservedService(text) {
+		return invalidIntent()
+	}
 	req := sim.ChatRequest{Channel: channel, Text: text}
 	if !req.Valid() {
 		return invalidIntent()
