@@ -40,6 +40,9 @@ func (e *Engine) spellTarget(a, b *entity, s SpellProfile, power int) (TargetRes
 	if s.Effect == "mana_bomb" && a.vitals.Mana < 12 {
 		return TargetResolution{}, ErrActionDenied
 	}
+	if s.ritualGoal() != 0 && e.prismFor(a, s) == 0 {
+		return TargetResolution{}, ErrActionDenied
+	}
 	var unlawful bool
 	switch s.Effect {
 	case "sweep":

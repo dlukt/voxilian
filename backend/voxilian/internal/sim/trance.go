@@ -112,7 +112,7 @@ func (e *Engine) stepTrance(a *entity, tick uint32) {
 		e.combatEffect(EffectCastFailed, a.id, a, c.spell.ID, 0)
 		return
 	}
-	if a.change != nil && a.change.release == c {
+	if c.spell.ritualGoal() != 0 || a.change != nil && a.change.release == c {
 		return
 	}
 	e.schoolFeedback(a, c.spell)
@@ -127,6 +127,9 @@ func (e *Engine) stepTrance(a *entity, tick uint32) {
 
 func (e *Engine) resolvePaidSpell(a, b *entity, c *pendingCast) error {
 	s := c.spell
+	if s.ritualGoal() != 0 {
+		return e.joinRitual(a, c)
+	}
 	if d := s.finiteField(c.power); d.unit != 0 {
 		return e.castField(a, c, d)
 	}

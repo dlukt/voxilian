@@ -1,0 +1,155 @@
+package sim
+
+import (
+	"maps"
+	"slices"
+
+	"github.com/dlukt/voxilian/internal/world"
+)
+
+const prismItem = 3103
+const prismReach = 8
+const prismSides = 3
+
+type ritual struct {
+	prism   EntityID
+	claim   OpID
+	spell   SpellProfile
+	members []*areaSpell
+	charge  int
+}
+
+func (s SpellProfile) ritualGoal() int {
+	switch s.Effect {
+	case "shadow_rift":
+		return 1500
+	case "hunt":
+		return 5000
+	case "blood_inheritance":
+		return 3000
+	case "bond":
+		return 6000
+	case "summon_cow":
+		return 2250000
+	}
+	return 0
+}
+
+func (e *Engine) prismFor(p *entity, s SpellProfile) EntityID {
+	if s.ritualGoal() == 0 || s.Duration != 0 || s.Drain != 1 || s.DrainMS != 1000 || !e.areaReady(p, s) {
+		return 0
+	}
+	var at int64
+	if e.deathRuntime.NowSeconds != nil {
+		at = e.deathRuntime.NowSeconds()
+	}
+	var best EntityID
+	var dist float64
+	for _, cell := range areaCells(p.position, prismReach) {
+		for id := range e.ground.cells[cell] {
+			item := e.ground.objects[id]
+			if item.Item.ProtoID != prismItem || item.Item.Qty != 1 || e.collision.VolumeFlagsAt(item.Position)&world.NoMagic != 0 || !e.mayPickUp(p, item, prismReach, at) {
+				continue
+			}
+			r := e.rituals[id]
+			if r != nil {
+				if r.spell.ID != s.ID || len(r.members) >= prismSides || e.ground.claims[id] != r.claim {
+					continue
+				}
+			} else if e.ground.claims[id] != 0 {
+				continue
+			}
+			d := distanceSquared(p.position, item.Position)
+			if best == 0 || d < dist || d == dist && id < best {
+				best, dist = id, d
+			}
+		}
+	}
+	return best
+}
+
+func (e *Engine) joinRitual(p *entity, c *pendingCast) error {
+	id := e.prismFor(p, c.spell)
+	if id == 0 {
+		return ErrActionDenied
+	}
+	r := e.rituals[id]
+	if r == nil {
+		claim, err := e.nextOperation()
+		if err != nil {
+			return err
+		}
+		r = &ritual{prism: id, claim: claim, spell: c.spell}
+	}
+	a, err := e.startChannel(p, c)
+	if err != nil {
+		return err
+	}
+	if e.rituals == nil {
+		e.rituals = make(map[EntityID]*ritual)
+	}
+	e.ground.claims[id] = r.claim
+	e.rituals[id] = r
+	a.ritual = r
+	r.members = append(r.members, a)
+	r.charge += c.power / 2
+	e.notify(p.id, "You begin channeling through the prism.")
+	return nil
+}
+
+func (e *Engine) leaveRitual(a *areaSpell) {
+	r := a.ritual
+	if r == nil {
+		return
+	}
+	a.ritual = nil
+	r.members = slices.DeleteFunc(r.members, func(m *areaSpell) bool { return m == a })
+	if len(r.members) == 0 {
+		delete(e.rituals, r.prism)
+		if e.ground.claims[r.prism] == r.claim {
+			delete(e.ground.claims, r.prism)
+		}
+	}
+}
+
+func (e *Engine) ritualContact(a *areaSpell, p *entity) bool {
+	r := a.ritual
+	item, ok := e.ground.objects[r.prism]
+	d := distanceSquared(item.Position, p.position)
+	return ok && e.ground.claims[r.prism] == r.claim && d <= prismReach*prismReach && e.collision.VolumeFlagsAt(item.Position)&world.NoMagic == 0 && e.clearSight(p.position, item.Position, d)
+}
+
+// Wait until every due debit for the current tick has run. The same
+// circle cannot both lose its last contributor and release this tick.
+func (e *Engine) stepRituals() {
+	for _, id := range slices.Sorted(maps.Keys(e.rituals)) {
+		r := e.rituals[id]
+		if len(r.members) != prismSides || r.charge < r.spell.ritualGoal() {
+			continue
+		}
+		var players []*entity
+		for _, a := range r.members {
+			p, err := e.combatPlayer(a.source)
+			if err != nil || a.suspended || !e.ritualContact(a, p) {
+				break
+			}
+			players = append(players, p)
+		}
+		if len(players) != prismSides {
+			continue
+		}
+		err := e.resolveRitual(r, players)
+		members := slices.Clone(r.members)
+		for _, a := range members {
+			a.period = 0
+			e.endArea(a)
+		}
+		for i, p := range players {
+			e.finishRelease(p, &pendingCast{spell: r.spell, power: members[i].power}, err == nil)
+		}
+	}
+}
+
+func (e *Engine) resolveRitual(r *ritual, players []*entity) error {
+	return ErrActionDenied
+}

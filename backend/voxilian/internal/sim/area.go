@@ -13,6 +13,7 @@ const (
 )
 
 type areaSpell struct {
+	ritual    *ritual
 	period    uint32
 	suspended bool
 	timedSpell
@@ -86,7 +87,7 @@ func (e *Engine) areaReady(p *entity, s SpellProfile) bool {
 	if len(idx.order) >= maxAreas {
 		idx.compact()
 	}
-	if len(idx.order) >= maxAreas || len(idx.sources[p.id]) >= maxCasterAreas || !s.song() && e.roomAt(p, s.Effect) != nil {
+	if len(idx.order) >= maxAreas || len(idx.sources[p.id]) >= maxCasterAreas || !s.song() && s.ritualGoal() == 0 && e.roomAt(p, s.Effect) != nil {
 		return false
 	}
 	for _, a := range idx.sources[p.id] {
@@ -143,6 +144,7 @@ func (e *Engine) endArea(a *areaSpell) {
 		return
 	}
 	a.ended = true
+	e.leaveRitual(a)
 	idx := &e.areas
 	idx.dirty = true
 	for _, cell := range a.cells {
@@ -174,6 +176,9 @@ func (e *Engine) stepAreas(tick uint32) {
 		if a.period != 0 {
 			e.serviceChannel(a, tick)
 		}
+	}
+	if len(e.rituals) > 0 {
+		e.stepRituals()
 	}
 	e.areas.compact()
 }

@@ -1004,7 +1004,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   controller, including invalid choices and timeouts.
 - [x] **M9-T14d2ivA** Add a three-sided prism to the stock and verify
   the new counts through the seed command.
-- [ ] **M9-T14d2ivB** Support shared ritual admission, payment,
+- [x] **M9-T14d2ivB** Support shared ritual admission, payment,
   contribution and cleanup without exposing unfinished effects.
 - [ ] **M9-T14d2ivC** Activate Shadow Rift, carrying the attunement
   on the same movable prism, with visible expiry and movement tests.

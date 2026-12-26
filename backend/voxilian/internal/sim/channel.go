@@ -32,7 +32,9 @@ func (e *Engine) startChannel(p *entity, c *pendingCast) (*areaSpell, error) {
 	}
 	a.period = uint32(interval)
 	a.next = a.start + a.period
-	e.combatEffect(EffectCastResolved, p.id, p, s.ID, c.power)
+	if s.ritualGoal() == 0 {
+		e.combatEffect(EffectCastResolved, p.id, p, s.ID, c.power)
+	}
 	return a, nil
 }
 
@@ -42,6 +44,10 @@ func (e *Engine) serviceChannel(a *areaSpell, tick uint32) {
 	p, err := e.registry.lookup(a.source)
 	if err != nil || p.lifeState != PlayerLifeAlive || p.vitals.HP <= 0 || p.recoveryRequired || a.spell.song() && p.instrument() == 0 ||
 		distanceSquared(a.center, p.position) > float64(a.radius*a.radius) || e.collision.VolumeFlagsAt(p.position)&world.NoMagic != 0 {
+		e.endArea(a)
+		return
+	}
+	if a.ritual != nil && !e.ritualContact(a, p) {
 		e.endArea(a)
 		return
 	}
@@ -59,6 +65,9 @@ func (e *Engine) serviceChannel(a *areaSpell, tick uint32) {
 	if _, _, err = e.PlayerLoseMana(p.id, a.spell.Drain); err != nil {
 		e.endArea(a)
 		return
+	}
+	if a.ritual != nil {
+		a.ritual.charge = min(a.ritual.spell.ritualGoal(), a.ritual.charge+min(4, max(1, (a.power+1)/25)))
 	}
 	a.suspended = false
 	a.next = tick + a.period

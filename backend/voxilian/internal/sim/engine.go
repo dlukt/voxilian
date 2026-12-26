@@ -106,6 +106,7 @@ type EngineDeps struct {
 // background ticker. The owner explicitly drives simulation with Run
 // (production) or Step (tests); both execute the SAME step core.
 type Engine struct {
+	rituals          map[EntityID]*ritual
 	travelSites      []world.TravelSite
 	notice           func(EntityID, string)
 	manaNodes        map[EntityID]ManaNode
