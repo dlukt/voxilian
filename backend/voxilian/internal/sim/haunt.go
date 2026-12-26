@@ -29,6 +29,7 @@ func (e *Engine) rollHaunt(killer, victim *entity) {
 	if killer == victim || victim.durable.Flags&(FlagOutlaw|FlagMurderer) != 0 {
 		return
 	}
+	victim.murderedBy = killer.characterID
 	h := killer.currentHaunt()
 	h.kills = min(20, h.kills+1)
 	hp := killer.vitals.BaseMaxHP
@@ -47,6 +48,10 @@ func (e *Engine) rollHaunt(killer, victim *entity) {
 }
 
 func (e *Engine) confirmHaunt(victim *entity) {
+	if victim.murderedBy != 0 {
+		e.lastMurderer = victim.murderedBy
+		victim.murderedBy = 0
+	}
 	r := victim.hauntOnDeath
 	victim.hauntOnDeath = hauntRecipient{}
 	if r.killer == 0 {

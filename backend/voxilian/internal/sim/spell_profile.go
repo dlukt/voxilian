@@ -10,6 +10,8 @@ func (s SpellProfile) Executable() bool {
 		return true
 	}
 	switch s.Effect {
+	case "seance":
+		return true
 	case "eavesdrop", "foresight":
 		return true
 	case "shadow_rift":
@@ -104,7 +106,7 @@ func KnownSpellEffect(effect string) bool {
 		"profane_resonance", "reflection",
 		"remove_curse",
 		"reveal",
-		"sacred_resonance", "seance", "seduce",
+		"sacred_resonance", "seduce",
 		"shatter", "shatterlock", "shroud",
 		"spiritual_hammer", "summon_cow", "swap",
 		"truth", "unholy_weapon":

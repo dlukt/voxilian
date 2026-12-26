@@ -89,6 +89,8 @@ type entity struct {
 	linkReward     linkGains
 	haunt          haunting
 	hauntOnDeath   hauntRecipient
+	murderedBy     CharacterID
+	seance         falseReading
 
 	listener   songListener
 	conditions map[string]*timedSpell

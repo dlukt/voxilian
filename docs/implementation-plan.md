@@ -1018,7 +1018,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   movement, expiry and observer changes. Test audience isolation.
 - [x] **M9-T14d3ivA** Recover public character names for spoken spell
   targets. Use normalized exact matches and reject ambiguity.
-- [ ] **M9-T14d3ivB** Resolve Seance from confirmed murders with
+- [x] **M9-T14d3ivB** Resolve Seance from confirmed murders with
   Cloak checks and cached false readings.
 - [ ] **M9-T14d3v** Attach Hunt to a prism, a named live target and
   the final contributors. Notify on cell changes and teardown.
