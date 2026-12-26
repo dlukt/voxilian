@@ -797,7 +797,7 @@ Exit: atomic player trade + bank/vault with ledger audit; race tests green.
   Verify pricing, receipts, capacity and inventory updates.
 - [x] **M8-T3a** Trade fuzz and ledger reconciliation, including
   interrupted trades and stale ownership.
-- [ ] **M8-T3b1** Readiness, outage grace clock and irreversible drain
+- [x] **M8-T3b1** Readiness, outage grace clock and irreversible drain
   for critical admission (§10). Exercise health response boundaries.
 - [ ] **M8-T3b2** Apply the readiness gate before live item, trading
   and service holds. Keep cancellation and recovery available.
