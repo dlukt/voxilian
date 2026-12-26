@@ -619,6 +619,16 @@ func (s *Saver) flushPass(ctx context.Context) error {
 	return errors.Join(errs...)
 }
 
+// FlushKey waits for this key's write gate even when an earlier pass
+// already took its pending job. If that pass failed, this call attempts
+// the retained image once. It never waits on unrelated aggregates.
+func (s *Saver) FlushKey(ctx context.Context, key AggregateKey) error {
+	if err := key.validate(); err != nil {
+		return err
+	}
+	return s.saveOne(ctx, key)
+}
+
 // FlushDirty is the deterministic manual flush (spec §8.3.10): one
 // attempt per eligible dirty key, canonical order, errors joined.
 func (s *Saver) FlushDirty(ctx context.Context) error {

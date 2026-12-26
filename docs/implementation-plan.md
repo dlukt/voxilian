@@ -1320,7 +1320,7 @@ Exit: E2E login → WS → world against configured realm using a headless test 
 
 ## R — Production service integration (§9.9, §10)
 
-- [ ] **R1a** Add immutable periodic character capture in owner order
+- [x] **R1a** Add immutable periodic character capture in owner order
   and a per-key Saver flush barrier. Test generation ordering against
   a concurrent critical write and failed flush (§8.3, §9.9.1).
 - [ ] **R1b** Quiesce a single resident for retirement. Retain identity
