@@ -11,7 +11,7 @@ func (p *entity) cannotAttack(tick uint32) bool {
 // Holding a character discards directional intent without disturbing
 // message ordering, yaw or acknowledgement of the last accepted input.
 func (p *entity) movementControl(intent MoveIntent, tick uint32) MoveIntent {
-	if p.heldAt(tick) {
+	if p.heldAt(tick) || p.condition("spider_web", tick) != nil {
 		intent.HeldDirs, intent.RunFlag = 0, 0
 	}
 	return intent
@@ -26,16 +26,7 @@ func (e *Engine) applyHold(p *entity, source EntityID, ticks uint32, replace boo
 	}
 	e.breakTrance(p)
 	p.hold = &timedSpell{source: source, spell: SpellProfile{ID: holdSpell, Effect: "hold", Harmful: true}, start: now, duration: ticks}
-	p.activeHeldDirs, p.activeRun = 0, false
-	if p.hasPending {
-		p.pending = p.movementControl(p.pending, now)
-	}
-	if p.speed != 0 {
-		update := e.finalize(p, now, 0, false, false)
-		if e.movement != nil {
-			e.movement.OnMovement(update)
-		}
-	}
+	e.stopBoundMovement(p, now)
 	e.combatEffect(EffectCastResolved, source, p, holdSpell, 0)
 	return true
 }
@@ -113,4 +104,17 @@ func (e *Engine) gaze(attacker, defender *entity, ranged bool) {
 		}
 	}
 	_ = e.tryHold(defender, attacker, min(2500, max(500, ward.amount*factor)), 500)
+}
+
+func (e *Engine) stopBoundMovement(p *entity, now uint32) {
+	p.activeHeldDirs, p.activeRun = 0, false
+	if p.hasPending {
+		p.pending = p.movementControl(p.pending, now)
+	}
+	if p.speed != 0 {
+		update := e.finalize(p, now, 0, false, false)
+		if e.movement != nil {
+			e.movement.OnMovement(update)
+		}
+	}
 }

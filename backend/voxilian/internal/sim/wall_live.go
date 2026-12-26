@@ -58,6 +58,13 @@ func wallShape(a, b *entity, effect string) []wallElement {
 		return squareFormation(b.position, true, true)
 	}
 	dx, dz, _ := heldDirectionVector(MoveDirForward, a.yaw)
+	switch effect {
+	case "spider_web", "poison_fog", "fog":
+		center := a.position
+		center.X += 2 * dx
+		center.Z += 2 * dz
+		return squareFormation(center, false, effect != "fog")
+	}
 	points := make([]wallElement, 0, 9)
 	for offset := -4; offset <= 4; offset++ {
 		p := a.position
@@ -77,6 +84,10 @@ func (w *wallElement) contains(p world.Vec3) bool {
 }
 
 func (e *Engine) wallLifetime(w wallElement) (int, error) {
+	switch w.cast.spell.Effect {
+	case "spider_web", "poison_fog", "fog":
+		return e.fogLifetime(w.cast.spell.Effect, w.cast.power)
+	}
 	base, err := WallBaseLifetimeSeconds(w.kind, w.cast.power)
 	if err != nil {
 		return 0, err
@@ -157,7 +168,7 @@ func (e *Engine) stepWalls(tick uint32) {
 			continue
 		}
 		e.walls[id] = elements
-		if a.changeError() != nil {
+		if a.changeError() != nil || elements[0].cast.spell.Effect == "fog" {
 			continue
 		}
 		nearby := e.nearby(elements[0].center, 9)
@@ -171,6 +182,9 @@ func (e *Engine) stepWalls(tick uint32) {
 			}
 			for _, b := range nearby {
 				if a == b || w.affected[b.id] || !w.contains(b.position) {
+					continue
+				}
+				if w.cast.spell.Effect == "spider_web" && !b.webCandidate(tick) {
 					continue
 				}
 				w.affected[b.id] = true
@@ -192,6 +206,14 @@ func (e *Engine) stepWalls(tick uint32) {
 				}
 				local := w.cast
 				local.unlawful = check.Unlawful
+				switch local.spell.Effect {
+				case "spider_web":
+					e.bindWeb(a, b, &local)
+					continue
+				case "poison_fog":
+					e.poisonFog(a, b, &local)
+					continue
+				}
 				if w.kind == WallIllusionaryFire {
 					hit, err := RollIllusionaryWall(e.rng, b.illusionVictim(), local.power)
 					if err == nil && hit.Eligible {

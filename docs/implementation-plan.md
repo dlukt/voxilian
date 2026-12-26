@@ -986,7 +986,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   release target, observing immunity and per-cycle suppression (§9.7.23).
 - [x] **M9-T14c8iiA** Map the source web immunity list to the 70
   creature profiles. Validate the full set.
-- [ ] **M9-T14c8iiB** Place passive Fog, Poison Fog and movement-only
+- [x] **M9-T14c8iiB** Place passive Fog, Poison Fog and movement-only
   Spider Web. Cover expiry, overlapping tiles, resistance and immunity.
 - [ ] **M9-T14c8iii** Place destructible Bramble Walls, with slash
   mitigation, capped HP and no AI, loot or advancement.

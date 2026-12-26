@@ -131,6 +131,9 @@ func (e *Engine) markBlocked(p *entity, tick uint32) {
 	}
 }
 func (e *Engine) mobMove(p *entity, tick uint32, decision mobDecision) {
+	if p.condition("spider_web", tick) != nil {
+		return
+	}
 	m := p.mob
 	if !decision.move {
 		if p.speed != 0 && (m.ai.activity == MobFighting || m.ai.activity == MobWaiting || m.ai.activity == MobCasting || m.ai.activity == MobDefeated) {

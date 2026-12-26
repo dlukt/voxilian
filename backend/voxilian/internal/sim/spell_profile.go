@@ -10,6 +10,8 @@ func (s SpellProfile) Executable() bool {
 		return true
 	}
 	switch s.Effect {
+	case "fog", "spider_web", "poison_fog":
+		return true
 	case "ring_of_flames":
 		return true
 	case "nodeburst":
@@ -79,18 +81,18 @@ func KnownSpellEffect(effect string) bool {
 		"defile", "denial", "detect_evil", "detect_good",
 		"detect_invisible", "disharmony", "dispel_illusion", "distill",
 		"eavesdrop", "elusion", "enchant_weapon", "evil_twin", "fade",
-		"feign_death", "final_rites", "fog", "foresight",
+		"feign_death", "final_rites", "foresight",
 		"glow",
 		"holy_weapon", "hunt", "identify", "illusionary_form",
 		"invisibility",
 
 		"mend", "morph",
-		"mystic_touch", "poison_fog", "portal_of_life",
+		"mystic_touch", "portal_of_life",
 		"profane_resonance", "reflection",
 		"remove_curse", "rescue",
 		"reveal",
 		"sacred_resonance", "seance", "seduce", "shadow_rift",
-		"shatter", "shatterlock", "shroud", "spider_web",
+		"shatter", "shatterlock", "shroud",
 		"spiritual_hammer", "spore_burst", "summon_cow", "swap", "sweep",
 		"truth", "unholy_weapon":
 		return true

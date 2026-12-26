@@ -40,6 +40,14 @@ func (e *Engine) expose(a, b *entity, exposures []Exposure) {
 	}
 }
 
+func (e *Engine) resistsPoison(b *entity) bool {
+	if resist := b.condition("resist_poison", e.CurrentTick()); resist != nil {
+		roll, err := RollD100(e.rng)
+		return err != nil || roll < resist.amount
+	}
+	return false
+}
+
 func (e *Engine) applyExposure(a, b *entity, x Exposure) error {
 	if !b.isPlayer || b.changeError() != nil || b.vitals.HP <= 0 || b.lifeState != PlayerLifeAlive || !x.valid() {
 		return ErrActionDenied
@@ -48,14 +56,8 @@ func (e *Engine) applyExposure(a, b *entity, x Exposure) error {
 	amount := x.Amount
 	switch x.Kind {
 	case "poison":
-		if resist := b.condition("resist_poison", e.CurrentTick()); resist != nil {
-			roll, err := RollD100(e.rng)
-			if err != nil {
-				return err
-			}
-			if roll < resist.amount {
-				return nil
-			}
+		if e.resistsPoison(b) {
+			return nil
 		}
 		id = 15
 	case "palsy":
@@ -71,6 +73,8 @@ func (e *Engine) applyExposure(a, b *entity, x Exposure) error {
 
 func (e *Engine) startCondition(p *entity, c *timedSpell) {
 	switch c.spell.Effect {
+	case "spider_web":
+		e.stopBoundMovement(p, c.start)
 	case "mark_of_dishonor":
 		e.startDishonor(p, c)
 	case "blind", "dazzle":
