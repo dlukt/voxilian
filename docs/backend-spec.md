@@ -13052,6 +13052,33 @@ The following assignments are Voxilian wire decisions.
   separate lookup and no AOI subscriptions. Invalidate with 206 on removal.
   Clear private mappings on teardown. Re-entry gets a fresh inventory.
 
+#### 9.6.1 Durable consumption and recovery
+
+`vitals.wind_seconds` is an optional integer (absent means zero) holding
+remaining active seconds in 0–600. While positive the threshold is 10.
+A fresh entity starts the current second again. Keep the fractional
+counter on the live entity through handoff. Tick in simulation time only.
+
+Player operations with item costs have three stages.
+
+1. In one owner turn validate the complete action. Reserve the player by
+   non-reused EntityID and increasing attempt. Freeze the after-image and
+   sorted direct-inventory debits. While held, do not advance movement,
+   timers, gameplay, snapshots or removal. Keep sampling stationary history.
+2. Use the existing Saver critical set for the character and debited items,
+   keyed by recovery revisions read together with the materialized values.
+   Each debit must still have the expected direct owner, prototype, quantity
+   and revision. CAS the full character and all affected item roots, append
+   ledger kind 1 with negative quantity per item, and commit once. A stack
+   reduced to zero retains the root for audit and loses its location.
+   A nonempty container cannot be consumed. No physical root deletion.
+3. On success install only the reserved after-image in the owner and send
+   private deltas. Pre-execution failure releases the hold unchanged.
+   Callback errors fence all participants per §8.3.17. Disconnect on
+   unproven commit and recover from a fresh materialized snapshot before
+   accepting more gameplay. A failed operation is never replayed to infer
+   its outcome. Admission pressure is bounded independently of PG latency.
+
 ### 9.7 Live combat, progression and world population (M5-T7, M6, M7)
 
 1. Resolve a currently visible target at ingress. Validate existence,
