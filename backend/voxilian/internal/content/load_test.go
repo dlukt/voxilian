@@ -118,3 +118,28 @@ func TestCastProfile(t *testing.T) {
 		t.Fatal("unknown ID")
 	}
 }
+
+func TestTrainerCatalog(t *testing.T) {
+	text := strings.ReplaceAll(sample, "initial: 10", "requisite: might, initial: 10")
+	text += "  - {id: 82, key: tutor, version: 1, level: 1, difficulty: 1, role: trainer, teach: [2], skills: [421]}\n"
+	c, err := content.Load(manifest(t, text))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.Available(1, 1) != 1 || c.Available(5, 1) != 0 || c.Available(7, 1) != 1 || len(c.Lessons(81)) != 0 {
+		t.Fatal("availability")
+	}
+	refs := c.Lessons(82)
+	if len(refs) != 2 || refs[0].Listing() != 2 || refs[1].Listing() != 32768+421 {
+		t.Fatal(refs)
+	}
+	refs[0].ID = 0
+	if c.Lessons(82)[0].ID != 2 {
+		t.Fatal("mutable roster")
+	}
+	for _, change := range []string{"teach: [32]", "teach: [2,2]", "teach: [9]"} {
+		if _, err := content.Load(manifest(t, strings.Replace(text, "teach: [2]", change, 1))); err == nil {
+			t.Fatal(change)
+		}
+	}
+}

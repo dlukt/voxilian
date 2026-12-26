@@ -204,6 +204,20 @@ func (c *Catalog) validateMob(m mob) error {
 			return fmt.Errorf("unknown skill %d", id)
 		}
 	}
+	if m.Role == "trainer" {
+		lessons := c.Lessons(m.Record.ID)
+		if len(lessons) == 0 || len(lessons) > 1024 {
+			return errors.New("invalid trainer roster size")
+		}
+		for _, ref := range lessons {
+			id := ref.Listing()
+			a, ok := c.Ability(ref)
+			if id == 0 || ids[id] || !ok || a.Excluded || a.Requisite == "" {
+				return errors.New("invalid trainer roster")
+			}
+			ids[id] = true
+		}
+	}
 	if (m.LootTID == "") != (len(m.Loot) == 0) {
 		return errors.New("loot requires a table name and entries")
 	}

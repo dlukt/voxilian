@@ -1,0 +1,214 @@
+package sim
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"slices"
+
+	"github.com/dlukt/voxilian/internal/world"
+)
+
+// LearnRequirement describes the top-three gate. Available zero is the
+// level-one sentinel. Higher levels cannot be bought without a foundation.
+type LearnRequirement struct {
+	Have, Need int
+	Allowed    bool
+}
+
+func LearnPoints(points, intellect, available int, previous []int) (LearnRequirement, error) {
+	if points < 0 || points > 70 || intellect < 1 || intellect > 70 || available < len(previous) {
+		return LearnRequirement{}, ErrInvalidAdvancement
+	}
+	var best [3]int
+	for _, power := range previous {
+		if power < 1 || power > 99 {
+			return LearnRequirement{}, ErrInvalidAdvancement
+		}
+		for i, v := range best {
+			if power > v {
+				power, best[i] = v, power
+			}
+		}
+	}
+	have := best[0] + best[1] + best[2]
+	need := max(75, 7*points+185-intellect*14/5)
+	switch available {
+	case 0:
+		have = 297
+	case 1, 2:
+		need = need * available / 3
+	}
+	return LearnRequirement{have, need, have >= need}, nil
+}
+
+func (ref AbilityRef) Listing() uint16 {
+	if ref.ID == 0 || ref.ID > 32767 {
+		return 0
+	}
+	if ref.Spell {
+		return ref.ID
+	}
+	return ref.ID | 0x8000
+}
+func (a Advancement) unlocked(key string) bool {
+	var keys []string
+	return json.Unmarshal(a.extra["unlocks"], &keys) == nil && slices.Contains(keys, key)
+}
+func (a Advancement) meetsUnlock(ref AbilityRef, spec AbilityProfile) bool {
+	switch {
+	case spec.School == 1 && spec.Level >= 3:
+		return a.unlocked("shalille_disciple")
+	case spec.School == 2 && spec.Level >= 3:
+		return a.unlocked("qor_disciple")
+	case !ref.Spell && ref.ID == 453:
+		return a.unlocked("scimitar")
+	default:
+		return true
+	}
+}
+
+// An NPC's roster is frozen when this resident is installed. Other
+// shop roles cannot offer an implicit lesson by reusing a listing ID.
+func (e *Engine) AddTrainer(proto uint16, pos world.Vec3, roster []AbilityRef) (EntitySnapshot, error) {
+	if e.progression.Lookup == nil || proto == 0 || len(roster) == 0 || len(roster) > 1024 || e.collision.SolidAt(pos) {
+		return EntitySnapshot{}, ErrActionDenied
+	}
+	m := make(map[uint16]AbilityRef, len(roster))
+	for _, ref := range roster {
+		id := ref.Listing()
+		a, ok := e.progression.Lookup(ref)
+		if !ok || a.Excluded || id == 0 || m[id].ID != 0 || a.Requisite == "" {
+			return EntitySnapshot{}, ErrActionDenied
+		}
+		m[id] = ref
+	}
+	s, err := e.AddEntity(pos)
+	if err != nil {
+		return EntitySnapshot{}, err
+	}
+	npc, _ := e.registry.lookup(s.ID)
+	npc.lessons = m
+	if e.worldEvents != nil {
+		e.worldEvents(WorldEvent{Entity: s.ID, Kind: KindNPC, Proto: proto, Position: pos, Tick: e.CurrentTick()})
+	}
+	return s, nil
+}
+
+func (c Progression) qualified(p *entity, ref AbilityRef, spec AbilityProfile) bool {
+	d := *p.durable
+	levels, ok := c.Lookup.levels(d)
+	if !ok || spec.School < 1 || spec.School > 7 || spec.Level < 1 || spec.Level > 6 || spec.Excluded || p.vitals.BaseMaxHP < spec.MinHP {
+		return false
+	}
+	if spec.School == 1 || spec.School == 2 {
+		eligible, err := KarmaEligible((SpellProfile{School: spec.School}).school(), spec.Level, int(d.Karma))
+		if err != nil || !eligible || levels[3-spec.School] > 0 {
+			return false
+		}
+	}
+	list := d.Skills
+	if ref.Spell {
+		list = d.Spells
+	}
+	var prev []int
+	peers := 0
+	for _, entry := range list {
+		if entry.ID == int32(ref.ID) {
+			return false
+		}
+		other, ok := c.Lookup(AbilityRef{uint16(entry.ID), ref.Spell})
+		if !ok {
+			return false
+		}
+		if other.Excluded || other.School != spec.School {
+			continue
+		}
+		switch other.Level {
+		case spec.Level:
+			peers++
+		case spec.Level - 1:
+			prev = append(prev, int(entry.Ability))
+		}
+	}
+	if levels[spec.School] > spec.Level || peers > 0 && (spec.Level >= 3 || peers >= 2) {
+		return true
+	}
+	available := 0
+	if spec.Level > 1 {
+		if len(prev) == 0 || c.Available == nil {
+			return false
+		}
+		available = c.Available(spec.School, spec.Level-1)
+	}
+	levels[spec.School] = spec.Level
+	gate, err := LearnPoints(levels.points(0), p.combat.Intellect, available, prev)
+	return err == nil && gate.Allowed
+}
+
+var ErrNotTrainer = errors.New("sim: target has no lessons")
+
+type Lesson struct {
+	Student, Teacher  EntityID
+	Listing, Quantity uint16
+}
+
+func (e *Engine) BeginLesson(in Lesson) (PlayerChange, error) {
+	p, err := e.combatPlayer(in.Student)
+	if err != nil {
+		return PlayerChange{}, err
+	}
+	teacher, err := e.registry.lookup(in.Teacher)
+	if err != nil {
+		return PlayerChange{}, err
+	}
+	if teacher.lessons == nil {
+		return PlayerChange{}, ErrNotTrainer
+	}
+	ref, ok := teacher.lessons[in.Listing]
+	d2 := distanceSquared(p.position, teacher.position)
+	if !ok || in.Quantity != 1 || d2 > 9 || !e.clearSight(p.position, teacher.position, d2) || p.trance != nil || p.portalInFlight {
+		return PlayerChange{}, ErrActionDenied
+	}
+	cfg := e.progression
+	if cfg.Lookup == nil || cfg.NowMS == nil {
+		return PlayerChange{}, ErrActionDenied
+	}
+	spec, ok := cfg.Lookup(ref)
+	req := p.requisite(spec.Requisite)
+	if !ok || req < 1 || !cfg.qualified(p, ref, spec) {
+		return PlayerChange{}, ErrActionDenied
+	}
+	a, err := DecodeAdvancement(p.durable.Advancement)
+	if err != nil || !a.meetsUnlock(ref, spec) {
+		return PlayerChange{}, ErrActionDenied
+	}
+	after := p.view()
+	now := cfg.NowMS()
+	a.expireWindow(now, &after.Durable)
+	cost := 4
+	list := &after.Durable.Skills
+	if ref.Spell {
+		cost, list = 2, &after.Durable.Spells
+	}
+	if a.Points+cost > advancementLimit {
+		return PlayerChange{}, ErrActionDenied
+	}
+	power, err := rollBounded(e.rng, req/2, req)
+	if err != nil {
+		return PlayerChange{}, err
+	}
+	if err = a.Charge(e.rng, now, cost); err != nil {
+		return PlayerChange{}, err
+	}
+	after.Durable.Advancement, err = a.Encode()
+	if err != nil {
+		return PlayerChange{}, err
+	}
+	*list = append(*list, PlayerAbilityState{ID: int32(ref.ID), Ability: int16(min(25, max(1, power/2)))})
+	return p.holdChange(after, p.stomachAnchorTick, nil)
+}
+func (in Lesson) apply(e *Engine) (PlayerChange, error) { return e.BeginLesson(in) }
+func (e *Engine) EnqueueBeginLesson(ctx context.Context, in Lesson) (PlayerChange, error) {
+	return submitOwner(ctx, e, in)
+}

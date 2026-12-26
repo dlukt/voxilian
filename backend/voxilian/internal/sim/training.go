@@ -18,11 +18,12 @@ type AbilityLookup func(AbilityRef) (AbilityProfile, bool)
 // Progression is immutable during Run. Submit is a nonblocking transfer
 // of one held proposal. False means it never entered a worker.
 type Progression struct {
-	Changed func(PlayerView)
-	Lookup  AbilityLookup
-	NowMS   func() int64
-	Submit  func(PlayerChange) bool
-	Hard    func(world.Vec3) bool
+	Available func(school, level int) int
+	Changed   func(PlayerView)
+	Lookup    AbilityLookup
+	NowMS     func() int64
+	Submit    func(PlayerChange) bool
+	Hard      func(world.Vec3) bool
 }
 
 func (p Progression) enabled() bool { return p.Lookup != nil && p.NowMS != nil && p.Submit != nil }

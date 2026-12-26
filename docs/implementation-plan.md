@@ -684,7 +684,7 @@ Exit: skills/HP advance by use per M59 math; trainers gate by learn points.
   Prove write-through and the 1–99 curve on PG.
 - [x] **M6-T2a** Highmark HP math and eligible kill events, including
   assistance, caps, anti-buff rules and death failure boundaries.
-- [ ] **M6-T2b1** Training gates and owner lesson admission, including
+- [x] **M6-T2b1** Training gates and owner lesson admission, including
   projected learn points, prior-level scarcity, karma and prerequisites.
 - [ ] **M6-T2b2** Route 114 through trainer visibility and held character
   changes. Test persistence and concurrent soft deletion on PG.
