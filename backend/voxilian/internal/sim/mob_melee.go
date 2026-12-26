@@ -17,6 +17,21 @@ func (e *Engine) mobMelee(p, b *entity) {
 	if err != nil {
 		return
 	}
+	if p.revenant() {
+		roll, err := rollBounded(e.rng, 0, 9)
+		if err != nil {
+			return
+		}
+		if roll == 0 {
+			err = e.routeEffect(p, b, func(target *entity) error {
+				_, err := e.PlayerApplyExertion(target.id, int64(target.vitals.Vigor)*1000, false)
+				return err
+			})
+			if err != nil {
+				return
+			}
+		}
+	}
 	e.gaze(p, b, false)
 	hit, err := RollHit(e.rng, p.palsyAdjusted(p.mob.rating, e.CurrentTick()), rating)
 	if err != nil {

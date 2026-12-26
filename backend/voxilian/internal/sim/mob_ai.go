@@ -54,7 +54,7 @@ func (e *Engine) chooseEnemy(p *entity) *entity {
 	m := p.mob
 	proto := m.slot.profile
 	flags := proto.Flags
-	if flags&(MobAggressive|MobKarmaAggro|MobHyperAggro) == 0 || len(e.registry.characters) == 0 {
+	if flags&(MobAggressive|MobKarmaAggro|MobHyperAggro|MobGuard) == 0 || len(e.registry.characters) == 0 {
 		return nil
 	}
 	sight := 16.0
@@ -68,6 +68,9 @@ func (e *Engine) chooseEnemy(p *entity) *entity {
 			continue
 		}
 		if !e.canPursue(p, candidate) || candidate.change != nil {
+			continue
+		}
+		if flags&MobGuard != 0 && candidate.durable.Flags&FlagMurderer == 0 {
 			continue
 		}
 		if flags&MobKarmaAggro != 0 && int64(candidate.durable.Karma)*int64(proto.Karma) >= 0 {

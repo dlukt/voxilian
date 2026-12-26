@@ -81,6 +81,9 @@ func TestBestiaryAntToFlytrap(t *testing.T) {
 
 func TestBestiaryFrogmanToPrincessTroop(t *testing.T) {
 	b := bestiaryBatch(t, 1024, 1046)
+	if b[1031].Flags&sim.MobGuard == 0 {
+		t.Fatal("missing guard aggression")
+	}
 	ghost := b[1026]
 	if ghost.Flags&(sim.MobFast|sim.MobUndead|sim.MobIncorporeal) != sim.MobFast|sim.MobUndead|sim.MobIncorporeal || !slices.Equal(ghost.Spells, []sim.MobSpell{{ID: 5, Chance: 25}}) || sim.ResolveResistance(ghost.Resists, sim.DamageSignature{Weapon: uint32(sim.ResistWeaponNonMagic)}) != 90 {
 		t.Fatal(ghost)

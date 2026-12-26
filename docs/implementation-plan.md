@@ -914,7 +914,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   including karma-dependent exertion, dispel and target switching.
 - [x] **M9-T14b6iii** Account for movement exertion and Haste
   using authoritative speed, including handoffs and collision.
-- [ ] **M9-T14b7i** Integrate Guard aggression and Revenant
+- [x] **M9-T14b7i** Integrate Guard aggression and Revenant
   vigor drain with live and seeded creature checks.
 - [ ] **M9-T14b7ii** Implement Chieftain and Iceperson spear
   attacks and Mollusk rocks with range, sight and cooldown tests.

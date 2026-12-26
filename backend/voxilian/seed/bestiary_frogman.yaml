@@ -183,13 +183,13 @@ mobs:
 
   - id: 1031
     key: guard
-    version: 1
+    version: 2
     role: hostile
     level: 100
     difficulty: 5
     karma: 100
     attack: bite
-    flags: [fast]
+    flags: [fast, guard]
     spawns: [{x: 31, y: 0, z: 11, radius: 3, count: 1, respawn: 25}]
 
   - id: 1032
