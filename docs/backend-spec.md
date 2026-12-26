@@ -1,4 +1,4 @@
-# Voxilian Backend SPEC (v0.4.22)
+# Voxilian Backend SPEC (v0.4.23)
 
 > Living backend contract. See [the implementation plan](implementation-plan.md)
 > for verified work, dependencies and release gates. Requirements describe
@@ -13948,6 +13948,32 @@ no reagent, mana or inventory debit and no separate trance.
   including when the caster resists the control. Never roll a
   counter on an aborted debit, invalid target or other reaction.
 
+#### 9.7.16 Seamless room effects (M9-T14c1)
+
+* A room spell uses the caster's authoritative location at release
+  as a fixed center. Its default radius is 20 m. Use inclusive 3D
+  distance and clear sight across cell boundaries. NoMagic protects
+  an occupant from these effects. Recheck combat and PvP protections
+  for hostile actions. Movement into or out of a region changes
+  eligibility directly, independent of network visibility.
+* Index effects by the cells their bounds intersect. Iterate in
+  release order, including for simultaneous expiries. For the same
+  effect at a point take the strongest eligible instance, then the
+  oldest on a tie. A finite duplicate centered inside an existing
+  field of that kind is ineligible. Permit one live instance per
+  caster per effect, with at most eight active fields per caster and
+  4,096 for the process. Check capacity before payment and release.
+* Store immutable casting inputs and the full source EntityID. A
+  finite enchantment survives a handoff, never follows the caster
+  and ends at its exclusive tick deadline. End on source death,
+  removal, dispel or invalidation. Do not retain source entities,
+  mint loot, use goroutines or persist an area across restarts.
+  Sustained effects additionally require a live channel (§9.7.17).
+  Never charge for an unsupported effect. In particular Truth,
+  Civility, Conciliation, Sacred Resonance, Profane Resonance and
+  Disharmony keep their catalog metadata without the §1 excluded
+  hinder matrix.
+
 ### 9.8 Inventory and economy (M5–M8)
 
 * Every externally referenced object has a typed handle. Sim checks
@@ -14359,6 +14385,7 @@ Use the player's own handle as the source for private 209 replies.
 
 ## 14. Version history
 
+- v0.4.23 — partition remaining room spells and specify bounded seamless area membership.
 - v0.4.22 — specify guard aggression, ranged creature attacks, innate boss control and counters.
 - v0.4.21 — correct dishonor against the supplied scripts and define haste and movement costs.
 - v0.4.20 — define disabling spells and counters at attack and cast boundaries.

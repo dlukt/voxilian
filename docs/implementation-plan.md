@@ -1,6 +1,6 @@
-# Voxilian Backend — Implementation Plan (v1.73)
+# Voxilian Backend — Implementation Plan (v1.74)
 
-> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.22).
+> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.23).
 > This file is the WHAT-ORDER + WHO-DOES-IT tracker.
 > If implementation discovers the spec is wrong, change the SPEC first
 > (separate commit), then implement — never silently diverge.
@@ -923,8 +923,26 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
 - [x] **M9-T14b7iv** Add counterattacks on paid directed spells
   and bow attacks. Verify target, timing and accounting. Yeti
   Discordance belongs to T14c, Shatter and Brittle to T14e.
-- [ ] **M9-T14c** Room spells, sustained costs, walls, area effects
-  and songs, including interrupt, silence and regeneration effects.
+- [ ] **M9-T14c1** Implement bounded, indexed room enchantments
+  in the seamless world. Verify boundaries, overlap, teardown and
+  deterministic ordering across handoff and tick wrap (§9.7.16).
+- [ ] **M9-T14c2** Sustain Jala performances with instrument checks,
+  replacement, mana drain and interruption. Connect Invigorate,
+  Restorate and Rejuvenate to the existing timer calculations.
+- [ ] **M9-T14c3** Integrate Mirth, Melancholy, Warp Time, Mana
+  Convergence and Jig. Crystalize Mana belongs to T14e. Keep the
+  six hinder-only spells at the explicit §1 phase-2 boundary.
+- [ ] **M9-T14c4** Apply Silence, Spellbane, school banes,
+  Antimagic Aura and spell disruption at admission and release.
+- [ ] **M9-T14c5** Apply Truce, Killing Fields, Forces of Light,
+  Martyr's Battleground, Death Link and Discordance. Include Yeti.
+- [ ] **M9-T14c6** Resolve light, darkness, weather, Heat, Sandstorm,
+  Flash and associated occupant effects.
+- [ ] **M9-T14c7** Integrate Mana Bomb, Nodeburst, Bait, Holy Symbol
+  and other area actions with live targets and monster spell AI.
+  Seance, Final Rites and Dispel Illusion belong to T14d.
+- [ ] **M9-T14c8** Resolve the remaining walls, hazards, Ring
+  of Flames and Sweep. Audit removal, interruption and double hits.
 - [ ] **M9-T14d** Movement, awareness, illusion, summons and corpse
   interactions with live target, volume and ownership checks.
 - [ ] **M9-T14e** Item creation and modification via the critical
