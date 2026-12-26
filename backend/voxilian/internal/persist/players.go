@@ -19,19 +19,20 @@ import (
 type Players struct {
 	// Ready is wired before the first admission and must be nonblocking.
 	// Admitted work and release still complete when readiness drops.
-	Ready          func() bool
-	TransferFailed func(sim.Transfer, error)
-	Failed         func(sim.ChangeToken, error)
-	gains          sync.WaitGroup
-	store          *store.PGStore
-	transfers      transferCommitter
-	engine         *sim.Engine
-	saver          *sim.Saver
-	permits        chan struct{}
-	mu             sync.Mutex
-	roots          map[int64][]sim.AggregateKey
-	retiring       map[int64]bool
-	servicing      map[sim.EntityID]bool
+	Ready              func() bool
+	TransferFailed     func(sim.Transfer, error)
+	Failed             func(sim.ChangeToken, error)
+	gains              sync.WaitGroup
+	automaticTransfers sync.WaitGroup
+	store              *store.PGStore
+	transfers          transferCommitter
+	engine             *sim.Engine
+	saver              *sim.Saver
+	permits            chan struct{}
+	mu                 sync.Mutex
+	roots              map[int64][]sim.AggregateKey
+	retiring           map[int64]bool
+	servicing          map[sim.EntityID]bool
 	// Publish is installed before serving. It reports committed updates
 	// only. A presentation failure cannot cause a second debit.
 	Publish func(sim.PlayerView, []sim.StackDebit) error

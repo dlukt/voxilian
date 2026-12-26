@@ -836,7 +836,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   unarmed, touch, weapon modifiers and expiry across tick wrap (§8.2.2).
 - [x] **M9-T8b2** Player unwield and ground drops via owner transfers.
   Test arena and protected items, aborted changes and replay (§9.8.1).
-- [ ] **M9-T8b3** Connect bounded automatic transfer delivery to PG.
+- [x] **M9-T8b3** Connect bounded automatic transfer delivery to PG.
   Verify inventory, floor and ledger after a live attack and reload.
 - [ ] **M9-T9** Bestiary batch 1 (protos + loot TIDs + spawner placements; alphabetical third 1/3). Spec: meridian59 §8.
 - [ ] **M9-T10** Bestiary batch 2 (third 2/3). Spec: meridian59 §8.
