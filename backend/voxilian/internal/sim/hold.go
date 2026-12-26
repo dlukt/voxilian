@@ -20,7 +20,7 @@ func (p *entity) movementControl(intent MoveIntent, tick uint32) MoveIntent {
 // applyHold runs on the target's owner. Only a mandatory backlash may
 // replace a live hold. A moving target emits a stop right away.
 func (e *Engine) applyHold(p *entity, source EntityID, ticks uint32, replace bool) bool {
-	now := e.CurrentTick()
+	now := e.gameTick()
 	if ticks == 0 || ticks >= 1<<31 || !replace && p.heldAt(now) {
 		return false
 	}
@@ -65,7 +65,7 @@ func (e *Engine) castHold(a, b *entity, c *pendingCast) error {
 
 func (e *Engine) tryHold(a, b *entity, ms, floor int) error {
 	return e.routeEffect(a, b, func(target *entity) error {
-		now := e.CurrentTick()
+		now := e.gameTick()
 		if !target.canHold(now) {
 			return ErrActionDenied
 		}
@@ -88,7 +88,7 @@ func (e *Engine) tryHold(a, b *entity, ms, floor int) error {
 // Gaze reacts once to a real attack, even a miss. The attack that
 // triggered it is already authorized and continues to resolution.
 func (e *Engine) gaze(attacker, defender *entity, ranged bool) {
-	now := e.CurrentTick()
+	now := e.gameTick()
 	ward := defender.condition("gaze_of_the_basilisk", now)
 	if ward == nil || !attacker.canHold(now) {
 		return

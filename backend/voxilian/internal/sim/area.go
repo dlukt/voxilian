@@ -55,7 +55,7 @@ func (e *Engine) covers(area *areaSpell, p *entity) bool {
 	return !area.suspended && e.inArea(area, p)
 }
 func (e *Engine) inArea(area *areaSpell, p *entity) bool {
-	if area.ended || area.duration != 0 && e.CurrentTick()-area.start >= area.duration {
+	if area.ended || area.duration != 0 && e.gameTick()-area.start >= area.duration {
 		return false
 	}
 	d2 := distanceSquared(area.center, p.position)
@@ -111,7 +111,7 @@ func (e *Engine) startArea(p *entity, c *pendingCast, ms int) (*areaSpell, error
 		return nil, ErrInvalidCastTiming
 	}
 	a := &areaSpell{
-		timedSpell: timedSpell{source: p.id, spell: s, power: c.power, start: e.CurrentTick(), duration: uint32(ticks)},
+		timedSpell: timedSpell{source: p.id, spell: s, power: c.power, start: e.gameTick(), duration: uint32(ticks)},
 		center:     p.position, radius: s.areaRadius(),
 	}
 	a.cells = areaCells(a.center, a.radius)

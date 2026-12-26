@@ -1483,7 +1483,7 @@ Exit: E2E login → WS → world against configured realm using a headless test 
   Check cooldowns and item costs with paused timers.
 - [x] **R4c3** Preserve spell timing for casts, item spells, restoration,
   combat spells, room effects and travel. Check grace across tick wrap.
-- [ ] **R4c4** Preserve time for areas, holds, walls, summons, trances,
+- [x] **R4c4** Preserve time for areas, holds, walls, summons, trances,
   nodes and transfers. Check expiry and event timestamps.
 - [ ] **R4c5** Check temporary combat conditions and their removal using
   the gameplay clock, including immunity and control deadlines.

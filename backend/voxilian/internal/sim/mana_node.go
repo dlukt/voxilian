@@ -93,7 +93,7 @@ func (e *Engine) BeginMeld(actor, node EntityID) (PlayerChange, error) {
 		return PlayerChange{}, err
 	}
 	n, ok := e.manaNodes[node]
-	if !ok || p.heldAt(e.CurrentTick()) || p.trance != nil || int64(p.durable.Karma)*int64(n.Alignment) < 0 {
+	if !ok || p.heldAt(e.gameTick()) || p.trance != nil || int64(p.durable.Karma)*int64(n.Alignment) < 0 {
 		return PlayerChange{}, ErrActionDenied
 	}
 	b, err := e.registry.lookup(node)

@@ -167,3 +167,76 @@ func TestGameplayClockCastAndRelocation(t *testing.T) {
 		}
 	})
 }
+
+func TestGameplayClockControlAndTrance(t *testing.T) {
+	t.Run("hold", func(t *testing.T) {
+		var moves []MovementUpdate
+		e, a, b := spellPair(t, EngineDeps{Movement: MovementSinkFunc(func(u MovementUpdate) { moves = append(moves, u) })})
+		pauseGameplay(e, 1200)
+		if _, err := e.SubmitMove(a, MoveIntent{InputSeq: 1, HeldDirs: MoveDirForward}); err != nil {
+			t.Fatal(err)
+		}
+		e.Step()
+		p := entOf(t, e, a)
+		if !e.applyHold(p, b, 4, false) || len(moves) != 2 || moves[1].Speed != 0 || moves[1].Tick != e.CurrentTick() {
+			t.Fatal("unobserved stop", moves)
+		}
+		pauseGameplay(e, 1200)
+		steps(t, e, 3)
+		if !p.heldAt(e.gameTick()) {
+			t.Fatal("hold expired before 4 active ticks")
+		}
+		e.Step()
+		if p.hold != nil {
+			t.Fatal("hold did not expire")
+		}
+	})
+	t.Run("room", func(t *testing.T) {
+		e, a, _ := spellPair(t, EngineDeps{})
+		src := entOf(t, e, a)
+		area, err := e.startArea(src, areaCast("light", 50), 1000)
+		if err != nil {
+			t.Fatal(err)
+		}
+		steps(t, e, 19)
+		pauseGameplay(e, 1200)
+		if e.roomAt(src, "light") != area {
+			t.Fatal("lost area during pause")
+		}
+		e.Step()
+		if e.roomAt(src, "light") != nil {
+			t.Fatal("missed area expiry")
+		}
+	})
+	t.Run("paid spell", func(t *testing.T) {
+		s := healingSpell()
+		s.Reagents = nil
+		e, id := casterFixture(t, 0, s)
+		var events []CombatEvent
+		e.combatEvents = func(ev CombatEvent) { events = append(events, ev) }
+		target := fighter(t, e, 2, world.Vec3{X: 1}, 40, PlayerDurableState{})
+		if _, _, err := e.PlayerLoseHealth(target, 10, false); err != nil {
+			t.Fatal(err)
+		}
+		plan, err := e.BeginCast(id, target, s.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		pauseGameplay(e, 1200)
+		if _, err = e.FinishPlayerChange(plan.Change.Token, ChangeCommitted); err != nil {
+			t.Fatal(err)
+		}
+		if len(events) != 1 || events[0].Tick != e.CurrentTick() {
+			t.Fatal("activation time", events)
+		}
+		steps(t, e, 12)
+		if len(events) != 1 {
+			t.Fatal("early resolution", events)
+		}
+		pauseGameplay(e, 1200)
+		e.Step()
+		if len(events) != 2 || events[1].Effect != EffectHeal || events[1].Tick != e.CurrentTick() {
+			t.Fatal("resolution time", events)
+		}
+	})
+}

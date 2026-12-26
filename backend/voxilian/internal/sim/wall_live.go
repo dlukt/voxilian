@@ -139,7 +139,7 @@ func (e *Engine) castWall(a, b *entity, c *pendingCast) error {
 		if world.ValidatePosition(p) != nil || e.collision.VolumeFlagsAt(p)&blocked != 0 || e.collision.SolidAt(p) || !e.clearSight(a.position, p, distanceSquared(a.position, p)) {
 			continue
 		}
-		w.kind, w.cast, w.born = kind, *c, e.CurrentTick()
+		w.kind, w.cast, w.born = kind, *c, e.gameTick()
 		ms, err := e.wallLifetime(w)
 		if err != nil {
 			return err
@@ -323,7 +323,7 @@ func (e *Engine) growBramble(owner *entity, w *wallElement) error {
 	proto := MobProfile{ID: w.cast.spell.ID, Level: 1, Difficulty: 1, Flags: MobImmobile | MobNoAdvancement | MobWebImmune}
 	slot := &spawnSlot{profile: &proto, disc: SpawnDisc{Center: w.center}}
 	binding := &summons{kind: "bramble_wall", owner: owner.id}
-	p, err := e.activateMob(slot, w.center, e.CurrentTick(), binding)
+	p, err := e.activateMob(slot, w.center, e.gameTick(), binding)
 	if err != nil {
 		return err
 	}

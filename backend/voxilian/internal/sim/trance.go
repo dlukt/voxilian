@@ -50,7 +50,7 @@ func (e *Engine) startPaidCast(a *entity, c *pendingCast) {
 		e.combatEffect(EffectCastFailed, a.id, a, c.spell.ID, 0)
 		return
 	}
-	c.start = e.CurrentTick()
+	c.start = e.gameTick()
 	a.trance = c
 	if c.spell.formSpell() && c.duration > 0 {
 		e.notify(a.id, "Speak a creature key to choose a form, or wait for a random form.")

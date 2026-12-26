@@ -63,7 +63,7 @@ func (e *Engine) animate(a *entity, c *pendingCast, body GroundObject) error {
 func (e *Engine) releaseRisen(p, owner *entity) {
 	s := p.mob.summon
 	s.ends, s.kind = 0, "risen"
-	p.mob.resetAllegiance(e.CurrentTick())
+	p.mob.resetAllegiance(e.gameTick())
 	if e.canPursue(p, owner) {
 		p.mob.ai.target = owner.id
 	}

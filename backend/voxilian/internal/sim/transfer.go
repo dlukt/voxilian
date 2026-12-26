@@ -184,10 +184,10 @@ func (e *Engine) applyTransfer(t *pendingTransfer, r TransferReceipt) error {
 				before := ent.vitals
 				e.commitRuntimeVitals(ent, v.Status.Vitals, "item spell")
 				if ent.vitals.Mana != before.Mana || ent.vitals.MaxMana != before.MaxMana {
-					e.reconcileMana(ent, e.CurrentTick())
+					e.reconcileMana(ent, e.gameTick())
 				}
 				if ent.vitals.HP != before.HP || ent.vitals.MaxHP != before.MaxHP {
-					e.reconcileHealth(ent, e.CurrentTick())
+					e.reconcileHealth(ent, e.gameTick())
 				}
 			}
 			ent.potionWarning = 0
