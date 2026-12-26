@@ -70,7 +70,7 @@ independently buildable. Local commits do not imply release or deployment.
   image publication for `0fd6363`. V7 and V8a–b have additional focused
   race checks and a full uncached race pass on `80925ba`.
 
-- [ ] **V9** Reproduce the two-player movement timeout on
+- [x] **V9** Reproduce the two-player movement timeout on
   [GitHub](https://github.com/dlukt/voxilian/actions/runs/51992247387).
   Synchronize simulated ticks with actual input admission. Check
   movement, visibility crossings and slow-client isolation under delay.

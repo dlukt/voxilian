@@ -8,6 +8,7 @@ package gateway
 import (
 	"context"
 	"net/http/httptest"
+	"runtime"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -351,18 +352,26 @@ func (e *wsFanoutEnv) tickUntil(t *testing.T, max int, desc string, cond func() 
 		before := e.engine.CurrentTick()
 		e.clk.current().pulse(worldRuntimeBase)
 		e.waitTick(t, before+1, deadline)
+		// Yield each batch to the real bounded FIFO, as drainPump does.
+		// Advancing minutes of gameplay in a single CPU quantum would
+		// silently turn the visibility test into a queue overload test.
+		if (i+1)%32 == 0 {
+			if err := e.fanout.RemovePresence(t.Context(), 0, 0); err != nil {
+				t.Fatal(err)
+			}
+		}
 	}
 	eventually(t, desc, cond)
 }
 
-// waitTick busy-polls until the engine consumed the tick (no sleeps;
-// matches waitSimTick).
+// waitTick lets the owner and network goroutines run even on one CPU.
 func (e *wsFanoutEnv) waitTick(t *testing.T, want uint32, deadline time.Time) {
 	t.Helper()
 	for e.engine.CurrentTick() < want {
 		if time.Now().After(deadline) {
 			t.Fatalf("timeout: engine never consumed tick %d", want)
 		}
+		runtime.Gosched()
 	}
 }
 
@@ -379,6 +388,15 @@ func (e *wsFanoutEnv) sendMove102(t *testing.T, conn *websocket.Conn, seq, input
 		t.Fatal(err)
 	}
 	wsSendFrame(t, conn, frame)
+}
+
+// A write to the socket only places bytes on the network. The simulated
+// clock can exhaust an entire walk before the reader has run. Wait for
+// the owner to accept the first movement of this trace before pulsing.
+func (e *wsFanoutEnv) startWalk(t *testing.T, conn *websocket.Conn, input uint32, dir uint8) {
+	t.Helper()
+	e.sendMove102(t, conn, 1, input, dir, 0)
+	eventually(t, "walk admitted", func() bool { return e.ingress.lastMove.Load() == input })
 }
 
 // ---------------------------------------------------------------------------
@@ -432,11 +450,11 @@ func TestFanoutWSTwoClientAOI(t *testing.T) {
 		}
 	}
 	// A moves; both receive the movement, A with the anchor, B with 0.
-	e.sendMove102(t, aConn, 1, 5, sim.MoveDirForward, 0)
-	e.tickUntil(t, 64, "both 205s", func() bool {
+	e.startWalk(t, aConn, 5, sim.MoveDirForward)
+	e.pulse(t, 1)
+	eventually(t, "both 205s", func() bool {
 		return aRec.count(proto.OpcodeEntityMove) >= 1 && bRec.count(proto.OpcodeEntityMove) >= 1
 	})
-	eventually(t, "B observer 205", func() bool { return bRec.count(proto.OpcodeEntityMove) >= 1 })
 	var aMove, bMove *proto.EntityMove
 	if ms := aRec.of(proto.OpcodeEntityMove); len(ms) > 0 {
 		m := ms[len(ms)-1].decodeEntityMove(t)
@@ -455,10 +473,8 @@ func TestFanoutWSTwoClientAOI(t *testing.T) {
 	if bMove.Entity != 2 || bMove.LastProcessedInputSeq != 0 {
 		t.Fatalf("B 205 = %+v, want its handle 2 anchor 0", bMove)
 	}
-	// Both streams describe the same authoritative walk (coalescing may
-	// leave each recipient's newest emission at a different tick, so
-	// exact cross-stream position equality is NOT an invariant).
-	if aMove.Pos.Z >= 0 || bMove.Pos.Z >= 0 {
+	// Exactly one tick, so both clients must see the same position.
+	if aMove.Pos.Z >= 0 || aMove.Pos != bMove.Pos {
 		t.Fatalf("A/B 205 not describing the forward walk: %+v vs %+v", aMove, bMove)
 	}
 	_ = bConn
@@ -486,7 +502,7 @@ func TestFanoutWSCellCrossing(t *testing.T) {
 	eventually(t, "A bootstrap 204s", func() bool { return aRec.count(proto.OpcodeEntityCreate) >= 2 })
 	// A walks +X across the {0,0} -> {1,0} boundary (yaw 0 + Right):
 	// 0.175 m/tick, so ~210 ticks cover the 32 m boundary plus margin.
-	e.sendMove102(t, aConn, 1, 1, sim.MoveDirRight, 0)
+	e.startWalk(t, aConn, 1, sim.MoveDirRight)
 	e.tickUntil(t, 400, "crossing observed", func() bool {
 		return aRec.count(proto.OpcodeEntityCreate) >= 3 &&
 			aRec.count(proto.OpcodeEntityRemove) >= 1
@@ -572,6 +588,16 @@ func TestFanoutWSSlowViewerIsolation(t *testing.T) {
 		r := rec
 		eventually(t, "bootstrap complete", func() bool { return r.count(proto.OpcodeEntityCreate) >= 3 })
 	}
+	// Concurrent entries can allocate the two remote handles in either
+	// order. Check the actual mover when validating the healthy viewer.
+	mover, err := e.presence.Snapshot(bSid)
+	if err != nil {
+		t.Fatal(err)
+	}
+	handle, visible, err := e.presence.VisibleHandle(aSid, mover.EntityID)
+	if err != nil || !visible || handle == 1 {
+		t.Fatal(handle, visible, err)
+	}
 	// Park C's physical writer (the low-level writer gate) and fill its
 	// critical lane: every further critical admission must fail.
 	snap, ok := e.reg.Get(cSid)
@@ -599,7 +625,13 @@ func TestFanoutWSSlowViewerIsolation(t *testing.T) {
 	}
 	// B walks far +X until it leaves the origin AOI: A and C both need
 	// a 206 for B. A's succeeds; C's fails closed.
-	e.sendMove102(t, bConn, 1, 1, sim.MoveDirRight, 0)
+	e.startWalk(t, bConn, 1, sim.MoveDirRight)
+	e.pulse(t, 1)
+	// Observe the live movement before racing retirement, which must
+	// cancel any unsent movement for the retiring handle.
+	eventually(t, "healthy recipients saw the walk", func() bool {
+		return aRec.count(proto.OpcodeEntityMove) > 0 && bRec.count(proto.OpcodeEntityMove) > 0
+	})
 	// ≈ 133 m to clear the 128 m AOI edge: ~760 ticks plus margin for
 	// the intent to land and the critical failures to play out.
 	e.tickUntil(t, 1600, "AOI exit observed", func() bool {
@@ -615,7 +647,7 @@ func TestFanoutWSSlowViewerIsolation(t *testing.T) {
 	}
 	sawBMove := false
 	for _, f := range aRec.of(proto.OpcodeEntityMove) {
-		if f.decodeEntityMove(t).Entity == 2 {
+		if f.decodeEntityMove(t).Entity == uint32(handle) {
 			sawBMove = true
 		}
 	}
