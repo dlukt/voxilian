@@ -1,4 +1,4 @@
-# Voxilian Backend SPEC (v0.4.84)
+# Voxilian Backend SPEC (v0.4.85)
 
 > Living backend contract. See [the implementation plan](implementation-plan.md)
 > for verified work, dependencies and release gates. Requirements describe
@@ -16230,6 +16230,13 @@ and send staggered movement inputs at 4 Hz plus public speech. Report
 attempted and confirmed operations separately. A slow driver skips and
 reports missed input slots instead of creating catch-up bursts.
 
+All local clients share one source IP. Preserve the production
+admission and renewal budget (§11). Pace groups of at most 16 login
+or renewal requests with a one-second interval between groups.
+Report the full time for admission separately from the time spent
+playing. Include actual five-minute credentials and cross the first
+hard authorization deadline in a sustained drill.
+
 Record the revision, machine, effective application resource limits,
 mode, seed, concurrency, scenario, duration and measurement boundary.
 State which resources are outside the budget. A local comparison
@@ -16342,6 +16349,7 @@ intended environment. A bounded soak cannot close the 24-hour gate.
 
 ## 14. Version history
 
+- v0.4.85 — preserve the live authentication budget during local load tests.
 - v0.4.84 — exercise repeated two-player gifts alongside banking and concentrated movement.
 - v0.4.83 — require explicit zero samples for bounded load counters.
 - v0.4.82 — specify load measurements, reconciliation, fault isolation and capacity sign-off.

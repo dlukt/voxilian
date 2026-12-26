@@ -1,6 +1,6 @@
-# Voxilian Backend — Implementation Plan (v1.160)
+# Voxilian Backend — Implementation Plan (v1.161)
 
-> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.84).
+> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.85).
 > This file is the WHAT-ORDER + WHO-DOES-IT tracker.
 > If implementation discovers the spec is wrong, change the SPEC first
 > (separate commit), then implement — never silently diverge.
@@ -1647,11 +1647,21 @@ Exit: prod compose deployable; outage/shutdown behaviors demonstrated; load gate
 - [x] **M12-T3e1** Reconcile item identities, locations, transfers,
   balances and audit rows independently in PostgreSQL. Cover injection
   of discrepancies.
-- [ ] **M12-T3e2** Renew signed access across the active cohort and
-  verify sustained play beyond the original token lifetime.
-- [ ] **M12-T3f** Capture repeatable CPU and memory budgets, observed
-  usage, build and workload identity, warm-up, test interval and
-  machine-readable results. Test the load gates on measured values.
+- [ ] **M12-T3e2a** Pace group admission and refresh within the
+  shared authentication limit. Confirm renewal of every eligible
+  active connection without interrupting play.
+- [ ] **M12-T3e2b** Sustain real play past the original five-minute
+  token and grace deadline, then reconcile the database. Record the
+  result. Independent measurement work may proceed during the drill.
+- [ ] **M12-T3f1** Enforce and verify isolated CPU and memory
+  budgets on the compiled world. Report observed usage, throttling
+  and memory pressure. Fail closed if controls are unavailable.
+- [ ] **M12-T3f2** Test the health gates on measured and altered
+  windows. Distinguish missing observations, input or delivery
+  failures, server saturation and incomplete reconciliation.
+- [ ] **M12-T3f3** Capture build, machine, entry, workload and
+  usage evidence in a reproducible opt-in runner. Publish raw
+  machine-readable reports for both passing and failing loads.
 - [ ] **M12-T3g** Under load, stall a client and separately withhold
   ACKs. Verify isolation, correct disconnect accounting, released
   resources and immediate resynchronization.
