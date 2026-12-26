@@ -16,7 +16,7 @@ independently buildable. Local commits do not imply release or deployment.
    M9-T1 can start now, before M7 consumes real catalogs. Split seed into
    format/validation, creation metadata, CLI and PG repeatability.
 2. M5-T7a–d integrate combat with the existing owner and death executor.
-   Verify the duel against PG. Test corpse contents now and player pickup
+   Verify the duel against PG. Test the corpse and ground drops now and player pickup
    with M7-T4. M6 consumes the same accepted actions and kill events.
 3. M7 and M8 share the T6 transaction path. Divide each into owner rules,
    PG transaction and delivery tests. Complete M9 content by batch.
@@ -634,14 +634,18 @@ Exit: M59 combat/vitals/death playable against stub mobs; formulas golden-tested
   recovery and PG tests for zero, single and multi-stack payment.
 - [ ] **M5-T7b2b** Trance timing, interruption and target revalidation,
   including stale and duplicate completion tests.
-- [ ] **M5-T7b3** Generic and special effects using §9.3. Test cast
-  resolution and deterministic boundaries before delivery.
 - [ ] **M5-T7c1** Owner damage and bounded lethal handoff (§9.5).
   Test unavailable work and duplicate completion.
-- [ ] **M5-T7c2** Post-commit corpse visibility, hit effects, HUD and
-  release delivery using recipient-local handles.
+- [ ] **M5-T7b3a** Compose generic spell and special damage after T7c1.
+  Test touch, drain and illusion against authoritative victims (§9.3).
+- [ ] **M5-T7b3b** Walls, quake, blink and timed effect ownership,
+  deterministic expiry and interruption tests (§9.3).
+- [ ] **M5-T7c2a** Death executor result and failure fencing, relocation
+  and committed ground recovery. Verify PG placement.
+- [ ] **M5-T7c2b** Post-commit visibility, hit effects, HUD and release
+  delivery using recipient-local handles.
 - [ ] **M5-T7d** Route 103/104 and run a scripted duel through the real
-  handlers and PG. Cover 120 and materialized corpse contents.
+  handlers and PG. Cover 120, the corpse and separate ground drops.
 
 **M5-T7 scope.** Authoritative attack/cast runtime integration (depends on
   M5-T1, M5-T2, M5-T3a, M5-T3b, M5-T4a,   M5-T4b1, M5-T4b2,
@@ -654,7 +658,7 @@ Exit: M59 combat/vitals/death playable against stub mobs; formulas golden-tested
   transaction/inventory seam, damage application, hit/cast result events,
   gateway result transport, scripted-duel integration proof.
   Spec: §9.3c (frozen v0.3.27).
-- [ ] **M5 exit criteria met** (scripted duel bot via M5-T7: two M4+M5 entities fight to death, corpse lootable).
+- [ ] **M5 exit criteria met** (scripted duel bot via M5-T7: two M4+M5 entities fight to death, corpse and protected ground drops materialized per §9.5).
 
 ## M6 — Progression (use-based)
 

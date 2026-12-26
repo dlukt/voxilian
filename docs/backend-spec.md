@@ -13123,8 +13123,8 @@ Player operations with item costs have three stages.
    values to owners. Never let the client choose damage or a roll.
 2. On lethal damage reserve bounded death work and compose §9.5 in the
    same owner turn. An unavailable reservation must leave no live zero-HP
-   victim or published death. After commit expose the materialized corpse
-   and its eligible items. Release remains 120. Portal of Life and leaving
+   victim or published death. After commit expose the corpse and the separate
+   protected ground drops at the death position (§9.5). Release remains 120. Portal of Life and leaving
    the Underworld invoke the distinct §9.5 durable transitions.
 3. Advancement uses mechanics reference §6 with deterministic injected rolls.
    Persist points, remaining window, swing counters, school casts and
@@ -13160,8 +13160,10 @@ outlaw 0x08 or PK-enable 0x400. Outside an arena or kill zone, require
 both players eligible. Safety blocks aggression against a lawful target.
 An unlawful attack flags the aggressor as outlaw on execution, including
 a miss. An unlawful kill adds murderer. Arena and kill-zone opponents may
-fight without incurring these penalties. Safe death alone changes the
-death cost, never eligibility. Preserve the existing §9.5 flag masks.
+fight without incurring these penalties. Safe death and non-real dueling
+arenas select §9.5 Avoided (HP 1). A kill zone permits a real duel.
+Newbie-area deaths are Cheap, others Normal by default. Supply the
+settings value for default death cost (1–100, default 100). Preserve the existing §9.5 flag masks.
 
 Resolve the six attributes from the character row. Missing combat
 attributes on older test fixtures permit personal actions only. Equipment
@@ -13214,6 +13216,20 @@ Riija and max HP divided by 12 for Jala. Halve negative equipment
 modifiers for Kraanan. Resolve the success stat as Mysticism for
 Shal'ille, Qor and Faren, Stamina for Kraanan and Intellect for
 Riija and Jala. All divisions truncate toward zero.
+
+#### 9.7.3 Lethal disposition and publication
+
+Reserve work before a lethal change. The owner may stage zero HP
+privately for the existing death orchestration precondition. Roll back
+that private value and the double-death timestamp on failed admission
+or a blocked attempt. Never publish a transient zero or lethal effect
+from an unsuccessful attempt. Successful activation interrupts the
+victim's trance and holds the death lock through durable completion.
+The §9.5 presentation sink publishes death and relocation. The separate
+world drop records appear only after proven commit. A failed
+post-activation persistence result must fence that session, remove
+its live state and recover by the materialized reload path. It must
+never resubmit the same kill as a fresh operation.
 
 ### 9.8 Inventory and economy (M5–M8)
 
