@@ -776,7 +776,7 @@ Exit: atomic player trade + bank/vault with ledger audit; race tests green.
   gate. Verify preservation of historical ledger rows across rollback.
 - [x] **M8-T2a2b** Scoped queries. Verify current listing and bank
   creation semantics.
-- [ ] **M8-T2b1** Owner settlement and correlated issuance for banking
+- [x] **M8-T2b1** Owner settlement and correlated issuance for banking
   and purchases. Prove conservation, capacity and stale result handling.
 - [ ] **M8-T2b2** Atomic PG cash changes for banks and merchants.
   Check costs, inventory, protected items, version drift and rollback.

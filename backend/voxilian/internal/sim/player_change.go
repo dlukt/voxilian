@@ -69,6 +69,7 @@ type PlayerChange struct {
 }
 
 type heldChange struct {
+	service       *Quote
 	transfer      OpID
 	forget        *forgetApplication
 	automatic     bool
@@ -174,7 +175,7 @@ func (e *Engine) FinishPlayerChange(token ChangeToken, outcome ChangeOutcome) (P
 		return PlayerView{}, err
 	}
 	held := ent.change
-	if held == nil || held.transfer != 0 || held.token != token {
+	if held == nil || held.transfer != 0 || held.service != nil || held.token != token {
 		return PlayerView{}, ErrStaleChange
 	}
 	var changed bool
