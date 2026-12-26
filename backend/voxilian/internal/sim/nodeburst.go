@@ -91,6 +91,12 @@ func (e *Engine) finishRelease(p *entity, c *pendingCast, committed bool) {
 		e.combatEffect(EffectCastFailed, p.id, p, c.spell.ID, 0)
 		return
 	}
+	if c.risen != nil {
+		if _, err := e.spawnSummon(p, *c.risen); err != nil {
+			e.combatEffect(EffectCastFailed, p.id, p, c.spell.ID, 0)
+			return
+		}
+	}
 	if c.spell.Effect == "feign_death" {
 		if err := e.playDead(p, c); err != nil {
 			e.combatEffect(EffectCastFailed, p.id, p, c.spell.ID, 0)

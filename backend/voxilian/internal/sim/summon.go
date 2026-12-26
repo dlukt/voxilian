@@ -105,8 +105,14 @@ func (e *Engine) summonExpired(p *entity) bool {
 		return false
 	}
 	owner, err := e.registry.lookup(s.owner)
-	if s.ends != 0 && e.elapsedTicks >= s.ends || err != nil || owner.lifeState != PlayerLifeAlive || owner.recoveryRequired {
+	if err != nil || owner.lifeState != PlayerLifeAlive || owner.recoveryRequired {
 		return true
+	}
+	if s.ends != 0 && e.elapsedTicks >= s.ends {
+		if s.kind != "animate" {
+			return true
+		}
+		e.releaseRisen(p, owner)
 	}
 	if s.original != 0 {
 		original, err := e.registry.lookup(s.original)
@@ -136,5 +142,5 @@ func (s *summons) permits(id EntityID) bool {
 	if s.target != 0 {
 		return s.target == id
 	}
-	return s.owner != id
+	return s.kind == "risen" || s.owner != id
 }

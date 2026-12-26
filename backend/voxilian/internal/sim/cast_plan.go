@@ -33,6 +33,7 @@ type CastPlan struct {
 	TranceTicks uint32
 }
 type pendingCast struct {
+	risen           *summonSpec
 	form            uint16
 	choice          *spokenChoice
 	warp            int

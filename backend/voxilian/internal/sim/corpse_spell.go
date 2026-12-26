@@ -3,7 +3,7 @@ package sim
 // A static corpse has an entity handle but no combatant or movement
 // history. Both preflight and release resolve the very same handle.
 func (e *Engine) castTarget(a *entity, id EntityID, s SpellProfile, power int) (*entity, TargetResolution, error) {
-	if s.Target == "corpse" || s.Effect == "portal_of_life" {
+	if s.Target == "corpse" || s.Effect == "animate" || s.Effect == "portal_of_life" {
 		check, err := e.corpseTarget(a, id, s, power)
 		return nil, check, err
 	}
@@ -33,6 +33,10 @@ func (e *Engine) corpseTarget(a *entity, id EntityID, s SpellProfile, power int)
 		return TargetResolution{}, ErrPlayerBusy
 	}
 	switch s.Effect {
+	case "animate":
+		if !e.canAnimate(a, body, power) {
+			return TargetResolution{}, ErrActionDenied
+		}
 	case "portal_of_life":
 		if e.deathRuntime.ReservePortal == nil || victim == nil || victim.portalInFlight || victim.changeError() != nil || victim.penaltyAttempt != nil || victim.lifeState != PlayerLifeAlive && victim.lifeState != PlayerLifeAwaitingRespawn {
 			return TargetResolution{}, ErrActionDenied
@@ -48,6 +52,9 @@ func (e *Engine) corpseTarget(a *entity, id EntityID, s SpellProfile, power int)
 
 func (e *Engine) castOnCorpse(a *entity, c *pendingCast) error {
 	body := e.ground.objects[c.target]
+	if c.spell.Effect == "animate" {
+		return e.animate(a, c, body)
+	}
 	victim, err := e.registry.lookup(e.registry.characters[body.Victim])
 	if err != nil {
 		return err
@@ -115,7 +122,11 @@ func (e *Engine) beginCorpseChange(a *entity, c *pendingCast, after PlayerView) 
 	return nil
 }
 
-func (e *Engine) finishCorpseChange(id EntityID, outcome ChangeOutcome) {
+func (e *Engine) finishCorpseChange(held *heldChange, outcome ChangeOutcome) {
+	id := held.corpse
+	if held.release.risen != nil {
+		e.population.temporary--
+	}
 	delete(e.ground.claims, id)
 	// Withhold an ambiguous handle until an authoritative reload.
 	if outcome != ChangeAborted {

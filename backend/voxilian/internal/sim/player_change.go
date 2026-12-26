@@ -186,7 +186,7 @@ func (e *Engine) FinishPlayerChange(token ChangeToken, outcome ChangeOutcome) (P
 		return PlayerView{}, ErrStaleChange
 	}
 	if held.corpse != 0 && (outcome == ChangeCommitted || outcome == ChangeAborted || outcome == ChangeUncertain) {
-		e.finishCorpseChange(held.corpse, outcome)
+		e.finishCorpseChange(held, outcome)
 	}
 	var changed bool
 	switch outcome {
