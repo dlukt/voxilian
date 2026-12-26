@@ -1,4 +1,4 @@
-# Voxilian Backend SPEC (v0.4.28)
+# Voxilian Backend SPEC (v0.4.29)
 
 > Living backend contract. See [the implementation plan](implementation-plan.md)
 > for verified work, dependencies and release gates. Requirements describe
@@ -14135,6 +14135,58 @@ actual swing or paid shot, including touch attacks.
   advancement, Death Link reward or permanent respawn for these
   creatures. Handle their deaths on the simulation owner.
 
+#### 9.7.21 Light and local spell effects (M9-T14c6)
+
+These are local enchantments. The global weather and hour cycle
+remain out of scope. Use the existing 207 and 208 stat format on
+the owner's handle. Extend §9.6 with ID 8 for perceived light
+(0–255, neutral 164) and ID 9 for transient visual effects
+(0–255, bits 0–5 for blind, Jig dancing, Flash, Winds, Sandstorm
+and Heat). Send the current state on entry and changes on owner
+ticks. These values carry no authority and are never saved.
+
+* Light adds 25+p and Darkness subtracts 25+p. Durations are
+  random half to full (45+3p) and (30+2p) seconds respectively,
+  rolled in milliseconds. Use 164 at baseline. Night Vision
+  adds 50+p to the observer's light and lasts a random half to
+  full (1500+25p) seconds. For Shadow Form use the light at
+  the defender plus the attacker's personal light in place of
+  constant neutral lighting. Add clamp(30+164−light,10,150) to
+  defense against each attack. Personal light never benefits
+  another observer.
+* For Flash, check a legal hostile magic action in sight at
+  each occupant except the caster. Roll d100 ≤ 33+2p/3 once
+  for each. Interrupt player casts and channels, show a 750 ms
+  whiteout to affected players and the caster, and hold eligible
+  monsters for one second without Free Action. Keep other
+  eligibility and Revenant immunity. Use §9.7.19 outlaw rules.
+* Winds lasts 60 to 60+p seconds (millisecond range). Reduce
+  Aim by p/4 in Winds and p/3 in Sandstorm, floor 1, for
+  offense and ranged damage. After the ammunition debit check
+  Winds then Sandstorm for a spoiled shot. A d100 strictly
+  below clamp(10+p/2,25,60) or clamp(10+p/3,15,40) respectively
+  produces a miss. Stop at the first successful interference.
+* Heat and Sandstorm use §9.7.19 area admission and affect
+  players including the caster. Check live source, legality,
+  distance and sight before damaging other players. Allow
+  seeded monster Sandstorm casts against legal targets only.
+  No damage into protection, across a blocked ray or during
+  a locked player change. Per effect use the strongest field.
+  Check entry after movement and on creation. Apply at most
+  once per effect per player per tick. No backlog on resumption.
+* Heat lasts 300 seconds, with period floor((170−p)/10) seconds.
+  On later entry or each period inflict fire damage from worn
+  chest armor. Assign leather 1, chain 2, scale 3, plate 4 and
+  Nerudite 2. Require an integer heat value in 0–255 only on
+  chest armor, omitted means zero.
+* Sandstorm lasts 80+p seconds with ten-second pulses. For
+  each pulse apply (1+p/10) × 10000 exertion and 1+p/30
+  generic spell damage. Use power zero for the immediate entry
+  effect including creation. Apply defenses and cap final loss
+  at current HP−1. For both periodic spells skip a full pulse
+  if its following period reaches or passes expiry, leaving
+  just the final expiration timer.
+
 ### 9.8 Inventory and economy (M5–M8)
 
 * Every externally referenced object has a typed handle. Sim checks
@@ -14546,6 +14598,7 @@ Use the player's own handle as the source for private 209 replies.
 
 ## 14. Version history
 
+- v0.4.29 — specify perceived light, private effects and weather spells.
 - v0.4.28 — specify combat fields, discordance and committed death reactions.
 - v0.4.27 — specify area magic restrictions and school damage.
 - v0.4.26 — specify jala combat modifiers, remaining trance time and jig restrictions.

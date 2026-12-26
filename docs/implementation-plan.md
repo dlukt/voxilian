@@ -1,6 +1,6 @@
-# Voxilian Backend — Implementation Plan (v1.79)
+# Voxilian Backend — Implementation Plan (v1.80)
 
-> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.28).
+> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.29).
 > This file is the WHAT-ORDER + WHO-DOES-IT tracker.
 > If implementation discovers the spec is wrong, change the SPEC first
 > (separate commit), then implement — never silently diverge.
@@ -958,8 +958,18 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   from installed profiles. Cover cleanup and reward exclusions.
 - [x] **M9-T14c5v** Implement Martyr's Battleground, haunt chance
   on murder, Revenant pursuit, clearing and recovery.
-- [ ] **M9-T14c6** Resolve light, darkness, weather, Heat, Sandstorm,
-  Flash and associated occupant effects.
+- [ ] **M9-T14c6i** Apply Light, Darkness and Night Vision to
+  player perception and Shadow Form defense.
+- [ ] **M9-T14c6ii** Extend the private HUD with light and
+  occupant effects. Cover login, changes and owner-only delivery.
+- [ ] **M9-T14c6iii** Handle Flash with legal occupant selection,
+  channel interruption and temporary monster holds.
+- [ ] **M9-T14c6iv** Apply Winds to Aim and ammunition release.
+- [ ] **M9-T14c6v** Define armor heat damage and verify the
+  registry, validation and seeded equipment.
+- [ ] **M9-T14c6vi** Resolve Heat and Sandstorm pulses, entry,
+  accuracy and monster casts with current safety and defenses.
+  Fog is a wall (T14c8). Glow is equipment (T14e).
 - [ ] **M9-T14c7** Integrate Mana Bomb, Nodeburst, Bait, Holy Symbol
   and other area actions with live targets and monster spell AI.
   Seance, Final Rites and Dispel Illusion belong to T14d.
