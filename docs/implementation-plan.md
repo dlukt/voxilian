@@ -1441,7 +1441,7 @@ Exit: E2E login → WS → world against configured realm using a headless test 
 - [x] **R2j4** Join background work, durable completions, player retirement,
   remaining writes, upgraded connections and owner in order under one
   deadline. Exercise success, interrupted writes and forced shutdown.
-- [ ] **R2j5** Serve the restricted private HTTP routes. Connect process
+- [x] **R2j5** Serve the restricted private HTTP routes. Connect process
   startup, listener errors, signal cancellation, ownership loss, bounded
   shutdown and resource cleanup. Verify service-level success and failure
   against real PG18, HTTP and WebSocket clients (§9.9.2, §10).
