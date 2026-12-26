@@ -1000,7 +1000,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   anti-escape, destination, death and wraparound checks (§9.7.25).
 - [x] **M9-T14d2ii** Define validated travel sites and a private
   prompt. Resolve Elusion through a time-limited spoken choice.
-- [ ] **M9-T14d2iii** Deliver private spell notices to the current
+- [x] **M9-T14d2iii** Deliver private spell notices to the current
   controller, including invalid choices and timeouts.
 - [ ] **M9-T14d2iv** Supply movable prisms and shared ritual channels.
   Use the prism lifecycle for Shadow Rift with legal anchor, expiry

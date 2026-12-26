@@ -219,3 +219,21 @@ func (r *FanoutRuntime) PublishDebits(view sim.PlayerView, debits []sim.StackDeb
 	}
 	return r.SendInventory(id, updates)
 }
+
+// OnNotice is the sim's private service and spell feedback path.
+// Resolve the live controller and its handle on every delivery.
+func (r *FanoutRuntime) OnNotice(owner sim.EntityID, text string) {
+	if len(text) == 0 || len(text) > proto.MaxStringBytes || !utf8.ValidString(text) {
+		return
+	}
+	sid, ok := r.presence.Controller(owner)
+	if !ok || !r.isReady(sid) {
+		return
+	}
+	snap, err := r.presence.Snapshot(sid)
+	if err != nil || snap.EntityID != owner || snap.OwnNetID == 0 {
+		return
+	}
+	msg := proto.Said{From: uint32(snap.OwnNetID), Channel: 0, Text: text}
+	_ = r.privateFrame(sid, proto.OpcodeSaid, msg.Encode)
+}
