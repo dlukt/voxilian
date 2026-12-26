@@ -1,6 +1,6 @@
-# Voxilian Backend — Implementation Plan (v1.99)
+# Voxilian Backend — Implementation Plan (v1.100)
 
-> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.40).
+> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.41).
 > This file is the WHAT-ORDER + WHO-DOES-IT tracker.
 > If implementation discovers the spec is wrong, change the SPEC first
 > (separate commit), then implement — never silently diverge.
@@ -1072,8 +1072,24 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   Preserve fractional progress and exercise higher school gates.
 - [x] **M9-T14d6vii** Cast Defile through corpse settlement. Check
   mana, alignment, recent victims and failure paths.
-- [ ] **M9-T14e** Item creation and modification via the critical
-  transaction path. Confirm quantities, revisions and ledger effects.
+- [ ] **M9-T14e1i** Implement PostgreSQL spell item operations and
+  ledger rows with rollback and location checks (§9.7.31).
+- [ ] **M9-T14e1ii** Plan item mutations, consume generated IDs at
+  confirmation and keep all proposed effects private until commit.
+- [ ] **M9-T14e1iii** Map spell transfers into the critical Saver
+  path, adopting or retiring registrations. Verify PG and reload.
+- [ ] **M9-T14e2** Implement Create Food, Create Weapon and Spiritual
+  Hammer with expiry, equipment behavior and capacity checks.
+- [ ] **M9-T14e3** Implement Distill, Crystalize Mana and the live
+  consumption path for created potions and crystals.
+- [ ] **M9-T14e4** Implement private equipment targeting, enchantment
+  timers, identification, concealment, repair and weapon effects.
+- [ ] **M9-T14e5** Implement Remove Curse, Brittle, Shatter and Swap.
+  Verify two-party changes and protected items.
+- [ ] **M9-T14e6** Resolve Bond and Blood Inheritance through group
+  rituals. Test retention and ownership transitions.
+- [ ] **M9-T14e7** Complete spell-bearing item dispatch including
+  cast origins and targeting, and verify real item uses.
 - [ ] **M9-T14f** Audit spell coverage, validate all live school
   adapters and exercise representative learned casts on the wire.
 - [ ] **M9 exit criteria met** (`seed` from scratch reproduces full content; counts asserted in test).

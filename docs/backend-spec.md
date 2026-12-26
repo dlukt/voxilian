@@ -1,4 +1,4 @@
-# Voxilian Backend SPEC (v0.4.40)
+# Voxilian Backend SPEC (v0.4.41)
 
 > Living backend contract. See [the implementation plan](implementation-plan.md)
 > for verified work, dependencies and release gates. Requirements describe
@@ -14629,6 +14629,38 @@ gain on defeat. They belong to the caster's live session.
   progression path. This makes spells requiring |karma| > 20
   reachable in normal play.
 
+#### 9.7.31 Spell item transactions (M9-T14e1)
+
+Cast payment and release have separate outcomes (§9.7.2). A paid
+interruption cannot mint or alter an item. Release revalidates the
+caster, target, private ownership, capacity and any affected player
+before freezing both players if applicable. Use the existing critical
+transfer path (§9.8). No client opcode accepts a spell movement or
+a proposed item image. The caster is the first player in the plan.
+Follow canonical lock order independently of that order. Revalidate
+item prototype, expected revision, direct location, original quantity
+and childlessness under lock. Never retire or replace a container
+tree through magic. Enforce the wire inventory and per-stack limits
+on the final result. Use one ledger row per affected item.
+
+| Ledger kind | Operation | Requirements |
+| --- | --- | --- |
+| 20 | Conjure | A fresh, positive pack stack, specified hits and JSON object attributes, generated identity at revision zero. |
+| 21 | Modify | Keep ID, prototype, owner, quantity and slot. Replace hits and JSON attributes through root CAS. |
+| 22 | Expend | Remove a positive quantity up to the exact original count. Use negative ledger quantity. Retire a depleted location, retaining the zero-quantity instance. |
+| 23 | Swap | Exactly two reciprocal whole item movements between two players into their packs. Preserve instances and attributes and name the counterparty. |
+
+Do not mix ordinary movements with these operations. A spell may
+combine ingredient expenditure and one product, update multiple
+items, or swap two items. No mixed swap. Reuse server-authored
+stats, progression and metadata in the character snapshots. Apply
+any staged vitals change to both the durable and live image.
+Never publish an invalid or mismatched generated-ID receipt. Track
+new instance revisions and untrack retired roots before the owner
+can accept another operation. Reconcile or fence ambiguous writes.
+Only a confirmed cast gets completion and practice, exactly once.
+Autonomous expiry or periodic debits never grant practice.
+
 ### 9.8 Inventory and economy (M5–M8)
 
 * Every externally referenced object has a typed handle. Sim checks
@@ -15040,6 +15072,7 @@ Use the player's own handle as the source for private 209 replies.
 
 ## 14. Version history
 
+- v0.4.41 — define critical item changes and divide the remaining spell work.
 - v0.4.40 — specify spell effects on undead and corpses and progression past starting karma.
 - v0.4.39 — specify player-controlled creatures, copies, summoned allies and seduce.
 - v0.4.38 — define reversible illusions, creature forms and atomic feigned drops.
