@@ -3906,6 +3906,36 @@ max 32767, allows negatives):
 `item_instances.proto` references `item_protos.id` (INT, range-checked);
 character spell/skill rows reference `spell_protos`/`skill_protos` IDs.
 
+#### 8.2.1 Source and runtime manifest (M9-T1)
+
+Read the top-level `*.yaml` files in `VOX_SEED_DATA_DIR` in lexical
+order. Each is one strict YAML document with `format: 1` and optional
+`spells`, `skills`, `items`, `mobs` and `creation` sections. Reject
+unknown fields, duplicate IDs or symbolic keys within a namespace,
+missing references and nonpositive versions before opening a write
+transaction. The numeric IDs of spells and skills follow the supplied
+mechanics reference where available. Item and mob numbers are stable
+Voxilian allocations. School numbers 1–6 correspond in order to the
+six schools of the mechanics reference. These numbers must be mapped
+explicitly to the distinct simulation karma domain in §9.3a.5.
+
+Exactly one creation section specifies hometown, spawn in millimeters,
+free Blink, starter Mace and 500 Coins, and reserved and blocked names.
+Ability rows supply their own creation eligibility and starting power.
+Store the profile under the free spell's parameters so that changing
+the profile requires a version bump on that record. Store game-specific
+typed parameters in the existing JSONB columns. Shop listings belong to
+their vendor. No data migration or second catalog writer is required.
+
+`seed --check` validates offline. A normal run writes one CatalogBatch
+and reloads the repeatable-read registry. Compare every source record,
+including JSON semantics and complete vendor listings, with its stored
+value before publishing the registry. Never silently fall back to local
+defaults if a record differs or is missing. IDs retired from the source
+are not deleted by reseed and are not offered to new characters. A
+downgrade is a logged operator action restricted to the catalog owner.
+Rerunning an identical version never changes an existing row.
+
 ### 8.1 Persistence ordering and recovery (D7)
 
 **PG materialized state is the recovery source of truth. The ledger is an
