@@ -680,7 +680,7 @@ Exit: skills/HP advance by use per M59 math; trainers gate by learn points.
   persistence, injected-roll golden vectors (§9.7.6).
 - [x] **M6-T1b** Resolve catalog profiles and link successful actions
   to owner progression. Stage gains with durable, correlated completion.
-- [ ] **M6-T1c** Bounded persistence and private ability updates.
+- [x] **M6-T1c** Bounded persistence and private ability updates.
   Prove write-through and the 1–99 curve on PG.
 - [ ] **M6-T2a** Highmark HP math and eligible kill events, including
   assistance, caps, anti-buff rules and death failure boundaries.

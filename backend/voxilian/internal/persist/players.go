@@ -17,6 +17,8 @@ import (
 // lifecycle guard serializes load/release for one character. No registry
 // lock is held during I/O or owner admission.
 type Players struct {
+	Failed   func(sim.ChangeToken, error)
+	gains    sync.WaitGroup
 	store    *store.PGStore
 	engine   *sim.Engine
 	saver    *sim.Saver
@@ -177,9 +179,35 @@ func (p *Players) change(ctx context.Context, begin func() (sim.PlayerChange, er
 	if err != nil {
 		return err
 	}
+	return p.commit(ctx, c)
+}
+
+// SubmitGain never waits on the owner. Its permit is held until the
+// terminal owner reply including any necessary recovery fence.
+func (p *Players) SubmitGain(c sim.PlayerChange) bool {
+	select {
+	case p.permits <- struct{}{}:
+	default:
+		return false
+	}
+	p.gains.Add(1)
+	go func() {
+		defer p.gains.Done()
+		defer func() { <-p.permits }()
+		if err := p.commit(context.Background(), c); err != nil && p.Failed != nil {
+			p.Failed(c.Token, err)
+		}
+	}()
+	return true
+}
+
+// WaitGains joins accepted work once admission has stopped.
+func (p *Players) WaitGains() { p.gains.Wait() }
+
+func (p *Players) commit(ctx context.Context, c sim.PlayerChange) error {
 	work, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
 	defer cancel()
-	err = p.consume(work, c)
+	err := p.consume(work, c)
 	outcome := sim.ChangeCommitted
 	if err != nil {
 		outcome = sim.ChangeAborted
@@ -229,7 +257,7 @@ func (p *Players) consume(ctx context.Context, c sim.PlayerChange) error {
 		if len(c.Debits) == 0 {
 			rev, err := p.store.SaveCharacterSnapshot(ctx, snap)
 			if err != nil {
-				return nil, mapStale("pay spell", err)
+				return nil, mapStale("commit character", err)
 			}
 			expected[0].Revision = rev
 			return expected, nil

@@ -152,9 +152,11 @@ func (e *Engine) FinishPlayerChange(token ChangeToken, outcome ChangeOutcome) (P
 	if held == nil || held.token != token {
 		return PlayerView{}, ErrStaleChange
 	}
+	var changed bool
 	switch outcome {
 	case ChangeCommitted:
 		before := ent.vitals
+		changed = !slices.Equal(ent.durable.Skills, held.after.Durable.Skills) || !slices.Equal(ent.durable.Spells, held.after.Durable.Spells)
 		ent.durable = &held.after.Durable
 		ent.stomachAnchorTick = held.stomachAnchor
 		ent.actedSinceEntry = true
@@ -174,6 +176,9 @@ func (e *Engine) FinishPlayerChange(token ChangeToken, outcome ChangeOutcome) (P
 		return PlayerView{}, ErrStaleChange
 	}
 	ent.change = nil
+	if changed && e.progression.Changed != nil {
+		e.progression.Changed(ent.view())
+	}
 	if outcome == ChangeCommitted && held.cast != nil {
 		e.startPaidCast(ent, held.cast)
 	}
