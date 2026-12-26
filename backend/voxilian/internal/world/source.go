@@ -80,6 +80,7 @@ type Landmarks struct {
 // WorldSource can be shared by the owner and all streaming sessions.
 // Implementations are immutable. Query results belong to the caller.
 type WorldSource interface {
+	ValidateRelease() error
 	Info() Info
 	Landmarks() Landmarks
 	SolidAt(Vec3) bool

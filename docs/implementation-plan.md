@@ -1192,7 +1192,7 @@ Exit: both `classic` (starter region) and `procedural` (seeded) playable; portal
   and travel sites (§4.2, §9.7).
 - [x] **M10-T2aiv** Resolve live rest recovery on the owner, including
   changes of position and overlapping healing regions (§4.2, §9.4).
-- [ ] **M10-T2bi** Author the protected Underworld, install home
+- [x] **M10-T2bi** Author the protected Underworld, install home
   and Underworld placements and exercise both real death routes.
   Check the release gate and access protections (§4.3, §9.5).
 - [ ] **M10-T2bii** Validate entry against live geometry and pending

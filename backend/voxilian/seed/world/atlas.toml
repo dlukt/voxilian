@@ -3,7 +3,7 @@ version = 1
 min = [-576, -1, -256]
 max = [576, 15, 256]
 floor = "grass"
-layers = ["coast", "roads", "saltwind", "settlements", "wilds", "nodes"]
+layers = ["coast", "roads", "saltwind", "settlements", "wilds", "underworld", "nodes"]
 home = "saltwind"
 underworld = [512, 0, 0]
 
@@ -16,6 +16,11 @@ max = [576, 15, 256]
 id = 1
 min = [-576, -1, -256]
 max = [-192, 15, 256]
+
+[portal.leave_hold]
+min = [510, 0, -18]
+max = [515, 5, -15]
+destination = [0, 0, 0]
 
 [volume.underworld]
 min = [416, -1, -256]

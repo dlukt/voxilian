@@ -15,10 +15,11 @@ func (e *Engine) InstallLandmarks() error {
 	if !ok || len(e.manaNodes) != 0 {
 		return fmt.Errorf("%w: landmarks require a fresh world", world.ErrInvalidWorld)
 	}
-	l := w.Landmarks()
-	if len(l.Sites) != 6 || !world.ValidTravelSites(l.Sites) || len(l.Nodes) != 12 {
-		return fmt.Errorf("%w: need six travel sites and twelve nodes", world.ErrInvalidWorld)
+	if err := w.ValidateRelease(); err != nil {
+		return err
 	}
+	l := w.Landmarks()
+	e.deathRuntime.Home, e.deathRuntime.Underworld = l.Home, l.Underworld
 	for _, n := range l.Nodes {
 		if _, err := e.AddManaNode(ManaNode(n)); err != nil {
 			return fmt.Errorf("install node %d: %w", n.ID, err)
