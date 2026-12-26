@@ -74,3 +74,27 @@ func TestBestiaryAntToFlytrap(t *testing.T) {
 		t.Fatal(spider)
 	}
 }
+
+func TestBestiaryFrogmanToPrincessTroop(t *testing.T) {
+	b := bestiaryBatch(t, 1024, 1046)
+	ghost := b[1026]
+	if ghost.Flags&(sim.MobFast|sim.MobUndead|sim.MobIncorporeal) != sim.MobFast|sim.MobUndead|sim.MobIncorporeal || !slices.Equal(ghost.Spells, []sim.MobSpell{{ID: 5, Chance: 25}}) || sim.ResolveResistance(ghost.Resists, sim.DamageSignature{Weapon: uint32(sim.ResistWeaponNonMagic)}) != 90 {
+		t.Fatal(ghost)
+	}
+	rat := b[1027]
+	if rat.LootTID != "rat" || !slices.ContainsFunc(rat.Loot, func(d sim.LootEntry) bool { return d.Item == 2 && d.CoinsByLevel && d.Chance == 1000 }) {
+		t.Fatal(rat)
+	}
+	lich := b[1034]
+	if lich.Level != 200 || lich.Difficulty != 9 || lich.Karma != -100 || lich.Attack.Spell != uint32(sim.ResistSpellUnholy) || lich.EnchantChance != 10 || lich.EnchantStrength != 10 || lich.Flags&sim.MobHyperAggro == 0 {
+		t.Fatal(lich)
+	}
+	orc := b[1043]
+	if orc.LootTID != "orc" || orc.Loot[0].Item != 1014 || orc.Loot[0].Chance != 4000 {
+		t.Fatal(orc)
+	}
+	wizard := b[1045]
+	if wizard.Mana != 19 || !slices.Equal(wizard.Spells, []sim.MobSpell{{ID: 39, Chance: 10}, {ID: 68, Chance: 5}, {ID: 102, Chance: 10}, {ID: 117, Chance: 40}, {ID: 168, Chance: 35}}) {
+		t.Fatal(wizard)
+	}
+}

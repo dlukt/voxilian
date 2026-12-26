@@ -1,0 +1,544 @@
+format: 1
+mobs:
+  - id: 1024
+    key: frogman
+    version: 1
+    role: hostile
+    level: 70
+    difficulty: 5
+    karma: 80
+    attack: pierce
+    flags: [karma_aggro]
+    resists: {mundane: 65, unholy: -30, cold: -10}
+    loot_tid: frogman
+    enchant_chance: 3
+    enchant_strength: 5
+    loot: &frogman
+      - {item: 1002, min: 1, max: 1, chance: 2400} # bluemushroom
+      - {item: 1013, min: 1, max: 1, chance: 2400} # mushroom
+      - {item: 1006, min: 1, max: 1, chance: 2400} # elderberry
+      - {item: 1008, min: 1, max: 1, chance: 900} # entrootberry
+      - {item: 1016, min: 1, max: 1, chance: 900} # purplemushroom
+      - {item: 1003, min: 1, max: 1, chance: 500} # darkangelfeather
+      - {item: 3003, min: 1, max: 1, chance: 400} # inkycap
+      - {item: 4016, min: 1, max: 1, chance: 100} # magicshieldpotion
+    spawns: [{x: 25, y: 0, z: 164, radius: 9, count: 3, respawn: 55}]
+
+  - id: 1025
+    key: fungus_beast
+    version: 1
+    role: hostile
+    level: 50
+    difficulty: 1
+    karma: 10
+    attack: hit
+    flags: [aggressive, wizard_killer, slow]
+    resists: {cold: 60, pierce: 60, thrust: 60}
+    loot_tid: medium
+    enchant_chance: 1
+    enchant_strength: 1
+    loot: &medium
+      - {item: 1006, min: 1, max: 1, chance: 3000} # elderberry
+      - {item: 1018, min: 1, max: 1, chance: 1700} # redmushroom
+      - {item: 1002, min: 1, max: 1, chance: 1700} # bluemushroom
+      - {item: 1016, min: 1, max: 1, chance: 1000} # purplemushroom
+      - {item: 1022, min: 1, max: 1, chance: 1000} # snack
+      - {item: 1020, min: 1, max: 1, chance: 1000} # sapphire
+      - {item: 1007, min: 1, max: 1, chance: 600} # emerald
+    spawns: [{x: 42, y: 0, z: -30, radius: 6, count: 2, respawn: 20}]
+
+  - id: 1026
+    key: ghost
+    version: 1
+    role: hostile
+    level: 200
+    difficulty: 5
+    karma: -100
+    attack: hit
+    flags: [aggressive, flee, wizard_killer, incorporeal, fast, undead]
+    mana: 20
+    spells: {5: 25}
+    resists: {fire: 90, cold: 90, unholy: 90, acid: 90, mundane: 90, magic: -50, holy: -50}
+    loot_tid: ghost
+    enchant_chance: 7
+    enchant_strength: 6
+    loot: &ghost
+      - {item: 2006, min: 1, max: 1, chance: 1000} # mysticsword
+      - {item: 2507, min: 1, max: 1, chance: 1000} # ringinvisibility
+      - {item: 2321, min: 1, max: 1, chance: 1000} # gauntlet
+      - {item: 2304, min: 1, max: 1, chance: 1000} # platearmor
+      - {item: 2403, min: 1, max: 1, chance: 1000} # knightshield
+      - {item: 3052, min: 1, max: 1, chance: 900} # finelute
+      - {item: 2005, min: 1, max: 1, chance: 700} # scimitar
+      - {item: 4214, min: 1, max: 1, chance: 700} # vampirewand
+      - {item: 2308, min: 1, max: 1, chance: 500} # disciplerobe
+      - {item: 1004, min: 1, max: 1, chance: 500} # diamond
+      - {item: 1019, min: 1, max: 1, chance: 500} # ruby
+      - {item: 4210, min: 1, max: 1, chance: 500} # lightningwand
+      - {item: 4205, min: 1, max: 1, chance: 400} # firewand
+      - {item: 4208, min: 1, max: 1, chance: 200} # holdwand
+      - {item: 4110, min: 1, max: 1, chance: 100} # trucescroll
+    spawns: [{x: -430, y: 0, z: -104, radius: 6, count: 1, respawn: 200}]
+
+  - id: 1027
+    key: giant_rat
+    version: 1
+    role: hostile
+    level: 30
+    difficulty: 1
+    karma: -20
+    attack: claw
+    flags: [aggressive, switch, fast]
+    resists: {fire: -20, bludgeon: -10, slash: 20}
+    loot_tid: rat
+    loot: &rat
+      - {item: 4, min: 1, max: 1, chance: 3000} # herbs
+      - {item: 1013, min: 1, max: 1, chance: 2000} # mushroom
+      - {item: 1006, min: 1, max: 1, chance: 1500} # elderberry
+      - {item: 1022, min: 1, max: 1, chance: 1500} # snack
+      - {item: 2, coins_by_level: true, chance: 1000} # money
+      - {item: 1002, min: 1, max: 1, chance: 500} # bluemushroom
+      - {item: 1018, min: 1, max: 1, chance: 500} # redmushroom
+    spawns: [{x: 44, y: 0, z: 0, radius: 6, count: 3, respawn: 15}]
+
+  - id: 1028
+    key: ground_worm
+    version: 1
+    role: hostile
+    level: 100
+    difficulty: 5
+    karma: 30
+    attack: hit+acid
+    flags: [aggressive, fast]
+    resists: {magic: -20, bludgeon: -30, acid: 70, quake: 50}
+    loot_tid: tough
+    enchant_chance: 2
+    enchant_strength: 5
+    loot: &tough
+      - {item: 1018, min: 1, max: 1, chance: 2500} # redmushroom
+      - {item: 1002, min: 1, max: 1, chance: 2000} # bluemushroom
+      - {item: 1022, min: 1, max: 1, chance: 1600} # snack
+      - {item: 1007, min: 1, max: 1, chance: 1000} # emerald
+      - {item: 1020, min: 1, max: 1, chance: 800} # sapphire
+      - {item: 1004, min: 1, max: 1, chance: 600} # diamond
+      - {item: 1001, min: 1, max: 1, chance: 600} # bluedragonscale
+      - {item: 1019, min: 1, max: 1, chance: 400} # ruby
+      - {item: 3003, min: 1, max: 1, chance: 400} # inkycap
+      - {item: 4109, min: 1, max: 1, chance: 100} # martyrscroll
+    spawns: [{x: 139, y: 0, z: 107, radius: 9, count: 2, respawn: 50}]
+
+  - id: 1029
+    key: ground_worm_larva
+    version: 1
+    role: hostile
+    level: 35
+    difficulty: 3
+    karma: -10
+    attack: hit+acid
+    flags: [karma_aggro, slow]
+    resists: {magic: -20, bludgeon: -30, acid: 70, quake: 50}
+    loot_tid: worm_larva
+    loot: &worm_larva
+      - {item: 1013, min: 1, max: 1, chance: 3000} # mushroom
+      - {item: 2, coins_by_level: true, chance: 2000} # money
+      - {item: 4, min: 1, max: 1, chance: 2000} # herbs
+      - {item: 1018, min: 1, max: 1, chance: 2000} # redmushroom
+      - {item: 1014, min: 1, max: 1, chance: 500} # orctooth
+      - {item: 1020, min: 1, max: 1, chance: 500} # sapphire
+    spawns: [{x: 103, y: 0, z: 71, radius: 7, count: 3, respawn: 25}]
+
+  - id: 1030
+    key: ground_worm_queen
+    version: 1
+    role: hostile
+    level: 130
+    difficulty: 7
+    karma: -30
+    attack: hit+acid
+    flags: [hyperaggro, slow]
+    resists: {magic: -20, bludgeon: -30, acid: 70, quake: 50}
+    loot_tid: worm_queen
+    loot: &worm_queen
+      - {item: 1002, min: 1, max: 1, chance: 1300} # bluemushroom
+      - {item: 1004, min: 1, max: 1, chance: 1000} # diamond
+      - {item: 1007, min: 1, max: 1, chance: 1000} # emerald
+      - {item: 2002, min: 1, max: 1, chance: 1000} # hammer
+      - {item: 2302, min: 1, max: 1, chance: 500} # chainarmor
+      - {item: 1020, min: 1, max: 1, chance: 500} # sapphire
+      - {item: 1019, min: 1, max: 1, chance: 500} # ruby
+      - {item: 3003, min: 1, max: 1, chance: 500} # inkycap
+      - {item: 2, coins_by_level: true, chance: 500} # money
+      - {item: 2001, min: 1, max: 1, chance: 400} # axe
+      - {item: 2312, min: 1, max: 1, chance: 400} # simplehelm
+      - {item: 2003, min: 1, max: 1, chance: 400} # longsword
+      - {item: 2402, min: 1, max: 1, chance: 400} # goldshield
+      - {item: 2401, min: 1, max: 1, chance: 400} # metalshield
+      - {item: 2321, min: 1, max: 1, chance: 300} # gauntlet
+      - {item: 1016, min: 1, max: 1, chance: 300} # purplemushroom
+      - {item: 2303, min: 1, max: 1, chance: 200} # scalearmor
+      - {item: 1024, min: 1, max: 1, chance: 200} # uncutseraphym
+      - {item: 2506, min: 1, max: 1, chance: 100} # berserkerring
+      - {item: 2304, min: 1, max: 1, chance: 100} # platearmor
+    spawns: [{x: 186, y: 0, z: 120, radius: 7, count: 1, respawn: 180}]
+
+  - id: 1031
+    key: guard
+    version: 1
+    role: hostile
+    level: 100
+    difficulty: 5
+    karma: 100
+    attack: bite
+    flags: [fast]
+    spawns: [{x: 31, y: 0, z: 11, radius: 3, count: 1, respawn: 25}]
+
+  - id: 1032
+    key: iceperson
+    version: 1
+    role: hostile
+    level: 90
+    difficulty: 8
+    karma: 75
+    attack: pierce+cold
+    flags: [flee, regroup, wizard_killer, karma_aggro, slow]
+    resists: {cold: 99, pierce: 40, thrust: 30, shock: 20, spell: 20, slash: 20, bludgeon: -10, acid: -10, quake: -20, fire: -30}
+    loot_tid: ice_person
+    enchant_chance: 4
+    enchant_strength: 6
+    loot: &ice_person
+      - {item: 3006, min: 1, max: 1, chance: 3000} # waterskin
+      - {item: 1020, min: 1, max: 1, chance: 2500} # sapphire
+      - {item: 1004, min: 1, max: 1, chance: 2500} # diamond
+      - {item: 3003, min: 1, max: 1, chance: 1000} # inkycap
+      - {item: 1016, min: 1, max: 1, chance: 500} # purplemushroom
+      - {item: 2502, min: 1, max: 1, chance: 500} # firering
+    spawns: [{x: 239, y: 0, z: -146, radius: 10, count: 2, respawn: 70}]
+
+  - id: 1033
+    key: kriipa
+    version: 1
+    role: hostile
+    level: 160
+    difficulty: 6
+    karma: -50
+    attack: slash
+    flags: [aggressive, hyperaggro, fast]
+    resists: {cold: 30, shock: -20, fire: 30, slash: -25, nerudite: -25}
+    loot_tid: dragonfly
+    enchant_chance: 3
+    enchant_strength: 3
+    loot: &dragonfly
+      - {item: 1005, min: 1, max: 1, chance: 3000} # dragonflyeye
+      - {item: 1025, min: 1, max: 1, chance: 2000} # webmoss
+      - {item: 3002, min: 1, max: 1, chance: 2000} # meatpie
+      - {item: 1017, min: 1, max: 1, chance: 1500} # rainbowfern
+      - {item: 2, coins_by_level: true, chance: 700} # money
+      - {item: 1012, min: 1, max: 1, chance: 700} # kriipaclaw
+      - {item: 1026, min: 1, max: 1, chance: 100} # yrxlsap
+    spawns: [{x: -438, y: 0, z: -44, radius: 8, count: 1, respawn: 100}]
+
+  - id: 1034
+    key: lich
+    version: 1
+    role: hostile
+    level: 200
+    difficulty: 9
+    karma: -100
+    attack: hit+unholy
+    flags: [aggressive, flee, switch, wizard_killer, hyperaggro, fast, incorporeal, undead]
+    mana: 20
+    spells: {46: 15}
+    resists: {spell: 60, weapon: 60, nerudite: -20, bludgeon: -20, silver: -60, cold: 90, unholy: 90, acid: 30, shock: -20, fire: -20, holy: -40, hunter: -90}
+    loot_tid: lich
+    enchant_chance: 10
+    enchant_strength: 10
+    loot: &lich
+      - {item: 2314, min: 1, max: 1, chance: 2000} # ivycirclet
+      - {item: 2005, min: 1, max: 1, chance: 1500} # scimitar
+      - {item: 2304, min: 1, max: 1, chance: 1000} # platearmor
+      - {item: 2003, min: 1, max: 1, chance: 1000} # longsword
+      - {item: 2404, min: 1, max: 1, chance: 1000} # orcshield
+      - {item: 2403, min: 1, max: 1, chance: 1000} # knightshield
+      - {item: 2006, min: 1, max: 1, chance: 500} # mysticsword
+      - {item: 2507, min: 1, max: 1, chance: 500} # ringinvisibility
+      - {item: 2502, min: 1, max: 1, chance: 500} # firering
+      - {item: 4212, min: 1, max: 1, chance: 500} # seducewand
+      - {item: 4201, min: 1, max: 1, chance: 500} # blindwand
+    spawns: [{x: -517, y: 0, z: -146, radius: 7, count: 1, respawn: 300}]
+
+  - id: 1035
+    key: living_statue
+    version: 1
+    role: hostile
+    level: 75
+    difficulty: 5
+    karma: -40
+    attack: slash
+    flags: [immobile]
+    loot_tid: medium_tough
+    enchant_chance: 1
+    enchant_strength: 4
+    loot: &medium_tough
+      - {item: 1018, min: 1, max: 1, chance: 3000} # redmushroom
+      - {item: 1022, min: 1, max: 1, chance: 1600} # snack
+      - {item: 1016, min: 1, max: 1, chance: 1500} # purplemushroom
+      - {item: 1007, min: 1, max: 1, chance: 1000} # emerald
+      - {item: 1020, min: 1, max: 1, chance: 1000} # sapphire
+      - {item: 1002, min: 1, max: 1, chance: 800} # bluemushroom
+      - {item: 1004, min: 1, max: 1, chance: 200} # diamond
+      - {item: 1019, min: 1, max: 1, chance: 200} # ruby
+      - {item: 2301, min: 1, max: 1, chance: 200} # leatherarmor
+      - {item: 2003, min: 1, max: 1, chance: 100} # longsword
+      - {item: 2002, min: 1, max: 1, chance: 100} # hammer
+      - {item: 2001, min: 1, max: 1, chance: 100} # axe
+      - {item: 2302, min: 1, max: 1, chance: 100} # chainarmor
+      - {item: 4108, min: 1, max: 1, chance: 100} # lightscroll
+    spawns: [{x: -376, y: 0, z: -94, radius: 0, count: 1, respawn: 60}]
+
+  - id: 1036
+    key: lupogg
+    version: 1
+    role: hostile
+    level: 105
+    difficulty: 9
+    karma: 75
+    attack: bite
+    flags: [aggressive, wizard_killer, slow]
+    resists: {weapon: 70, cold: 90, shock: 90, acid: -20, fire: -10, slash: -10, nerudite: -25}
+    loot_tid: very_tough
+    enchant_chance: 2
+    enchant_strength: 8
+    loot: &very_tough
+      - {item: 1002, min: 1, max: 1, chance: 2500} # bluemushroom
+      - {item: 3003, min: 1, max: 1, chance: 1400} # inkycap
+      - {item: 1016, min: 1, max: 1, chance: 1200} # purplemushroom
+      - {item: 1020, min: 1, max: 1, chance: 1200} # sapphire
+      - {item: 1004, min: 1, max: 1, chance: 900} # diamond
+      - {item: 1019, min: 1, max: 1, chance: 700} # ruby
+      - {item: 1001, min: 1, max: 1, chance: 700} # bluedragonscale
+      - {item: 1003, min: 1, max: 1, chance: 500} # darkangelfeather
+      - {item: 4003, min: 1, max: 1, chance: 300} # cloakpotion
+      - {item: 4208, min: 1, max: 1, chance: 200} # holdwand
+      - {item: 2006, min: 1, max: 1, chance: 100} # mysticsword
+      - {item: 2304, min: 1, max: 1, chance: 100} # platearmor
+      - {item: 3054, min: 1, max: 1, chance: 100} # key
+      - {item: 4104, min: 1, max: 1, chance: 100} # earthquakescroll
+    spawns: [{x: 251, y: 0, z: 156, radius: 9, count: 2, respawn: 90}]
+
+  - id: 1037
+    key: lupogg_king
+    version: 1
+    role: hostile
+    level: 200
+    difficulty: 9
+    karma: 0
+    attack: claw
+    flags: [aggressive, wizard_killer, hyperaggro, slow]
+    mana: 20
+    spells: {14: 10, 47: 10}
+    resists: {weapon: 40, pierce: 90, cold: 90, shock: 90, acid: -20, fire: -20, nerudite: -40}
+    loot_tid: lupogg_king
+    enchant_chance: 10
+    enchant_strength: 10
+    loot: &lupogg_king
+      - {item: 2003, min: 1, max: 1, chance: 2000} # longsword
+      - {item: 2005, min: 1, max: 1, chance: 2000} # scimitar
+      - {item: 2304, min: 1, max: 1, chance: 1000} # platearmor
+      - {item: 2314, min: 1, max: 1, chance: 1000} # ivycirclet
+      - {item: 2404, min: 1, max: 1, chance: 1000} # orcshield
+      - {item: 2403, min: 1, max: 1, chance: 800} # knightshield
+      - {item: 2507, min: 1, max: 1, chance: 500} # ringinvisibility
+      - {item: 2503, min: 1, max: 1, chance: 500} # acidring
+      - {item: 2006, min: 1, max: 1, chance: 400} # mysticsword
+      - {item: 3052, min: 1, max: 1, chance: 300} # finelute
+      - {item: 4021, min: 1, max: 1, chance: 300} # resistacidpotion
+      - {item: 2522, min: 1, max: 1, chance: 100} # jalanecklace
+      - {item: 4102, min: 1, max: 1, chance: 100} # discordscroll
+    spawns: [{x: 312, y: 0, z: 192, radius: 9, count: 1, respawn: 300}]
+
+  - id: 1038
+    key: mollusk_monster
+    version: 1
+    role: hostile
+    level: 150
+    difficulty: 7
+    karma: 90
+    attack: bludgeon
+    resists: {magic: -10, bludgeon: 30, quake: 50}
+    loot_tid: tough
+    enchant_chance: 2
+    enchant_strength: 5
+    loot: *tough
+    spawns: [{x: 137, y: 0, z: 160, radius: 9, count: 2, respawn: 70}]
+
+  - id: 1039
+    key: mummy
+    version: 1
+    role: hostile
+    level: 25
+    difficulty: 2
+    karma: -20
+    attack: hit
+    flags: [aggressive, flee, slow, undead]
+    resists: {unholy: 20, holy: -20, weapon: -20}
+    loot_tid: newbie_area
+    loot: &newbie_area
+      - {item: 1018, min: 1, max: 1, chance: 3000} # redmushroom
+      - {item: 1008, min: 1, max: 1, chance: 2000} # entrootberry
+      - {item: 1019, min: 1, max: 1, chance: 1500} # ruby
+      - {item: 1022, min: 1, max: 1, chance: 1500} # snack
+      - {item: 1014, min: 1, max: 1, chance: 1000} # orctooth
+      - {item: 1, min: 1, max: 1, chance: 700} # mace
+      - {item: 4, min: 1, max: 1, chance: 300} # herbs
+    spawns: [{x: 48, y: 0, z: 26, radius: 6, count: 2, respawn: 20}]
+
+  - id: 1040
+    key: mummy_no_treasure
+    version: 1
+    role: hostile
+    level: 25
+    difficulty: 2
+    karma: -20
+    attack: hit
+    flags: [aggressive, flee, slow, undead]
+    resists: {unholy: 20, holy: -20, weapon: -20}
+    spawns: [{x: 68, y: 0, z: 31, radius: 5, count: 2, respawn: 18}]
+
+  - id: 1041
+    key: narthyl_worm
+    version: 1
+    role: hostile
+    level: 120
+    difficulty: 7
+    karma: 0
+    attack: pierce
+    flags: [aggressive, hyperaggro, slow]
+    resists: {pierce: 70, thrust: 70, unholy: 70, shock: 70, fire: 70, holy: -20}
+    loot_tid: narthyl_worm
+    enchant_chance: 4
+    enchant_strength: 7
+    loot: &narthyl_worm
+      - {item: 1001, min: 1, max: 1, chance: 1500} # bluedragonscale
+      - {item: 1003, min: 1, max: 1, chance: 1500} # darkangelfeather
+      - {item: 4017, min: 1, max: 1, chance: 1000} # nightvisionpotion
+      - {item: 4015, min: 1, max: 1, chance: 1000} # karaholscursepotion
+      - {item: 4003, min: 1, max: 1, chance: 1000} # cloakpotion
+      - {item: 2502, min: 1, max: 1, chance: 500} # firering
+      - {item: 2504, min: 1, max: 1, chance: 500} # coldring
+      - {item: 2505, min: 1, max: 1, chance: 500} # shockring
+      - {item: 2506, min: 1, max: 1, chance: 500} # berserkerring
+      - {item: 4026, min: 1, max: 1, chance: 500} # resistshockpotion
+      - {item: 4011, min: 1, max: 1, chance: 500} # feigndeathpotion
+      - {item: 4024, min: 1, max: 1, chance: 500} # resistmagicpotion
+      - {item: 4002, min: 1, max: 1, chance: 500} # baitpotion
+    spawns: [{x: 239, y: 0, z: 90, radius: 8, count: 2, respawn: 70}]
+
+  - id: 1042
+    key: necromancer_troop
+    version: 1
+    role: hostile
+    level: 60
+    difficulty: 4
+    karma: 0
+    attack: slash
+    flags: [regroup, undead]
+    spawns: [{x: -59, y: 0, z: 58, radius: 7, count: 2, respawn: 45}]
+
+  - id: 1043
+    key: orc
+    version: 1
+    role: hostile
+    level: 45
+    difficulty: 6
+    karma: -40
+    attack: slash
+    flags: [aggressive, flee, switch]
+    resists: {unholy: 40, pierce: 40, slash: 20, holy: -25}
+    loot_tid: orc
+    enchant_chance: 5
+    enchant_strength: 1
+    loot: &orc
+      - {item: 1014, min: 1, max: 1, chance: 4000} # orctooth
+      - {item: 1016, min: 1, max: 1, chance: 2000} # purplemushroom
+      - {item: 2005, min: 1, max: 1, chance: 1600} # scimitar
+      - {item: 2401, min: 1, max: 1, chance: 1000} # metalshield
+      - {item: 2301, min: 1, max: 1, chance: 500} # leatherarmor
+      - {item: 2521, min: 1, max: 1, chance: 300} # shadowamulet
+      - {item: 2508, min: 1, max: 1, chance: 300} # ringoflethargy
+      - {item: 2, coins_by_level: true, chance: 200} # money
+      - {item: 4101, min: 1, max: 1, chance: 100} # darknessscroll
+    spawns: [{x: 105, y: 0, z: -53, radius: 8, count: 3, respawn: 35}]
+
+  - id: 1044
+    key: orc_pit_boss
+    version: 1
+    role: hostile
+    level: 115
+    difficulty: 7
+    karma: -90
+    attack: slash
+    flags: [aggressive, switch, hyperaggro, fast]
+    resists: {spell: 40, unholy: 40, pierce: 40, slash: 20, magic: -25, holy: -50}
+    loot_tid: orc_chief
+    enchant_chance: 6
+    enchant_strength: 6
+    loot: &orc_chief
+      - {item: 1014, min: 1, max: 1, chance: 4000} # orctooth
+      - {item: 2005, min: 1, max: 1, chance: 1200} # scimitar
+      - {item: 2201, min: 20, max: 20, chance: 1200} # arrow
+      - {item: 2305, min: 1, max: 1, chance: 900} # neruditearmor
+      - {item: 2007, min: 1, max: 1, chance: 900} # neruditesword
+      - {item: 3057, min: 1, max: 1, chance: 400} # orechunk
+      - {item: 1024, min: 1, max: 1, chance: 300} # uncutseraphym
+      - {item: 3053, min: 1, max: 1, chance: 200} # flask
+      - {item: 2404, min: 1, max: 1, chance: 200} # orcshield
+      - {item: 2304, min: 1, max: 1, chance: 200} # platearmor
+      - {item: 2, coins_by_level: true, chance: 200} # money
+      - {item: 4208, min: 1, max: 1, chance: 100} # holdwand
+      - {item: 4201, min: 1, max: 1, chance: 100} # blindwand
+      - {item: 4106, min: 1, max: 1, chance: 100} # heatscroll
+    spawns: [{x: -392, y: 0, z: -38, radius: 7, count: 1, respawn: 180}]
+
+  - id: 1045
+    key: orc_wizard
+    version: 1
+    role: hostile
+    level: 80
+    difficulty: 7
+    karma: -60
+    attack: bludgeon
+    flags: [aggressive, flee, hyperaggro]
+    mana: 19
+    spells: {39: 10, 68: 5, 102: 10, 117: 40, 168: 35}
+    resists: {unholy: 40, pierce: 40, slash: 40, holy: -25}
+    loot_tid: orc_wizard
+    enchant_chance: 8
+    enchant_strength: 4
+    loot: &orc_wizard
+      - {item: 1014, min: 1, max: 1, chance: 3500} # orctooth
+      - {item: 1024, min: 1, max: 1, chance: 1000} # uncutseraphym
+      - {item: 4213, min: 1, max: 1, chance: 800} # slitherwand
+      - {item: 1005, min: 1, max: 1, chance: 600} # dragonflyeye
+      - {item: 1023, min: 1, max: 1, chance: 600} # solagh
+      - {item: 1016, min: 1, max: 1, chance: 600} # purplemushroom
+      - {item: 2407, min: 1, max: 1, chance: 500} # torch
+      - {item: 2308, min: 1, max: 1, chance: 400} # disciplerobe
+      - {item: 2321, min: 1, max: 1, chance: 400} # gauntlet
+      - {item: 3053, min: 1, max: 1, chance: 400} # flask
+      - {item: 3055, min: 1, max: 1, chance: 300} # lute
+      - {item: 1015, min: 1, max: 1, chance: 300} # polishedseraphym
+      - {item: 2, coins_by_level: true, chance: 200} # money
+      - {item: 4215, min: 1, max: 1, chance: 200} # staffofjolting
+      - {item: 4103, min: 1, max: 1, chance: 200} # dispellillusionscroll
+    spawns: [{x: -350, y: 0, z: -32, radius: 7, count: 2, respawn: 80}]
+
+  - id: 1046
+    key: princess_troop
+    version: 1
+    role: hostile
+    level: 50
+    difficulty: 2
+    karma: 0
+    attack: slash
+    flags: [regroup]
+    spawns: [{x: 48, y: 0, z: -63, radius: 8, count: 2, respawn: 40}]
