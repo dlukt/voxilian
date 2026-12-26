@@ -1,6 +1,6 @@
-# Voxilian Backend — Implementation Plan (v1.114)
+# Voxilian Backend — Implementation Plan (v1.115)
 
-> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.54).
+> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.55).
 > This file is the WHAT-ORDER + WHO-DOES-IT tracker.
 > If implementation discovers the spec is wrong, change the SPEC first
 > (separate commit), then implement — never silently diverge.
@@ -1224,7 +1224,29 @@ Exit: both `classic` (starter region) and `procedural` (seeded) playable; portal
 - [x] **M10-T3c** Regenerate fixed seed and chunk vectors in headless
   Godot from the shared layout files and compare with the Go
   server, including high unsigned seed bits (§4.5).
-- [ ] **M10-T4** Real baseline integration: swap M3's fake `BaselineProvider` (completed by T4a/T4b) for real cells/chunks/vendors; `world_ready` barrier + reconnect-mid-stream recovery + bandwidth-vs-low-end-budget measurement. Spec: §6.1, §6.3, §7.1.
+- [ ] **M10-T4a** Reserve player identity outside gameplay during the
+  baseline. Test duplicate admission, activation, disconnect and
+  inactive timers, combat and gate triggers (§4.6, §7.3.5).
+- [ ] **M10-T4b** Capture coherent presentation cells, assign detached
+  handles and build real 203 and 220 messages. Commit the same handles
+  atomically with Presence after the barrier (§4.6, §6.1, §7.2).
+- [ ] **M10-T4c** Encode immutable classic terrain, pace 218 by tick and
+  byte budget and send complete entry streams. Test exact accounting,
+  procedural omission, cancellation and send failures (§4.6, §7.1).
+- [ ] **M10-T4d** Bind staged player and baseline to WorldSessionRuntime.
+  Reconcile changed presentations without duplicate creates or listings,
+  then activate. Verify rollback and physical ready ordering in both
+  modes through real WebSockets (§4.6, §7.3.5).
+- [ ] **M10-T4e** Send live full-cell snapshots on coverage changes and
+  reconcile departures using the same handles. Keep combat and
+  movement working with entering and exiting cells (§4.6, §7.4).
+- [ ] **M10-T4f** Stream entering classic chunks with bounded session
+  state, cancel obsolete coverage and drain on teardown. Check slow
+  viewers, rapid swaps, respawn and reconnect (§4.6, §7.1).
+- [ ] **M10-T4g** Trace disconnect during a real stream, reconnection
+  and a complete portal round trip with population and listings in
+  both modes. Measure emitted bytes and cadence against the terrain
+  budget. Record reproducible evidence (§4.6, §12).
 - [ ] **M10 exit criteria met** (walk classic→portal→dungeon with zero session breaks, traced in test).
 
 ## M11 — Keycloak integration + auth hardening (backend-only; Godot PKCE handshake lives in a separate client plan)

@@ -1,4 +1,4 @@
-# Voxilian Backend SPEC (v0.4.54)
+# Voxilian Backend SPEC (v0.4.55)
 
 > Living backend contract. See [the implementation plan](implementation-plan.md)
 > for verified work, dependencies and release gates. Requirements describe
@@ -340,6 +340,63 @@ chunks travel over the network.
 Compare full material arrays, including signed cell boundaries, zero
 seed and seeds with bit 63 set. Require every spawn, service and
 portal route in §4.2–4.4 to remain viable.
+
+### 4.6 Streaming and entry cutover (M10-T4)
+
+Preserve §7.3.5's physical ordering and account guard. On servers with
+a real world, stage a fully validated, detached player before the
+successful 217. Hold the character binding and a never-reused entity
+ID. Exclude it from resident cells, ordinary commands, AI, gate
+triggers, timers, public presentation and saves during loading.
+Abort releases the reservation and registered revisions. Start fresh
+gameplay deadlines when admitting the player after physical 219 and
+CompleteEnterWorld. Teardown must also handle a failed partial commit.
+
+* Use one consistent read of the public presentation index for the
+  current district-filtered cells, including static world objects.
+  Add the reserved player's presentation. Prepare an unpublished
+  epoch with own handle 1. Issue other handles in ascending entity
+  ID order, sharing §7.2's allocator for later inventory and deltas.
+  Limit one cell snapshot to a valid §6 frame. Reject overflow before
+  publishing partial state. Use only public wire fields and local IDs.
+* Send 203 for every covered cell, even empty ones, in canonical
+  cell order with entries sorted by entity ID. Send matching 220 for
+  each listed service after its introduction. In classic mode send
+  the four §4.1 fragments of every cell in chunk index order. Wait
+  for physical write of every baseline message through the normal
+  reliable writer. Only then write 219. No live visibility,
+  dispatchable handles or gameplay before that barrier.
+* Activate those exact handles and compare with current presentations.
+  Retire missing entities with 206, send 204 for newcomers, reconcile
+  movement and apply viewer-dependent visual stats. Keep §9.7's
+  appearance projection and always send the private HUD, inventory
+  and learned abilities. A baseline entry already introduces that
+  handle, so never send a redundant create or shop listing. Preserve
+  ordering with concurrent movement, public spawns and removals.
+* In play, a center-cell change diffs subscriptions. For every newly
+  entered cell send a full 203, retaining matching issued handles.
+  Introduce new entities in that snapshot before dependent deltas.
+  Send 206 only for departures and keep 204 for new entities in
+  existing coverage. Send 220 on first visibility. Clients discard
+  departed cells and ignore terrain outside their current coverage.
+  Apply the same rules to portals, spells and respawn. A client
+  invalidates the entire prior epoch on leave or connection loss.
+* Pace reliable 218 per session across entry and live streaming.
+  Admit at most 8 fragments per simulation tick and 6144 complete
+  Voxilian frame bytes per 50 ms window. Do not accumulate idle
+  credit. A larger single fragment consumes a window alone and
+  charges enough successive windows to cover its full size.
+  This sets a server-side design target of 983040 bit/s sustained
+  terrain traffic, excluding transport overhead. Measure separately
+  from entity traffic and client decoding or rendering. Real hardware
+  measurements remain a release check. Other reliable and state
+  traffic keeps §7.1's rules. Procedural mode emits no 218.
+* Never block the simulation or shared fanout loop on network I/O or
+  pacing. Keep at most one live terrain sender per session with
+  bounded work for current coverage only. Replace obsolete work,
+  preserve progress for retained cells and stop on exit. Reconnect
+  always starts a fresh, complete baseline. Retain the slow-client
+  and cancellation rules of §7.1.
 
 ## 5. Sim loop & tick rates (ported from M59, adapted)
 
@@ -15627,6 +15684,7 @@ Use the player's own handle as the source for private 209 replies.
 
 ## 14. Version history
 
+- v0.4.55 — specify staged entry, reliable world streaming, paced terrain and catch-up.
 - v0.4.54 — pin procedural terrain v1 and its cross-engine parity checks.
 - v0.4.53 — specify the Western Vaults, continuous gate traversal and district visibility.
 - v0.4.52 — specify atomic Underworld exits and recovery through the live atlas.
