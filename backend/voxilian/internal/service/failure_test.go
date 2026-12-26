@@ -193,3 +193,13 @@ func TestWorldFatalWorker(t *testing.T) {
 	}
 	assertMetrics(t, r, `voxilian_persistence_total{operation="mob_kill",outcome="failed"} 1`)
 }
+
+func TestWorldFanoutMetrics(t *testing.T) {
+	r := testWorld(t)
+	assertMetrics(t, r, "voxilian_fanout_queue_depth 0", "voxilian_fanout_queue_capacity 1024", "voxilian_fanout_movement_drops_total 0")
+	r.live.Close()
+	r.live.FanoutRuntime.OnMovement(sim.MovementUpdate{})
+	assertMetrics(t, r, "voxilian_fanout_queue_depth 0", "voxilian_fanout_movement_drops_total 1")
+	other := testWorld(t)
+	assertMetrics(t, other, "voxilian_fanout_movement_drops_total 0")
+}

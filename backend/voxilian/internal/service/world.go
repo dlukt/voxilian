@@ -70,6 +70,7 @@ func assemble(ctx context.Context, b *environment) (*worldRuntime, error) {
 		fan.Close()
 		return nil, err
 	}
+	r.metrics.WatchFanout(gateway.FanoutEventCapacity, fan.MovementQueueDepth, fan.DroppedMovementUpdates)
 	return r, nil
 }
 

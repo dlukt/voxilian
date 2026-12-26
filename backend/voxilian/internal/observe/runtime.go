@@ -6,6 +6,22 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 )
 
+// WatchFanout attaches pull-based counters to one world's registry.
+// Neither movement admission nor dispatch has to call Prometheus.
+func (s *Server) WatchFanout(capacity int, depth func() int, dropped func() uint64) {
+	s.registry.MustRegister(
+		prometheus.NewGaugeFunc(prometheus.GaugeOpts{
+			Name: "voxilian_fanout_queue_capacity", Help: "Maximum queued movement and control events.",
+		}, func() float64 { return float64(capacity) }),
+		prometheus.NewGaugeFunc(prometheus.GaugeOpts{
+			Name: "voxilian_fanout_queue_depth", Help: "Queued movement and control events at scrape time, excluding the current dispatch.",
+		}, func() float64 { return float64(depth()) }),
+		prometheus.NewCounterFunc(prometheus.CounterOpts{
+			Name: "voxilian_fanout_movement_drops_total", Help: "Movement updates refused by a full or closed fanout queue.",
+		}, func() float64 { return float64(dropped()) }),
+	)
+}
+
 // RuntimeMetrics has one bounded series per protocol value. It receives
 // application byte counts and numeric codes, never payloads or identities.
 type RuntimeMetrics struct {

@@ -259,6 +259,10 @@ func (r *FanoutRuntime) countDrop(reason string) {
 	}
 }
 
+// MovementQueueDepth samples the shared movement and control FIFO.
+// The event currently being dispatched no longer occupies a slot.
+func (r *FanoutRuntime) MovementQueueDepth() int { return len(r.events) }
+
 // DroppedMovementUpdates returns the bounded atomic diagnostic count
 // of dropped movement fanout events (spec §7.4.3).
 func (r *FanoutRuntime) DroppedMovementUpdates() uint64 {

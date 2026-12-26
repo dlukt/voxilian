@@ -1617,7 +1617,7 @@ Exit: prod compose deployable; outage/shutdown behaviors demonstrated; load gate
 - [x] **M12-T2f** Record repeatable [outage, shutdown and crash drills](resilience-drills.md)
   with timings, bounds and observed recovery results. Keep external
   launch checks separate.
-- [ ] **M12-T3a** Expose the bounded fanout queue and its existing
+- [x] **M12-T3a** Expose the bounded fanout queue and its existing
   movement drop counter on the private metrics surface. Test isolated
   registries, saturation and closed-world reads (§12.1).
 - [ ] **M12-T3b** Derive interval statistics from actual metrics.

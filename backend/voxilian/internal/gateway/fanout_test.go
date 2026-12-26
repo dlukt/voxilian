@@ -336,6 +336,9 @@ func TestFanoutMovementSaturation1024(t *testing.T) {
 	for i := 0; i < FanoutEventCapacity; i++ {
 		f.move(2001, world.Vec3{X: 5}, 20, 35, uint32(i+11), 0)
 	}
+	if n := f.fanout.MovementQueueDepth(); n != FanoutEventCapacity {
+		t.Errorf("queued %d, want %d", n, FanoutEventCapacity)
+	}
 	before := f.fanout.DroppedMovementUpdates()
 	f.move(2001, world.Vec3{X: 5}, 20, 35, 9999, 0) // 1025th: dropped
 	if got := f.fanout.DroppedMovementUpdates(); got != before+1 {
@@ -344,6 +347,9 @@ func TestFanoutMovementSaturation1024(t *testing.T) {
 	// The sim caller never blocks: admission already returned above.
 	close(f.source.block)
 	f.drainPump()
+	if n := f.fanout.MovementQueueDepth(); n != 0 {
+		t.Errorf("drained queue has %d events", n)
+	}
 }
 
 func TestFanoutControlCompletionAndClose(t *testing.T) {
