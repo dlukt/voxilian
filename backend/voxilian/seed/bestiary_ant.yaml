@@ -107,12 +107,15 @@ mobs:
 
   - id: 1005
     key: battered_skeleton
-    version: 1
+    version: 2
     role: hostile
     level: 60
     difficulty: 4
     karma: -70
     attack: thrust
+    exposures:
+      - {kind: palsy, one_in: 10, amount: 15, seconds: 600}
+      - {kind: dementia, one_in: 10, amount: 15, seconds: 600}
     flags: [aggressive, flee, switch, undead]
     resists: {pierce: 70, thrust: 70, unholy: 70, shock: 70, cold: 70, fire: -10, holy: -20, bludgeon: -20}
     loot_tid: skeleton2
@@ -272,12 +275,14 @@ mobs:
 
   - id: 1012
     key: death_spider
-    version: 1
+    version: 2
     role: hostile
     level: 75
     difficulty: 5
     karma: -30
     attack: bite
+    exposures:
+      - {kind: poison, one_in: 10, amount: 5000, seconds: 180}
     flags: [aggressive, regroup]
     resists: {spell: 75, magic: 75, mundane: -15}
     loot_tid: black_spider
@@ -378,12 +383,14 @@ mobs:
 
   - id: 1017
     key: dusk_rat
-    version: 1
+    version: 2
     role: hostile
     level: 50
     difficulty: 6
     karma: -40
     attack: claw
+    exposures:
+      - {kind: poison, one_in: 6, amount: 10000, seconds: 30}
     flags: [aggressive, switch, regroup, fast]
     resists: {fire: -30, bludgeon: 10, slash: 20}
     loot_tid: rat
@@ -424,12 +431,14 @@ mobs:
 
   - id: 1019
     key: evil_ent
-    version: 1
+    version: 2
     role: hostile
     level: 50
     difficulty: 4
     karma: -40
     attack: whip
+    exposures:
+      - {kind: palsy, one_in: 10, amount: 15, seconds: 600}
     flags: [karma_aggro, immobile]
     mana: 20
     spells: {1: 10}

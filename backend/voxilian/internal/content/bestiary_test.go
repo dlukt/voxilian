@@ -3,6 +3,7 @@ package content_test
 import (
 	"math/rand/v2"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/dlukt/voxilian/internal/content"
@@ -188,5 +189,59 @@ func TestBestiaryPopulation(t *testing.T) {
 	stats := e.Population()
 	if stats.Active != 131 || stats.Waiting != 0 || stats.Spawned != 131 || stats.ChaseDecisions == 0 || stats.WanderDecisions == 0 {
 		t.Fatal(stats)
+	}
+}
+
+func TestExposureProfiles(t *testing.T) {
+	c, err := content.Load("../../seed")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var sources, total int
+	for _, m := range c.Mobs() {
+		if len(m.Exposures) == 0 {
+			continue
+		}
+		sources++
+		total += len(m.Exposures)
+		switch m.ID {
+		case 1005:
+			if len(m.Exposures) != 2 || m.Exposures[0].Kind != "palsy" || m.Exposures[1].Kind != "dementia" {
+				t.Fatal(m)
+			}
+		case 1012:
+			if m.Exposures[0] != (sim.Exposure{Kind: "poison", OneIn: 10, Amount: 5000, Seconds: 180}) {
+				t.Fatal(m)
+			}
+		case 1017, 1019, 1051, 1057, 1059, 1061, 1070:
+		default:
+			t.Fatalf("unexpected exposure from %d", m.ID)
+		}
+		m.Exposures[0].Amount = 0
+		if m.Validate() == nil {
+			t.Fatal("zero effect")
+		}
+	}
+	if sources != 9 || total != 10 {
+		t.Fatal(sources, total)
+	}
+	for _, m := range c.Mobs() {
+		if m.Validate() != nil {
+			t.Fatal("mutable catalog")
+		}
+	}
+}
+
+func TestMalformedExposures(t *testing.T) {
+	const row = "    exposures: [{kind: poison, amount: 2500, seconds: 180, one_in: 30}]"
+	src := sample + creature + row + "\n"
+	if _, err := content.Load(manifest(t, src)); err != nil {
+		t.Fatal(err)
+	}
+	for _, bad := range [][2]string{{"poison", "unknown"}, {"180", "0"}, {"2500", "-1"}, {"one_in: 30", "one_in: 0"}, {"]\n", ", {kind: poison, amount: 2500, seconds: 180, one_in: 5}]\n"}} {
+		changed := sample + creature + strings.Replace(row+"\n", bad[0], bad[1], 1)
+		if _, err := content.Load(manifest(t, changed)); err == nil {
+			t.Errorf("accepted %v", bad)
+		}
 	}
 }

@@ -61,12 +61,14 @@ mobs:
 
   - id: 1051
     key: scorpion
-    version: 1
+    version: 2
     role: hostile
     level: 55
     difficulty: 8
     karma: 20
     attack: sting
+    exposures:
+      - {kind: palsy, one_in: 5, amount: 15, seconds: 600}
     flags: [fast]
     resists: {acid: 60, slash: 60, bludgeon: -10}
     loot_tid: medium_tough
@@ -209,12 +211,14 @@ mobs:
 
   - id: 1057
     key: spider
-    version: 1
+    version: 2
     role: hostile
     level: 50
     difficulty: 4
     karma: -30
     attack: bite
+    exposures:
+      - {kind: poison, one_in: 30, amount: 2500, seconds: 180}
     flags: [aggressive, regroup]
     resists: {spell: 50, magic: 50, mundane: -15}
     loot_tid: medium_tough
@@ -245,12 +249,14 @@ mobs:
 
   - id: 1059
     key: spider_queen
-    version: 1
+    version: 2
     role: hostile
     level: 165
     difficulty: 9
     karma: -90
     attack: bite
+    exposures:
+      - {kind: poison, one_in: 15, amount: 2500, seconds: 30}
     flags: [aggressive, switch, immobile]
     resists: {spell: 85, magic: 85, bludgeon: 85, acid: -50, thrust: -20}
     loot_tid: spider_queen
@@ -289,12 +295,14 @@ mobs:
 
   - id: 1061
     key: thrasher
-    version: 1
+    version: 2
     role: hostile
     level: 150
     difficulty: 7
     karma: -75
     attack: bludgeon
+    exposures:
+      - {kind: palsy, one_in: 20, amount: 15, seconds: 600}
     flags: [aggressive, flee, hyperaggro, fast, undead]
     resists: {pierce: 50, slash: 50, bludgeon: 50, unholy: 50, shock: 90, fire: -20, holy: -15}
     loot_tid: thrasher
@@ -465,12 +473,14 @@ mobs:
 
   - id: 1070
     key: zombie
-    version: 1
+    version: 2
     role: hostile
     level: 55
     difficulty: 4
     karma: -45
     attack: slash
+    exposures:
+      - {kind: dementia, one_in: 5, amount: 15, seconds: 600}
     flags: [flee, karma_aggro, slow, undead]
     resists: {unholy: 50, holy: -25}
     loot_tid: zombie

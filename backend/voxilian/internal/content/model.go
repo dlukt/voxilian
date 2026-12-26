@@ -79,6 +79,7 @@ type spawn struct {
 	Radius, Count, Respawn int
 }
 type mob struct {
+	Exposures         []sim.Exposure
 	Bank, Vault       string
 	MinDamage         int    `yaml:"min_damage"`
 	MaxDamage         int    `yaml:"max_damage"`

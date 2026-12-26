@@ -19,7 +19,7 @@ var mobTraits = map[string]sim.MobTraits{
 }
 
 func (c *Catalog) profile(m mob) (sim.MobProfile, error) {
-	p := sim.MobProfile{Bank: m.Bank, Vault: m.Vault, Version: m.Record.Version, ID: m.Record.ID, Role: m.Role, Level: int(m.Level), Difficulty: int(m.Difficulty), Karma: int(m.Karma), Mana: m.Mana, MinDamage: m.MinDamage, MaxDamage: m.MaxDamage, LootTID: m.LootTID, EnchantChance: m.EnchantChance, EnchantStrength: m.EnchantStrength, Lessons: c.Lessons(m.Record.ID)}
+	p := sim.MobProfile{Exposures: slices.Clone(m.Exposures), Bank: m.Bank, Vault: m.Vault, Version: m.Record.Version, ID: m.Record.ID, Role: m.Role, Level: int(m.Level), Difficulty: int(m.Difficulty), Karma: int(m.Karma), Mana: m.Mana, MinDamage: m.MinDamage, MaxDamage: m.MaxDamage, LootTID: m.LootTID, EnchantChance: m.EnchantChance, EnchantStrength: m.EnchantStrength, Lessons: c.Lessons(m.Record.ID)}
 	for _, name := range m.Flags {
 		flag, ok := mobTraits[name]
 		if !ok || p.Flags&flag != 0 {

@@ -33,6 +33,28 @@ const (
 	MobIncorporeal
 )
 
+// Exposure describes a possible condition following a landed contact.
+// Amount is the poison loss rate or the number of attribute points.
+type Exposure struct {
+	Kind            string
+	OneIn           int `yaml:"one_in"`
+	Amount, Seconds int
+}
+
+func (x Exposure) valid() bool {
+	if x.OneIn < 1 || x.OneIn > 65535 || x.Seconds < 1 || x.Seconds > 86400 || x.Amount <= 0 {
+		return false
+	}
+	switch x.Kind {
+	case "poison":
+		return x.Amount <= 100000
+	case "palsy", "dementia":
+		return x.Amount <= 69
+	default:
+		return false
+	}
+}
+
 type MobSpell struct {
 	ID     uint16
 	Chance int
@@ -53,6 +75,7 @@ type ShopListing struct {
 	Price         uint32
 }
 type MobProfile struct {
+	Exposures                      []Exposure
 	Version                        int32
 	Bank, Vault                    string
 	ID                             uint16
@@ -72,6 +95,7 @@ type MobProfile struct {
 }
 
 func (m MobProfile) clone() MobProfile {
+	m.Exposures = slices.Clone(m.Exposures)
 	m.Spells = slices.Clone(m.Spells)
 	m.Resists = slices.Clone(m.Resists)
 	m.Loot = slices.Clone(m.Loot)
@@ -98,6 +122,14 @@ func (m MobProfile) Validate() error {
 	}
 	if (m.LootTID == "") != (len(m.Loot) == 0) || len(m.Loot) > 256 || len(m.Spells) > 256 || len(m.Listings) > 1024 {
 		return ErrMobProfile
+	}
+	if len(m.Exposures) > 3 || !m.Hostile() && len(m.Exposures) > 0 {
+		return ErrMobProfile
+	}
+	for i, x := range m.Exposures {
+		if !x.valid() || slices.ContainsFunc(m.Exposures[:i], func(y Exposure) bool { return x.Kind == y.Kind }) {
+			return ErrMobProfile
+		}
 	}
 	for _, d := range m.Loot {
 		validQuantity := d.Min > 0 && d.Max >= d.Min

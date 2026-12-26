@@ -879,7 +879,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   failed routing, expiry and competing changes.
 - [x] **M9-T14a3** Add timed personal effects, cancellation and Mana
   Focus. Check transaction, wrap, handoff and death boundaries.
-- [ ] **M9-T14a4i** Carry on-hit poison and disease chances, rates
+- [x] **M9-T14a4i** Carry on-hit poison and disease chances, rates
   and durations in the validated creature catalog (§9.7.10).
 - [ ] **M9-T14a4ii** Apply resolved exposures from successful hits.
   Test nonlethal poison pulses and reversible combat penalties.
