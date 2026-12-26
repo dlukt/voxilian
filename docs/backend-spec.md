@@ -13253,6 +13253,20 @@ and shares the per-element, per-period suppression in §9.3b.12. Discard
 expired elements and remove a departing caster's walls. At most one
 formation per caster is active. Only due elements reroll intervals.
 
+#### 9.7.5 Ground visibility and handles
+
+Entity kinds on 203 and 204 are player 1, hostile 2, NPC 3, ground
+item 4 and player corpse 5. Player and player corpse use prototype
+zero. NPC and hostile use the mob namespace, ground item uses the item
+namespace. Use the existing visibility table, including its non-reuse
+rules, for these handles. A visible handle never confers possession.
+Publish world items and corpses from the same repeatable-read load
+at startup and from the death position following a confirmed kill.
+Deduplicate by kind and durable ID. Validate the complete projection
+before exposing a handle. Keep the protection owner and expiration
+server-side. At expiry hide the corpse and preserve the separate
+dropped items. No gameplay operation can infer a PG ID from a handle.
+
 ### 9.8 Inventory and economy (M5–M8)
 
 * Every externally referenced object has a typed handle. Sim checks
