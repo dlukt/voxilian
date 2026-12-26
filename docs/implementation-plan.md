@@ -1243,7 +1243,7 @@ Exit: both `classic` (starter region) and `procedural` (seeded) playable; portal
 - [x] **M10-T4dii** Attach staged entry and terrain streaming to
   WorldSessionRuntime. Handle abort and post-barrier cleanup without
   leaking reservations (§4.6, §7.3.5).
-- [ ] **M10-T4diii** Verify physical ready ordering, failure and
+- [x] **M10-T4diii** Verify physical ready ordering, failure and
   catch-up with the real baseline over WebSockets in both world modes
   (§4.6, §7.3.5).
 - [ ] **M10-T4e** Send live full-cell snapshots on coverage changes and
