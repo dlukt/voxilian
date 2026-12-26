@@ -2,18 +2,24 @@ package content
 
 import "github.com/dlukt/voxilian/internal/sim"
 
+func (s spell) live() bool {
+	return (sim.SpellProfile{Effect: s.Effect}).Executable()
+}
+
 func (c *Catalog) Ability(ref sim.AbilityRef) (sim.AbilityProfile, bool) {
 	a, ok := c.skills[ref.ID]
 	var hp int
+	var inactive bool
 	if ref.Spell {
 		var s spell
 		s, ok = c.spells[ref.ID]
 		a, hp = s.Ability, int(s.MinHP)
+		inactive = !s.live()
 	}
 	if !ok {
 		return sim.AbilityProfile{}, false
 	}
-	return sim.AbilityProfile{Level: int(a.Level), School: int(a.School), Chance: a.Chance, Requisite: a.Requisite, MinHP: hp, Excluded: a.Level > 6 || ref.Spell && ref.ID == c.creation.FreeSpell}, true
+	return sim.AbilityProfile{Level: int(a.Level), School: int(a.School), Chance: a.Chance, Requisite: a.Requisite, MinHP: hp, Excluded: inactive || a.Level > 6 || ref.Spell && ref.ID == c.creation.FreeSpell}, true
 }
 
 // Available counts eligible definitions at the preceding level,
@@ -28,7 +34,7 @@ func (c *Catalog) Available(school, level int) int {
 		}
 	} else {
 		for id, s := range c.spells {
-			if id != c.creation.FreeSpell && int(s.Ability.School) == school && int(s.Ability.Level) == level {
+			if id != c.creation.FreeSpell && s.live() && int(s.Ability.School) == school && int(s.Ability.Level) == level {
 				count++
 			}
 		}

@@ -32,14 +32,14 @@ func checkSchool(t *testing.T, school int, levels [6][]uint16, want spellTotals)
 			}
 			seen[id] = true
 			a, ok := c.Ability(sim.AbilityRef{ID: id, Spell: true})
-			if !ok || a.Requisite != ([7]string{"", "mysticism", "mysticism", "stamina", "mysticism", "intellect", "intellect"})[school] || a.Excluded != (id == 32) || a.MinHP != s.MinHP {
+			if !ok || a.Requisite != ([7]string{"", "mysticism", "mysticism", "stamina", "mysticism", "intellect", "intellect"})[school] || a.Excluded != (id == 32 || !s.Executable()) || a.MinHP != s.MinHP {
 				t.Fatalf("training %d: %+v", id, a)
 			}
 			if !a.Excluded {
 				available++
 			}
 			v, ok := c.Spell(id)
-			if !ok || v.Offered != (i < 2 && id != 32) || i < 2 && v.InitialAbility != 10 {
+			if !ok || v.Offered != (i < 2 && id != 32 && s.Executable()) || i < 2 && v.InitialAbility != 10 {
 				t.Fatalf("selection %d: %+v", id, v)
 			}
 			got.mana += s.Mana
@@ -231,12 +231,19 @@ func TestFullManifest(t *testing.T) {
 	}
 	ingredients := map[int32]int{}
 	count, selectable := 0, 0
+	active := map[int]int{}
+	inactive := map[uint16]string{}
 	for id := uint16(1); id <= 181; id++ {
 		s, ok := c.SpellProfile(id)
 		if !ok {
 			continue
 		}
 		count++
+		if s.Executable() {
+			active[s.School]++
+		} else {
+			inactive[id] = s.Effect
+		}
 		if v, _ := c.Spell(id); v.Offered {
 			selectable++
 		}
@@ -250,7 +257,10 @@ func TestFullManifest(t *testing.T) {
 			t.Errorf("recipe %d: %v", id, s.Reagents)
 		}
 	}
-	if count != 150 || selectable != 52 {
+	if !maps.Equal(active, map[int]int{1: 29, 2: 26, 3: 26, 4: 28, 5: 23, 6: 11}) || !maps.Equal(inactive, map[uint16]string{88: "truth", 139: "shatterlock", 170: "civility", 171: "conciliation", 172: "sacred_resonance", 173: "profane_resonance", 174: "disharmony"}) {
+		t.Fatal("live spell coverage", active, inactive)
+	}
+	if count != 150 || selectable != 49 {
 		t.Fatalf("resolved %d selectable %d", count, selectable)
 	}
 	want := map[int32]int{4: 31, 1001: 3, 1002: 9, 1003: 9, 1004: 54, 1005: 9, 1006: 44, 1007: 23, 1008: 19, 1009: 17, 1010: 25, 1011: 1, 1012: 11, 1013: 32, 1014: 18, 1015: 61, 1016: 21, 1017: 18, 1018: 25, 1019: 7, 1020: 12, 1021: 8, 1022: 7, 1023: 16, 1024: 13, 1025: 16, 1026: 7}

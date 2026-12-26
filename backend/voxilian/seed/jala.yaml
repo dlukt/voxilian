@@ -1,7 +1,7 @@
 format: 1
 spells:
   # Level 1
-  - {id: 88, key: truth, version: 1, school: 6, level: 1, initial: 10, offered: true,
+  - {id: 88, key: truth, version: 2, school: 6, level: 1, initial: 10,
      requisite: intellect, chance: 10, mana: 5, exertion: 2,
      effect: truth, target: room, range: 20, harmful: true,
      drain: 3, drain_ms: 5000, hinders: 5, reagents: {1017: 2, 1019: 1}}
@@ -23,11 +23,11 @@ spells:
      requisite: intellect, chance: 8, mana: 5, exertion: 2,
      effect: warp_time, target: room, range: 20,
      drain: 5, drain_ms: 5000}
-  - {id: 170, key: civility, version: 1, school: 6, level: 2, initial: 10, offered: true,
+  - {id: 170, key: civility, version: 2, school: 6, level: 2, initial: 10,
      requisite: intellect, chance: 10, mana: 5, exertion: 2,
      effect: civility, target: room, range: 20, harmful: true,
      drain: 3, drain_ms: 5000, hinders: 4, reagents: {1013: 1, 1019: 1}}
-  - {id: 171, key: conciliation, version: 1, school: 6, level: 2, initial: 10, offered: true,
+  - {id: 171, key: conciliation, version: 2, school: 6, level: 2, initial: 10,
      requisite: intellect, chance: 10, mana: 5, exertion: 2,
      effect: conciliation, target: room, range: 20, harmful: true,
      drain: 3, drain_ms: 5000, hinders: 3, reagents: {1006: 1, 1019: 1}}

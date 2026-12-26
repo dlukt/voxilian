@@ -44,7 +44,7 @@ func TestShippedServicePopulation(t *testing.T) {
 	if counts["trainer"] != 8 || counts["priest"] < 1 || !scopes["mainland"] || !scopes["island"] {
 		t.Fatal(counts, scopes)
 	}
-	if len(seen) != 165 || seen[sim.AbilityRef{ID: 147, Spell: true}] != 2008 {
+	if len(seen) != 158 || seen[sim.AbilityRef{ID: 147, Spell: true}] != 2008 {
 		t.Fatal("lessons", len(seen))
 	}
 	for id := uint16(1); id <= 457; id++ {
@@ -64,6 +64,22 @@ func TestShippedServicePopulation(t *testing.T) {
 	}
 	if err = e.InstallPopulation(services); err != nil || e.Population().Active != len(services) {
 		t.Fatal(e.Population(), err)
+	}
+}
+
+func TestInactiveSpellsCannotBeOffered(t *testing.T) {
+	raw := strings.Replace(sample, "school: 1, level: 1, initial: 10, offered: true, effect: heal", "school: 6, level: 1, requisite: intellect, target: room, initial: 10, offered: true, effect: truth, drain: 3, drain_ms: 5000, hinders: 5", 1)
+	if _, err := content.Load(manifest(t, raw)); err == nil {
+		t.Fatal("creation offered a data-only spell")
+	}
+	hidden := strings.Replace(raw, "offered: true, effect: truth", "effect: truth", 1)
+	c, err := content.Load(manifest(t, hidden))
+	if err != nil || c.Available(6, 1) != 0 {
+		t.Fatal(err)
+	}
+	trainer := strings.Split(hidden, "mobs:")[0] + "mobs:\n  - {id: 20, key: tutor, version: 1, level: 1, difficulty: 1, role: trainer, teach: [2], spawns: [{count: 1, respawn: 10}]}\n"
+	if _, err = content.Load(manifest(t, trainer)); err == nil {
+		t.Fatal("trainer offered a data-only spell")
 	}
 }
 

@@ -1148,7 +1148,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
 - [x] **M9-T14e7vii** Verify all 53 seeded spell-bearing items and
   special implements at the simulation boundary, including the
   setup needed by conditional effects.
-- [ ] **M9-T14f1** Exclude the seven data-only spells from startup
+- [x] **M9-T14f1** Exclude the seven data-only spells from startup
   selection, trainers and progression while retaining their catalog
   and persisted identities. Check live school counts. Spec §9.7.38.
 - [ ] **M9-T14f2** Exercise every ordinary executable learned spell

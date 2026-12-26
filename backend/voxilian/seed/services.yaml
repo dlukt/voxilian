@@ -22,13 +22,13 @@ mobs:
     spawns: [{x: -12, y: 0, z: 8, radius: 0, count: 1, respawn: 60}]
   - id: 2003
     key: saltwind_kraanan_tutor
-    version: 1
+    version: 2
     role: trainer
     level: 25
     difficulty: 1
     karma: 0
     flags: [immobile, lawful]
-    teach: [4, 11, 12, 13, 17, 39, 43, 52, 54, 56, 61, 63, 68, 74, 82, 89, 116, 123, 126, 130, 134, 138, 139, 151, 153, 158, 162]
+    teach: [4, 11, 12, 13, 17, 39, 43, 52, 54, 56, 61, 63, 68, 74, 82, 89, 116, 123, 126, 130, 134, 138, 151, 153, 158, 162]
     spawns: [{x: -6, y: 0, z: -12, radius: 0, count: 1, respawn: 60}]
   - id: 2004
     key: saltwind_faren_tutor
@@ -52,13 +52,13 @@ mobs:
     spawns: [{x: 0, y: 0, z: -14, radius: 0, count: 1, respawn: 60}]
   - id: 2006
     key: saltwind_jala_tutor
-    version: 1
+    version: 2
     role: trainer
     level: 25
     difficulty: 1
     karma: 0
     flags: [immobile]
-    teach: [88, 120, 122, 131, 137, 159, 170, 171, 172, 173, 174, 175, 176, 177, 179, 180, 181]
+    teach: [120, 122, 131, 137, 159, 175, 176, 177, 179, 180, 181]
     spawns: [{x: 0, y: 0, z: 14, radius: 0, count: 1, respawn: 60}]
   - id: 2007
     key: armsmaster
