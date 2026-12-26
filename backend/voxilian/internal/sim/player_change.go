@@ -108,6 +108,7 @@ func (ent *entity) holdChange(after PlayerView, anchor uint32, debits []StackDeb
 	if ent.changeEpoch == math.MaxUint64 || ent.portalInFlight {
 		return PlayerChange{}, ErrPlayerBusy
 	}
+	after.Status.Vitals = ent.boundHealth(after.Status.Vitals)
 	ent.changeEpoch++
 	token := ChangeToken{EntityID: ent.id, Epoch: ent.changeEpoch}
 	ent.change = &heldChange{token: token, after: after, stomachAnchor: anchor}

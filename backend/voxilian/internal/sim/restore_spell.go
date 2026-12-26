@@ -53,7 +53,9 @@ func (e *Engine) planVitalTransfer(a, b *entity, effect string, power int) (vita
 	switch effect {
 	case "breath_of_life":
 		ceiling := min(to.MaxHP, 130)
-		if b.condition("mark_of_dishonor", e.CurrentTick()) == nil {
+		if b.condition("mark_of_dishonor", e.CurrentTick()) != nil {
+			ceiling = min(ceiling, to.BaseMaxHP)
+		} else {
 			ceiling = min(130, 3*ceiling/2)
 		}
 		if from.HP <= 10 || to.HP >= ceiling {

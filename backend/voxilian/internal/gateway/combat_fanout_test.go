@@ -81,3 +81,17 @@ func TestCommittedGroundAndEffectsUseViewerHandles(t *testing.T) {
 		t.Fatalf("stale placement %+v", got)
 	}
 }
+
+func TestPrivateVigorUsesEffectiveRestLimit(t *testing.T) {
+	v, _ := sim.NewPlayerVitals(25)
+	for _, tc := range []struct {
+		reduction int
+		want      int32
+	}{{0, 80}, {35, 45}, {80, 10}} {
+		s := sim.PlayerStatus{Vitals: v, RestReduction: tc.reduction}
+		stats, err := statusStats(s)
+		if err != nil || stats[2].CurMax != tc.want || s.Vitals.RestThreshold != 80 {
+			t.Fatal(stats, s, err)
+		}
+	}
+}

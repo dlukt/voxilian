@@ -60,13 +60,33 @@ type PersonalAction struct {
 
 // PlayerStatus is the owner's private HUD value, with no mutable aliases.
 type PlayerStatus struct {
-	Vitals  PlayerVitals
-	Resting bool
-	Safety  bool
+	RestReduction int
+	Vitals        PlayerVitals
+	Resting       bool
+	Safety        bool
+}
+
+// RestLimit is a HUD and recovery limit. The durable threshold
+// is never overwritten by temporary spell effects.
+func (s PlayerStatus) RestLimit() int {
+	return max(minRestThreshold, s.Vitals.RestThreshold-s.RestReduction)
+}
+
+func (ent *entity) restReduction() int {
+	if mark := ent.conditions["mark_of_dishonor"]; mark != nil {
+		return mark.amount
+	}
+	return 0
+}
+
+func (ent *entity) restVitals() PlayerVitals {
+	v := ent.vitals
+	v.RestThreshold = ent.status().RestLimit()
+	return v
 }
 
 func (ent *entity) status() PlayerStatus {
-	return PlayerStatus{Vitals: ent.vitals, Resting: ent.restArmed, Safety: ent.durable == nil || ent.durable.Flags&FlagSafetyOff == 0}
+	return PlayerStatus{Vitals: ent.vitals, RestReduction: ent.restReduction(), Resting: ent.restArmed, Safety: ent.durable == nil || ent.durable.Flags&FlagSafetyOff == 0}
 }
 
 // PlayerPersonalAction is owner-local. Item use requires separate

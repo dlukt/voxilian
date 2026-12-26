@@ -907,7 +907,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   attacks, magic and creature AI. Test Eagle Eyes.
 - [x] **M9-T14b5iv** Integrate Gaze of the Basilisk with committed
   swings, ranged attacks and monster contact.
-- [ ] **M9-T14b6i** Bound healing and rest recovery under Mark
+- [x] **M9-T14b6i** Bound healing and rest recovery under Mark
   of Dishonor without persisting temporary thresholds. Include
   the effective limit in private HUD updates.
 - [ ] **M9-T14b6ii** Wire the mark into player and monster casts

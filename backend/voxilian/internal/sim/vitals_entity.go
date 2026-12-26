@@ -38,9 +38,10 @@ var (
 // vitals state change. It carries no CharacterID, revision, session, or
 // persistence ownership; durable mapping belongs to later composition.
 type PlayerVitalsEvent struct {
-	EntityID EntityID
-	Before   PlayerVitals
-	After    PlayerVitals
+	RestReduction int
+	EntityID      EntityID
+	Before        PlayerVitals
+	After         PlayerVitals
 }
 
 // PlayerVitalsObserver receives real player-vitals state changes
@@ -207,12 +208,13 @@ func (e *Engine) commitVitals(ent *entity, after PlayerVitals) error {
 		return err
 	}
 	before := ent.vitals
+	after = ent.boundHealth(after)
 	ent.vitals = after
 	if after != before && e.vitalsObs != nil {
 		e.vitalsObs.OnPlayerVitalsChange(PlayerVitalsEvent{
-			EntityID: ent.id,
-			Before:   before,
-			After:    after,
+			EntityID: ent.id, RestReduction: ent.restReduction(),
+			Before: before,
+			After:  after,
 		})
 	}
 	return nil
@@ -244,6 +246,20 @@ func (e *Engine) PlayerLoseHealth(id EntityID, amount int, decay bool) (PlayerVi
 	return after, res, nil
 }
 
+func (ent *entity) boundHealth(v PlayerVitals) PlayerVitals {
+	if ent.conditions["mark_of_dishonor"] != nil {
+		v.HP = min(v.HP, v.BaseMaxHP)
+	}
+	return v
+}
+
+func (ent *entity) healthLimit() int {
+	if ent.conditions["mark_of_dishonor"] != nil {
+		return min(ent.vitals.MaxHP, ent.vitals.BaseMaxHP)
+	}
+	return ent.vitals.MaxHP
+}
+
 // PlayerGainHealthNormal applies the §9.4.7 capped heal. A no-op result
 // (gain 0) leaves the stored value bit-identical and fires no event.
 // After a successful commit the health deadline reconciles per
@@ -253,10 +269,12 @@ func (e *Engine) PlayerGainHealthNormal(id EntityID, amount int) (PlayerVitals, 
 	if err != nil {
 		return PlayerVitals{}, 0, err
 	}
-	after, gained, err := GainHealthNormal(ent.vitals, amount)
+	after, _, err := GainHealthNormal(ent.vitals, amount)
 	if err != nil {
 		return ent.vitals, 0, err
 	}
+	after = ent.boundHealth(after)
+	gained := after.HP - ent.vitals.HP
 	if err := e.commitVitals(ent, after); err != nil {
 		return ent.vitals, 0, err
 	}
@@ -273,10 +291,12 @@ func (e *Engine) PlayerGainHealthOvercap(id EntityID, amount int) (PlayerVitals,
 	if err != nil {
 		return PlayerVitals{}, 0, err
 	}
-	after, delta, err := GainHealthOvercap(ent.vitals, amount)
+	after, _, err := GainHealthOvercap(ent.vitals, amount)
 	if err != nil {
 		return ent.vitals, 0, err
 	}
+	after = ent.boundHealth(after)
+	delta := after.HP - ent.vitals.HP
 	if err := e.commitVitals(ent, after); err != nil {
 		return ent.vitals, 0, err
 	}
@@ -399,7 +419,8 @@ func (e *Engine) PlayerApplyExertion(id EntityID, amount int64, setToThreshold b
 	if ent.vitals.WindSeconds > 0 && (amount < 0 || setToThreshold) {
 		return ent.vitals, nil
 	}
-	after, err := ApplyExertion(ent.vitals, amount, setToThreshold)
+	after, err := ApplyExertion(ent.restVitals(), amount, setToThreshold)
+	after.RestThreshold = ent.vitals.RestThreshold
 	if err == nil && amount > 0 {
 		after, _, err = ent.windBoost(after)
 	}
@@ -425,7 +446,8 @@ func (e *Engine) PlayerApplyRestExertion(id EntityID, amount int64, roomMultipli
 	if ent.vitals.WindSeconds > 0 && amount < 0 {
 		return ent.vitals, nil
 	}
-	after, err := ApplyRestExertion(ent.vitals, amount, roomMultiplier)
+	after, err := ApplyRestExertion(ent.restVitals(), amount, roomMultiplier)
+	after.RestThreshold = ent.vitals.RestThreshold
 	if err != nil {
 		return ent.vitals, err
 	}

@@ -131,7 +131,7 @@ func statusStats(status sim.PlayerStatus) ([]proto.StatEntry, error) {
 	return []proto.StatEntry{
 		{StatID: 1, Value: int32(v.HP), Max: int32(v.BaseMaxHP), CurMax: int32(v.MaxHP)},
 		{StatID: 2, Value: int32(v.Mana), Max: int32(v.MaxMana), CurMax: int32(v.MaxMana)},
-		{StatID: 3, Value: int32(v.Vigor), Min: 1, Max: 200, CurMax: int32(v.RestThreshold)},
+		{StatID: 3, Value: int32(v.Vigor), Min: 1, Max: 200, CurMax: int32(status.RestLimit())},
 		{StatID: 4, Value: int32(v.Stomach), Max: 100, CurMax: 100},
 		{StatID: 5, Value: flagValue(status.Resting), Max: 1, CurMax: 1},
 		{StatID: 6, Value: flagValue(status.Safety), Max: 1, CurMax: 1},
@@ -150,8 +150,8 @@ func (r *FanoutRuntime) OnPlayerVitalsChange(ev sim.PlayerVitalsEvent) {
 	if err != nil || !visible {
 		return
 	}
-	before, err1 := statusStats(sim.PlayerStatus{Vitals: ev.Before})
-	after, err2 := statusStats(sim.PlayerStatus{Vitals: ev.After})
+	before, err1 := statusStats(sim.PlayerStatus{Vitals: ev.Before, RestReduction: ev.RestReduction})
+	after, err2 := statusStats(sim.PlayerStatus{Vitals: ev.After, RestReduction: ev.RestReduction})
 	if err := errors.Join(err1, err2); err != nil {
 		r.failRecipient(sid, "vitals", err)
 		return

@@ -191,12 +191,12 @@ func (e *Engine) armRestDeadline(ent *entity, tick uint32) {
 // zero-HP/death boundary is M5-T5).
 func (e *Engine) reconcileHealth(ent *entity, tick uint32) {
 	if ent.healthArmed {
-		if ent.vitals.HP == ent.vitals.MaxHP {
+		if ent.vitals.HP == ent.healthLimit() {
 			ent.healthArmed = false
 		}
 		return
 	}
-	if ent.vitals.HP != ent.vitals.MaxHP && ent.vitals.HP > 0 {
+	if ent.vitals.HP != ent.healthLimit() && ent.vitals.HP > 0 {
 		e.armHealthDeadline(ent, tick)
 	}
 }
@@ -264,7 +264,7 @@ func (e *Engine) fireHealthIfDue(ent *entity, tick uint32) {
 	ent.healthArmed = false
 	if ent.actedSinceEntry {
 		switch {
-		case ent.vitals.HP < ent.vitals.MaxHP:
+		case ent.vitals.HP < ent.healthLimit():
 			after, _, err := GainHealthNormal(ent.vitals, 1)
 			if err != nil {
 				impossibleState("health gain step", err)
@@ -318,9 +318,10 @@ func (e *Engine) fireRestIfDue(ent *entity, tick uint32) {
 		return
 	}
 	ent.restArmed = false
-	if ent.vitals.WindSeconds == 0 && ent.vitals.Vigor < ent.vitals.RestThreshold {
+	if ent.vitals.WindSeconds == 0 && ent.vitals.Vigor < ent.status().RestLimit() {
 		after, err := ApplyRestExertion(
-			ent.vitals, -10000, ent.runtimeInputs.RestRecoveryMultiplier)
+			ent.restVitals(), -10000, ent.runtimeInputs.RestRecoveryMultiplier)
+		after.RestThreshold = ent.vitals.RestThreshold
 		if err != nil {
 			impossibleState("rest recovery step", err)
 		}
