@@ -8,6 +8,7 @@ import (
 )
 
 var (
+	ErrPersistenceUnavailable = errors.New("sim: persistence unavailable")
 	ErrEquipmentUse           = errors.New("sim: use requires equipment transaction")
 	ErrConfirmPotion          = errors.New("sim: confirm permanent school removal")
 	ErrPlayerBusy             = errors.New("sim: player has pending work")

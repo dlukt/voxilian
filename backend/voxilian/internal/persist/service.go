@@ -21,6 +21,9 @@ func serviceOrder(q sim.Quote) store.ServiceOrder {
 // Bound service I/O before the initial read. Serialize per player so a
 // second command cannot prepare against a balance in the middle of a write.
 func (p *Players) reserveService(id sim.EntityID) (func(), error) {
+	if !p.available() {
+		return nil, sim.ErrPersistenceUnavailable
+	}
 	select {
 	case p.permits <- struct{}{}:
 	default:

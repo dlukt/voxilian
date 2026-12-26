@@ -10,6 +10,9 @@ import (
 )
 
 func (p *Players) MoveItem(ctx context.Context, r sim.ItemAction) error {
+	if !p.available() {
+		return sim.ErrPersistenceUnavailable
+	}
 	select {
 	case p.permits <- struct{}{}:
 		defer func() { <-p.permits }()

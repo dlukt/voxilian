@@ -17,6 +17,9 @@ import (
 // lifecycle guard serializes load/release for one character. No registry
 // lock is held during I/O or owner admission.
 type Players struct {
+	// Ready is wired before the first admission and must be nonblocking.
+	// Admitted work and release still complete when readiness drops.
+	Ready          func() bool
 	TransferFailed func(sim.Transfer, error)
 	Failed         func(sim.ChangeToken, error)
 	gains          sync.WaitGroup
@@ -40,9 +43,14 @@ func NewPlayers(st *store.PGStore, e *sim.Engine, saver *sim.Saver, capacity int
 	return &Players{store: st, engine: e, saver: saver, permits: make(chan struct{}, capacity), roots: make(map[int64][]sim.AggregateKey), retiring: make(map[int64]bool), servicing: make(map[sim.EntityID]bool)}, nil
 }
 
+func (p *Players) available() bool { return p.Ready == nil || p.Ready() }
+
 // LoadPlayerBootstrap reads values and Saver revisions in the SAME
 // read-only transaction. Failed tracking rolls back just our own keys.
 func (p *Players) LoadPlayerBootstrap(ctx context.Context, id int64) (sim.PlayerRecoveryBootstrap, error) {
+	if !p.available() {
+		return sim.PlayerRecoveryBootstrap{}, sim.ErrPersistenceUnavailable
+	}
 	p.mu.Lock()
 	retry := p.retiring[id]
 	p.mu.Unlock()
@@ -185,6 +193,9 @@ func (p *Players) Cast(ctx context.Context, id, target sim.EntityID, spell uint1
 }
 
 func (p *Players) change(ctx context.Context, begin func() (sim.PlayerChange, error)) error {
+	if !p.available() {
+		return sim.ErrPersistenceUnavailable
+	}
 	select {
 	case p.permits <- struct{}{}:
 		defer func() { <-p.permits }()
@@ -201,6 +212,9 @@ func (p *Players) change(ctx context.Context, begin func() (sim.PlayerChange, er
 // SubmitGain never waits on the owner. Its permit is held until the
 // terminal owner reply including any necessary recovery fence.
 func (p *Players) SubmitGain(c sim.PlayerChange) bool {
+	if !p.available() {
+		return false
+	}
 	select {
 	case p.permits <- struct{}{}:
 	default:

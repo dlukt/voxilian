@@ -10,6 +10,9 @@ import (
 // Only 112 can acquire a hold. Reserve capacity before sending it to
 // the owner. In particular, cancellation never waits for a database slot.
 func (p *Players) Trade(ctx context.Context, r sim.TradeRequest) error {
+	if r.Action != sim.CancelTrade && !p.available() {
+		return sim.ErrPersistenceUnavailable
+	}
 	if r.Action == sim.AcceptTrade {
 		select {
 		case p.permits <- struct{}{}:
