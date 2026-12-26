@@ -860,7 +860,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   implement level-scaled coin quantities (§8.2.5).
 - [x] **M9-T9b** Resolve the non-player Slitherbolt for monsters
   and wands, while keeping the player roster closed.
-- [ ] **M9-T9c** Bestiary batch 1, Ant through Flytrap, including
+- [x] **M9-T9c** Bestiary batch 1, Ant through Flytrap, including
   loot and spawns (§8.2.5, mechanics reference §8).
 - [ ] **M9-T10** Bestiary batch 2, Frogman through Princess Troop.
 - [ ] **M9-T11** Bestiary batch 3, Rebel Troop through Zombie.
