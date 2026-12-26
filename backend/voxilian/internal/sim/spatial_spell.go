@@ -45,6 +45,10 @@ func (e *Engine) spellTarget(a, b *entity, s SpellProfile, power int) (TargetRes
 	}
 	var unlawful bool
 	switch s.Effect {
+	case "create_food":
+		if s.Target != "self" || s.Harmful || !e.foodReady() {
+			return TargetResolution{}, ErrActionDenied
+		}
 	case "seduce":
 		if s.Target != "combatant" || !s.Harmful || s.Duration != 0 || !e.canSeduce(b) {
 			return TargetResolution{}, ErrActionDenied
