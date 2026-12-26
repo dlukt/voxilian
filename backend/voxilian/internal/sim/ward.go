@@ -97,6 +97,8 @@ func personalWard(key string, p int) (personalEffect, bool) {
 		return personalEffect{(120 + 2*p) * 1000, min(100, max(10, p+1)), true}, true
 	case "deflect":
 		return personalEffect{(20 + p) * 1000, min(75, max(10, 3*p/4)), true}, true
+	case "night_vision":
+		return personalEffect{(1500 + 25*p) * 1000, 50 + p, true}, true
 	case "shadow_form":
 		return personalEffect{(60 + 3*p) * 1000, 30, false}, true
 	}

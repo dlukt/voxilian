@@ -958,7 +958,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   from installed profiles. Cover cleanup and reward exclusions.
 - [x] **M9-T14c5v** Implement Martyr's Battleground, haunt chance
   on murder, Revenant pursuit, clearing and recovery.
-- [ ] **M9-T14c6i** Apply Light, Darkness and Night Vision to
+- [x] **M9-T14c6i** Apply Light, Darkness and Night Vision to
   player perception and Shadow Form defense.
 - [ ] **M9-T14c6ii** Extend the private HUD with light and
   occupant effects. Cover login, changes and owner-only delivery.

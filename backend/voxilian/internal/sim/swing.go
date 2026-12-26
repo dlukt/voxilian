@@ -115,7 +115,7 @@ func (e *Engine) resolveSwing(source, target EntityID, paid *pendingShot) (Swing
 	}
 	var defense loadout
 	if b.mob == nil {
-		defense, err = e.loadout(b)
+		defense, err = e.defenderLoadout(a, b)
 		if err != nil {
 			return result, err
 		}

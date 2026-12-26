@@ -12,7 +12,9 @@ func (s SpellProfile) finiteField(p int) fieldDuration {
 		return fieldDuration{71 + p, 100 + p, 1000}
 	case "truce":
 		return halfToFull((20+p)*1000, 1)
-	case "martyrs_battleground", "qorbane", "shalillebane":
+	case "darkness":
+		return halfToFull((30+2*p)*1000, 1)
+	case "light", "martyrs_battleground", "qorbane", "shalillebane":
 		return halfToFull((45+3*p)*1000, 1)
 	case "antimagic_aura":
 		return halfToFull(60+p, 1000)

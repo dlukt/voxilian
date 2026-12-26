@@ -13,7 +13,7 @@ func (e *Engine) mobMelee(p, b *entity) {
 }
 
 func (e *Engine) mobStrike(p, b *entity, ranged bool) {
-	defense, err := e.loadout(b)
+	defense, err := e.defenderLoadout(p, b)
 	if err != nil {
 		return
 	}
