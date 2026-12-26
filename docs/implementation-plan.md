@@ -1641,7 +1641,7 @@ Exit: prod compose deployable; outage/shutdown behaviors demonstrated; load gate
 - [x] **M12-T3d2b** Drive staggered movement, combat, chat, transfers
   and bank actions. Record actual replies, fixed-rate progress and
   late or missing inputs. Test bounded motion and scheduling.
-- [ ] **M12-T3d2c** Exercise distinct workload phases against the
+- [x] **M12-T3d2c** Exercise distinct workload phases against the
   compiled game. Verify delivery, saves, failure reporting and
   controlled shutdown.
 - [ ] **M12-T3e1** Reconcile item identities, locations, transfers,
