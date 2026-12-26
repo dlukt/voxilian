@@ -89,10 +89,13 @@ func parseService(text string) (serviceCommand, bool) {
 // channel. Malformed commands must never enter chat or its fanout.
 func reservedService(text string) bool {
 	prefix := strings.ToLower(strings.TrimSpace(text))
-	return strings.HasPrefix(prefix, "/apply") || strings.HasPrefix(prefix, "/inspect") || strings.HasPrefix(prefix, "/bank") || strings.HasPrefix(prefix, "/vault")
+	return strings.HasPrefix(prefix, "/trial") || strings.HasPrefix(prefix, "/apply") || strings.HasPrefix(prefix, "/inspect") || strings.HasPrefix(prefix, "/bank") || strings.HasPrefix(prefix, "/vault")
 }
 
 func (h *PersonalHandler) service(ctx context.Context, sid session.ID, text string) error {
+	if args, ok := strings.CutPrefix(text, "/trial "); ok {
+		return h.visitTrainer(ctx, sid, args)
+	}
 	if args, ok := strings.CutPrefix(text, "/apply "); ok {
 		return h.applyWand(ctx, sid, args)
 	}

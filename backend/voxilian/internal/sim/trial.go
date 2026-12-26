@@ -46,9 +46,11 @@ func trialFor(name string) (trialRule, bool) {
 	}
 }
 
+// ValidTrialName exposes the exact v1 command vocabulary.
+func ValidTrialName(name string) bool { _, ok := trialFor(name); return ok }
+
 func (in TrialVisit) Valid() bool {
-	_, ok := trialFor(in.Name)
-	return ok && in.Student != 0 && in.Teacher != 0
+	return in.Student != 0 && in.Teacher != 0 && ValidTrialName(in.Name)
 }
 
 func (a Advancement) validTrials() bool {

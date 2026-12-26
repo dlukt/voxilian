@@ -31,6 +31,7 @@ type NodeMelder interface {
 // PersonalHandler belongs downstream of GameplayIngressHandler. The
 // general intent rate gate has already charged exactly once.
 type PersonalHandler struct {
+	Trials TrialVisitor
 	Nodes  NodeMelder
 	Banker Banker
 	Sim    PersonalSim

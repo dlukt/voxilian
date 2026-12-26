@@ -46,6 +46,8 @@ type pairGame struct {
 	saver            *sim.Saver
 	presence         *PresenceRegistry
 	eng              *sim.Engine
+	env              *wsFanoutEnv
+	account          int64
 }
 
 func newPairGame(t *testing.T) pairGame { t.Helper(); return newPairGameWithMarket(t, false) }
@@ -137,6 +139,7 @@ func newPairGameWithEquipment(t *testing.T, market bool, configure func(*store.N
 	var players *persist.Players
 	eng, err := sim.NewEngine(sim.EngineConfig{TickHz: 20}, sim.EngineDeps{
 		ItemSpell: catalog.ItemSpell, Notice: fan.OnNotice,
+		Progression:        sim.Progression{Lookup: catalog.Ability, Available: catalog.Available, Changed: fan.OnAbilityChange, NowMS: func() int64 { return time.Now().UnixMilli() }},
 		AutomaticChanges:   func(c sim.PlayerChange) bool { return players.SubmitChange(c) },
 		AutomaticTransfers: func(tr sim.Transfer) bool { return players.SubmitTransfer(tr) },
 		Clock:              clk, RNG: &gwTestRNG{}, Collision: duelWorld{}, RunGate: gwStaticGate{true}, Movement: live, Vitals: fan, Food: catalog.Food, Commerce: catalog.Commerce(), Container: catalog.Container, TradeEvents: fan.OnTrade, Equipment: catalog.Equipment, Spells: catalog.CastProfile, CombatEvents: fan.OnCombatEvent, WorldEvents: live.OnWorldEvent, Refresh: live.OnPlayerRefresh, Death: wire, DeathRuntime: sim.DeathRuntime{Cost: 100, NowSeconds: func() int64 { return time.Now().Unix() }, Underworld: world.Vec3{X: 512}, Reserve: func() (sim.ImmediateDeathWorkReservation, error) { return executor.ReserveImmediateDeath() }}})
@@ -204,7 +207,7 @@ func newPairGameWithEquipment(t *testing.T, market bool, configure func(*store.N
 
 	rt.SetRespawnForgetter(wire.ForgetSession)
 	chars := &multiChars{byAccount: map[int64]int64{aa: a, bb: b}}
-	combat := &CombatHandler{Presence: presence, Attacks: eng, Casts: players, Next: &PersonalHandler{Sim: eng, Fanout: fan, Items: players, Banker: players, Muted: func(context.Context, int64) (bool, error) { return false, nil }, Next: &TradeHandler{Fanout: fan, Trades: players, Next: &ShopHandler{Presence: presence, Shop: players}}}}
+	combat := &CombatHandler{Presence: presence, Attacks: eng, Casts: players, Next: &PersonalHandler{Sim: eng, Fanout: fan, Items: players, Banker: players, Trials: players, Muted: func(context.Context, int64) (bool, error) { return false, nil }, Next: &TradeHandler{Fanout: fan, Trades: players, Next: &ShopHandler{Presence: presence, Shop: players}}}}
 	ack, err := NewDeathAckHandler(wire, eng, combat)
 	if err != nil {
 		t.Fatal(err)
@@ -253,7 +256,7 @@ func newPairGameWithEquipment(t *testing.T, market bool, configure func(*store.N
 		t.Fatal(err)
 	}
 	target := createB.Entity.Entity
-	return pairGame{pg.DSN, left, right, attacker, victim, sid, leftSID, target, advance, st, a, b, saver, presence, eng}
+	return pairGame{pg.DSN, left, right, attacker, victim, sid, leftSID, target, advance, st, a, b, saver, presence, eng, env, aa}
 }
 
 func expectDenial(t *testing.T, attacker *wsRecorder, n int, code uint16) {
