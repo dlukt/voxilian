@@ -186,6 +186,38 @@ func (q *Queries) InsertLedger(ctx context.Context, arg InsertLedgerParams) (Led
 	return i, err
 }
 
+const insertServiceLedger = `-- name: InsertServiceLedger :exec
+INSERT INTO ledger (
+    kind, actor_character_id, amount, qty, item_id,
+    service_id, service_scope, listing
+) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)
+`
+
+type InsertServiceLedgerParams struct {
+	Kind             int16       `json:"kind"`
+	ActorCharacterID pgtype.Int8 `json:"actor_character_id"`
+	Amount           pgtype.Int8 `json:"amount"`
+	Qty              pgtype.Int4 `json:"qty"`
+	ItemID           pgtype.Int8 `json:"item_id"`
+	ServiceID        pgtype.Int4 `json:"service_id"`
+	ServiceScope     pgtype.Text `json:"service_scope"`
+	Listing          pgtype.Int4 `json:"listing"`
+}
+
+func (q *Queries) InsertServiceLedger(ctx context.Context, arg InsertServiceLedgerParams) error {
+	_, err := q.db.Exec(ctx, insertServiceLedger,
+		arg.Kind,
+		arg.ActorCharacterID,
+		arg.Amount,
+		arg.Qty,
+		arg.ItemID,
+		arg.ServiceID,
+		arg.ServiceScope,
+		arg.Listing,
+	)
+	return err
+}
+
 const upsertBan = `-- name: UpsertBan :one
 INSERT INTO bans (
     account_id,

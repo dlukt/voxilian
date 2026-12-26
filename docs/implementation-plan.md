@@ -778,7 +778,7 @@ Exit: atomic player trade + bank/vault with ledger audit; race tests green.
   creation semantics.
 - [x] **M8-T2b1** Owner settlement and correlated issuance for banking
   and purchases. Prove conservation, capacity and stale result handling.
-- [ ] **M8-T2b2** Atomic PG cash changes for banks and merchants.
+- [x] **M8-T2b2** Atomic PG cash changes for banks and merchants.
   Check costs, inventory, protected items, version drift and rollback.
 - [ ] **M8-T2b3** Bounded persistence and Saver registration lifetime
   for bank changes and vendor purchases. Verify recovery against PG18.

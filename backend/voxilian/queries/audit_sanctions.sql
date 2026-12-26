@@ -76,3 +76,9 @@ RETURNING *;
 -- name: DeleteMute :exec
 DELETE FROM mutes
 WHERE account_id = $1;
+
+-- name: InsertServiceLedger :exec
+INSERT INTO ledger (
+    kind, actor_character_id, amount, qty, item_id,
+    service_id, service_scope, listing
+) VALUES ($1,$2,$3,$4,$5,$6,$7,$8);
