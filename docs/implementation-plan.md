@@ -1,4 +1,4 @@
-# Voxilian Backend — Implementation Plan (v1.145)
+# Voxilian Backend — Implementation Plan (v1.146)
 
 > Source of truth for WHAT: `docs/backend-spec.md` (v0.4.76).
 > This file is the WHAT-ORDER + WHO-DOES-IT tracker.
@@ -1522,9 +1522,12 @@ Exit: E2E login → WS → world against configured realm using a headless test 
 
 Exit: prod compose deployable; outage/shutdown behaviors demonstrated; load gates pass.
 
-- [ ] **M12-T1a** Publish each validated commit to GHCR. Serialize
-  promotion of the floating tag and skip stale revisions. Verify the
-  actual jobs, image and embedded revision (§10.3).
+- [x] **M12-T1a** Publish each validated commit to GHCR. Serialize
+  promotion of the floating tag and skip stale revisions.
+  [GitHub run 52001943721](https://github.com/dlukt/voxilian/actions/runs/52001943721)
+  published and promoted `2c54177`. Verified equal main and revision
+  digests, the OCI label, embedded revision, non-root user and offline
+  seed validation of the pulled image (§10.3).
 - [ ] **M12-T1b** Preserve shared merchant locks with select-only
   runtime access to catalogs. Migrate and test with distinct PG18 roles,
   regenerate SQL and verify locks, rollback and rejected updates.
