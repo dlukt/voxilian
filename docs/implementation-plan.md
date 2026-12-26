@@ -774,7 +774,7 @@ Exit: atomic player trade + bank/vault with ledger audit; race tests green.
   service scopes and round-trip data for multiple bank branches.
 - [x] **M8-T2a2a** Reversible PG service audit fields and migration
   gate. Verify preservation of historical ledger rows across rollback.
-- [ ] **M8-T2a2b** Scoped queries. Verify current listing and bank
+- [x] **M8-T2a2b** Scoped queries. Verify current listing and bank
   creation semantics.
 - [ ] **M8-T2b1** Owner settlement and correlated issuance for banking
   and purchases. Prove conservation, capacity and stale result handling.

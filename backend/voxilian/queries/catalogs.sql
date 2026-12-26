@@ -185,3 +185,15 @@ WHERE (SELECT count(*) FROM pg_catalog.pg_class
 -- name: GetTransferPrototypes :many
 SELECT id, kind, slot FROM item_protos WHERE id=ANY(sqlc.arg(protos)::integer[])
 ORDER BY id;
+
+-- These locks are taken only on the off-owner transaction path.
+-- Match the item-before-mob order of the catalog writer.
+-- name: LockServiceProducts :many
+SELECT * FROM item_protos WHERE id=ANY(sqlc.arg(protos)::integer[])
+ORDER BY id FOR SHARE;
+
+-- name: LockServiceNPC :one
+SELECT * FROM mob_protos WHERE id=$1 FOR SHARE;
+
+-- name: LockServiceListing :one
+SELECT * FROM shop_listings WHERE vendor_id=$1 AND listing=$2 FOR SHARE;

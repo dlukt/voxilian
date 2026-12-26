@@ -21,6 +21,22 @@ func (q *Queries) DeleteCorpse(ctx context.Context, id int64) error {
 	return err
 }
 
+const ensureBank = `-- name: EnsureBank :exec
+INSERT INTO banks (character_id, system, balance)
+VALUES ($1, $2, 0)
+ON CONFLICT (character_id, system) DO NOTHING
+`
+
+type EnsureBankParams struct {
+	CharacterID int64  `json:"character_id"`
+	System      string `json:"system"`
+}
+
+func (q *Queries) EnsureBank(ctx context.Context, arg EnsureBankParams) error {
+	_, err := q.db.Exec(ctx, ensureBank, arg.CharacterID, arg.System)
+	return err
+}
+
 const getBank = `-- name: GetBank :one
 SELECT character_id, system, balance, revision
 FROM banks
@@ -346,6 +362,17 @@ func (q *Queries) ListExpiredCorpses(ctx context.Context, expiresAt pgtype.Times
 		return nil, err
 	}
 	return items, nil
+}
+
+const lockServiceCustomer = `-- name: LockServiceCustomer :one
+SELECT flags FROM characters WHERE id=$1 AND deleted_at IS NULL FOR SHARE
+`
+
+func (q *Queries) LockServiceCustomer(ctx context.Context, id int64) (int32, error) {
+	row := q.db.QueryRow(ctx, lockServiceCustomer, id)
+	var flags int32
+	err := row.Scan(&flags)
+	return flags, err
 }
 
 const upsertItemLocation = `-- name: UpsertItemLocation :one

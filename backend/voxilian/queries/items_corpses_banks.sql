@@ -114,3 +114,11 @@ INSERT INTO banks (
 )
 VALUES ($1, $2, $3)
 RETURNING *;
+
+-- name: LockServiceCustomer :one
+SELECT flags FROM characters WHERE id=$1 AND deleted_at IS NULL FOR SHARE;
+
+-- name: EnsureBank :exec
+INSERT INTO banks (character_id, system, balance)
+VALUES ($1, $2, 0)
+ON CONFLICT (character_id, system) DO NOTHING;

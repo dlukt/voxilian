@@ -608,6 +608,83 @@ func (q *Queries) ListShopListingsByVendor(ctx context.Context, vendorID int32) 
 	return items, nil
 }
 
+const lockServiceListing = `-- name: LockServiceListing :one
+SELECT vendor_id, listing, item_proto, price, qty FROM shop_listings WHERE vendor_id=$1 AND listing=$2 FOR SHARE
+`
+
+type LockServiceListingParams struct {
+	VendorID int32 `json:"vendor_id"`
+	Listing  int32 `json:"listing"`
+}
+
+func (q *Queries) LockServiceListing(ctx context.Context, arg LockServiceListingParams) (ShopListing, error) {
+	row := q.db.QueryRow(ctx, lockServiceListing, arg.VendorID, arg.Listing)
+	var i ShopListing
+	err := row.Scan(
+		&i.VendorID,
+		&i.Listing,
+		&i.ItemProto,
+		&i.Price,
+		&i.Qty,
+	)
+	return i, err
+}
+
+const lockServiceNPC = `-- name: LockServiceNPC :one
+SELECT id, key, level, difficulty, karma, atk, resists, spells, loot_tid, version FROM mob_protos WHERE id=$1 FOR SHARE
+`
+
+func (q *Queries) LockServiceNPC(ctx context.Context, id int32) (MobProto, error) {
+	row := q.db.QueryRow(ctx, lockServiceNPC, id)
+	var i MobProto
+	err := row.Scan(
+		&i.ID,
+		&i.Key,
+		&i.Level,
+		&i.Difficulty,
+		&i.Karma,
+		&i.Atk,
+		&i.Resists,
+		&i.Spells,
+		&i.LootTid,
+		&i.Version,
+	)
+	return i, err
+}
+
+const lockServiceProducts = `-- name: LockServiceProducts :many
+SELECT id, kind, slot, base, version FROM item_protos WHERE id=ANY($1::integer[])
+ORDER BY id FOR SHARE
+`
+
+// These locks are taken only on the off-owner transaction path.
+// Match the item-before-mob order of the catalog writer.
+func (q *Queries) LockServiceProducts(ctx context.Context, protos []int32) ([]ItemProto, error) {
+	rows, err := q.db.Query(ctx, lockServiceProducts, protos)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ItemProto
+	for rows.Next() {
+		var i ItemProto
+		if err := rows.Scan(
+			&i.ID,
+			&i.Kind,
+			&i.Slot,
+			&i.Base,
+			&i.Version,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const mobProtoExactMatch = `-- name: MobProtoExactMatch :one
 SELECT
     key = $2
