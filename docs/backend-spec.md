@@ -1,4 +1,4 @@
-# Voxilian Backend SPEC (v0.4.57)
+# Voxilian Backend SPEC (v0.4.58)
 
 > Living backend contract. See [the implementation plan](implementation-plan.md)
 > for verified work, dependencies and release gates. Requirements describe
@@ -15658,6 +15658,47 @@ See the [Keycloak native redirect rules](https://www.keycloak.org/securing-apps/
 [OAuth for native apps](https://www.rfc-editor.org/rfc/rfc8252.html)
 and [OpenID Connect Core](https://openid.net/specs/openid-connect-core-1_0.html).
 
+### 11.2 Production access verification (M11-T2)
+
+Keep the immutable M3 constructor for tests and one-shot integrations.
+The server uses a supervised validator with administrator-supplied
+issuer, key-set URL, API audience and game client ID. Use HTTPS
+for issuer and JWKS, with literal loopback HTTP for local tests.
+Reject credentials, fragments and untrusted redirects. Enforce the
+§6.2.1 token and key restrictions and the 8 KiB bound. Require the
+signed access claims `typ=Bearer` and `azp` equal to the game client.
+Use only public RS256 verification keys with distinct nonempty key
+IDs and appropriate signing use. Ignore unrelated encryption keys.
+An unusable snapshot cannot replace a known-good one. Read operator
+authority only from the verified audience's role array (§11.1).
+Treat missing or malformed role assignments as unprivileged.
+
+Fetch at startup and require success before serving. Bound each fetch
+to five seconds and 1 MiB. Refresh after 60 seconds with a single
+background owner. Replace a snapshot atomically on success and stop
+trusting removed keys at that handoff. Retry failures after 1, 2, 4,
+8, 16 and then 30 seconds, capped at 30 until success. Accept the
+last good set only while its age is below 300 seconds. A missing
+or stale trust source yields `202 error{retry}`. An invalid token or
+unknown key ID against a usable snapshot yields
+`202 error{session_expired}`. Never fetch or schedule a fetch from
+token input. Failures do not extend established session deadlines.
+
+Limit 100 and 101 together before token verification. Each connection
+starts with four attempts, refilling at four per second. A shared
+peer IP bucket starts with 24, refilling at 24 per second. Charge
+the connection first. Excess attempts yield `202 error{rate_limited}`
+without JWT, account, identity or deadline work. Normalize IPv4-mapped
+addresses, omit ports and ignore untrusted forwarding headers. Only a
+configured trusted reverse proxy can replace the TCP peer with a single
+validated `X-Real-IP` value it overwrites. Bound the peer table to
+16,384 entries. Reclaim entries idle for at least one minute. Reject
+new sources when full until a slot is reclaimable. No address, token,
+email or subject in rate-limit metric labels.
+
+See [JWT Best Current Practices](https://www.rfc-editor.org/rfc/rfc8725.html)
+and the [Keycloak administration guide](https://www.keycloak.org/docs/latest/server_admin/index.html).
+
 ## 12. Testing
 
 - Unit: formulas (hit/damage/regen/advancement/learn-points) with golden
@@ -15737,6 +15778,7 @@ and [OpenID Connect Core](https://openid.net/specs/openid-connect-core-1_0.html)
 
 ## 14. Version history
 
+- v0.4.58 — pin production token validation, signing-key rotation and authentication limits.
 - v0.4.57 — specify the Keycloak realm, loopback client and test login contract.
 - v0.4.56 — clarify live cell introductions and movement ordering for streamed worlds.
 - v0.4.55 — specify staged entry, reliable world streaming, paced terrain and catch-up.
