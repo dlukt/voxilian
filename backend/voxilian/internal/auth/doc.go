@@ -1,10 +1,5 @@
-// Package auth validates Keycloak access JWTs against JWKS and maps
-// subjects to accounts (spec D6/§11). No local credentials live here or
-// anywhere in the backend.
-//
-// Staged delivery: M3 provides verified startup-JWKS access-token
-// validation (one fetch at construction, immutable key set, real hello
-// and reauth paths). M11 adds refresh/cache/rotation and deployment
-// hardening (background cache, key rotation, TTL/backoff, pre-auth
-// rate limits).
+// Package auth verifies Keycloak access JWTs (spec D6/§11). Start
+// AccessValidator.Run with the server to rotate its immutable JWKS
+// snapshots. Validation itself never performs network I/O. The
+// gateway maps a verified subject to a game account on login.
 package auth

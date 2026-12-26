@@ -8,6 +8,7 @@ import (
 	"net/url"
 	"regexp"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/dlukt/voxilian/internal/proto"
@@ -20,10 +21,14 @@ import (
 type AccessConfig struct {
 	ValidatorConfig
 	ClientID string
+	// After schedules background refresh. Defaults to time.After.
+	After func(time.Duration) <-chan time.Time
 }
 
 type AccessValidator struct {
-	validator *JWKSValidator
+	cfg     AccessConfig
+	current atomic.Pointer[signingSnapshot]
+	running atomic.Bool
 }
 
 const fetchTimeout = 5 * time.Second
@@ -44,11 +49,19 @@ func NewAccessValidator(ctx context.Context, c AccessConfig) (*AccessValidator, 
 	if !trustedEndpoint(c.Issuer) || !trustedEndpoint(c.JWKSURL) || strings.TrimSpace(c.Audience) == "" || strings.TrimSpace(c.ClientID) == "" || c.ClientID == c.Audience {
 		return nil, errors.New("auth: expected trusted issuer and JWKS URLs and distinct API and client IDs")
 	}
+	if c.Clock == nil {
+		c.Clock = systemClock{}
+	}
+	if c.After == nil {
+		c.After = time.After
+	}
 	v, err := fetchAccessKeys(ctx, c)
 	if err != nil {
 		return nil, err
 	}
-	return &AccessValidator{validator: v}, nil
+	a := &AccessValidator{cfg: c}
+	a.current.Store(&signingSnapshot{v, c.Clock.Now()})
+	return a, nil
 }
 
 func fetchAccessKeys(ctx context.Context, c AccessConfig) (*JWKSValidator, error) {
@@ -116,11 +129,26 @@ func (v *AccessValidator) Validate(ctx context.Context, token string) (Identity,
 	if len(token) == 0 || len(token) > proto.MaxAccessTokenBytes || !compactAccess.MatchString(token) {
 		return Identity{}, ErrInvalidToken
 	}
-	id, err := v.validator.Validate(ctx, token)
-	if err != nil {
-		return Identity{}, ErrInvalidToken
+	// A rotation may finish during verification. Re-evaluate once
+	// against that published set. Never re-fetch on a token error.
+	for range 2 {
+		snap := v.current.Load()
+		if !v.usable(snap) {
+			return Identity{}, ErrKeysUnavailable
+		}
+		id, err := snap.validator.Validate(ctx, token)
+		if snap != v.current.Load() {
+			continue
+		}
+		if !v.usable(snap) {
+			return Identity{}, ErrKeysUnavailable
+		}
+		if err != nil {
+			return Identity{}, ErrInvalidToken
+		}
+		return id, nil
 	}
-	return id, nil
+	return Identity{}, ErrKeysUnavailable
 }
 
 // Require the whole role array to be well-formed before granting the

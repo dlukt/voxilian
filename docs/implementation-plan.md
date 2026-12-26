@@ -1285,7 +1285,7 @@ Exit: E2E login → WS → world against configured realm using a headless test 
 - [x] **M11-T2a** Constrain trusted endpoints and signing keys, pin
   the Keycloak access token profile and parse scoped operator authority
   after validation (§6.2.1, §11.2).
-- [ ] **M11-T2b** Refresh immutable JWKS snapshots in the background.
+- [x] **M11-T2b** Refresh immutable JWKS snapshots in the background.
   Cover rotation, stale cutoff, failures, backoff, recovery, concurrent
   readers and cancellation (§11.2).
 - [ ] **M11-T2c** Bound verification by connection and peer IP before
