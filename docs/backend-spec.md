@@ -14856,7 +14856,7 @@ changes and grant practice only on success.
 
 #### 9.7.36 Equipment rituals (M9-T14e6)
 
-Use §9.7's three-caster prism rules and §9.7.32's private equipment
+Use §9.7's three-caster prism rules and §9.7.34's private equipment
 selection. Both spells require the leader's own direct, eligible
 equipment. Apply the existing Shroud, unique and special gear wards.
 The leader casts 104 on that handle at a free prism. After the
