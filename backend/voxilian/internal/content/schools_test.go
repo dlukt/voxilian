@@ -194,3 +194,67 @@ func TestRiijaSchool(t *testing.T) {
 		t.Fatal(listen)
 	}
 }
+
+func TestJalaSchool(t *testing.T) {
+	c := checkSchool(t, 6, [6][]uint16{
+		{88, 175, 179, 180},
+		{122, 170, 171},
+		{120, 159, 172, 173, 176},
+		{137, 174},
+		{131, 177},
+		{181},
+	}, spellTotals{126, 117, 30000, 279, 7, 0, 68, 30})
+	for id, counter := range map[uint16]int{88: 5, 170: 4, 171: 3, 172: 2, 173: 1, 174: 6} {
+		song, _ := c.SpellProfile(id)
+		if song.Target != "room" || song.Hinders != counter || !song.Harmful || song.Drain != 3 || song.DrainMS != 5000 {
+			t.Fatal(song)
+		}
+	}
+	checkRecipe(t, c, 122, nil)
+	jig := checkRecipe(t, c, 137, map[int32]int32{1004: 1})
+	if jig.MinHP != 30 || jig.Drain != 10 || jig.DrainMS != 5000 {
+		t.Fatal(jig)
+	}
+	crystal := checkRecipe(t, c, 181, map[int32]int32{1020: 1, 1024: 1})
+	if crystal.Drain != 2 || crystal.DrainMS != 1000 {
+		t.Fatal(crystal)
+	}
+}
+
+func TestFullManifest(t *testing.T) {
+	c, err := content.Load("../../seed")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n := c.Counts().Spells; n != 150 {
+		t.Fatalf("registered spells %d", n)
+	}
+	ingredients := map[int32]int{}
+	count, selectable := 0, 0
+	for id := uint16(1); id <= 181; id++ {
+		s, ok := c.SpellProfile(id)
+		if !ok {
+			continue
+		}
+		count++
+		if v, _ := c.Spell(id); v.Offered {
+			selectable++
+		}
+		if s.MinHP != 0 && id != 57 && id != 137 {
+			t.Errorf("unexpected HP gate on %d", id)
+		}
+		for _, cost := range s.Reagents {
+			ingredients[cost.ProtoID] += int(cost.Qty)
+		}
+		if (len(s.Reagents) == 0) != (id == 32 || id == 56 || id == 122) {
+			t.Errorf("recipe %d: %v", id, s.Reagents)
+		}
+	}
+	if count != 150 || selectable != 52 {
+		t.Fatalf("resolved %d selectable %d", count, selectable)
+	}
+	want := map[int32]int{4: 31, 1001: 3, 1002: 9, 1003: 9, 1004: 54, 1005: 9, 1006: 44, 1007: 23, 1008: 19, 1009: 17, 1010: 25, 1011: 1, 1012: 11, 1013: 32, 1014: 18, 1015: 61, 1016: 21, 1017: 18, 1018: 25, 1019: 7, 1020: 12, 1021: 8, 1022: 7, 1023: 16, 1024: 13, 1025: 16, 1026: 7}
+	if !maps.Equal(ingredients, want) {
+		t.Fatalf("ingredient uses: %v", ingredients)
+	}
+}
