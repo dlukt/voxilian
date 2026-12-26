@@ -45,6 +45,22 @@ func (b *environment) close() {
 	b.store.Close()
 }
 
+// Check before key discovery and once more on the claimed pool.
+func verifyRelease(ctx context.Context, c config.Config, st *store.PGStore, catalog *content.Catalog) error {
+	if c.PGRuntimeRole != "" {
+		if err := st.VerifyRuntimeRole(ctx, c.PGRuntimeRole); err != nil {
+			return errors.Join(ctx.Err(), store.ErrRuntimeRole)
+		}
+	}
+	if err := catalog.VerifyDeployment(ctx, st); err != nil {
+		if errors.Is(err, store.ErrIncompatibleSchema) {
+			return err
+		}
+		return errors.Join(ctx.Err(), errors.New("service: content verification failed, check the seeded release"))
+	}
+	return nil
+}
+
 // bootstrap performs the read-only startup checks. Nothing listens or
 // runs in the background on return. The supervisor owns the readiness
 // transition after the owner and persistence workers are available.
@@ -101,16 +117,8 @@ func bootstrap(ctx context.Context, c config.Config, output io.Writer) (*environ
 			st.Close()
 		}
 	}()
-	if c.PGRuntimeRole != "" {
-		if err = st.VerifyRuntimeRole(ctx, c.PGRuntimeRole); err != nil {
-			return nil, errors.Join(ctx.Err(), store.ErrRuntimeRole)
-		}
-	}
-	if err = catalog.VerifyDeployment(ctx, st); err != nil {
-		if errors.Is(err, store.ErrIncompatibleSchema) {
-			return nil, err
-		}
-		return nil, errors.Join(ctx.Err(), errors.New("service: content verification failed, check the seeded release"))
+	if err = verifyRelease(ctx, c, st, catalog); err != nil {
+		return nil, err
 	}
 	chars, err := character.NewService(catalog, catalog.NamePolicy(), st)
 	if err != nil {

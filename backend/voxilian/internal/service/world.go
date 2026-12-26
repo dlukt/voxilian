@@ -49,6 +49,11 @@ func assemble(ctx context.Context, b *environment) (*worldRuntime, error) {
 	if err := b.store.ClaimWorld(ctx); err != nil {
 		return nil, err
 	}
+	// A complete deployment could have fit between the first read-only
+	// checks and this claim. Recheck before materializing any live state.
+	if err := verifyRelease(ctx, b.cfg, b.store, b.catalog); err != nil {
+		return nil, err
+	}
 	limits := b.cfg.RateLimits
 	presence, err := gateway.NewWorldPresenceRegistry(gateway.RateLimitPolicy{MovePerSec: limits.MovePerSec, IntentPerSec: limits.IntentPerSec}, b.world)
 	if err != nil {
