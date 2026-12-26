@@ -67,6 +67,9 @@ func (e *Engine) mobSpellAllowed(a, b *entity, s SpellProfile) bool {
 		return b.condition(key, e.CurrentTick()) == nil
 	}
 	switch s.Effect {
+	case "mana_bomb":
+		r := 6 + mobSpellPower/20
+		return s.Target == "room" && d2 <= float64(r*r)
 	case "sandstorm":
 		return s.Target == "room" && s.Drain == 0 && e.areaReady(a, s)
 	case "attack", "drain", "illusion":
@@ -108,7 +111,7 @@ func (e *Engine) tryMobCast(a, b *entity, tick uint32) bool {
 			continue
 		}
 		base := 100
-		if candidate.Chance < 100 {
+		if candidate.Chance < 100 || a.condition("mana_bomb", tick) != nil {
 			base = e.mobChanceBase(a, base)
 		}
 		r, err := rollBounded(e.rng, 1, base)

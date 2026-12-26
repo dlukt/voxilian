@@ -13,14 +13,7 @@ func (e *Engine) flash(a *entity, c *pendingCast) error {
 	e.combatEffect(EffectCastResolved, a.id, a, c.spell.ID, c.power)
 	r := c.spell.areaRadius()
 	for _, p := range e.nearby(a.position, float64(r)) {
-		if p == a {
-			continue
-		}
-		if _, err := e.combatTarget(p.id); err != nil {
-			continue
-		}
-		check, err := e.checkTarget(a, p, TargetCheck{Magic: true, Hostile: true, Reach: r})
-		if err != nil || !check.ClearSight || p.mob != nil && !p.canHold(e.CurrentTick()) {
+		if !e.legalSplash(a, p, r) || p.mob != nil && !p.canHold(e.CurrentTick()) {
 			continue
 		}
 		if roll, _ := RollD100(e.rng); roll > 33+2*c.power/3 {

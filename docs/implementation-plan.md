@@ -970,7 +970,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
 - [x] **M9-T14c6vi** Resolve Heat and Sandstorm pulses, entry,
   accuracy and monster casts with current safety and defenses.
   Fog is a wall (T14c8). Glow is equipment (T14e).
-- [ ] **M9-T14c7i** Implement Mana Bomb for learned and monster
+- [x] **M9-T14c7i** Implement Mana Bomb for learned and monster
   casts. Check effective radius, mana loss and monster suppression.
 - [ ] **M9-T14c7ii** Implement Bait and Holy Symbol with targeted
   fear, stable rolls, movement and expiry.

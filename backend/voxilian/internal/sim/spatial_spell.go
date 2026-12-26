@@ -37,6 +37,9 @@ func (e *Engine) spellTarget(a, b *entity, s SpellProfile, power int) (TargetRes
 	if s.finiteField(power).unit != 0 && (s.Target != "room" || s.Drain != 0 || !e.areaReady(a, s)) {
 		return TargetResolution{}, ErrActionDenied
 	}
+	if s.Effect == "mana_bomb" && a.vitals.Mana < 12 {
+		return TargetResolution{}, ErrActionDenied
+	}
 	var unlawful bool
 	switch s.Effect {
 	case "discordance":
@@ -53,7 +56,7 @@ func (e *Engine) spellTarget(a, b *entity, s SpellProfile, power int) (TargetRes
 			return TargetResolution{}, ErrActionDenied
 		}
 		fallthrough
-	case "heat", "sandstorm", "flash", "spellbane", "qorbane", "shalillebane":
+	case "mana_bomb", "heat", "sandstorm", "flash", "spellbane", "qorbane", "shalillebane":
 		var err error
 		unlawful, err = e.checkHostileField(a, s)
 		if err != nil {

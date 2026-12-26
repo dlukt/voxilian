@@ -59,7 +59,10 @@ func (e *Engine) castField(p *entity, c *pendingCast, duration fieldDuration) er
 
 func (e *Engine) mobChanceBase(p *entity, base int) int {
 	if e.roomAt(p, "antimagic_aura") != nil {
-		return base * 3 / 2
+		base = base * 3 / 2
+	}
+	if t := p.condition("mana_bomb", e.CurrentTick()); t != nil {
+		base += t.amount
 	}
 	return base
 }
