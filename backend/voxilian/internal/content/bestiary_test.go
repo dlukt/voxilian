@@ -1,10 +1,13 @@
 package content_test
 
 import (
-	"github.com/dlukt/voxilian/internal/content"
-	"github.com/dlukt/voxilian/internal/sim"
+	"math/rand/v2"
 	"slices"
 	"testing"
+
+	"github.com/dlukt/voxilian/internal/content"
+	"github.com/dlukt/voxilian/internal/sim"
+	"github.com/dlukt/voxilian/internal/world"
 )
 
 func bestiaryBatch(t *testing.T, first, last uint16) map[uint16]sim.MobProfile {
@@ -96,5 +99,94 @@ func TestBestiaryFrogmanToPrincessTroop(t *testing.T) {
 	wizard := b[1045]
 	if wizard.Mana != 19 || !slices.Equal(wizard.Spells, []sim.MobSpell{{ID: 39, Chance: 10}, {ID: 68, Chance: 5}, {ID: 102, Chance: 10}, {ID: 117, Chance: 40}, {ID: 168, Chance: 35}}) {
 		t.Fatal(wizard)
+	}
+}
+
+func TestBestiaryRebelTroopToZombie(t *testing.T) {
+	b := bestiaryBatch(t, 1047, 1070)
+	queen := b[1059]
+	if queen.Level != 165 || queen.Flags&sim.MobImmobile == 0 || queen.Spawns[0].Count != 1 || queen.LootTID != "spider_queen" {
+		t.Fatal(queen)
+	}
+	troll := b[1062]
+	// The high-human table has 104 source points. Integer rounding
+	// after normalization leaves 16 points for the first row.
+	if troll.LootTID != "high_human" || troll.Loot[0].Item != 3002 || troll.Loot[0].Chance != 2500 || troll.Loot[1].Chance != 700 {
+		t.Fatal(troll.Loot)
+	}
+	yeti := b[1069]
+	if yeti.Flags&sim.MobOptimalRange == 0 || sim.ResolveResistance(yeti.Resists, sim.DamageSignature{Spell: uint32(sim.ResistSpellFire)}) != -45 || !slices.Equal(yeti.Spells, []sim.MobSpell{{ID: 43, Chance: 50}}) {
+		t.Fatal(yeti)
+	}
+	if !slices.Contains(b[1064].Resists, sim.ResistanceEntry{IsSpell: true, Tag: sim.ResistSpellShock, Value: 110}) {
+		t.Fatal(b[1064])
+	}
+}
+
+type openGround struct{}
+
+func (openGround) SolidAt(world.Vec3) bool                    { return false }
+func (openGround) VolumeFlagsAt(world.Vec3) world.VolumeFlags { return 0 }
+
+func TestBestiaryPopulation(t *testing.T) {
+	c, err := content.Load("../../seed")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var monsters []sim.MobProfile
+	tables := map[string]bool{}
+	items := map[uint16]bool{}
+	var rows, casts, profiles int
+	for _, m := range c.Mobs() {
+		if !m.Hostile() {
+			continue
+		}
+		monsters = append(monsters, m)
+		casts += len(m.Spells)
+		if len(m.Spawns) > 0 {
+			profiles++
+		}
+		if m.LootTID != "" && !tables[m.LootTID] {
+			tables[m.LootTID] = true
+			rows += len(m.Loot)
+			for _, d := range m.Loot {
+				items[d.Item] = true
+			}
+		}
+	}
+	if len(monsters) != 70 || profiles != 66 || len(tables) != 38 || rows != 435 || len(items) != 132 || casts != 37 {
+		t.Fatalf("%d monsters, %d resident profiles, %d tables, %d rows, %d different drops, %d casts", len(monsters), profiles, len(tables), rows, len(items), casts)
+	}
+	observed := map[uint16]int{}
+	e, err := sim.NewEngine(sim.EngineConfig{TickHz: 20}, sim.EngineDeps{
+		Clock: sim.NewSystemClock(), RNG: rand.New(rand.NewPCG(120, 781)), Collision: openGround{},
+		RunGate: sim.RunGateFunc(func(sim.EntityID) bool { return true }), Spells: c.CastProfile,
+		WorldEvents: func(ev sim.WorldEvent) {
+			if !ev.Removed && ev.Kind == sim.KindHostile {
+				observed[ev.Proto]++
+			}
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = e.InstallPopulation(monsters); err != nil {
+		t.Fatal(err)
+	}
+	for _, m := range monsters {
+		var want int
+		for _, s := range m.Spawns {
+			want += s.Count
+		}
+		if observed[m.ID] != want {
+			t.Errorf("%d: %d != %d", m.ID, observed[m.ID], want)
+		}
+	}
+	for range 60 {
+		e.Step()
+	}
+	stats := e.Population()
+	if stats.Active != 131 || stats.Waiting != 0 || stats.Spawned != 131 || stats.ChaseDecisions == 0 || stats.WanderDecisions == 0 {
+		t.Fatal(stats)
 	}
 }

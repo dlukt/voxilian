@@ -863,7 +863,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
 - [x] **M9-T9c** Bestiary batch 1, Ant through Flytrap, including
   loot and spawns (§8.2.5, mechanics reference §8).
 - [x] **M9-T10** Bestiary batch 2, Frogman through Princess Troop.
-- [ ] **M9-T11** Bestiary batch 3, Rebel Troop through Zombie.
+- [x] **M9-T11** Bestiary batch 3, Rebel Troop through Zombie.
   Verify boss profiles, total coverage and real population admission.
 - [ ] **M9-T12a** Teachers, bankers, vaults and priests, including
   complete school and skill eligibility checks.
