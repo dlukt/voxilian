@@ -199,7 +199,7 @@ func hasLine(text, key, value string) bool {
 }
 
 func readCounts(text string, fields map[string]*uint64) error {
-	for line := range strings.SplitSeq(text, "\n") {
+	for line := range strings.SplitSeq(strings.TrimSpace(text), "\n") {
 		parts := strings.Fields(line)
 		if len(parts) != 2 {
 			return errors.New("malformed cgroup counter")

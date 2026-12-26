@@ -21,6 +21,19 @@ type Postgres struct {
 	DSN string
 }
 
+// ContainerIdentity locates the disposable database for local resource
+// measurements. The caller must also verify the container's cgroup ID.
+func (pg *Postgres) ContainerIdentity(ctx context.Context) (int, string, error) {
+	state, err := pg.ctr.State(ctx)
+	if err != nil {
+		return 0, "", err
+	}
+	if state == nil || !state.Running || state.Pid <= 0 {
+		return 0, "", fmt.Errorf("database container is not running")
+	}
+	return state.Pid, pg.ctr.GetContainerID(), nil
+}
+
 type cluster struct {
 	mu     sync.Mutex
 	server *Postgres

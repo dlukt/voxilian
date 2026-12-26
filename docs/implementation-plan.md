@@ -1695,7 +1695,7 @@ Exit: prod compose deployable; outage/shutdown behaviors demonstrated; load gate
 - [x] **M12-T3h2** Repeat the cohort exercise in both modes. Record
   measured login and retirement times, baseline traffic and
   reconciliation separately from uninterrupted play.
-- [ ] **M12-T3i1a** Measure driver and dedicated PostgreSQL CPU
+- [x] **M12-T3i1a** Measure driver and dedicated PostgreSQL CPU
   and peak memory separately from the game. Verify resource
   attribution and reject invalid or reset samples on Linux.
 - [ ] **M12-T3i1b** Include these measures in the capacity report.
