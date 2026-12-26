@@ -195,7 +195,9 @@ func (e *Engine) activateMob(s *spawnSlot, pos world.Vec3, tick uint32, binding 
 	}
 	rating, _ := MonsterRating(s.profile.Level, s.profile.Difficulty)
 	s.occupant = ent.id
-	ent.lessons = s.lessons
+	if s.lessons != nil {
+		ent.trainer = &trainerRoster{s.profile.ID, s.lessons}
+	}
 	ent.mob = &liveMob{ai: newBrain(ent.id, tick, e.tickHz), slot: s, home: pos, hp: hp, maxHP: hp, mana: s.profile.Mana, rating: rating, summon: binding}
 	if binding != nil {
 		ent.mob.ai.target = binding.target

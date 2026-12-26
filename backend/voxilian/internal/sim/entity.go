@@ -81,7 +81,7 @@ type entity struct {
 	mob            *liveMob
 	forget         *forgetState
 	potionWarning  int64
-	lessons        map[uint16]AbilityRef
+	trainer        *trainerRoster
 	aggressorUntil uint64
 	rescueDue      uint64
 	killTarget     EntityID

@@ -27,6 +27,8 @@ type Advancement struct {
 	Casts              [7]int // schools 1..6
 	Swings             int
 	Proficiency        uint16
+	unlocks            []string
+	trials             map[string]trialProgress
 	extra              map[string]json.RawMessage
 }
 
@@ -38,6 +40,7 @@ func DecodeAdvancement(raw []byte) (Advancement, error) {
 	var casts map[string]json.RawMessage
 	var nodes map[string]int
 	for key, out := range map[string]any{
+		"unlocks": &a.unlocks, "lesson_trials": &a.trials,
 		"karma_remainder": &a.KarmaRemainder, "mana_nodes": &nodes, "nodeburst_day": &a.NodeburstDay, advPointsKey: &a.Points, advGainKey: &a.GainChance, advTimerDueKey: &a.DueMS,
 		"weapon_swings": &a.Swings, "weapon_prof": &a.Proficiency, "school_casts": &casts,
 	} {
@@ -61,7 +64,7 @@ func DecodeAdvancement(raw []byte) (Advancement, error) {
 	return a, nil
 }
 func (a Advancement) valid() bool {
-	if a.KarmaRemainder < -99 || a.KarmaRemainder > 99 || !a.validNodes() || a.Points < 0 || a.Points > advancementLimit || a.DueMS < 0 || a.Swings < 0 || a.Swings > maxCounter || a.Swings > 0 && a.Proficiency == 0 {
+	if a.KarmaRemainder < -99 || a.KarmaRemainder > 99 || !a.validNodes() || !a.validTrials() || a.Points < 0 || a.Points > advancementLimit || a.DueMS < 0 || a.Swings < 0 || a.Swings > maxCounter || a.Swings > 0 && a.Proficiency == 0 {
 		return false
 	}
 	for _, n := range a.Casts {
@@ -80,6 +83,12 @@ func (a Advancement) Encode() ([]byte, error) {
 		fields[k] = v
 	}
 	fields[advPointsKey], fields[advGainKey] = a.Points, a.GainChance
+	if a.unlocks != nil {
+		fields["unlocks"] = a.unlocks
+	}
+	if len(a.trials) > 0 {
+		fields["lesson_trials"] = a.trials
+	}
 	if a.KarmaRemainder != 0 {
 		fields["karma_remainder"] = a.KarmaRemainder
 	}

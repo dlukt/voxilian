@@ -1157,7 +1157,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   spells and verify the full 143/150 live coverage partition.
 - [x] **M9-T14f4** Verify representative learned casts from all six
   schools through WebSocket, applied effects and PG18 payments.
-- [ ] **M9-T14f5i** Add durable trainer trials and contact checks.
+- [x] **M9-T14f5i** Add durable trainer trials and contact checks.
   Prove the two temple journeys authorize their own level 3+ lessons,
   support retries and preserve unrelated advancement data (§9.7.39).
 - [ ] **M9-T14f5ii** Tie the armsmaster's three stages to confirmed

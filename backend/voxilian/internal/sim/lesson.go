@@ -2,7 +2,6 @@ package sim
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"slices"
 
@@ -52,8 +51,7 @@ func (ref AbilityRef) Listing() uint16 {
 	return ref.ID | 0x8000
 }
 func (a Advancement) unlocked(key string) bool {
-	var keys []string
-	return json.Unmarshal(a.extra["unlocks"], &keys) == nil && slices.Contains(keys, key)
+	return slices.Contains(a.unlocks, key)
 }
 func (a Advancement) meetsUnlock(ref AbilityRef, spec AbilityProfile) bool {
 	switch {
@@ -84,6 +82,11 @@ func (e *Engine) lessonRoster(roster []AbilityRef) (map[uint16]AbilityRef, error
 	return m, nil
 }
 
+type trainerRoster struct {
+	proto   uint16
+	lessons map[uint16]AbilityRef
+}
+
 // An NPC's roster is frozen when this resident is installed. Other
 // shop roles cannot offer an implicit lesson by reusing a listing ID.
 func (e *Engine) AddTrainer(proto uint16, pos world.Vec3, roster []AbilityRef) (EntitySnapshot, error) {
@@ -99,7 +102,7 @@ func (e *Engine) AddTrainer(proto uint16, pos world.Vec3, roster []AbilityRef) (
 		return EntitySnapshot{}, err
 	}
 	npc, _ := e.registry.lookup(s.ID)
-	npc.lessons = m
+	npc.trainer = &trainerRoster{proto, m}
 	if e.worldEvents != nil {
 		e.worldEvents(WorldEvent{Entity: s.ID, Kind: KindNPC, Proto: proto, Position: pos, Tick: e.CurrentTick()})
 	}
@@ -177,10 +180,10 @@ func (e *Engine) BeginLesson(in Lesson) (PlayerChange, error) {
 	if err != nil {
 		return PlayerChange{}, err
 	}
-	if teacher.lessons == nil {
+	if teacher.trainer == nil {
 		return PlayerChange{}, ErrNotTrainer
 	}
-	ref, ok := teacher.lessons[in.Listing]
+	ref, ok := teacher.trainer.lessons[in.Listing]
 	if !ok || in.Quantity != 1 || !e.serviceContact(p, teacher) {
 		return PlayerChange{}, ErrActionDenied
 	}
