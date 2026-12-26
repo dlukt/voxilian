@@ -73,6 +73,9 @@ func (e *Engine) prepareSwing(source, target EntityID) (SwingResult, error) {
 	if err != nil {
 		return result, err
 	}
+	if attack.weapon.NoDamage && a.touch == nil {
+		return result, ErrActionDenied
+	}
 	s := attack.stroke(a)
 	strokePower, profPower, hitMod := a.skill(s.ability), a.skill(s.proficiency), attack.hitMod
 	if a.touch != nil {
@@ -143,6 +146,9 @@ func (e *Engine) prepareSwing(source, target EntityID) (SwingResult, error) {
 		result.Raw, err = a.touch.touchDamage(e.rng, karma, undead)
 		sig.Spell = uint32(ResistSpellAll | a.touch.spell.Damage)
 	} else {
+		if attack.weapon.Attack != (DamageSignature{}) {
+			sig = attack.weapon.Attack
+		}
 		result.Raw, err = e.rollWeapon(attack, a, s)
 	}
 	if err != nil {

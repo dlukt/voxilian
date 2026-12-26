@@ -76,7 +76,10 @@ func (c *Catalog) cacheEquipment(i item) error {
 		Kind: kind, Slot: i.Slot, Family: sim.WeaponFamily(i.Family), Quality: sim.WeaponQuality(i.Quality),
 		Proficiency: i.Proficiency, Ranged: i.Proficiency == 456, Range: min(i.Range, 96),
 		Defense: i.Defense, Reduction: i.Reduction, SpellMod: i.SpellMod,
-		AlwaysReduce: i.Record.Key == "soldier_shield", ReagentRing: i.Record.Key == "reagent_ring", Resists: entries,
+		AlwaysReduce: slices.Contains([]string{"soldier_shield", "duke_shield", "princess_shield", "rebel_shield"}, i.Record.Key),
+		NoBlock:      i.Record.Key == "torch",
+		ReagentRing:  i.Record.Key == "reagent_ring",
+		Resists:      entries,
 	}
 	if err := i.Combat.project(&eq); err != nil {
 		return err

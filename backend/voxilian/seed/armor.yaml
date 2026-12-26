@@ -1,0 +1,67 @@
+format: 1
+items:
+  - {id: 2301, key: leather_armor, version: 1, kind: armor, slot: chest, hits: 300, bulk: 150, defense: 50, resists: {weapon: 5}}
+  - {id: 2302, key: chain_armor, version: 1, kind: armor,
+     slot: chest, hits: 550, bulk: 250, spellmod: -15, defense: -50, reduction: 2,
+     resists: {thrust: 5, pierce: 25, bludgeon: 15, slash: 20}}
+  - {id: 2303, key: scale_armor, version: 1, kind: armor,
+     slot: chest, hits: 550, bulk: 350, spellmod: -20, defense: -100, reduction: 4,
+     resists: {bludgeon: 10}}
+  - {id: 2304, key: plate_armor, version: 1, kind: armor,
+     slot: chest, hits: 625, bulk: 600, spellmod: -30, defense: -200, reduction: 6,
+     resists: {fire: -10, shock: -15}}
+  - {id: 2305, key: nerudite_armor, version: 1, kind: armor,
+     slot: chest, hits: 850, bulk: 500, spellmod: -20, defense: -150, reduction: 5,
+     resists: {fire: 20, shock: 20, cold: 20, acid: 20, quake: -20}}
+  - {id: 2306, key: robe, version: 1, kind: armor, slot: chest, hits: 550, bulk: 150, spellmod: 10, defense: 20}
+  - {id: 2307, key: light_robe, version: 1, kind: armor, slot: chest, hits: 450, bulk: 125, spellmod: 10, defense: 20}
+  - {id: 2308, key: disciple_robe, version: 1, kind: armor,
+     slot: chest, hits: 550, bulk: 160, spellmod: 10, defense: 5,
+     resists: {weapon: -10, fire: -20, shock: 15}}
+  - {id: 2311, key: helm, version: 1, kind: armor,
+     slot: head, hits: 400, bulk: 50, spellmod: -5, defense: 25, reduction: 1,
+     resists: {spell: 15}}
+  - {id: 2312, key: simple_helm, version: 1, kind: armor,
+     slot: head, hits: 200, bulk: 25, spellmod: -5, defense: 20, reduction: 1,
+     resists: {bludgeon: 10}}
+  - {id: 2313, key: circlet, version: 1, kind: armor, slot: head, hits: 355, bulk: 15, defense: 5}
+  - {id: 2314, key: ivy_circlet, version: 1, kind: armor,
+     slot: head, hits: 255, bulk: 20, defense: 10,
+     resists: {fire: -10, shock: 20, unholy: 20}}
+  - {id: 2321, key: gauntlet, version: 1, kind: armor,
+     slot: hands, hits: 300, bulk: 50, defense: 15,
+     combat: {hit: 20, damage: 1}}
+  - {id: 2322, key: royal_shirt, version: 1, kind: armor, slot: chest, hits: 450, bulk: 10, defense: 10}
+
+  - {id: 2401, key: metal_shield, version: 1, kind: shield,
+     slot: offhand, hits: 250, bulk: 125, defense: 5, reduction: 1,
+     resists: {slash: 10}}
+  - {id: 2402, key: gold_shield, version: 1, kind: shield,
+     slot: offhand, hits: 250, bulk: 150, defense: 10, reduction: 1,
+     resists: {slash: 10, bludgeon: 10, thrust: 10}}
+  - {id: 2403, key: knight_shield, version: 1, kind: shield,
+     slot: offhand, hits: 250, bulk: 200, defense: 15, reduction: 2,
+     resists: {spell: -20, pierce: 10}}
+  - {id: 2404, key: orc_shield, version: 1, kind: shield,
+     slot: offhand, hits: 250, bulk: 200, defense: 20, reduction: 2,
+     resists: {pierce: 15, holy: -20}}
+  - {id: 2405, key: guild_shield, version: 1, kind: shield,
+     slot: offhand, hits: 350, bulk: 150, defense: 20, reduction: 2,
+     resists: {pierce: 10}}
+  - {id: 2406, key: soldier_shield, version: 1, kind: shield, slot: offhand, hits: 1, defense: 20, reduction: 2}
+  - {id: 2407, key: torch, version: 1, kind: shield, slot: offhand, hits: 50, bulk: 10}
+  - {id: 2408, key: duke_shield, version: 1, kind: shield, slot: offhand, hits: 1, defense: 20, reduction: 2}
+  - {id: 2409, key: princess_shield, version: 1, kind: shield, slot: offhand, hits: 1, defense: 20, reduction: 2}
+  - {id: 2410, key: rebel_shield, version: 1, kind: shield, slot: offhand, hits: 1, defense: 20, reduction: 2}
+
+  - {id: 2501, key: reagent_ring, version: 1, kind: armor, slot: ring, hits: 5, bulk: 5}
+  - {id: 2502, key: fire_ring, version: 1, kind: armor, slot: ring, hits: 15, bulk: 5, resists: {fire: 50}}
+  - {id: 2503, key: acid_ring, version: 1, kind: armor, slot: ring, hits: 15, bulk: 5, resists: {acid: 50}}
+  - {id: 2504, key: cold_ring, version: 1, kind: armor, slot: ring, hits: 15, bulk: 5, resists: {cold: 50}}
+  - {id: 2505, key: shock_ring, version: 1, kind: armor, slot: ring, hits: 15, bulk: 5, resists: {shock: 50}}
+  - {id: 2506, key: berserker_ring, version: 1, kind: armor, slot: ring, hits: 80, bulk: 5}
+  - {id: 2507, key: ring_invisibility, version: 1, kind: armor, slot: ring, hits: 4, bulk: 5}
+  - {id: 2508, key: ring_of_lethargy, version: 1, kind: armor, slot: ring, hits: 1, bulk: 5}
+  - {id: 2521, key: shadow_amulet, version: 1, kind: armor, slot: neck, hits: 1, bulk: 25}
+  - {id: 2522, key: jala_necklace, version: 1, kind: armor, slot: neck, hits: 1, bulk: 20}
+  - {id: 2523, key: jewel_of_froz, version: 1, kind: armor, slot: neck, hits: 150, bulk: 10}

@@ -30,6 +30,7 @@ type Equipment struct {
 	InitialHits                  int32
 	Attack                       DamageSignature
 	NoDamage                     bool
+	NoBlock                      bool
 	ReagentRing                  bool
 	Kind                         EquipmentKind
 	Slot                         string
@@ -107,12 +108,17 @@ func (e *Engine) loadout(p *entity) (loadout, error) {
 			}
 			result.armed = true
 			result.weapon = gear
-			result.hitMod = hit
-			result.damageBonus = enchant.Damage
+			result.hitMod += hit
+			result.damageBonus += enchant.Damage
 			result.spellMod += family.SpellMod + quality.SpellMod
 		case EquipArmor:
+			result.hitMod += gear.HitMod
+			result.damageBonus += gear.DamageMod
 			result.defense = append(result.defense, DefenseModifier{DefensePower: gear.Defense, DamageReduce: gear.Reduction})
 		case EquipShield:
+			if gear.NoBlock {
+				continue
+			}
 			if result.shield {
 				return loadout{}, ErrActionDenied
 			}

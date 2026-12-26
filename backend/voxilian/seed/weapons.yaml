@@ -1,0 +1,79 @@
+format: 1
+items:
+  - {id: 1, key: mace, version: 2, kind: weapon,
+     slot: hand, hits: 200, bulk: 60, family: 0, quality: 0, proficiency: 452,
+     combat: {attack: mundane+bludgeon}}
+
+  - {id: 2001, key: axe, version: 1, kind: weapon,
+     slot: hand, hits: 250, bulk: 90, family: 2, quality: 1, proficiency: 455,
+     combat: {attack: mundane+slash}}
+  - {id: 2002, key: hammer, version: 1, kind: weapon,
+     slot: hand, hits: 250, bulk: 75, family: 0, quality: 1, proficiency: 454,
+     combat: {attack: mundane+bludgeon}}
+  - {id: 2003, key: longsword, version: 1, kind: weapon,
+     slot: hand, hits: 250, bulk: 60, family: 1, quality: 1, proficiency: 451,
+     combat: {attack: mundane+thrust}}
+  - {id: 2004, key: shortsword, version: 1, kind: weapon,
+     slot: hand, hits: 200, bulk: 50, family: 1, quality: 0, proficiency: 457,
+     combat: {attack: mundane+thrust}}
+  - {id: 2005, key: scimitar, version: 1, kind: weapon,
+     slot: hand, hits: 350, bulk: 70, family: 2, quality: 2, proficiency: 453,
+     combat: {attack: mundane+slash}}
+  - {id: 2006, key: mystic_sword, version: 1, kind: weapon,
+     slot: hand, hits: 350, bulk: 60, family: 1, quality: 2, proficiency: 451,
+     combat: {attack: magic+thrust}}
+  - {id: 2007, key: nerudite_sword, version: 1, kind: weapon,
+     slot: hand, hits: 450, bulk: 70, family: 1, quality: 3, proficiency: 451,
+     combat: {attack: thrust+nerudite}}
+  - {id: 2008, key: hunter_sword, version: 1, kind: weapon,
+     slot: hand, hits: 600, bulk: 50, family: 1, quality: 2, proficiency: 451,
+     combat: {attack: slash+hunter}}
+  - {id: 2009, key: riija_sword, version: 1, kind: weapon,
+     slot: hand, hits: 700, bulk: 90, family: 1, quality: 2, proficiency: 457,
+     combat: {attack: magic+slash}}
+  - {id: 2010, key: spiritual_hammer, version: 1, kind: weapon,
+     slot: hand, hits: 350, bulk: 60, family: 0, quality: 2, proficiency: 454,
+     combat: {attack: magic+bludgeon+holy}}
+  - {id: 2011, key: gold_sword, version: 1, kind: weapon,
+     slot: hand, hits: 250, bulk: 60, family: 1, quality: 1, proficiency: 451,
+     combat: {attack: mundane+thrust}}
+  - {id: 2012, key: unique_weapon, version: 1, kind: weapon,
+     slot: hand, hits: 200, bulk: 35, family: 1, quality: 0, proficiency: 451,
+     combat: {attack: mundane+pierce}}
+  - {id: 2013, key: black_dagger, version: 1, kind: weapon,
+     slot: hand, hits: 250, bulk: 35, family: 1, quality: 0, proficiency: 451,
+     combat: {attack: mundane+pierce, no_damage: true}}
+
+  - {id: 2101, key: bow, version: 1, kind: weapon,
+     slot: hand, hits: 200, bulk: 80, family: 1, quality: 1, proficiency: 456, spellmod: -25, range: 100,
+     combat: {ammo: arrow, hit: 0, damage: 0}}
+  - {id: 2102, key: battle_bow, version: 1, kind: weapon,
+     slot: hand, hits: 200, bulk: 80, family: 1, quality: 1, proficiency: 456, spellmod: -30, range: 17,
+     combat: {ammo: arrow, hit: 0, damage: 2}}
+  - {id: 2103, key: longbow, version: 1, kind: weapon,
+     slot: hand, hits: 200, bulk: 80, family: 1, quality: 1, proficiency: 456, spellmod: -20, range: 100,
+     combat: {ammo: arrow, hit: 100, damage: 0}}
+  - {id: 2104, key: magic_bow, version: 1, kind: weapon,
+     slot: hand, hits: 200, bulk: 70, family: 1, quality: 1, proficiency: 456, spellmod: -25, range: 50,
+     combat: {ammo: arrow, hit: 0, damage: 0}}
+  - {id: 2105, key: nerudite_bow, version: 1, kind: weapon,
+     slot: hand, hits: 100, bulk: 100, family: 1, quality: 1, proficiency: 456, range: 20,
+     combat: {ammo: arrow, hit: 0, damage: 2}}
+  - {id: 2106, key: practice_bow, version: 1, kind: weapon,
+     slot: hand, hits: 400, bulk: 60, family: 1, quality: 1, proficiency: 456, spellmod: -10, range: 30,
+     combat: {ammo: arrow, hit: 200, damage: -3}}
+  - {id: 2107, key: crossbow, version: 1, kind: weapon,
+     slot: hand, hits: 200, bulk: 100, family: 1, quality: 1, proficiency: 456, spellmod: -25, range: 100,
+     combat: {ammo: bolt, hit: 0, damage: 0}}
+
+  - {id: 2201, key: arrow, version: 1, kind: ammo, slot: quiver, bulk: 4, combat: {ammo: arrow, attack: pierce, min: 1, max: 5}}
+  - {id: 2202, key: fire_arrow, version: 1, kind: ammo,
+     slot: quiver, bulk: 4,
+     combat: {ammo: arrow, attack: pierce+fire, min: 2, max: 6}}
+  - {id: 2203, key: silver_arrow, version: 1, kind: ammo,
+     slot: quiver, bulk: 4,
+     combat: {ammo: arrow, attack: pierce+silver, min: 2, max: 6}}
+  - {id: 2204, key: nerudite_arrow, version: 1, kind: ammo,
+     slot: quiver, bulk: 4,
+     combat: {ammo: arrow, attack: pierce+nerudite, min: 2, max: 6}}
+  - {id: 2205, key: bolt, version: 1, kind: ammo, slot: quiver, bulk: 2, combat: {ammo: bolt, attack: pierce, min: 1, max: 5}}

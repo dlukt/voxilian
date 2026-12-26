@@ -8,7 +8,6 @@ creation:
   blocked: [administrator, moderator]
   reserved: [System, Admin, Server, Voxilian, Nobody]
 items:
-  - {id: 1, key: mace, version: 1, kind: weapon, slot: hand, family: 0, quality: 0, proficiency: 452, hits: 150}
   - {id: 2, key: coins, version: 1, kind: currency}
   - {id: 3, key: apple, version: 1, kind: food, nutrition: 10, filling: 24}
   - {id: 4, key: herbs, version: 1, kind: reagent}

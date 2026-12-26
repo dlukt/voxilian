@@ -842,7 +842,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   Validate modifiers, resistance keys, slots and immutable results.
 - [x] **M9-T13b1** Carry equipment attack signatures, ammunition,
   per-bow bonuses and durability through the validated registry (§8.2.4).
-- [ ] **M9-T13b2** Seed all named weapons, ammunition, armor, shields
+- [x] **M9-T13b2** Seed all named weapons, ammunition, armor, shields
   and combat accessories. Verify source modifiers and live loadouts.
 - [ ] **M9-T13b3** Seed consumables, food, containers and other
   suppliers of the loot and vendor references before M9-T9.
