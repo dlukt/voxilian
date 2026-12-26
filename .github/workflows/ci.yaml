@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -28,6 +29,22 @@ jobs:
       - run: go vet ./...
       - run: test -z "$(gofmt -l .)"
       - run: go test ./...
+
+  population-soak:
+    name: Five-minute population and loot check
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: backend/voxilian/go.mod
+          cache-dependency-path: backend/voxilian/go.sum
+      - run: go test -v -count=1 -timeout 10m ./internal/persist -run '^TestPopulationSoakPG$'
+        working-directory: backend/voxilian
+        env:
+          VOXILIAN_POPULATION_SOAK: 5m
 
   docker:
     name: docker image build
