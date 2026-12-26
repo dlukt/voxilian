@@ -1205,7 +1205,7 @@ Exit: both `classic` (starter region) and `procedural` (seeded) playable; portal
 - [x] **M10-T2biv** Connect the penalty executor to the recovery
   path and verify exit, disconnect and reconnect with real PG,
   including fail-closed error notification (§4.3, §9.5).
-- [ ] **M10-T2ci** Author the Western Vaults and the two directed
+- [x] **M10-T2ci** Author the Western Vaults and the two directed
   gates. Walk to all 27 encounters, the trainer, nodes and return
   gate through real collision and remaps (§4.4, D1).
 - [ ] **M10-T2cii** Remap walking players at collision substeps.

@@ -3,7 +3,7 @@ version = 1
 min = [-576, -1, -256]
 max = [576, 15, 256]
 floor = "grass"
-layers = ["coast", "roads", "saltwind", "settlements", "wilds", "underworld", "nodes"]
+layers = ["coast", "roads", "saltwind", "settlements", "wilds", "underworld", "vaults", "vault_floors", "arches", "nodes"]
 home = "saltwind"
 underworld = [512, 0, 0]
 
@@ -16,6 +16,21 @@ max = [576, 15, 256]
 id = 1
 min = [-576, -1, -256]
 max = [-192, 15, 256]
+
+[portal.west_road]
+min = [-88, 0, -2]
+max = [-85, 5, 3]
+destination = [-224, 0, 0]
+
+[portal.vault_exit]
+min = [-216, 0, -2]
+max = [-213, 5, 3]
+destination = [-80, 0, 0]
+
+[volume.lich_school]
+min = [-505, -1, -215]
+max = [-488, 15, -198]
+flags = ["no_pk", "no_combat", "no_mob_combat"]
 
 [portal.leave_hold]
 min = [510, 0, -18]

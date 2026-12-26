@@ -19,7 +19,6 @@ func checkNodes(t *testing.T, w world.WorldSource) {
 	t.Helper()
 	l := w.Landmarks()
 	fromHome := walkMap(t, w, l.Home)
-	fromVault := walkMap(t, w, world.Vec3{X: -224})
 	var events []sim.WorldEvent
 	e, err := sim.NewEngine(sim.EngineConfig{TickHz: 20}, sim.EngineDeps{
 		Clock: sim.NewSystemClock(), RNG: lootRoll(0), Collision: w, RunGate: sim.RunGateFunc(func(sim.EntityID) bool { return true }),
@@ -44,12 +43,10 @@ func checkNodes(t *testing.T, w world.WorldSource) {
 		mask |= n.ID
 		start := n.Position
 		start.X--
-		walk := fromHome
 		if n.Position.X < -192 {
-			walk = fromVault
 			vaults++
 		}
-		if !walk(start) || !walk(n.Position) {
+		if !fromHome(start) || !fromHome(n.Position) {
 			t.Fatal("unreachable node or approach", n)
 		}
 		v, _ := sim.NewPlayerVitals(25)
@@ -74,7 +71,7 @@ func checkNodes(t *testing.T, w world.WorldSource) {
 			t.Fatal(n, a, err)
 		}
 	}
-	if mask != 8191-1024 || vaults < 2 {
+	if mask != 8191-1024 || vaults != 3 {
 		t.Fatal(mask, vaults)
 	}
 }
