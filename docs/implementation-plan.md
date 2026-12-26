@@ -891,7 +891,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   magic wards with the existing resistance resolver (§9.7.11).
 - [x] **M9-T14b2** Resolve Magic Shield, Armor of Gort, Shadow Form
   and Umbrella against weapons, spells, mixed hits and undead.
-- [ ] **M9-T14b3** Deflect a directed attack once on release.
+- [x] **M9-T14b3** Deflect a directed attack once on release.
   Verify costs, power, damage attribution, drain and failure paths.
 - [ ] **M9-T14b4** Personal battle modifiers, including Bless, Super
   Strength, Karahol's Curse and the damaging ailment family.

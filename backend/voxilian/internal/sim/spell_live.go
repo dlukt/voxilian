@@ -15,6 +15,20 @@ func (e *Engine) attackSpell(a, b *entity, c *pendingCast) error {
 	if !s.Harmful {
 		return ErrActionDenied
 	}
+	// Resolve the paid cast once. Its origin and focus belong to the
+	// original caster, while the defender is the source of a reflected hit.
+	source, victim := a, b
+	hit := *c
+	if ward := b.condition("deflect", e.CurrentTick()); ward != nil && a != b {
+		draw, err := rollBounded(e.rng, 0, 100)
+		if err != nil {
+			return err
+		}
+		if draw < ward.amount {
+			source, victim = b, a
+			hit.power, hit.unlawful = max(1, c.power/2), false
+		}
+	}
 	origin := OriginPlayer
 	if a.mob != nil {
 		origin = OriginMonster
@@ -27,15 +41,15 @@ func (e *Engine) attackSpell(a, b *entity, c *pendingCast) error {
 		bonus = 0
 	}
 	roll, err := RollAttackSpellDamage(e.rng, AttackSpellInput{
-		Min: s.Min, Max: s.Max, Power: c.power, Origin: origin, Policy: PolicyOrdinary,
+		Min: s.Min, Max: s.Max, Power: hit.power, Origin: origin, Policy: PolicyOrdinary,
 		Focus:     ManaFocusInput{Active: focus > 0, Power: focus, Bonus: bonus},
 		Signature: DamageSignature{Spell: uint32(ResistSpellAll | s.Damage)},
 	})
 	if err != nil {
 		return err
 	}
-	result, err := e.areaHit(a, b, c, roll.Damage, roll.Signature)
-	if err != nil || s.Effect != "drain" {
+	result, err := e.areaHit(source, victim, &hit, roll.Damage, roll.Signature)
+	if err != nil || s.Effect != "drain" || victim == a && result.Killed {
 		return err
 	}
 	heal, err := VampiricDrainHeal(result.Applied, result.Killed, s.Max)

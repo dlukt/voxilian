@@ -35,7 +35,7 @@ func KnownSpellEffect(effect string) bool {
 		"bait", "bless", "blind", "blood_inheritance", "bond", "bramble_wall",
 		"brittle", "civility", "cloak", "conciliation", "create_food", "create_weapon",
 		"crystalize_mana", "curse_weapon", "darkness", "dazzle",
-		"death_link", "defile", "deflect", "dement", "denial", "detect_evil", "detect_good",
+		"death_link", "defile", "dement", "denial", "detect_evil", "detect_good",
 		"detect_invisible", "discordance", "disharmony", "dispel_illusion", "distill",
 		"eagle_eyes", "eavesdrop", "elusion", "enchant_weapon", "enfeeble", "evil_twin", "fade",
 		"feign_death", "final_rites", "flash", "fog", "forces_of_light", "foresight",
