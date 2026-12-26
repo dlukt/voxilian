@@ -208,6 +208,8 @@ func (c *binaryClient) enter() proto.Position {
 	c.send(proto.OpcodeAck, proto.Ack{AckSeq: c.in}.Encode)
 	return pos
 }
+
+// Each single-lot purchase creates one fresh arrow stack.
 func checkPurchase(t *testing.T, items []proto.InventoryEntry, lots int) {
 	t.Helper()
 	got := map[uint16]int{}
@@ -215,9 +217,12 @@ func checkPurchase(t *testing.T, items []proto.InventoryEntry, lots int) {
 		if item.Item == 0 || item.Qty == 0 {
 			t.Fatal("empty inventory entry")
 		}
+		if item.Proto == 2201 && item.Qty != 20 {
+			t.Fatal("unexpected lot size", item.Qty)
+		}
 		got[item.Proto] += int(item.Qty)
 	}
-	if got[1] != 1 || got[2] != 500-200*lots || got[2201] != 20*lots || len(items) != 2+min(lots, 1) {
+	if got[1] != 1 || got[2] != 500-200*lots || got[2201] != 20*lots || len(items) != 2+lots {
 		t.Fatal("expected mace, coin balance and arrow lots", lots, got)
 	}
 }
