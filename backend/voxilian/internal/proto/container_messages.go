@@ -19,6 +19,8 @@ const (
 	// InventoryLocationContainer means the item is contained in another
 	// inventory item named by Container.
 	InventoryLocationContainer uint8 = 1
+	// InventoryLocationPreview is the peer's read-only offer (§9.8.2).
+	InventoryLocationPreview uint8 = 2
 )
 
 // InventoryEntry is inventoryEntry v1 per spec v0.3.7:
@@ -160,8 +162,8 @@ func decodeOfferItem(d *Decoder, context string) (OfferItem, error) {
 }
 
 // OfferUpdate is opcode 212: {with u32, state u8, count u16,
-// [entryLen]OfferItem...}. State is raw u8 — no numeric trade-state
-// mapping is frozen, so nothing is defined or coerced here.
+// [entryLen]OfferItem...}. State carries acceptance bits in §9.8.2.
+// The codec preserves unknown bits.
 type OfferUpdate struct {
 	With  uint32
 	State uint8

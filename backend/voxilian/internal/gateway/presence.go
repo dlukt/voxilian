@@ -113,6 +113,7 @@ func BaseAOICells(center world.CellCoord) ([]world.CellCoord, error) {
 // epoch. Only the owning PresenceRegistry mutates it, always under
 // the registry lock.
 type presence struct {
+	trade       *tradePreview
 	sessionID   session.ID
 	characterID int64
 	entityID    sim.EntityID

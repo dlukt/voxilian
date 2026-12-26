@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/dlukt/voxilian/internal/proto"
@@ -206,6 +207,21 @@ func (noopOutboundObserver) StateCoalesced()                   {}
 func (noopOutboundObserver) SessionDropped(string)             {}
 func (noopOutboundObserver) AckLag(int)                        {}
 
+// A flowMark belongs to one queued critical message. Only the writer
+// assigns it, after sequence allocation. The extra bit distinguishes
+// sequence zero after wraparound from an unwritten message.
+type flowMark struct{ value atomic.Uint64 }
+
+func (m *flowMark) assign(seq uint32) { m.value.Store(uint64(seq) + 1) }
+func (m *flowMark) covered(ack uint32) bool {
+	value := m.value.Load()
+	if value == 0 {
+		return false
+	}
+	seq := uint32(value - 1)
+	return seq == ack || proto.Serial32After(ack, seq)
+}
+
 // outboundItem is one prepared queued frame (spec §7.1.8): the payload
 // is encoded exactly once BEFORE admission and frozen; the S→C sequence
 // and frame tick are deliberately absent — they are allocated at
@@ -213,6 +229,7 @@ func (noopOutboundObserver) AckLag(int)                        {}
 // including the 12-byte header. Critical items carry a bounded
 // completion channel; state items never do.
 type outboundItem struct {
+	mark       *flowMark
 	sid        session.ID
 	opcode     uint16
 	msgVersion uint16
@@ -458,10 +475,15 @@ func (q *outboundQueue) TryCritical(
 	msgVersion uint16,
 	encode func(*proto.Encoder) error,
 ) error {
+	return q.tryMarkedCritical(sid, opcode, msgVersion, encode, nil)
+}
+
+func (q *outboundQueue) tryMarkedCritical(sid session.ID, opcode, msgVersion uint16, encode func(*proto.Encoder) error, mark *flowMark) error {
 	item, err := prepareOutboundItem(sid, opcode, msgVersion, encode, false, StateKey{})
 	if err != nil {
 		return err
 	}
+	item.mark = mark
 	q.mu.Lock()
 	if q.closed {
 		err := q.closeErr
@@ -664,6 +686,9 @@ func (q *outboundQueue) frameBuilder(item *outboundItem, flow *flowObservation) 
 			item.sid, q.policy.MaxUnackedMessages)
 		if err != nil {
 			return nil, err
+		}
+		if item.mark != nil && tracked {
+			item.mark.assign(seq)
 		}
 		if flow != nil {
 			flow.tracked = tracked
@@ -1047,6 +1072,11 @@ func (c *outboundConn) TryCritical(
 	encode func(*proto.Encoder) error,
 ) error {
 	return c.q.TryCritical(sid, opcode, msgVersion, encode)
+}
+
+// This is an optional internal capability of the physical writer.
+func (c *outboundConn) tryMarkedCritical(sid session.ID, opcode, msgVersion uint16, encode func(*proto.Encoder) error, mark *flowMark) error {
+	return c.q.tryMarkedCritical(sid, opcode, msgVersion, encode, mark)
 }
 
 // TryState implements OutboundProducer.
