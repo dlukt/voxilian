@@ -79,6 +79,7 @@ func (e *Engine) spellPower(a *entity, school, ability, wear int) int {
 	case 4:
 		secondary = a.vitals.Vigor / 20
 	case 6:
+		primary = a.instrument()
 		secondary = a.vitals.MaxHP / 12
 	}
 	return max(1, min(99, ability/2+min(primary, 30)+min(secondary, 10)+wear))

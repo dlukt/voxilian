@@ -3,6 +3,9 @@ package sim
 // Executable reports whether a player cast has a live resolution path.
 // An unimplemented effect must never arm cooldowns or take payment.
 func (s SpellProfile) Executable() bool {
+	if s.song() {
+		return true
+	}
 	if _, ok := personalWard(s.Effect, 1); ok {
 		return true
 	}
@@ -49,13 +52,13 @@ func KnownSpellEffect(effect string) bool {
 		"feign_death", "final_rites", "flash", "fog", "forces_of_light", "foresight",
 		"glow", "heat",
 		"holy_symbol", "holy_weapon", "hunt", "identify", "illusionary_form",
-		"invigorate", "invisibility", "jig", "killing_fields", "light",
+		"invisibility", "jig", "killing_fields", "light",
 		"mana_bomb", "mana_convergence",
 		"martyrs_battleground", "melancholy", "mend", "mirth", "morph",
 		"mystic_touch", "night_vision", "nodeburst", "poison_fog", "portal_of_life",
-		"profane_resonance", "qorbane", "reflection", "rejuvenate",
+		"profane_resonance", "qorbane", "reflection",
 		"remove_curse", "rescue",
-		"restorate", "reveal", "ring_of_flames",
+		"reveal", "ring_of_flames",
 		"sacred_resonance", "sandstorm", "seance", "seduce", "shadow_rift",
 		"shalillebane", "shatter", "shatterlock", "shroud", "silence", "spellbane", "spider_web",
 		"spiritual_hammer", "spore_burst", "summon_cow", "swap", "sweep",

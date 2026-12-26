@@ -31,6 +31,9 @@ func (s SpellProfile) targetsMob() bool {
 }
 
 func (e *Engine) spellTarget(a, b *entity, s SpellProfile, power int) (TargetResolution, error) {
+	if s.song() && !e.canPerform(a, s, power) {
+		return TargetResolution{}, ErrActionDenied
+	}
 	if b.mob != nil && !s.targetsMob() {
 		return TargetResolution{}, ErrActionDenied
 	}

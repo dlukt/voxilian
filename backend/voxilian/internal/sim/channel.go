@@ -40,7 +40,7 @@ func (e *Engine) startChannel(p *entity, c *pendingCast) (*areaSpell, error) {
 // stops helping occupants, then pays once from the reconciled state.
 func (e *Engine) serviceChannel(a *areaSpell, tick uint32) {
 	p, err := e.registry.lookup(a.source)
-	if err != nil || p.lifeState != PlayerLifeAlive || p.vitals.HP <= 0 || p.recoveryRequired ||
+	if err != nil || p.lifeState != PlayerLifeAlive || p.vitals.HP <= 0 || p.recoveryRequired || a.spell.song() && p.instrument() == 0 ||
 		distanceSquared(a.center, p.position) > float64(a.radius*a.radius) || e.collision.VolumeFlagsAt(p.position)&world.NoMagic != 0 {
 		e.endArea(a)
 		return

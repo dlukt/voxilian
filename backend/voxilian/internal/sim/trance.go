@@ -100,6 +100,9 @@ func (e *Engine) stepTrance(a *entity, tick uint32) {
 
 func (e *Engine) resolvePaidSpell(a, b *entity, c *pendingCast) error {
 	s := c.spell
+	if s.song() {
+		return e.performSong(a, c)
+	}
 	if key, ms, amount := spellAilment(s.Effect, c.power); key != "" {
 		disease := *c
 		disease.spell.Effect = key

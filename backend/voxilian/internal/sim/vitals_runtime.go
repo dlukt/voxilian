@@ -130,7 +130,7 @@ func (e *Engine) initPlayerRuntime(ent *entity, inputs PlayerVitalsRuntimeInputs
 func (e *Engine) armHealthDeadline(ent *entity, tick uint32) {
 	ms, err := HealthRegenIntervalMs(
 		ent.vitals.Vigor, ent.runtimeInputs.EffectiveStamina,
-		ent.vitals.MaxHP, 0, ent.runtimeInputs.RestoratePower)
+		ent.vitals.MaxHP, 0, e.songPower(ent, "restorate", ent.runtimeInputs.RestoratePower))
 	if err != nil {
 		impossibleState("health interval", err)
 	}
@@ -150,7 +150,7 @@ func (e *Engine) armManaDeadline(ent *entity, tick uint32) {
 	ms, err := ManaRegenIntervalMs(
 		ent.vitals.Mana, ent.vitals.MaxMana, ent.vitals.Vigor,
 		ent.runtimeInputs.EffectiveMysticism, 0,
-		ent.runtimeInputs.RejuvenatePower, ent.focusPower(tick))
+		e.songPower(ent, "rejuvenate", ent.runtimeInputs.RejuvenatePower), ent.focusPower(tick))
 	if err != nil {
 		impossibleState("mana interval", err)
 	}
@@ -167,7 +167,7 @@ func (e *Engine) armManaDeadline(ent *entity, tick uint32) {
 // due = currentTick + delayTicks.
 func (e *Engine) armRestDeadline(ent *entity, tick uint32) {
 	ms, err := RestIntervalMs(
-		ent.runtimeInputs.EffectiveStamina, ent.runtimeInputs.InvigoratePower)
+		ent.runtimeInputs.EffectiveStamina, e.songPower(ent, "invigorate", ent.runtimeInputs.InvigoratePower))
 	if err != nil {
 		impossibleState("rest interval", err)
 	}

@@ -51,7 +51,10 @@ func areaCells(center world.Vec3, radius int) []world.CellCoord {
 // The cell index is only a candidate list. Crossing a cell boundary,
 // entering a warded volume or stepping behind a wall takes effect now.
 func (e *Engine) covers(area *areaSpell, p *entity) bool {
-	if area.ended || area.suspended || area.duration != 0 && e.CurrentTick()-area.start >= area.duration {
+	return !area.suspended && e.inArea(area, p)
+}
+func (e *Engine) inArea(area *areaSpell, p *entity) bool {
+	if area.ended || area.duration != 0 && e.CurrentTick()-area.start >= area.duration {
 		return false
 	}
 	d2 := distanceSquared(area.center, p.position)
@@ -83,11 +86,11 @@ func (e *Engine) areaReady(p *entity, s SpellProfile) bool {
 	if len(idx.order) >= maxAreas {
 		idx.compact()
 	}
-	if len(idx.order) >= maxAreas || len(idx.sources[p.id]) >= maxCasterAreas || e.roomAt(p, s.Effect) != nil {
+	if len(idx.order) >= maxAreas || len(idx.sources[p.id]) >= maxCasterAreas || !s.song() && e.roomAt(p, s.Effect) != nil {
 		return false
 	}
 	for _, a := range idx.sources[p.id] {
-		if a.spell.Effect == s.Effect {
+		if a.spell.Effect == s.Effect && !s.song() {
 			return false
 		}
 	}
