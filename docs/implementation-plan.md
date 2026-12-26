@@ -1,6 +1,6 @@
-# Voxilian Backend — Implementation Plan (v1.120)
+# Voxilian Backend — Implementation Plan (v1.121)
 
-> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.58).
+> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.59).
 > This file is the WHAT-ORDER + WHO-DOES-IT tracker.
 > If implementation discovers the spec is wrong, change the SPEC first
 > (separate commit), then implement — never silently diverge.
@@ -1294,7 +1294,28 @@ Exit: E2E login → WS → world against configured realm using a headless test 
 - [x] **M11-T2d** Validate real Keycloak access and ID token isolation.
   Prove WS identity, refresh, failures and grace expiry on a live
   world session with an injectable clock (§6.2, §11).
-- [ ] **M11-T3** Admin path: `vox-admin` claim → WS admin role + `voxilian admin` CLI parity (kick/ban/save-now/spawn/give-logged). Negative tests (non-admin rejected). Spec: §10, §11.
+- [ ] **M11-T3a** Bind verified operator authority to each session
+  and replace it atomically on same-subject reauth (§6.2.2, §11.3).
+- [ ] **M11-T3b** Implement 127 and 221 with cross-language golden
+  vectors and bounded decoder coverage (§6.3).
+- [ ] **M11-T3c** Define the typed operator command parser, readiness
+  and development gates, and structured audit outcomes (§11.3).
+- [ ] **M11-T3d** Gate and dispatch 127 in the gateway. Exercise role
+  loss, expiry, malformed input, rate limits and private replies (§11.3).
+- [ ] **M11-T3e** Implement the matching Cobra client over a fresh
+  authenticated WS. Test success, denial and credential isolation (§11.3).
+- [ ] **M11-T3f** Add PG access and chat sanctions with expiration,
+  revocation, guarded login, and live mute enforcement (§8, §11.3).
+- [ ] **M11-T3g** Bind create-account, create-character, grant, revoke,
+  kick and ban to PG and the session registry. Verify with PG18 and
+  multiple sockets, including login racing a ban (§11.3).
+- [ ] **M11-T3h** Implement live owner-only spawn and teleport with
+  bounds, movement, population and visibility checks (§11.3).
+- [ ] **M11-T3i** Persist development-only gifts with ledger evidence,
+  slot exclusion and reload checks (§8, §11.3).
+- [ ] **M11-T3j** Exercise the operator surface end-to-end using
+  Keycloak, WS, PG and the owner. Test save-now through its flush
+  interface here, real checkpointing with R1 and process wiring in R4.
 - [ ] **M11 exit criteria met** (headless test OAuth client: login against dev Keycloak container → enter_world → reauth → expiry → grace → disconnect; Godot handshake tracked in client plan, not here).
 
 ## R — Production service integration (§9.9, §10)

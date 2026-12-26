@@ -1,4 +1,4 @@
-# Voxilian Backend SPEC (v0.4.58)
+# Voxilian Backend SPEC (v0.4.59)
 
 > Living backend contract. See [the implementation plan](implementation-plan.md)
 > for verified work, dependencies and release gates. Requirements describe
@@ -2171,6 +2171,7 @@ permissions (anything else → `202 error{bad_state}`):
 124 enter_world         AUTHENTICATED only
 125 ack                 CHARACTER_SELECTED / IN_WORLD
 126 leave_world         IN_WORLD only
+127 admin_command       AUTHENTICATED / IN_WORLD, verified operator (§11.3)
 102–120 gameplay       IN_WORLD only
 ```
 
@@ -2395,7 +2396,7 @@ one durable row and one ID. No migration required.
 
 Successful hello: `DecodeHello` → validate access JWT → obtain `{sub,
 email?, exp}` → `EnsureAccount(sub, email?)` →
-`Registry.Authenticate(sessionID, sub, accountID, exp)` → arm the hard
+authenticate session with sub, account ID, expiry and verified role → arm the hard
 authorization deadline → send `200 welcome`. The transition stays
 `CONNECTED → AUTHENTICATED`; no character is loaded and no character
 rows are queried. JWT-invalid hello (bad signature, expired, wrong
@@ -2411,10 +2412,11 @@ hello (it must be currently valid — grace never extends token
 validity) → validated `sub` MUST equal the session `sub` (else `202
 error{session_expired}`, mutating nothing: no `Sub`/`AccountID`/
 `TokenExp`/deadline change, no auto-provision, no account switch) →
-update only `TokenExp` → arm a replacement deadline → send `201
+atomically replace `TokenExp` and the verified operator role (§11.3)
+→ arm a replacement deadline → send `201
 reauth_ok`. Re-auth performs no PG provisioning/query, so it keeps
 working during a temporary PG outage. A failed reauth leaves the old
-identity, old `TokenExp`, and remaining grace intact.
+identity, operator role, old `TokenExp`, and remaining grace intact.
 
 Deadline: `ReauthGrace = 90 s`;
 `authorizationDeadline = TokenExp + ReauthGrace`. An already-expired
@@ -2433,6 +2435,15 @@ reauthenticated session. All expiry/deadline comparisons use an
 injectable clock (tests never wait a real 90 s).
 
 ### 6.3 Message catalog
+
+- Operator (§11.3, both version 1): `127 admin_command {count u16 +
+  [[u16 entryLen]{arg string}]...}` includes the verb as argument
+  zero. Limit to five entries of at most 256 UTF-8 bytes each.
+  Structural errors use 202 protocol_error. Reply only to the caller
+  with `221 admin_result {requestSeq u32, status u8}`. Echo the C→S
+  header sequence in requestSeq. Status 0 = success, 1 = denied,
+  2 = invalid arguments, 3 = missing, 4 = conflict, 5 = unavailable.
+  The server never echoes arguments or database IDs.
 
 - C→S gameplay intents (`102–120`, `126`, `IN_WORLD` only except `126`):
   `102 move {inputSeq u32, heldDirs u8 bitmask, runFlag u8, yaw u16}`
@@ -15699,6 +15710,78 @@ email or subject in rate-limit metric labels.
 See [JWT Best Current Practices](https://www.rfc-editor.org/rfc/rfc8725.html)
 and the [Keycloak administration guide](https://www.keycloak.org/docs/latest/server_admin/index.html).
 
+### 11.3 Operator commands (M11-T3)
+
+A command uses the same game WebSocket as play. The backend checks
+the session's verified operator role and requires a still current
+access token at dispatch. Gameplay grace never grants operator access.
+Successful same-subject reauth replaces both role and expiry, including
+role loss. Failed reauth changes neither. No client-supplied actor,
+local admin credentials, role override, or privileged chat command.
+Budget four operator requests per connection with four per second
+refill. Excess uses `202 error{rate_limited}` before execution. Deny
+unprivileged callers before parsing arguments or querying game state.
+Fail closed during drain and persistence outages.
+
+The Cobra client uses `voxilian admin --url URL VERB ARG...` and
+one access token on standard input. Require WSS except for literal
+loopback WS. Disallow URL credentials, queries, fragments and redirects.
+Authenticate with 100, wait for 200, submit one 127 and correlate the
+private 221. No automatic replay. On lost acknowledgement inspect the
+result before retrying. Never echo credentials, server-provided error
+text, private reason strings or raw command lines into logs.
+
+The CLI and server share a strict, case-sensitive vocabulary. Each
+line below is an argument vector, with no interpolation. SUB is the
+exact Keycloak subject (1–255 visible ASCII bytes), SLOT is 0 or 1,
+and all numbers are decimal. Seconds 0 means permanent, otherwise
+1–31536000. Reason is a single nonblank argument without controls.
+
+```text
+create-account SUB
+create-character SUB SLOT NAME
+grant access|chat SUB
+revoke access|chat SUB SECONDS REASON
+kick SUB
+ban SUB SECONDS REASON
+save-now
+spawn PROTO X Z
+teleport SUB SLOT X Z
+give SUB SLOT PROTO QTY
+```
+
+* Create-account idempotently maps a known external subject locally.
+  Never create or modify issuer credentials. Create-character uses
+  ordinary name and slot policies, stats 34/34/33/33/33/33 in wire order,
+  default appearance and starter gear, only the free spell.
+* Grant clears the account ban or mute. Revoke sets one. These control
+  game access and chat only. Ban aliases revoke access. Forbid targeting
+  oneself with kick or access revocation. Kick closes every socket for
+  that subject. A ban commits before kicking and serializes with the
+  login ban check and publication. Deny banned logins with `202
+  error{kicked}`. Check active mutes for chat. A missing target account
+  is an error except for create-account.
+* Save-now requests an immediate checkpoint of the live world and
+  waits for persistence. Return success only for a completed flush.
+* X and Z are signed whole world units at surface Y=0, subject to the
+  loaded atlas, collision and destination checks. Teleport a live,
+  available character via the ordinary relocation and visibility path.
+  Preserve death and Underworld restrictions. Spawn one transient
+  hostile from a valid stable prototype at a combat-legal point within
+  population limits. Expire it after five minutes. It has no respawn,
+  advancement or loot. Only the simulation owner changes the world.
+* Give requires explicit development mode and a separate server
+  opt-in flag, both off by default. Require an offline character
+  under its account guard. Validate item and quantity (positive u16
+  within stack limits), carry capacity and revision. Insert the item,
+  placement and ledger kind 30 with issuing account, recipient
+  character, quantity and item in one transaction.
+* Record structured operator attempts and outcomes with actor account,
+  canonical action, target identity where resolved, and safe numeric
+  operands. Record no raw subject, name, reason or token. An unexpected
+  failure is unavailable, including an uncertain commit. Never report
+  success for mere queue admission.
+
 ## 12. Testing
 
 - Unit: formulas (hit/damage/regen/advancement/learn-points) with golden
@@ -15778,6 +15861,7 @@ and the [Keycloak administration guide](https://www.keycloak.org/docs/latest/ser
 
 ## 14. Version history
 
+- v0.4.59 — specify the shared WebSocket and CLI operator contract and split implementation.
 - v0.4.58 — pin production token validation, signing-key rotation and authentication limits.
 - v0.4.57 — specify the Keycloak realm, loopback client and test login contract.
 - v0.4.56 — clarify live cell introductions and movement ordering for streamed worlds.
