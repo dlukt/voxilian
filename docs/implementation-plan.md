@@ -642,7 +642,7 @@ Exit: M59 combat/vitals/death playable against stub mobs; formulas golden-tested
   recovery and PG tests for zero, single and multi-stack payment.
 - [x] **M5-T7b2b** Trance timing, interruption and target revalidation,
   including stale and duplicate completion tests.
-- [ ] **M5-T7c1** Owner damage and bounded lethal handoff (§9.5).
+- [x] **M5-T7c1** Owner damage and bounded lethal handoff (§9.5).
   Test unavailable work and duplicate completion.
 - [ ] **M5-T7b3a** Compose generic spell and special damage after T7c1.
   Test touch, drain and illusion against authoritative victims (§9.3).

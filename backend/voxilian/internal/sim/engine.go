@@ -44,6 +44,7 @@ type EngineConfig struct {
 // Movement, Anomaly, Vitals, and Death MAY be nil, which selects an
 // internal no-op (output observers must never stall the sim owner).
 type EngineDeps struct {
+	DeathRuntime DeathRuntime
 	CombatEvents CombatObserver
 	Spells       SpellResolver
 	Equipment    EquipmentResolver
@@ -84,6 +85,7 @@ type EngineDeps struct {
 // background ticker. The owner explicitly drives simulation with Run
 // (production) or Step (tests); both execute the SAME step core.
 type Engine struct {
+	deathRuntime DeathRuntime
 	combatEvents CombatObserver
 	spells       SpellResolver
 	equipment    EquipmentResolver
@@ -130,6 +132,7 @@ func NewEngine(cfg EngineConfig, deps EngineDeps) (*Engine, error) {
 		return nil, fmt.Errorf("%w: nil run gate", ErrInvalidConfig)
 	}
 	return &Engine{
+		deathRuntime: deps.DeathRuntime,
 		combatEvents: deps.CombatEvents,
 		spells:       deps.Spells,
 		equipment:    deps.Equipment,
