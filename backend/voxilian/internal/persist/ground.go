@@ -16,7 +16,7 @@ func groundPosition(p store.GroundPosition) world.Vec3 {
 	return world.Vec3{X: float64(p.X) / 1000, Y: float64(p.Y) / 1000, Z: float64(p.Z) / 1000}
 }
 func groundObjects(g store.GroundSnapshot) []sim.GroundObject {
-	objects := make([]sim.GroundObject, 0, len(g.Items)+len(g.Corpses))
+	objects := make([]sim.GroundObject, 0, len(g.Items)+len(g.Corpses)+len(g.Mobs))
 	for _, i := range g.Items {
 		o := sim.GroundObject{Kind: sim.KindGroundItem, ID: i.ID, Revision: i.Revision, Position: groundPosition(i.Position), Victim: sim.CharacterID(i.VictimID),
 			Item: sim.PlayerInventoryItemState{ID: i.ID, ProtoID: i.ProtoID, Qty: i.Qty, Hits: i.Hits, Enchants: i.Enchants}}
@@ -27,6 +27,9 @@ func groundObjects(g store.GroundSnapshot) []sim.GroundObject {
 	}
 	for _, c := range g.Corpses {
 		objects = append(objects, sim.GroundObject{Kind: sim.KindCorpse, ID: c.ID, Position: groundPosition(c.Position), Victim: sim.CharacterID(c.VictimID), ExpiresAt: c.ExpiresAt.Unix()})
+	}
+	for _, c := range g.Mobs {
+		objects = append(objects, sim.GroundObject{Kind: sim.KindMobCorpse, Mob: uint16(c.MobID), ID: c.ID, Position: groundPosition(c.Position), ExpiresAt: c.ExpiresAt.Unix()})
 	}
 	return objects
 }
@@ -84,6 +87,7 @@ func (p *Players) MaterializeDeath(ctx context.Context, req store.DeathEntryRequ
 	for _, v := range req.Items {
 		dropped[v.Snapshot.ID] = true
 	}
+	g.Mobs = nil
 	g.Items = slices.DeleteFunc(g.Items, func(i store.GroundItem) bool { return !dropped[i.ID] })
 	g.Corpses = slices.DeleteFunc(g.Corpses, func(c store.GroundCorpse) bool { return c.VictimID != id || c.CreatedAt.Unix() != req.DeathTimeSeconds })
 	if len(g.Items) != len(dropped) || len(g.Corpses) != 1 {

@@ -723,7 +723,7 @@ Exit: bestiary live with spawners, AI timers, caster mobs, loot rolls.
   operation handling. Verify concurrent retries and rollback on PG18.
 - [x] **M7-T3b2a** Owner admission, immutable kill intent, completion
   checks, ground publication, respawn and assistance rewards.
-- [ ] **M7-T3b2b** Bounded death work, Saver registration and recovery
+- [x] **M7-T3b2b** Bounded death work, Saver registration and recovery
   of in-flight or committed operations through PG18.
 - [ ] **M7-T3c1** Player melee, touch and ranged attacks against mobs.
   Verify lethals, stale targets and retargeting through the live path.
