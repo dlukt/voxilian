@@ -59,7 +59,12 @@ type binaryClient struct {
 
 func connectClient(t *testing.T, ctx context.Context, url string) *binaryClient {
 	t.Helper()
-	conn, _, err := websocket.Dial(ctx, url, nil)
+	return dialClient(t, ctx, url, nil)
+}
+
+func dialClient(t *testing.T, ctx context.Context, url string, options *websocket.DialOptions) *binaryClient {
+	t.Helper()
+	conn, _, err := websocket.Dial(ctx, url, options)
 	if err != nil {
 		t.Fatal(err)
 	}

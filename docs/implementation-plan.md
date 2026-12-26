@@ -1584,7 +1584,7 @@ Exit: prod compose deployable; outage/shutdown behaviors demonstrated; load gate
   Test hostname verification and the owner and runtime logins.
 - [x] **M12-T1e2** Exercise HTTPS Keycloak discovery, PKCE login,
   key retrieval and refresh with one isolated realm and trust root.
-- [ ] **M12-T1e3** Rehearse the production profile with a published
+- [x] **M12-T1e3** Rehearse the production profile with a published
   GHCR digest. Test failed setup, private diagnostics, WSS login,
   purchase, graceful shutdown, audit and durable reconnect using
   the two external fixtures. Ensure cleanup on every exit.
