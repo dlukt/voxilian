@@ -90,6 +90,23 @@ func newMigrateCmd() *cobra.Command {
 			return nil
 		},
 	})
+	migrateCmd.AddCommand(&cobra.Command{
+		Use:   "grant-runtime ROLE",
+		Short: "Grant and verify access for the existing game login while the world is offline",
+		Args:  cobra.ExactArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			dsn, err := migrateDSN()
+			if err != nil {
+				return err
+			}
+			st, err := store.Open(cmd.Context(), dsn, nil)
+			if err != nil {
+				return err
+			}
+			defer st.Close()
+			return st.GrantRuntimeRole(cmd.Context(), args[0])
+		},
+	})
 	return migrateCmd
 }
 

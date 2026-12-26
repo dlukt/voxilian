@@ -161,6 +161,13 @@ func TestBootstrapRollback(t *testing.T) {
 		t.Fatal(err)
 	}
 	f.migrate(t)
+	broken = f.cfg
+	for _, role := range []string{"dsn-secret", "vox"} {
+		broken.PGRuntimeRole = role
+		if err := failed(broken, "runtime database permissions"); !errors.Is(err, store.ErrRuntimeRole) {
+			t.Fatal(err)
+		}
+	}
 	failed(f.cfg, "content")
 	if f.fetches.Load() != 0 {
 		t.Fatal("fetched keys before local checks")

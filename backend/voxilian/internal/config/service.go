@@ -19,6 +19,8 @@ type OIDCConfig struct {
 }
 
 type ServiceConfig struct {
+	// Empty only for local deployments that share a single PG account.
+	PGRuntimeRole          string     `yaml:"pg_runtime_role"`
 	DeathCost              int        `yaml:"death_cost"`
 	OIDC                   OIDCConfig `yaml:"oidc"`
 	TrustedProxies         string     `yaml:"trusted_proxies"`
@@ -44,6 +46,7 @@ func (c *ServiceConfig) applyServiceEnv() error {
 		{"VOX_OIDC_ISSUER", &c.OIDC.Issuer}, {"VOX_OIDC_JWKS_URL", &c.OIDC.JWKSURL},
 		{"VOX_OIDC_AUDIENCE", &c.OIDC.Audience}, {"VOX_OIDC_CLIENT_ID", &c.OIDC.ClientID},
 		{"VOX_TRUSTED_PROXIES", &c.TrustedProxies},
+		{"VOX_PG_RUNTIME_ROLE", &c.PGRuntimeRole},
 	} {
 		if raw, ok := lookupEnv(v.name); ok {
 			*v.value = raw

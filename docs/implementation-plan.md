@@ -1534,7 +1534,7 @@ Exit: prod compose deployable; outage/shutdown behaviors demonstrated; load gate
 - [x] **M12-T1c1** Define the runtime permission set and an owner-only
   transaction to grant it to an existing login. Verify effective
   privileges, identity, rollback, idempotency and live-world exclusion.
-- [ ] **M12-T1c2** Expose the grant command and expected runtime role
+- [x] **M12-T1c2** Expose the grant command and expected runtime role
   setting. Refuse incorrect and overprivileged connections before
   world start. Test config, command and redacted errors.
 - [ ] **M12-T1c3** Exercise the compiled server with separate database

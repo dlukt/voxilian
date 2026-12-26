@@ -101,6 +101,11 @@ func bootstrap(ctx context.Context, c config.Config, output io.Writer) (*environ
 			st.Close()
 		}
 	}()
+	if c.PGRuntimeRole != "" {
+		if err = st.VerifyRuntimeRole(ctx, c.PGRuntimeRole); err != nil {
+			return nil, errors.Join(ctx.Err(), store.ErrRuntimeRole)
+		}
+	}
 	if err = catalog.VerifyDeployment(ctx, st); err != nil {
 		if errors.Is(err, store.ErrIncompatibleSchema) {
 			return nil, err
