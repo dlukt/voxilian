@@ -1,4 +1,4 @@
-# Voxilian Backend SPEC (v0.4.75)
+# Voxilian Backend SPEC (v0.4.76)
 
 > Living backend contract. See [the implementation plan](implementation-plan.md)
 > for verified work, dependencies and release gates. Requirements describe
@@ -15739,7 +15739,7 @@ or unresolved drain must be observable.
 - Config: env + file (`config.yaml` default, env override `VOX_*`); MUST
   include: PG DSN, WS bind, world constants path, tick rates,
   snapshot interval, rate limits, seed data paths, log level.
-- `compose.yaml` (dev AND prod — single VPS per DECISION §13.6):
+- Separate Compose projects for development and production (§13.6)
   - dev profile: `postgres:18-alpine` + `voxilian` local build target; named
     volume; healthcheck; `voxilian migrate up` as init step.
   - prod profile: `voxilian` image from GHCR (`ghcr.io/dlukt/voxilian`;
@@ -15874,6 +15874,49 @@ rest, active trades, trances, channels and interruptible concealment
 or focus. Continue to ignore the run bit for translation during grace.
 Stop at the first collision sample entering a portal or a live rift.
 A player standing inside a transport volume may walk back out.
+
+### 10.3 Production release (M12)
+
+Deploy one approved Linux/amd64 image by GHCR index digest. CI publishes
+a tag for every validated main commit. Only the current main revision
+can promote the floating tag, with serialized updates. Use the same
+digest for migrations, seed and serve. Keep the corresponding commit,
+schema manifest and content fingerprint with the release record.
+
+Use the standalone `compose.prod.yaml` with the `prod` profile and a
+separate project name. [Compose profiles](https://docs.docker.com/compose/how-tos/profiles/)
+always include unprofiled services. The local default database and
+migration workflow stay in `compose.yaml`. Production has no local
+database, development identity provider or source build. Require
+explicit settings for both PG connections, issuer, keys, certificate
+directory and image. Keep the existing identity realm and database.
+Drain the previous server before migration or seed. Failed setup must
+prevent the new server from starting.
+
+- Run `migrate up` and `seed` with a dedicated database owner supplied
+  through `VOX_PG_MIGRATE_DSN`. Supply only the distinct restricted
+  `VOX_PG_DSN` to the game. Use session-capable connections, private
+  transport and verified TLS for remote services. Check privileges
+  after migration. Keep operator credentials outside the checkout.
+- Give the game read access to deployment metadata and catalogs, the
+  writes required for live game state, and append-only audit access.
+  Preserve merchant row locks through select-only, owner-created views.
+  [PostgreSQL locking reads](https://www.postgresql.org/docs/18/sql-select.html)
+  require update privileges on the locked tables. Resolve these checks
+  with [view ownership](https://www.postgresql.org/docs/18/sql-createview.html)
+  while retaining ordered product, NPC and price checks in one transaction.
+- Terminate TLS at NGINX with a supplied certificate chain and key.
+  Forward only the [WebSocket upgrade](https://nginx.org/en/docs/http/websocket.html)
+  on the exact `/ws` path. Overwrite `X-Real-IP` with the transport peer.
+  Keep the game listener on shared loopback and trust only the proxy
+  there. Do not publish the private diagnostics or log credentials.
+  Allow the application shutdown budget to expire before force removal.
+
+A local restore drill demonstrates the procedure. Require separate
+operator evidence of the external backup window, a recovery target,
+the actual restore result, reconciliation and the date checked. Never
+test recovery by replacing the live database. See the [PostgreSQL
+recovery guide](https://www.postgresql.org/docs/18/continuous-archiving.html).
 
 ## 11. Security
 
@@ -16143,6 +16186,9 @@ give SUB SLOT PROTO QTY
    Terminate TLS at the deployment reverse proxy. Keep the upstream
    listener private. Confirmation of backup retention and a successful
    point-in-time restore on the external PG service is a launch gate.
+   **External evidence pending.** No operator record of retention or a
+   completed restore was available for this review. Keep §10.3 and
+   M12-T1g open until the service owner supplies verifiable evidence.
 7. **MVP content scope**: DECIDED — **all spell schools, all skills, all
    mobs** (full M59 data port per `meridian59.md` §§5/7/8, not the cut-down
    slice). Consequence: seed data must cover every school/skill/mob proto +
@@ -16157,6 +16203,7 @@ give SUB SLOT PROTO QTY
 
 ## 14. Version history
 
+- v0.4.76 — specify isolated deployment, image promotion and runtime database access.
 - v0.4.75 — specify motion cutoff, rejected controls and brief outage recovery.
 - v0.4.74 — define movement and entry errors across the owner readiness boundary.
 - v0.4.73 — specify database outage admission, movement grace and recovery.

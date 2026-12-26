@@ -1,6 +1,6 @@
-# Voxilian Backend — Implementation Plan (v1.144)
+# Voxilian Backend — Implementation Plan (v1.145)
 
-> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.75).
+> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.76).
 > This file is the WHAT-ORDER + WHO-DOES-IT tracker.
 > If implementation discovers the spec is wrong, change the SPEC first
 > (separate commit), then implement — never silently diverge.
@@ -1522,7 +1522,28 @@ Exit: E2E login → WS → world against configured realm using a headless test 
 
 Exit: prod compose deployable; outage/shutdown behaviors demonstrated; load gates pass.
 
-- [ ] **M12-T1** Prod compose + GHCR: prod profile verified (external PG DSN, migrate one-shot, TLS termination per §13.6 decision — proxy selected, verify here), backup/PITR confirmation recorded in §13.6 (spec edit). Spec: §10.
+- [ ] **M12-T1a** Publish each validated commit to GHCR. Serialize
+  promotion of the floating tag and skip stale revisions. Verify the
+  actual jobs, image and embedded revision (§10.3).
+- [ ] **M12-T1b** Preserve shared merchant locks with select-only
+  runtime access to catalogs. Migrate and test with distinct PG18 roles,
+  regenerate SQL and verify locks, rollback and rejected updates.
+- [ ] **M12-T1c** Supply the runtime grants and checks for a dedicated
+  database. Test startup, DML and denied DDL, seeding, audit updates and
+  migrations with separate credentials (§11).
+- [ ] **M12-T1d** Ship the isolated prod Compose profile with GHCR
+  digest pinning, one-shot migration and seed, external PG, TLS proxy
+  and private diagnostics. Test invalid deployment settings and ensure
+  bare and dev Compose remain intact.
+- [ ] **M12-T1e** Run the published image in a disposable production
+  rehearsal. Exercise TLS and WSS, real login, one purchase, graceful
+  shutdown and durable reconnect. Keep secrets out of evidence.
+- [ ] **M12-T1f** Demonstrate PostgreSQL point-in-time recovery in a
+  disposable cluster with gameplay invariants. Document a repeatable
+  operator check for the external service.
+- [ ] **M12-T1g** External evidence gate. Record the operator-confirmed
+  retention and a successful external restore in §13.6. Continue the
+  following drills while independent evidence is pending.
 - [ ] **M12-T2** PG-outage + shutdown drills: `/readyz` flip test, login/critical-op rejection test, 60 s movement grace test, SIGTERM sequence test (flush deadline honored), panic-bypass recovery test (CAS invariants hold). Spec: §10.
 - [ ] **M12-T3** Load harness + gates: botnet (random-walk + attack + chatter) measuring tick p99, AOI bytes, saver lag, queue saturation on min-spec-shaped budget; gate numbers recorded; sharding decision data pack. Slow-client + reconnect-storm tests. Spec: §12.
 - [ ] **M12-T4** Launch checklist: seed counts, realm export, runbook (migrate/rollback, ban/kick, snapshot-now, log triage), nightly 24 h soak result RECORDED (manual/nightly job — not an LLM blocking task), `docs/` updated, spec version bumped to v1.0-frozen.
