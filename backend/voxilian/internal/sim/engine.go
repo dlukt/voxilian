@@ -44,6 +44,7 @@ type EngineConfig struct {
 // Movement, Anomaly, Vitals, and Death MAY be nil, which selects an
 // internal no-op (output observers must never stall the sim owner).
 type EngineDeps struct {
+	WorldEvents  WorldObserver
 	DeathRuntime DeathRuntime
 	CombatEvents CombatObserver
 	Spells       SpellResolver
@@ -85,6 +86,8 @@ type EngineDeps struct {
 // background ticker. The owner explicitly drives simulation with Run
 // (production) or Step (tests); both execute the SAME step core.
 type Engine struct {
+	worldEvents  WorldObserver
+	ground       groundState
 	walls        map[EntityID][]wallElement
 	deathRuntime DeathRuntime
 	combatEvents CombatObserver
@@ -133,6 +136,8 @@ func NewEngine(cfg EngineConfig, deps EngineDeps) (*Engine, error) {
 		return nil, fmt.Errorf("%w: nil run gate", ErrInvalidConfig)
 	}
 	return &Engine{
+		worldEvents:  deps.WorldEvents,
+		ground:       newGroundState(),
 		deathRuntime: deps.DeathRuntime,
 		combatEvents: deps.CombatEvents,
 		spells:       deps.Spells,
@@ -213,6 +218,7 @@ func (e *Engine) RandUint64() uint64 { return e.rng.Uint64() }
 // NOT run after the same tick's historical sample.
 func (e *Engine) Step() {
 	tick := e.tick.Add(1)
+	e.expireGround()
 	for _, item := range e.registry.residentWorklist() {
 		ent := e.registry.verifyResident(item)
 		if ent == nil {

@@ -650,7 +650,7 @@ Exit: M59 combat/vitals/death playable against stub mobs; formulas golden-tested
   deterministic expiry and interruption tests (§9.3).
 - [x] **M5-T7c2a1** Read materialized ground and live corpses in one PG
   snapshot, full-world or position-scoped (§9.7.5).
-- [ ] **M5-T7c2a2** Install validated world objects on the owner with
+- [x] **M5-T7c2a2** Install validated world objects on the owner with
   stable identities, deduplication and deterministic expiry.
 - [ ] **M5-T7c2a3** Connect the executor, failure fencing and PG projection
   to owner completion. Verify placement and registration changes.

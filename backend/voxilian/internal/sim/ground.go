@@ -1,0 +1,169 @@
+package sim
+
+import (
+	"context"
+	"encoding/json"
+	"math"
+	"slices"
+
+	"github.com/dlukt/voxilian/internal/world"
+)
+
+// Stable EntityEntry kinds, §9.7.5.
+const (
+	KindPlayer uint8 = iota + 1
+	KindHostile
+	KindNPC
+	KindGroundItem
+	KindCorpse
+)
+
+type WorldEvent struct {
+	Entity   EntityID
+	Kind     uint8
+	Proto    uint16
+	Position world.Vec3
+	Tick     uint32
+	Removed  bool
+}
+
+type WorldObserver func(WorldEvent)
+
+// GroundObject is the owner-only projection of an item or corpse.
+// Only its public presentation crosses the observation boundary.
+type GroundObject struct {
+	Kind                      uint8
+	ID, Revision              int64
+	Position                  world.Vec3
+	Item                      PlayerInventoryItemState
+	Victim                    CharacterID
+	ProtectedUntil, ExpiresAt int64
+}
+type groundKey struct {
+	kind uint8
+	id   int64
+}
+type groundState struct {
+	objects    map[EntityID]GroundObject
+	byKey      map[groundKey]EntityID
+	nextExpiry int64
+}
+
+func newGroundState() groundState {
+	return groundState{objects: make(map[EntityID]GroundObject), byKey: make(map[groundKey]EntityID)}
+}
+func (o GroundObject) clone() GroundObject {
+	o.Item.Enchants = slices.Clone(o.Item.Enchants)
+	return o
+}
+func (o GroundObject) valid() bool {
+	if o.ID <= 0 || o.Revision < 0 || o.Victim < 0 || world.ValidatePosition(o.Position) != nil {
+		return false
+	}
+	switch o.Kind {
+	case KindGroundItem:
+		return o.Item.ID == o.ID && o.Item.ProtoID > 0 && o.Item.ProtoID <= math.MaxUint16 && o.Item.Qty > 0 && o.Item.Qty <= math.MaxUint16 && o.Item.Slot == "" && json.Valid(o.Item.Enchants) && o.ExpiresAt == 0 && (o.Victim == 0) == (o.ProtectedUntil == 0)
+	case KindCorpse:
+		return o.Item.ID == 0 && o.Item.ProtoID == 0 && o.Victim > 0 && o.ExpiresAt > 0
+	}
+	return false
+}
+func (e *Engine) GroundObject(id EntityID) (GroundObject, bool) {
+	o, ok := e.ground.objects[id]
+	return o.clone(), ok
+}
+func (e *Engine) worldEvent(id EntityID, o GroundObject, removed bool) {
+	if e.worldEvents != nil {
+		e.worldEvents(WorldEvent{Entity: id, Kind: o.Kind, Proto: uint16(o.Item.ProtoID), Position: o.Position, Tick: e.CurrentTick(), Removed: removed})
+	}
+}
+func (e *Engine) removeGround(id EntityID) {
+	o, ok := e.ground.objects[id]
+	if !ok {
+		return
+	}
+	delete(e.ground.byKey, groundKey{o.Kind, o.ID})
+	delete(e.ground.objects, id)
+	e.worldEvent(id, o, true)
+}
+
+// InstallGround consumes a materialized snapshot. Static placements
+// share the monotonic entity ID allocator, but have no movement history,
+// input queue or tick worklist entry.
+func (e *Engine) InstallGround(objects []GroundObject) error {
+	now := int64(0)
+	if e.deathRuntime.NowSeconds != nil {
+		now = e.deathRuntime.NowSeconds()
+	}
+	seen := make(map[groundKey]bool, len(objects))
+	var fresh []GroundObject
+	for _, o := range objects {
+		key := groundKey{o.Kind, o.ID}
+		if !o.valid() || seen[key] {
+			return ErrActionDenied
+		}
+		seen[key] = true
+		if o.ExpiresAt > 0 && o.ExpiresAt <= now {
+			continue
+		}
+		if id, ok := e.ground.byKey[key]; ok && e.ground.objects[id].Revision >= o.Revision {
+			continue
+		}
+		fresh = append(fresh, o.clone())
+	}
+	if len(fresh) > 0 && (e.registry.nextEntityID == 0 || math.MaxUint64-uint64(e.registry.nextEntityID) < uint64(len(fresh)-1)) {
+		return ErrEntityIDExhausted
+	}
+	for _, o := range fresh {
+		key := groundKey{o.Kind, o.ID}
+		if old, ok := e.ground.byKey[key]; ok {
+			e.removeGround(old)
+		}
+		id := e.registry.nextEntityID
+		e.registry.nextEntityID++
+		e.ground.objects[id], e.ground.byKey[key] = o, id
+		if o.ExpiresAt > 0 && (e.ground.nextExpiry == 0 || o.ExpiresAt < e.ground.nextExpiry) {
+			e.ground.nextExpiry = o.ExpiresAt
+		}
+		e.worldEvent(id, o, false)
+	}
+	return nil
+}
+
+func (e *Engine) expireGround() {
+	if e.ground.nextExpiry == 0 || e.deathRuntime.NowSeconds == nil {
+		return
+	}
+	now := e.deathRuntime.NowSeconds()
+	if now < e.ground.nextExpiry {
+		return
+	}
+	e.ground.nextExpiry = 0
+	var expired []EntityID
+	for id, o := range e.ground.objects {
+		if o.ExpiresAt == 0 {
+			continue
+		}
+		if o.ExpiresAt <= now {
+			expired = append(expired, id)
+		} else if e.ground.nextExpiry == 0 || o.ExpiresAt < e.ground.nextExpiry {
+			e.ground.nextExpiry = o.ExpiresAt
+		}
+	}
+	slices.Sort(expired)
+	for _, id := range expired {
+		e.removeGround(id)
+	}
+}
+
+type groundRequest []GroundObject
+
+func (r groundRequest) apply(e *Engine) (struct{}, error) { return struct{}{}, e.InstallGround(r) }
+func (e *Engine) EnqueueGround(ctx context.Context, objects []GroundObject) error {
+	frozen := make(groundRequest, len(objects))
+	for i, o := range objects {
+		frozen[i] = o.clone()
+	}
+	_, err := submitOwner(ctx, e, frozen)
+	return err
+}
