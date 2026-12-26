@@ -439,6 +439,11 @@ func TestCatalogDowngradeOwnerOnly(t *testing.T) {
 	if _, err := pool.Exec(ctx, "CREATE ROLE catalog_writer; GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO catalog_writer"); err != nil {
 		t.Fatal(err)
 	}
+	t.Cleanup(func() {
+		if _, err := pool.Exec(context.Background(), "DROP OWNED BY catalog_writer; DROP ROLE catalog_writer"); err != nil {
+			t.Error(err)
+		}
+	})
 	cfg := pool.Config()
 	cfg.ConnConfig.RuntimeParams["role"] = "catalog_writer"
 	limited, err := pgxpool.NewWithConfig(ctx, cfg)

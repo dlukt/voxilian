@@ -29,7 +29,7 @@ independently buildable. Local commits do not imply release or deployment.
 
 ### Verification during integration
 
-- [ ] **V1** Retain PG18 testcontainers while bounding full-suite start-up
+- [x] **V1** Retain PG18 testcontainers while bounding full-suite start-up
   cost. Use one lazy disposable cluster per participating test process
   with a new database for every test. Prove simultaneous schema isolation,
   repeated runs and cleanup. Keep the dedicated cluster path for tests

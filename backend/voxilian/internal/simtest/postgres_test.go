@@ -31,3 +31,23 @@ func TestPostgres18Reachable(t *testing.T) {
 		t.Fatalf("select 1 = %d, %v", one, err)
 	}
 }
+
+func TestMain(m *testing.M) { RunWithPostgres(m) }
+
+func TestDatabaseIsolation(t *testing.T) {
+	a, b := StartPostgres18(t), StartPostgres18(t)
+	if a.ctr != b.ctr || a.DSN == b.DSN {
+		t.Fatal("expected independent databases in a single test container")
+	}
+	ctx := t.Context()
+	for _, pg := range []*Postgres{a, b} {
+		conn, err := pgx.Connect(ctx, pg.DSN)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer conn.Close(ctx)
+		if _, err := conn.Exec(ctx, "CREATE TABLE isolation_probe (k int primary key); INSERT INTO isolation_probe VALUES (1)"); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
