@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/dlukt/voxilian/internal/sim"
@@ -17,6 +18,7 @@ import (
 // lifecycle guard serializes load/release for one character. No registry
 // lock is held during I/O or owner admission.
 type Players struct {
+	quiescent atomic.Bool
 	// Ready is wired before the first admission and must be nonblocking.
 	// Admitted work and release still complete when readiness drops.
 	Ready              func() bool
@@ -48,7 +50,7 @@ func NewPlayers(st *store.PGStore, e *sim.Engine, saver *sim.Saver, capacity int
 	return &Players{checkpoints: make(chan struct{}, 1), acknowledged: make(map[int64]checkpointReceipt), store: st, transfers: st, engine: e, saver: saver, permits: make(chan struct{}, capacity), roots: make(map[int64][]sim.AggregateKey), retiring: make(map[int64]bool), servicing: make(map[sim.EntityID]bool)}, nil
 }
 
-func (p *Players) available() bool { return p.Ready == nil || p.Ready() }
+func (p *Players) available() bool { return !p.quiescent.Load() && (p.Ready == nil || p.Ready()) }
 
 // LoadPlayerBootstrap reads values and Saver revisions in the SAME
 // read-only transaction. Failed tracking rolls back just our own keys.
@@ -241,7 +243,7 @@ func (p *Players) SubmitGain(c sim.PlayerChange) bool { return p.SubmitChange(c)
 // Acquire lifetime ownership before publishing the goroutine, so a
 // concurrent drain cannot observe an empty group and miss its work.
 func (p *Players) admitAutomatic(group *workSet) bool {
-	if !p.available() {
+	if !p.AllowCompletion() {
 		return false
 	}
 	select {

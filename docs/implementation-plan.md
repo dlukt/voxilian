@@ -1361,7 +1361,7 @@ Exit: E2E login → WS → world against configured realm using a headless test 
 - [x] **R2f2** Give mob, automatic change and automatic transfer work
   bounded joins and terminal admission. Test concurrent submission and
   seal, including completion after a caller timeout.
-- [ ] **R2f3** Finish earlier owner proposals during quiescence. Test
+- [x] **R2f3** Finish earlier owner proposals during quiescence. Test
   backpressured progression, pending penalties and dependent rewards
   without an extra gameplay tick. Retain the recovery fence for any
   unresolved outcome (§9.9.1, §9.9.2, §10).
