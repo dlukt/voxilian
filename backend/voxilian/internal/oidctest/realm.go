@@ -1,0 +1,120 @@
+// Package oidctest runs an isolated, loopback-only Keycloak fixture.
+// It is used by tests only. No external tenant, password or endpoint
+// is accepted as input.
+package oidctest
+
+import (
+	"bytes"
+	"context"
+	"crypto/rand"
+	"encoding/json"
+	"io"
+	"net/http"
+	"net/http/cookiejar"
+	"net/netip"
+	"os"
+	"testing"
+	"time"
+
+	"github.com/moby/moby/api/types/container"
+	"github.com/moby/moby/api/types/network"
+	"github.com/testcontainers/testcontainers-go"
+	"github.com/testcontainers/testcontainers-go/wait"
+)
+
+const (
+	image    = "quay.io/keycloak/keycloak:26.8.3"
+	ClientID = "voxilian-game"
+	Audience = "voxilian-server"
+	Player   = "walker"
+	Operator = "warden"
+)
+
+type Realm struct {
+	Issuer      string `json:"issuer"`
+	AuthURL     string `json:"authorization_endpoint"`
+	TokenURL    string `json:"token_endpoint"`
+	JWKSURL     string `json:"jwks_uri"`
+	credentials map[string]string
+}
+
+func newBrowser(t *testing.T) *http.Client {
+	t.Helper()
+	jar, err := cookiejar.New(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Never follow a redirect with credentials. The caller validates
+	// each location explicitly before proceeding with the test.
+	return &http.Client{Timeout: 10 * time.Second, Jar: jar, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+}
+
+// Start makes two test principals in an in-memory copy of the
+// checked-in realm. The container is destroyed by test cleanup.
+func Start(t *testing.T, realmFile string) *Realm {
+	t.Helper()
+	data, err := os.ReadFile(realmFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var realm map[string]any
+	if err = json.Unmarshal(data, &realm); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := realm["users"]; ok || realm["realm"] != "voxilian" {
+		t.Fatal("expected portable Voxilian realm")
+	}
+	r := &Realm{credentials: map[string]string{Player: rand.Text(), Operator: rand.Text()}}
+	var users []map[string]any
+	for _, name := range []string{Player, Operator} {
+		user := map[string]any{"username": name, "enabled": true, "email": name + "@example.invalid", "emailVerified": true, "firstName": "Test", "lastName": name,
+			"credentials": []any{map[string]any{"type": "password", "value": r.credentials[name], "temporary": false}}}
+		if name == Operator {
+			user["clientRoles"] = map[string]any{Audience: []string{"vox-admin"}}
+		}
+		users = append(users, user)
+	}
+	realm["users"] = users
+	data, err = json.Marshal(realm)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithTimeout(t.Context(), 2*time.Minute)
+	defer cancel()
+	const discovery = "/realms/voxilian/.well-known/openid-configuration"
+	ctr, err := testcontainers.Run(ctx, image,
+		testcontainers.WithFiles(testcontainers.ContainerFile{Reader: bytes.NewReader(data), ContainerFilePath: "/opt/keycloak/data/import/voxilian-realm.json", FileMode: 0444}),
+		testcontainers.WithExposedPorts("8080/tcp"),
+		testcontainers.WithHostConfigModifier(func(h *container.HostConfig) {
+			h.PortBindings = network.PortMap{network.MustParsePort("8080/tcp"): {{HostIP: netip.MustParseAddr("127.0.0.1"), HostPort: "0"}}}
+		}),
+		testcontainers.WithCmd("start-dev", "--import-realm"),
+		testcontainers.WithWaitStrategy(wait.ForHTTP(discovery).WithPort("8080/tcp").WithStartupTimeout(90*time.Second)))
+	testcontainers.CleanupContainer(t, ctr)
+	if err != nil {
+		t.Fatal(err)
+	}
+	port, err := ctr.MappedPort(ctx, "8080/tcp")
+	if err != nil {
+		t.Fatal(err)
+	}
+	host := "http://127.0.0.1:" + port.Port()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, host+discovery, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp, err := newBrowser(t).Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	if err = json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(r); err != nil || resp.StatusCode != http.StatusOK {
+		t.Fatal("invalid OIDC discovery", resp.StatusCode, err)
+	}
+	base := host + "/realms/voxilian"
+	oidc := base + "/protocol/openid-connect/"
+	if r.Issuer != base || r.AuthURL != oidc+"auth" || r.TokenURL != oidc+"token" || r.JWKSURL != oidc+"certs" {
+		t.Fatal("discovery left the isolated realm")
+	}
+	return r
+}

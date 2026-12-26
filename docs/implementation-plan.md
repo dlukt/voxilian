@@ -1276,7 +1276,7 @@ Exit: E2E login → WS → world against configured realm using a headless test 
 - [x] **M11-T1a** Check in a secret-free realm import and verify the
   client, role, audience, scopes, grant and lifetime settings. Provide
   local import instructions (§11.1, §13.4).
-- [ ] **M11-T1b** Start a disposable Keycloak with the checked-in
+- [x] **M11-T1b** Start a disposable Keycloak with the checked-in
   realm plus ephemeral test principals. Verify discovery, redirect,
   S256 enforcement and disabled direct grants (§11.1).
 - [ ] **M11-T1c** Complete a browser-style login and refresh over
