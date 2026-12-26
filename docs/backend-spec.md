@@ -1,4 +1,4 @@
-# Voxilian Backend SPEC (v0.4.60)
+# Voxilian Backend SPEC (v0.4.61)
 
 > Living backend contract. See [the implementation plan](implementation-plan.md)
 > for verified work, dependencies and release gates. Requirements describe
@@ -15549,6 +15549,54 @@ Use the player's own handle as the source for private 209 replies.
   queues, zero lost/duplicated transfers and zero unaccounted coins.
   A short smoke run cannot certify a 24-hour soak or a restore drill.
 
+#### 9.9.1 Live checkpoint and retirement order (R1)
+
+One registration lifetime runs from the repeatable-read recovery
+snapshot through physical retirement. Register the character, direct
+items and nested items at their matching revisions. Register bank and
+vault roots on demand. Retain ground registrations across player exits.
+Use the same Saver for all periodic, operator, exit and critical work.
+
+* Live movement and ordinary vitals belong to the character root.
+  At each configured snapshot interval, capture live characters in
+  stable order. Enqueue complete, detached snapshots in owner order
+  before any newer critical generation can start. Do no store I/O
+  on the owner. Include position in millimetres, durable vitals,
+  flags, karma, progression and both ability sets. Never save a
+  provisional entry or overlay transient health effects on base HP.
+  Item, location, bank, trial and economic mutations already write
+  through their own critical transactions. Never replay these as
+  periodic gameplay operations.
+* Bound retained work by live roots. Coalesce queued jobs. Elide an
+  unchanged image only when it matches a clean acknowledged revision.
+  Flush outside the owner through §8.3. An operator checkpoint waits
+  for actual results for the selected players. A hold may finish
+  within the request budget. Report unresolved work as unavailable.
+  Continue other players after a failure. A periodic worker survives
+  a failed pass. Never start overlapping periodic passes.
+* Serialize retirement with the existing account lifecycle guard.
+  Match both character and entity. Wait within budget for admitted
+  changes, transfers, death work and outstanding credits. Quiesce the
+  resident on the owner, retaining its character reservation. Capture
+  the final image and await the per-key write gate before removal.
+  Already committed death state awaiting respawn remains authoritative.
+  No movement, attacks, AI targeting, timer updates or re-entry can
+  mutate the detached player. Resolve the matching retirement once.
+  Restore the same resident on transient failure before returning
+  retry. Successful retirement removes the entity before visibility,
+  presence and revision cleanup. Preserve the existing reaper retry
+  policy for physical disconnects.
+* Stale or uncertain state requires recovery. Fence the exact
+  incarnation, disconnect its controller and exclude stale memory
+  from later captures. Retire a fenced player without flushing
+  untrusted state. Resolve blocked registrations against materialized
+  PG revisions after removal. Every next admission loads a complete
+  fresh aggregate. Reconciliation never just replaces an expected
+  revision on a retained image. A failed cleanup stays retryable.
+* Shutdown stops new work, drains admitted work with the owner still
+  available, quiesces active players and flushes within the service
+  deadline (§10). The owner and store close last.
+
 ## 10. Config / deployment / ops
 
 - Config: env + file (`config.yaml` default, env override `VOX_*`); MUST
@@ -15866,6 +15914,7 @@ give SUB SLOT PROTO QTY
 
 ## 14. Version history
 
+- v0.4.61 — specify live snapshot ordering and divide retirement and recovery verification.
 - v0.4.60 — specify gift stack sizes, catalog durability and capacity checks.
 - v0.4.59 — specify the shared WebSocket and CLI operator contract and split implementation.
 - v0.4.58 — pin production token validation, signing-key rotation and authentication limits.

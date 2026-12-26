@@ -1,6 +1,6 @@
-# Voxilian Backend — Implementation Plan (v1.122)
+# Voxilian Backend — Implementation Plan (v1.123)
 
-> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.60).
+> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.61).
 > This file is the WHAT-ORDER + WHO-DOES-IT tracker.
 > If implementation discovers the spec is wrong, change the SPEC first
 > (separate commit), then implement — never silently diverge.
@@ -1320,8 +1320,27 @@ Exit: E2E login → WS → world against configured realm using a headless test 
 
 ## R — Production service integration (§9.9, §10)
 
-- [ ] **R1** Build live recovery, revision registration, periodic saves,
-  quiesce and logout adapters. Test movement and vitals after re-entry.
+- [ ] **R1a** Add immutable periodic character capture in owner order
+  and a per-key Saver flush barrier. Test generation ordering against
+  a concurrent critical write and failed flush (§8.3, §9.9.1).
+- [ ] **R1b** Quiesce a single resident for retirement. Retain identity
+  and reject stale/duplicate completions. Prove busy, recovery and
+  canceled exits cannot publish or lose a newer incarnation (§9.9.1).
+- [ ] **R1c** Run periodic and operator checkpoints over the live
+  registrations, coalesce unchanged images and handle conflicts.
+  Verify PG18 revisions, timer cancellation, stale fencing, motion,
+  vitals, automatic changes and per-player independence (§8.3, §9.9.1).
+- [ ] **R1d** Implement the persistent retirement adapter. Prove
+  flush-before-removal, retry after transient failure, and materialized
+  recovery after a conflicting writer (§9.9.1, PG18).
+- [ ] **R1e** Bind durable retirement to streaming entry, leave,
+  takeover and disconnect. Test re-entry through actual WS with
+  position, vitals, item and revision checks (§7.3, §9.9.1).
+- [ ] **R1f** Exercise save-now on the authenticated operator route.
+  Test retirement during critical/death work and rerun recovery,
+  reaper, periodic and takeover races on PG18 (§8.3, §9.9.1).
+- [ ] **R1 complete** Verify live recovery and registration, periodic
+  and operator saves, quiescence, logout and re-entry as one path.
 - [ ] **R2** Replace the `serve` stub. Connect real services and observers,
   require compatible migrations and content, supervise startup and shutdown.
 - [ ] **R3** Run a compiled-server WS smoke test from a clean database
