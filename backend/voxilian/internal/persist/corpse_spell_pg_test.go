@@ -12,6 +12,11 @@ import (
 )
 
 func TestPlayersPortalCastPG(t *testing.T) {
+	t.Run("committed", func(t *testing.T) { checkLivePortal(t, false) })
+	t.Run("unproven", func(t *testing.T) { checkLivePortal(t, true) })
+}
+
+func checkLivePortal(t *testing.T, conflict bool) {
 	ctx, pool, q, st, deathSaver, victim := portalPGSetup(t, "portal-target", "Awaiting")
 	v := portalPGVitals(t)
 	durable := portalPGDurable()
@@ -77,27 +82,83 @@ func TestPlayersPortalCastPG(t *testing.T) {
 		}
 		return snap.ID
 	}
-	add(victim)
+	target := add(victim)
 	a, b := add(caster), add(other)
 	timeout := runCorpseOwner(t, e, a)
-	executor, _ = startPortalExecutor(t, PortalExecutorConfig{Store: st, Saver: saver, Sink: e, Workers: 1, QueueCapacity: 2})
+	failed := make(chan sim.PortalAttemptToken, 1)
+	executor, _ = startPortalExecutor(t, PortalExecutorConfig{Store: st, Saver: saver, Sink: e, Workers: 1, QueueCapacity: 2, Failed: func(ctx context.Context, tok sim.PortalAttemptToken, cause error) {
+		if cause == nil {
+			t.Error("empty failure")
+		}
+		wrong := tok
+		wrong.Epoch++
+		if err := service.FencePortal(ctx, wrong); !errors.Is(err, sim.ErrPortalAttemptMismatch) {
+			t.Error("wrong attempt", err)
+		}
+		if err := service.FencePortal(ctx, tok); err != nil {
+			t.Error(err)
+		}
+		failed <- tok
+	}})
+	if conflict {
+		if _, err = pool.Exec(ctx, "UPDATE characters SET revision=revision+1,karma=317 WHERE id=$1", victim); err != nil {
+			t.Fatal(err)
+		}
+	}
 	if err = service.Cast(timeout, a, body, 110); err != nil {
 		t.Fatal(err)
 	}
-	select {
-	case event := <-resolved:
-		if event.Source != a || event.Effect != sim.EffectCastResolved {
-			t.Fatal(event)
+	if conflict {
+		var token sim.PortalAttemptToken
+		select {
+		case token = <-failed:
+		case <-timeout.Done():
+			t.Fatal("unreported conflict")
 		}
-	case <-timeout.Done():
-		t.Fatal(timeout.Err())
-	}
-	if err = service.Cast(timeout, b, body, 110); !errors.Is(err, sim.ErrActionDenied) {
-		t.Fatal("repeat portal", err)
-	}
-	rec, err := st.PGStore.LoadDeathCharacterRecovery(timeout, victim)
-	if err != nil || rec.Character.ExpectedRevision != 2 || rec.Pending == nil || rec.Pending.CorpseID == nil || *rec.Pending.CorpseID != corpse || rec.Pending.EffectiveCost != 5 || !rec.Pending.PortalUsed {
-		t.Fatal(rec, err)
+		if token.EntityID != target || len(resolved) != 0 {
+			t.Fatal("wrong success or target", token)
+		}
+		if _, err = e.EnqueuePlayerView(timeout, target); !errors.Is(err, sim.ErrPlayerRecoveryRequired) {
+			t.Fatal(err)
+		}
+		if _, err = e.EnqueuePortalOfLifeAbort(timeout, token); !errors.Is(err, sim.ErrPlayerRecoveryRequired) {
+			t.Fatal(err)
+		}
+		if _, err = e.EnqueuePortalOfLifeCompletion(timeout, sim.PortalOfLifeCompletion{Token: token}); !errors.Is(err, sim.ErrPlayerRecoveryRequired) {
+			t.Fatal(err)
+		}
+		if err = service.Cast(timeout, b, body, 110); !errors.Is(err, sim.ErrPlayerBusy) {
+			t.Fatal("repeat portal", err)
+		}
+		if err = service.Quiesce(timeout); err != nil {
+			t.Fatal(err)
+		}
+		if err = service.RetirePlayer(timeout, victim, target); err != nil {
+			t.Fatal(err)
+		}
+		if err = service.Release(timeout, victim); err != nil {
+			t.Fatal(err)
+		}
+		rec, err := st.PGStore.LoadDeathCharacterRecovery(timeout, victim)
+		if err != nil || rec.Character.Karma != 317 || rec.Character.ExpectedRevision != 2 || rec.Pending == nil || rec.Pending.PortalUsed || st.commitCalls != 1 {
+			t.Fatal(rec, err, st.commitCalls)
+		}
+	} else {
+		select {
+		case event := <-resolved:
+			if event.Source != a || event.Effect != sim.EffectCastResolved {
+				t.Fatal(event)
+			}
+		case <-timeout.Done():
+			t.Fatal(timeout.Err())
+		}
+		if err = service.Cast(timeout, b, body, 110); !errors.Is(err, sim.ErrActionDenied) {
+			t.Fatal("repeat portal", err)
+		}
+		rec, err := st.PGStore.LoadDeathCharacterRecovery(timeout, victim)
+		if err != nil || rec.Character.ExpectedRevision != 2 || rec.Pending == nil || rec.Pending.CorpseID == nil || *rec.Pending.CorpseID != corpse || rec.Pending.EffectiveCost != 5 || !rec.Pending.PortalUsed {
+			t.Fatal(rec, err)
+		}
 	}
 	for _, id := range []int64{caster, other} {
 		rec, err := st.PGStore.LoadDeathCharacterRecovery(timeout, id)

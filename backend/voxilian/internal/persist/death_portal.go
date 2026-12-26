@@ -122,6 +122,9 @@ const defaultPortalAbortTimeout = 2 * time.Second
 // delivery; non-positive selects the defaults. Exact field names
 // follow repository conventions.
 type PortalExecutorConfig struct {
+	// Failed runs off-owner when storage or delivery is unresolved and
+	// a definitive pre-commit abort could not be established.
+	Failed        func(context.Context, sim.PortalAttemptToken, error)
 	Workers       int
 	QueueCapacity int
 	Store         PortalExecutionStore
@@ -178,6 +181,7 @@ type portalExecutionJob struct {
 // combined count of unactivated live reservations plus jobs currently
 // occupying the bounded queue never exceeds QueueCapacity.
 type PortalExecutor struct {
+	failed       func(context.Context, sim.PortalAttemptToken, error)
 	work         workSet
 	ready        chan struct{}
 	store        PortalExecutionStore
@@ -227,6 +231,7 @@ func NewPortalExecutor(cfg PortalExecutorConfig) (*PortalExecutor, error) {
 		sink:         cfg.Sink,
 		retryDelay:   delay,
 		abortTimeout: abortTimeout,
+		failed:       cfg.Failed,
 		queue:        make(chan portalExecutionJob, cfg.QueueCapacity),
 		permits:      cfg.QueueCapacity,
 		numWorkers:   cfg.Workers,
@@ -285,8 +290,7 @@ func (x *PortalExecutor) Run(ctx context.Context) error {
 			if !aborted {
 				res.Err = errors.Join(ErrPortalExecutorShutdown, aerr)
 			}
-			job.res <- res
-			x.work.finish()
+			x.finish(ctx, job, res)
 		default:
 			wg.Wait()
 			return ctx.Err()
@@ -576,6 +580,21 @@ func (r *PortalExecutionReservation) Result() (<-chan PortalPersistenceResult, e
 	return r.res, nil
 }
 
+func (x *PortalExecutor) finish(ctx context.Context, job portalExecutionJob, result PortalPersistenceResult) {
+	if result.Err != nil && !result.Aborted && x.failed != nil {
+		report, cancel := context.WithTimeout(context.WithoutCancel(ctx), x.abortTimeout)
+		x.failed(report, job.capture.Token, result.Err)
+		cancel()
+	}
+	job.res <- result
+	x.work.finish()
+}
+
+// FencePortal prevents a second attempt after an unresolved commit.
+func (p *Players) FencePortal(ctx context.Context, t sim.PortalAttemptToken) error {
+	return retryOwner(ctx, func() error { return p.engine.EnqueueFailedPortal(ctx, t) })
+}
+
 func (x *PortalExecutor) worker(ctx context.Context) {
 	for {
 		select {
@@ -600,12 +619,10 @@ func (x *PortalExecutor) worker(ctx context.Context) {
 				if !aborted {
 					res.Err = errors.Join(ErrPortalExecutorShutdown, aerr)
 				}
-				job.res <- res
-				x.work.finish()
+				x.finish(ctx, job, res)
 				return
 			}
-			job.res <- x.execute(ctx, job)
-			x.work.finish()
+			x.finish(ctx, job, x.execute(ctx, job))
 		}
 	}
 }

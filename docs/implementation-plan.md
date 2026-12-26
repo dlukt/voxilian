@@ -1365,7 +1365,7 @@ Exit: E2E login → WS → world against configured realm using a headless test 
   backpressured progression, pending penalties and dependent rewards
   without an extra gameplay tick. Retain the recovery fence for any
   unresolved outcome (§9.9.1, §9.9.2, §10).
-- [ ] **R2g1** Report unresolved Portal of Life work to the service.
+- [x] **R2g1** Report unresolved Portal of Life work to the service.
   Fence the matching victim and prevent repeat cast or late completion.
   Prove live recovery after a PG conflict without undoing caster cost.
 - [ ] **R2g2** Compose the release world, presence, fanout, simulation,

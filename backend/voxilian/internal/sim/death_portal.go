@@ -511,6 +511,9 @@ func (e *Engine) PlayerAcceptPortalOfLifeCompletion(completion PortalOfLifeCompl
 	if token.Epoch == 0 || token.Epoch != ent.portalEpoch {
 		return PortalCompletionApplied, fmt.Errorf("%w: id %d epoch %d vs live %d", ErrPortalAttemptMismatch, uint64(token.EntityID), token.Epoch, ent.portalEpoch)
 	}
+	if ent.recoveryRequired {
+		return PortalCompletionApplied, ErrPlayerRecoveryRequired
+	}
 	if !ent.portalInFlight {
 		// No live attempt for this epoch: either the
 		// already-resolved success (Duplicate, checked
@@ -621,6 +624,9 @@ func (e *Engine) PlayerAbortPortalOfLifeAttempt(token PortalAttemptToken) (Porta
 	}
 	if token.Epoch == 0 || token.Epoch != ent.portalEpoch {
 		return PortalAbortAborted, fmt.Errorf("%w: id %d epoch %d vs live %d", ErrPortalAttemptMismatch, uint64(token.EntityID), token.Epoch, ent.portalEpoch)
+	}
+	if ent.recoveryRequired {
+		return PortalAbortAborted, ErrPlayerRecoveryRequired
 	}
 	if ent.portalInFlight {
 		attempt := ent.portalAttempt
