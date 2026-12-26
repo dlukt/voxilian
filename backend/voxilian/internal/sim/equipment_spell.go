@@ -40,7 +40,7 @@ func (e *Engine) equipmentTarget(a *entity, c *pendingCast) (*equipmentTarget, e
 		}
 	}
 	if t.now >= 0 {
-		for _, key := range [...]string{"glow", "dedication"} {
+		for _, key := range [...]string{"glow", "dedication", "curse"} {
 			if _, ok := activeAttribute(t.attrs[key], t.now); !ok {
 				delete(t.attrs, key)
 			}
@@ -49,6 +49,10 @@ func (e *Engine) equipmentTarget(a *entity, c *pendingCast) (*equipmentTarget, e
 	switch c.spell.Effect {
 	case "enchant_weapon", "holy_weapon", "unholy_weapon":
 		if !t.enchantable() || gear.Kind != EquipWeapon || gear.Attack.Weapon&uint32(ResistWeaponMagic) != 0 || gear.Attack.Spell != 0 || t.attrs["dedication"] != nil {
+			return nil, ErrActionDenied
+		}
+	case "curse_weapon":
+		if !t.enchantable() || gear.Kind != EquipWeapon || t.attrs["curse"] != nil {
 			return nil, ErrActionDenied
 		}
 	case "glow":
@@ -90,6 +94,13 @@ func (t *equipmentTarget) canMend() bool {
 func (e *Engine) castEquipment(a *entity, c *pendingCast) error {
 	t := c.equipment
 	switch c.spell.Effect {
+	case "curse_weapon":
+		strength, _ := rollBounded(e.rng, c.power/20, c.power/10)
+		extra, _ := rollBounded(e.rng, 1, 3600)
+		seconds := min(25, max(1, (c.power+1)/4))*3600 + extra
+		if err := t.setEffect("curse", itemEffect{Power: strength}, seconds); err != nil {
+			return err
+		}
 	case "enchant_weapon", "holy_weapon", "unholy_weapon":
 		if err := t.setEffect("dedication", itemEffect{Kind: c.spell.Effect, Power: c.power}, e.enchantmentSeconds(c.power)); err != nil {
 			return err

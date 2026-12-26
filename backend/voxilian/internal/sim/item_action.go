@@ -119,7 +119,7 @@ func (e *Engine) planItemAction(r ItemAction) (itemPlan, error) {
 	if it := v.direct(r.Item); it != nil && r.Kind != PickupItem {
 		switch r.Kind {
 		case PutItem, DropItem:
-			if it.directOnly() {
+			if it.directOnly() || e.curseLocked(*it) {
 				return itemPlan{}, ErrActionDenied
 			}
 		case GiveItem:
@@ -127,7 +127,7 @@ func (e *Engine) planItemAction(r ItemAction) (itemPlan, error) {
 				return itemPlan{}, ErrActionDenied
 			}
 		case EquipItem:
-			if e.expired(*it) {
+			if e.expired(*it) || e.curseLocked(*it) {
 				return itemPlan{}, ErrActionDenied
 			}
 		}
@@ -235,6 +235,9 @@ func (p *itemPlan) equip(e *Engine, id int64) error {
 		for i := range v.Durable.Items {
 			old := &v.Durable.Items[i]
 			if old.Slot == gear.Slot {
+				if e.curseLocked(*old) {
+					return ErrActionDenied
+				}
 				change(old, "pack")
 			}
 		}

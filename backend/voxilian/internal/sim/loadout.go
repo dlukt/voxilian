@@ -47,6 +47,7 @@ type Equipment struct {
 type EquipmentResolver func(protoID int32) (Equipment, bool)
 
 type bonuses struct {
+	Curse      json.RawMessage `json:"curse"`
 	Dedication json.RawMessage `json:"dedication"`
 	MaxHits    int32           `json:"max_hits"`
 	Hit        int             `json:"hit"`
@@ -118,6 +119,15 @@ func (e *Engine) loadout(p *entity) (loadout, error) {
 			var enchant bonuses
 			if err := json.Unmarshal(item.Enchants, &enchant); err != nil {
 				return loadout{}, ErrActionDenied
+			}
+			if len(enchant.Curse) > 0 {
+				if value, ok := activeAttribute(enchant.Curse, e.equipmentNow()); ok {
+					if value.Power > 9 {
+						return loadout{}, ErrActionDenied
+					}
+					enchant.Hit -= 2 * [...]int{50, 0, 100, 50, 0, 100, 50, 150, 100, 0}[value.Power]
+					enchant.Damage -= 2 * [...]int{0, 1, 0, 1, 2, 1, 2, 0, 2, 3}[value.Power]
+				}
 			}
 			if len(enchant.Dedication) > 0 {
 				if value, ok := activeAttribute(enchant.Dedication, e.equipmentNow()); ok {

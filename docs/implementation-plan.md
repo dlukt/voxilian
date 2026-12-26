@@ -1105,7 +1105,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   equipment and lighting boundaries.
 - [x] **M9-T14e4iv** Resolve Enchant, Holy and Unholy Weapon in melee
   and ranged damage signatures without altering shared templates.
-- [ ] **M9-T14e4v** Implement Curse Weapon penalties and enforce
+- [x] **M9-T14e4v** Implement Curse Weapon penalties and enforce
   wielded ownership through every item, trade and disarm path.
 - [ ] **M9-T14e4vi** Implement Shroud, Artifice, Identify and Reveal.
   Test arbitrary metadata survival and practice eligibility.

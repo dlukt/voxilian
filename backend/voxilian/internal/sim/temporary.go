@@ -65,9 +65,17 @@ func (it PlayerInventoryItemState) directOnly() bool {
 }
 
 func (e *Engine) canHandOff(it PlayerInventoryItemState) bool {
-	return it.ProtoID != ManaCrystalID && !e.expired(it)
+	return it.ProtoID != ManaCrystalID && !e.expired(it) && !e.curseLocked(it)
 }
 
 func (e *Engine) keepOnDeath(it PlayerInventoryItemState) bool {
 	return it.directOnly() || e.deathRuntime.KeepItem != nil && e.deathRuntime.KeepItem(it.ProtoID)
+}
+
+func (e *Engine) curseLocked(it PlayerInventoryItemState) bool {
+	if it.Slot != "hand" {
+		return false
+	}
+	_, ok := e.gearEffect(it, "curse")
+	return ok
 }
