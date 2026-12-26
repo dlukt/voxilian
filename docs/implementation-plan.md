@@ -708,7 +708,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
 - [ ] **M9-T10** Bestiary batch 2 (third 2/3). Spec: meridian59 §8.
 - [ ] **M9-T11** Bestiary batch 3 (third 3/3) + bosses. Spec: meridian59 §8.
 - [ ] **M9-T12** NPC roles (teachers/vendors/bankers/priests + vendor proto listings for `220`). Spec: meridian59 §8.
-- [ ] **M9-T13a** Typed equipment adapter and validation for M5-T7.
+- [x] **M9-T13a** Typed equipment adapter and validation for M5-T7.
   Validate modifiers, resistance keys, slots and immutable results.
 - [ ] **M9-T13b** Weapons, armor, shields and ammunition prototypes.
   Include explicit ranged profiles (§7 of the mechanics reference).

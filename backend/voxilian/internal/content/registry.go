@@ -82,7 +82,8 @@ func (c *Catalog) batch() store.CatalogBatch {
 			Hits                                                           int32
 			Nutrition, Filling, Mana, Defense, Reduction, SpellMod, School int
 			Resists                                                        map[string]int
-		}{i.Record.Key, i.Family, i.Quality, i.Proficiency, i.Hits, i.Nutrition, i.Filling, i.Mana, i.Defense, i.Reduction, i.SpellMod, i.School, i.Resists}
+			Range                                                          int `json:",omitempty"`
+		}{i.Record.Key, i.Family, i.Quality, i.Proficiency, i.Hits, i.Nutrition, i.Filling, i.Mana, i.Defense, i.Reduction, i.SpellMod, i.School, i.Resists, i.Range}
 		b.Items = append(b.Items, store.ItemProtoRecord{ID: int32(id), Kind: i.kindID(), Slot: optional(i.Slot), Base: payload(params), Version: i.Record.Version})
 	}
 	for _, id := range slices.Sorted(maps.Keys(c.mobs)) {

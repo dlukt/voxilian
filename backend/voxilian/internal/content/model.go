@@ -41,6 +41,7 @@ type spell struct {
 	Damage   string
 }
 type item struct {
+	Range                        int
 	Record                       record `yaml:",inline"`
 	Kind                         string
 	Slot                         string

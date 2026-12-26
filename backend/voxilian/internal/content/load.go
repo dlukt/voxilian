@@ -154,6 +154,9 @@ func (c *Catalog) validate() error {
 		if i.kindID() < 0 || len(i.Slot) > 1024 || i.Hits < 0 || i.Family < 0 || i.Family > 2 || i.Quality < 0 || i.Quality > 3 {
 			return fmt.Errorf("invalid item %q", i.Record.Key)
 		}
+		if err := i.validateEquipment(); err != nil {
+			return fmt.Errorf("item %q: %w", i.Record.Key, err)
+		}
 		if i.Kind == "food" && (i.Nutrition < 0 || i.Nutrition > 200 || i.Filling < 0 || i.Filling > 100 || i.Mana < 0 || i.Mana > 65535 || i.Nutrition+i.Mana == 0) {
 			return fmt.Errorf("invalid food %q", i.Record.Key)
 		}
@@ -170,6 +173,9 @@ func (c *Catalog) validate() error {
 }
 
 func (c *Catalog) validateMob(m mob) error {
+	if _, err := resistances(m.Resists); err != nil {
+		return err
+	}
 	if m.Level < 1 || m.Difficulty < 1 || m.Mana < 0 || !slices.Contains([]string{"", "hostile", "vendor", "banker", "priest", "trainer"}, m.Role) {
 		return errors.New("invalid role, rating or mana")
 	}
