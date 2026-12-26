@@ -13364,7 +13364,15 @@ Keep abilities, game time, bonus rolls and target eligibility server-side.
   Configure via YAML `atrophy` or `VOX_ATROPHY`. Commit an expired
   window once through the same revision gate as an award.
 * Reserve potion prototypes with `school` 1–7 for forgetting that school.
-  Only 105/item may consume them. Refuse an empty operation. Forget
+  Only 105/item may consume them. Refuse an empty operation. Follow
+  `pforget.kod` and warn on first use (202/13, permanent removal,
+  use again to confirm). A second use of that same item by the same
+  owner can commit. Clear the warning on transfer and on logout. The
+  weaponcraft potion also reduces base HP by at least 1 subject to
+  the normal floor. Use `max(1, random(sum/40, sum/20))` where sum
+  is the prior Slash and Dodge percentage sum (`forgetsk.kod`).
+  Apply the actual base delta to maximum HP and preserve current HP.
+  Forget
   suppression uses `advancement.forget` with `until_ms` in Unix
   milliseconds and `abilities` as a list of typed keys
   `{id,spell}`. Persist this effect on the target before publishing.
