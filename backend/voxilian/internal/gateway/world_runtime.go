@@ -4,7 +4,9 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"sync"
+	"time"
 
 	"github.com/dlukt/voxilian/internal/session"
 	"github.com/dlukt/voxilian/internal/sim"
@@ -240,6 +242,12 @@ func (r *WorldSessionRuntime) preparePlayerEnter(ctx context.Context, sid sessio
 		r.dropPending(sid)
 		return fmt.Errorf("%w: load player bootstrap: %w", ErrWorldEntryRetry, err)
 	}
+	staged := false
+	defer func() {
+		if !staged {
+			r.releasePlayer(ctx, characterID)
+		}
+	}()
 	if sim.CharacterID(characterID) != boot.CharacterID {
 		r.dropPending(sid)
 		return fmt.Errorf("gateway: bootstrap character %d for %d: %w",
@@ -272,6 +280,7 @@ func (r *WorldSessionRuntime) preparePlayerEnter(ctx context.Context, sid sessio
 	p.entity = snap.ID
 	p.cell = snap.Cell
 	p.staged = true
+	staged = true
 	r.mu.Unlock()
 	return nil
 }
@@ -295,6 +304,7 @@ func (r *WorldSessionRuntime) AbortEnter(ctx context.Context, sid session.ID) er
 	if err := r.sim.EnqueueRemoveEntity(ctx, p.entity); err != nil {
 		return fmt.Errorf("gateway: abort staged entity: %w", err)
 	}
+	r.releasePlayer(ctx, p.characterID)
 	r.dropPending(sid)
 	return nil
 }
@@ -357,6 +367,7 @@ func (r *WorldSessionRuntime) ExitWorld(ctx context.Context, sid session.ID, acc
 	if _, err := r.presence.Deactivate(sid); err != nil {
 		return fmt.Errorf("gateway: exit deactivate presence: %w", err)
 	}
+	r.releasePlayer(ctx, characterID)
 	if r.respawnForget != nil {
 		r.respawnForget(sid)
 	}
@@ -406,4 +417,20 @@ func (r *WorldSessionRuntime) dropPending(sid session.ID) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	delete(r.pending, sid)
+}
+
+// Optional for loaders that own revision registrations. After removal
+// this is cleanup, never a reason to resurrect a session or entity.
+func (r *WorldSessionRuntime) releasePlayer(ctx context.Context, id int64) {
+	loader, ok := r.bootstrap.(interface {
+		Release(context.Context, int64) error
+	})
+	if !ok {
+		return
+	}
+	cleanup, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+	defer cancel()
+	if err := loader.Release(cleanup, id); err != nil {
+		slog.Error("player release failed", "charID", id, "err", err)
+	}
 }

@@ -153,7 +153,7 @@ func (h *GameplayIngressHandler) gateIntent(
 // only errors map here.
 func mapMoveError(err error) error {
 	switch {
-	case errors.Is(err, sim.ErrMigrationQueueFull),
+	case errors.Is(err, sim.ErrPlayerBusy), errors.Is(err, sim.ErrMigrationQueueFull),
 		errors.Is(err, sim.ErrSimIngressFull),
 		errors.Is(err, sim.ErrEngineNotRunning),
 		errors.Is(err, sim.ErrEngineStopped):

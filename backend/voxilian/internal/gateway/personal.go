@@ -47,7 +47,7 @@ func actionError(err error) error {
 		return nil
 	case errors.Is(err, sim.ErrActionDenied), errors.Is(err, sim.ErrPlayerNotAlive):
 		return &ClientError{Code: proto.ErrorCodeActionDenied, Message: "action denied"}
-	case errors.Is(err, sim.ErrSimIngressFull), errors.Is(err, sim.ErrEngineStopped), errors.Is(err, sim.ErrEngineNotRunning):
+	case errors.Is(err, sim.ErrPlayerBusy), errors.Is(err, sim.ErrSimIngressFull), errors.Is(err, sim.ErrEngineStopped), errors.Is(err, sim.ErrEngineNotRunning):
 		return retryAction()
 	default:
 		return fmt.Errorf("gateway: gameplay: %w", err)

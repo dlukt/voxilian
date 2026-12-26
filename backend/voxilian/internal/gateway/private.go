@@ -73,11 +73,20 @@ func (r *FanoutRuntime) SendStatus(owner sim.EntityID, status sim.PlayerStatus) 
 	if err != nil || !ok {
 		return ErrPresenceNotFound
 	}
+	stats, err := statusStats(status)
+	if err != nil {
+		return err
+	}
+	msg := proto.StatGroup{Entity: uint32(h), Stats: stats}
+	return r.privateFrame(sid, proto.OpcodeStatGroup, msg.Encode)
+}
+
+func statusStats(status sim.PlayerStatus) ([]proto.StatEntry, error) {
 	v := status.Vitals
 	if max(v.HP, v.BaseMaxHP, v.MaxHP, v.Mana, v.MaxMana) > math.MaxInt32 {
-		return errors.New("gateway: unrepresentable vitals")
+		return nil, errors.New("gateway: unrepresentable vitals")
 	}
-	msg := proto.StatGroup{Entity: uint32(h), Stats: []proto.StatEntry{
+	return []proto.StatEntry{
 		{StatID: 1, Value: int32(v.HP), Max: int32(v.BaseMaxHP), CurMax: int32(v.MaxHP)},
 		{StatID: 2, Value: int32(v.Mana), Max: int32(v.MaxMana), CurMax: int32(v.MaxMana)},
 		{StatID: 3, Value: int32(v.Vigor), Min: 1, Max: 200, CurMax: int32(v.RestThreshold)},
@@ -85,6 +94,55 @@ func (r *FanoutRuntime) SendStatus(owner sim.EntityID, status sim.PlayerStatus) 
 		{StatID: 5, Value: flagValue(status.Resting), Max: 1, CurMax: 1},
 		{StatID: 6, Value: flagValue(status.Safety), Max: 1, CurMax: 1},
 		{StatID: 7, Value: flagValue(v.WindSeconds > 0), Max: 1, CurMax: 1},
-	}}
-	return r.privateFrame(sid, proto.OpcodeStatGroup, msg.Encode)
+	}, nil
+}
+
+// OnPlayerVitalsChange publishes only visible field changes. Exertion
+// residuals, fractional timers and private metadata never cross the wire.
+func (r *FanoutRuntime) OnPlayerVitalsChange(ev sim.PlayerVitalsEvent) {
+	sid, ok := r.presence.Controller(ev.EntityID)
+	if !ok || !r.isReady(sid) {
+		return
+	}
+	h, visible, err := r.presence.VisibleHandle(sid, ev.EntityID)
+	if err != nil || !visible {
+		return
+	}
+	before, err1 := statusStats(sim.PlayerStatus{Vitals: ev.Before})
+	after, err2 := statusStats(sim.PlayerStatus{Vitals: ev.After})
+	if err := errors.Join(err1, err2); err != nil {
+		r.failRecipient(sid, "vitals", err)
+		return
+	}
+	for i, s := range after {
+		if s == before[i] {
+			continue
+		}
+		msg := proto.Stat{Entity: uint32(h), Stat: s}
+		if err := r.privateFrame(sid, proto.OpcodeStat, msg.Encode); err != nil {
+			return
+		}
+	}
+}
+
+// PublishDebits runs only after a committed transaction and owner apply.
+func (r *FanoutRuntime) PublishDebits(view sim.PlayerView, debits []sim.StackDebit) error {
+	id := view.Entity.ID
+	changed := make(map[int64]bool, len(debits))
+	for _, debit := range debits {
+		if debit.Before == debit.Amount {
+			if err := r.RemoveInventory(id, debit.ItemID); err != nil {
+				return err
+			}
+		} else {
+			changed[debit.ItemID] = true
+		}
+	}
+	updates := make([]sim.PlayerInventoryItemState, 0, len(changed))
+	for _, it := range view.Durable.Items {
+		if changed[it.ID] {
+			updates = append(updates, it)
+		}
+	}
+	return r.SendInventory(id, updates)
 }

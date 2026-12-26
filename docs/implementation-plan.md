@@ -621,7 +621,7 @@ Exit: M59 combat/vitals/death playable against stub mobs; formulas golden-tested
   Test admission, handoff, held gameplay, cancellation and duplicate outcomes.
 - [x] **M5-T6c3** Off-owner Saver coordination, revision registration,
   failure fencing and reconnect proof (§9.6.1, §9.8).
-- [ ] **M5-T6d** Live HUD/inventory bootstrap and action updates. Exercise
+- [x] **M5-T6d** Live HUD/inventory bootstrap and action updates. Exercise
   the assembled WS path with PG including reconnect (§9.6, §9.9).
 - [ ] **M5-T7a** Resolve stats, loadout, target, reach, LOS, safety and
   cooldown. Compose weapon attack and defense, test with fixed rolls.
