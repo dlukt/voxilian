@@ -30,6 +30,9 @@ func (p *entity) look(tick uint32) Appearance {
 		return Appearance{}
 	}
 	v := Appearance{Karma: p.karma()}
+	if p.mob != nil && p.mob.summon != nil && p.mob.summon.original != 0 {
+		v.Override.Kind = KindPlayer
+	}
 	if len(p.conditions) == 0 || p.lifeState != PlayerLifeAlive {
 		return v
 	}

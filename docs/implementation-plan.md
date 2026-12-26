@@ -1047,7 +1047,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   through prism settlement (§9.7.29).
 - [x] **M9-T14d5ii** Implement controlled movement and combat.
   Verify player safety, owner attribution and monster targets.
-- [ ] **M9-T14d5iiiA** Project player copies with live melee and
+- [x] **M9-T14d5iiiA** Project player copies with live melee and
   defense ratings, independent health and timed owner mana costs.
 - [ ] **M9-T14d5iiiB** Resolve Reflection and Evil Twin eligibility,
   crowd limits, redirection and target cleanup.

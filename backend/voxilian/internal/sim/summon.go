@@ -9,6 +9,8 @@ import (
 // Transient creatures share the normal brain, movement and visibility
 // paths. They never enter a permanent disc or the loot worker.
 type summonSpec struct {
+	original                 EntityID
+	health                   int
 	kind                     string
 	proto                    uint16
 	position                 world.Vec3
@@ -17,6 +19,9 @@ type summonSpec struct {
 	level, difficulty, karma int
 }
 type summons struct {
+	original      EntityID
+	next          uint64
+	health        int
 	owner, target EntityID
 	kind          string
 	ends          uint64
@@ -51,7 +56,10 @@ func (e *Engine) spawnSummon(p *entity, spec summonSpec) (*entity, error) {
 		return nil, err
 	}
 	slot := &spawnSlot{profile: &proto, disc: SpawnDisc{Center: spec.position}}
-	binding := &summons{owner: p.id, target: spec.target, kind: spec.kind}
+	binding := &summons{owner: p.id, target: spec.target, kind: spec.kind, original: spec.original, health: spec.health}
+	if spec.kind == "reflection" {
+		binding.next = e.elapsedTicks + uint64(8*e.tickHz)
+	}
 	if spec.duration != 0 {
 		binding.ends = e.elapsedTicks + uint64(spec.duration)
 	}
@@ -93,6 +101,21 @@ func (e *Engine) summonExpired(p *entity) bool {
 	owner, err := e.registry.lookup(s.owner)
 	if s.ends != 0 && e.elapsedTicks >= s.ends || err != nil || owner.lifeState != PlayerLifeAlive || owner.recoveryRequired {
 		return true
+	}
+	if s.original != 0 {
+		original, err := e.registry.lookup(s.original)
+		if err != nil || !original.isPlayer || original.lifeState != PlayerLifeAlive || original.recoveryRequired || original.vitals.HP <= 0 {
+			return true
+		}
+		if s.kind == "reflection" && e.elapsedTicks >= s.next && owner.change == nil {
+			if owner.vitals.Mana < 1 {
+				return true
+			}
+			if _, _, err := e.PlayerLoseMana(owner.id, 1); err != nil {
+				return true
+			}
+			s.next = e.elapsedTicks + uint64(8*e.tickHz)
+		}
 	}
 	if _, fixed := p.controller(e.CurrentTick()); fixed != 0 {
 		b, err := e.registry.lookup(fixed)

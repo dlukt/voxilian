@@ -65,7 +65,11 @@ func (e *Engine) Mob(id EntityID) (MobView, error) {
 	if m == nil {
 		return MobView{}, ErrActionDenied
 	}
-	return MobView{Held: ent.heldAt(e.CurrentTick()), Activity: m.ai.activity, Target: m.ai.target, Entity: ent.snapshot(), Proto: m.slot.profile.ID, HP: m.hp, MaxHP: m.maxHP, Mana: m.mana, Offense: ent.palsyAdjusted(m.rating, e.CurrentTick()), Defense: m.rating, Home: m.home}, nil
+	stats, err := e.mobMeleeStats(ent, true)
+	if err != nil {
+		return MobView{}, err
+	}
+	return MobView{Held: ent.heldAt(e.CurrentTick()), Activity: m.ai.activity, Target: m.ai.target, Entity: ent.snapshot(), Proto: m.slot.profile.ID, HP: m.hp, MaxHP: m.maxHP, Mana: m.mana, Offense: ent.palsyAdjusted(stats.offense, e.CurrentTick()), Defense: stats.defense, Home: m.home}, nil
 }
 
 func (e *Engine) Population() PopulationStats {
@@ -179,7 +183,13 @@ func (e *Engine) activateMob(s *spawnSlot, pos world.Vec3, tick uint32, binding 
 		return nil, err
 	}
 	ent, _ := e.registry.lookup(snap.ID)
-	hp, _ := RollMobHealth(e.rng, s.profile.Level)
+	hp := 0
+	if binding != nil {
+		hp = binding.health
+	}
+	if hp <= 0 {
+		hp, _ = RollMobHealth(e.rng, s.profile.Level)
+	}
 	rating, _ := MonsterRating(s.profile.Level, s.profile.Difficulty)
 	s.occupant = ent.id
 	ent.lessons = s.lessons

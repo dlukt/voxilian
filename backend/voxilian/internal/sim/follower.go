@@ -83,7 +83,11 @@ func (e *Engine) allyStrike(p, owner, b *entity, unlawful bool) {
 	var defense loadout
 	var rating int
 	if b.mob != nil {
-		rating = b.mob.rating
+		stats, err := e.mobMeleeStats(b, true)
+		if err != nil {
+			return
+		}
+		rating = stats.defense
 	} else {
 		var err error
 		defense, err = e.defenderLoadout(p, b)
@@ -95,10 +99,14 @@ func (e *Engine) allyStrike(p, owner, b *entity, unlawful bool) {
 			return
 		}
 	}
+	attack, err := e.mobMeleeStats(p, true)
+	if err != nil || attack.original != nil && attack.original.change != nil {
+		return
+	}
 	if unlawful {
 		owner.durable.Flags |= FlagOutlaw
 	}
-	hit, err := RollHit(e.rng, p.palsyAdjusted(p.mob.rating, e.CurrentTick()), rating)
+	hit, err := RollHit(e.rng, p.palsyAdjusted(attack.offense, e.CurrentTick()), rating)
 	if err != nil {
 		return
 	}
@@ -106,23 +114,22 @@ func (e *Engine) allyStrike(p, owner, b *entity, unlawful bool) {
 		_, _ = e.routeDamage(owner, b, damageIntent{miss: true})
 		return
 	}
-	m := p.mob.slot.profile
-	raw, err := RollMobDamage(e.rng, m.Level, m.MinDamage, m.MaxDamage)
+	raw, err := e.mobHitDamage(attack, b)
 	if err != nil {
 		return
 	}
 	raw = p.palsyAdjusted(raw, e.CurrentTick())
 	var damage int
 	if b.mob != nil {
-		damage, err = b.mob.mitigate(raw, m.Attack)
+		damage, err = b.mob.mitigate(raw, attack.sig)
 	} else {
-		damage, _, err = defense.mitigate(e.rng, p, b, raw, m.Attack)
+		damage, _, err = defense.mitigate(e.rng, p, b, raw, attack.sig)
 	}
 	if err != nil {
 		return
 	}
 	result, err := e.routeDamage(owner, b, damageIntent{amount: damage, unlawful: unlawful})
 	if err == nil && result.Applied > 0 && !result.Killed && b.isPlayer {
-		e.expose(owner, b, m.Exposures)
+		e.expose(owner, b, attack.profile.Exposures)
 	}
 }

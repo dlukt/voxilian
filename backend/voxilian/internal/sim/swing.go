@@ -153,7 +153,11 @@ func (e *Engine) resolveSwing(source, target EntityID, paid *pendingShot) (Swing
 		return result, err
 	}
 	if b.mob != nil {
-		result.Defense = b.mob.rating
+		stats, lookupErr := e.mobMeleeStats(b, a.touch != nil || !attack.weapon.Ranged)
+		if lookupErr != nil {
+			return result, lookupErr
+		}
+		result.Defense = stats.defense
 	} else {
 		result.Defense, err = defense.defenseRating(b, a.touch != nil || !attack.weapon.Ranged)
 	}
