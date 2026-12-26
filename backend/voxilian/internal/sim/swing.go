@@ -162,6 +162,7 @@ func (e *Engine) resolveSwing(source, target EntityID, paid *pendingShot) (Swing
 	if err = e.PlayerStopResting(source); err != nil {
 		return result, err
 	}
+	e.gaze(a, b, attack.weapon.Ranged && a.touch == nil)
 	result.Hit, err = RollHit(e.rng, result.Offense, result.Defense)
 	if err != nil || !result.Hit.Landed {
 		return result, err

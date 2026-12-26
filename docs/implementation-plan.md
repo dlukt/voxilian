@@ -905,7 +905,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   target exclusions and enemy spell selection.
 - [x] **M9-T14b5iii** Enforce Blind and Dazzle against player
   attacks, magic and creature AI. Test Eagle Eyes.
-- [ ] **M9-T14b5iv** Integrate Gaze of the Basilisk with committed
+- [x] **M9-T14b5iv** Integrate Gaze of the Basilisk with committed
   swings, ranged attacks and monster contact.
 - [ ] **M9-T14b6** Mark of Dishonor, Haste and the corresponding
   vigor and movement rules.

@@ -45,7 +45,7 @@ func KnownSpellEffect(effect string) bool {
 		"detect_invisible", "discordance", "disharmony", "dispel_illusion", "distill",
 		"eavesdrop", "elusion", "enchant_weapon", "evil_twin", "fade",
 		"feign_death", "final_rites", "flash", "fog", "forces_of_light", "foresight",
-		"gaze_of_the_basilisk", "glow", "haste", "heat",
+		"glow", "haste", "heat",
 		"holy_symbol", "holy_weapon", "hunt", "identify", "illusionary_form",
 		"invigorate", "invisibility", "jig", "killing_fields", "light",
 		"mana_bomb", "mana_convergence",

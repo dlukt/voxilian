@@ -93,3 +93,24 @@ func (e *Engine) tryHold(a, b *entity, ms, floor int) error {
 		return nil
 	})
 }
+
+// Gaze reacts once to a real attack, even a miss. The attack that
+// triggered it is already authorized and continues to resolution.
+func (e *Engine) gaze(attacker, defender *entity, ranged bool) {
+	now := e.CurrentTick()
+	ward := defender.condition("gaze_of_the_basilisk", now)
+	if ward == nil || !attacker.canHold(now) {
+		return
+	}
+	factor, err := rollBounded(e.rng, 20, 25)
+	if err != nil {
+		return
+	}
+	if ranged && attacker.isPlayer {
+		avoid, err := RollD100(e.rng)
+		if err != nil || avoid < 50 {
+			return
+		}
+	}
+	_ = e.tryHold(defender, attacker, min(2500, max(500, ward.amount*factor)), 500)
+}
