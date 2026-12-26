@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net"
 	"net/http"
 	"net/netip"
 	"sync"
@@ -24,22 +25,37 @@ func endpoint(addr string) (string, error) {
 	return "ws://" + a.String() + "/ws", nil
 }
 
+// Fault affects a single client and only stops reads or ACKs after
+// consuming the initial stream and sending the final cumulative ACK.
+type Fault uint8
+
+const (
+	WithholdACK Fault = iota + 1
+	StallReader
+)
+
 type Client struct {
-	conn   *websocket.Conn
-	life   context.Context
-	cancel context.CancelFunc
-	done   chan struct{}
-	err    error // published by closing done
-	mu     sync.Mutex
-	stream *stream
-	writer sync.Mutex
-	out    uint32
+	entryFrames uint64
+	fault       Fault
+	conn        *websocket.Conn
+	life        context.Context
+	cancel      context.CancelFunc
+	done        chan struct{}
+	err         error // published by closing done
+	mu          sync.Mutex
+	stream      *stream
+	writer      sync.Mutex
+	out         uint32
 }
 
 // Connect completes the public and private baseline synchronously,
 // then runs a single reader until cancellation or a protocol failure.
 // The supplied context owns the entire connection, including entry.
 func Connect(ctx context.Context, address string, p Profile, token string) (*Client, error) {
+	return connect(ctx, address, p, token, nil, 0)
+}
+
+func connect(ctx context.Context, address string, p Profile, token string, dialer *net.Dialer, fault Fault) (*Client, error) {
 	url, err := endpoint(address)
 	if err != nil {
 		return nil, err
@@ -48,7 +64,11 @@ func Connect(ctx context.Context, address string, p Profile, token string) (*Cli
 	defer stop()
 	// A dedicated transport has no proxy and doesn't reuse a connection
 	// from another application. Redirects cannot change the destination.
-	httpClient := &http.Client{Transport: &http.Transport{DisableKeepAlives: true},
+	transport := &http.Transport{DisableKeepAlives: true}
+	if dialer != nil {
+		transport.DialContext = dialer.DialContext
+	}
+	httpClient := &http.Client{Transport: transport,
 		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	conn, _, err := websocket.Dial(entry, url, &websocket.DialOptions{HTTPClient: httpClient})
 	if err != nil {
@@ -65,6 +85,8 @@ func Connect(ctx context.Context, address string, p Profile, token string) (*Cli
 		}
 		return nil, err
 	}
+	c.entryFrames = c.stream.state.Frames
+	c.fault = fault
 	go c.run()
 	return c, nil
 }
@@ -94,19 +116,24 @@ func (c *Client) enter(ctx context.Context, token string) error {
 	return nil
 }
 
+// EntryFrames is the physical sequence acknowledged at the private
+// baseline boundary, captured before starting any live reader.
+func (c *Client) EntryFrames() uint64 { return c.entryFrames }
+
 func (c *Client) run() {
-	for {
-		if err := c.read(c.life); err != nil {
-			c.err = err
-			if c.life.Err() != nil {
-				c.err = c.life.Err()
-			}
-			c.cancel()
-			_ = c.conn.CloseNow()
-			close(c.done)
-			return
+	if c.fault == StallReader {
+		<-c.life.Done()
+	} else {
+		for c.err == nil {
+			c.err = c.read(c.life)
 		}
 	}
+	if err := c.life.Err(); err != nil {
+		c.err = err
+	}
+	c.cancel()
+	_ = c.conn.CloseNow()
+	close(c.done)
 }
 
 func (c *Client) read(ctx context.Context) error {
@@ -125,7 +152,7 @@ func (c *Client) read(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	if seq%64 == 0 || complete {
+	if c.fault != WithholdACK && (seq%64 == 0 || complete) {
 		return c.send(ctx, proto.OpcodeAck, proto.Ack{AckSeq: seq}.Encode)
 	}
 	return nil

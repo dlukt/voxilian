@@ -1677,7 +1677,7 @@ Exit: prod compose deployable; outage/shutdown behaviors demonstrated; load gate
 - [x] **M12-T3f3c** Validate and summarize exported evidence. Test
   bad revisions, incomplete windows and altered counters. Keep the
   raw measurements for independent review.
-- [ ] **M12-T3g1** Create two isolated loopback clients. After a
+- [x] **M12-T3g1** Create two isolated loopback clients. After a
   verified baseline and final ACK, stop reading on one and keep
   consuming frames without further ACKs on the other. Keep normal
   clients, server queue bounds and timeouts unchanged.
