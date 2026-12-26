@@ -146,3 +146,28 @@ func TestKraananSchool(t *testing.T) {
 		t.Fatal(lock)
 	}
 }
+
+func TestFarenSchool(t *testing.T) {
+	c := checkSchool(t, 4, [6][]uint16{
+		{23, 30, 150, 156, 157},
+		{20, 24, 29, 36, 141},
+		{25, 28, 33, 67, 136, 164},
+		{5, 58, 128, 165, 166},
+		{1, 14, 57, 75, 160},
+		{87, 140},
+	}, spellTotals{263, 134, 45000, 539, 16, 10, 0, 82})
+	bolt := checkRecipe(t, c, 1, map[int32]int32{1002: 2, 1014: 1})
+	fire := checkRecipe(t, c, 5, map[int32]int32{1018: 2, 1014: 1})
+	for _, p := range []sim.SpellProfile{bolt, fire} {
+		if p.Effect != "attack" || p.FocusBonus == nil || *p.FocusBonus != 10 || p.Range != 32 || !p.Harmful || !p.Outlaw {
+			t.Fatal(p)
+		}
+	}
+	if bolt.Damage != sim.ResistSpellShock || fire.Damage != sim.ResistSpellFire {
+		t.Fatal(bolt, fire)
+	}
+	shatter := checkRecipe(t, c, 57, map[int32]int32{1018: 3, 1016: 3})
+	if shatter.MinHP != 40 {
+		t.Fatal(shatter)
+	}
+}

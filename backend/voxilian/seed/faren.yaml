@@ -1,0 +1,137 @@
+format: 1
+spells:
+  # Level 1
+  - {id: 23, key: zap, version: 1, school: 4, level: 1, initial: 10, offered: true,
+     requisite: mysticism, chance: 10, mana: 6, exertion: 2,
+     effect: touch, target: self,
+     damage: shock, min: 3, max: 8,
+     reagents: {1002: 1}}
+  - {id: 30, key: light, version: 1, school: 4, level: 1, initial: 10, offered: true,
+     requisite: mysticism, chance: 30, mana: 5, exertion: 2,
+     effect: light, target: room, range: 20,
+     reagents: {1006: 1}}
+  - {id: 150, key: fog, version: 1, school: 4, level: 1, initial: 10, offered: true,
+     requisite: mysticism, chance: 20, mana: 6, exertion: 4, cast_ms: 2000,
+     effect: fog, target: wall,
+     reagents: {1006: 1}}
+  - {id: 156, key: sweep, version: 1, school: 4, level: 1, initial: 10, offered: true,
+     requisite: mysticism, chance: 20, mana: 8, exertion: 8, cast_ms: 10000,
+     effect: sweep, target: ground, range: 3,
+     reagents: {1013: 2}}
+  - {id: 157, key: mystic_touch, version: 1, school: 4, level: 1, initial: 10, offered: true,
+     requisite: mysticism, chance: 20, mana: 3, exertion: 2,
+     effect: mystic_touch, target: player, range: 16,
+     reagents: {1013: 1}}
+
+  # Level 2
+  - {id: 20, key: touch_of_flame, version: 1, school: 4, level: 2, initial: 10, offered: true,
+     requisite: mysticism, chance: 10, mana: 9, exertion: 2,
+     effect: touch, target: self,
+     damage: fire, min: 4, max: 9,
+     reagents: {1018: 1}}
+  - {id: 24, key: icy_fingers, version: 1, school: 4, level: 2, initial: 10, offered: true,
+     requisite: mysticism, chance: 10, mana: 6, exertion: 2,
+     effect: touch, target: self,
+     damage: cold, min: 5, max: 8,
+     reagents: {1018: 1}}
+  - {id: 29, key: resist_fire, version: 1, school: 4, level: 2, initial: 10, offered: true,
+     requisite: mysticism, chance: 30, mana: 4, exertion: 2,
+     effect: resist_fire, target: player, range: 16,
+     reagents: {1013: 3, 1018: 1}}
+  - {id: 36, key: resist_cold, version: 1, school: 4, level: 2, initial: 10, offered: true,
+     requisite: mysticism, chance: 30, mana: 9, exertion: 2,
+     effect: resist_cold, target: player, range: 16,
+     reagents: {1013: 3, 1018: 1}}
+  - {id: 141, key: bramble_wall, version: 1, school: 4, level: 2, initial: 10, offered: true,
+     requisite: mysticism, chance: 25, mana: 10, exertion: 10, cast_ms: 4000,
+     effect: bramble_wall, target: wall, harmful: true,
+     reagents: {1006: 3, 1026: 1}}
+
+  # Level 3
+  - {id: 25, key: winds, version: 1, school: 4, level: 3,
+     requisite: mysticism, chance: 35, mana: 10, exertion: 2,
+     effect: winds, target: room, range: 20,
+     reagents: {1006: 3, 1016: 1}}
+  - {id: 28, key: resist_shock, version: 1, school: 4, level: 3,
+     requisite: mysticism, chance: 30, mana: 6, exertion: 2,
+     effect: resist_shock, target: player, range: 16,
+     reagents: {1002: 1, 1013: 3}}
+  - {id: 33, key: heat, version: 1, school: 4, level: 3,
+     requisite: mysticism, chance: 35, mana: 8, exertion: 2,
+     effect: heat, target: room, range: 20, harmful: true, outlaw: true,
+     reagents: {1010: 1, 1018: 1}}
+  - {id: 67, key: mana_focus, version: 1, school: 4, level: 3,
+     requisite: mysticism, chance: 15, mana: 1, exertion: 2, cast_ms: 7000,
+     effect: mana_focus, target: self,
+     reagents: {1013: 1}}
+  - {id: 136, key: spider_web, version: 1, school: 4, level: 3,
+     requisite: mysticism, chance: 25, mana: 15, exertion: 10, cast_ms: 3000,
+     effect: spider_web, target: wall, harmful: true,
+     reagents: {1025: 1}}
+  - {id: 164, key: shocking_fury, version: 1, school: 4, level: 3,
+     requisite: mysticism, chance: 5, mana: 8, exertion: 2,
+     effect: attack, target: combatant, range: 5, harmful: true, outlaw: true,
+     damage: shock, min: 12, max: 20,
+     reagents: {1002: 2, 1006: 1}}
+
+  # Level 4
+  - {id: 5, key: fireball, version: 1, school: 4, level: 4,
+     requisite: mysticism, chance: 7, mana: 7, exertion: 2,
+     effect: attack, target: combatant, range: 32, harmful: true, outlaw: true,
+     damage: fire, min: 8, max: 12, focus_bonus: 10,
+     reagents: {1014: 1, 1018: 2}}
+  - {id: 58, key: brittle, version: 1, school: 4, level: 4,
+     requisite: mysticism, chance: 20, mana: 8, exertion: 4,
+     effect: brittle, target: player, range: 16, harmful: true, outlaw: true,
+     reagents: {1013: 3, 1016: 2}}
+  - {id: 128, key: firewall, version: 1, school: 4, level: 4,
+     requisite: mysticism, chance: 20, mana: 15, exertion: 10, cast_ms: 1000,
+     effect: fire_wall, target: wall, harmful: true,
+     damage: fire,
+     reagents: {1010: 2, 1018: 3}}
+  - {id: 165, key: blast_of_fire, version: 1, school: 4, level: 4,
+     requisite: mysticism, chance: 5, mana: 8, exertion: 2,
+     effect: attack, target: combatant, range: 4, harmful: true, outlaw: true,
+     damage: fire, min: 15, max: 23,
+     reagents: {1006: 1, 1018: 2}}
+  - {id: 166, key: explosive_frost, version: 1, school: 4, level: 4,
+     requisite: mysticism, chance: 5, mana: 8, exertion: 2,
+     effect: attack, target: combatant, range: 4, harmful: true, outlaw: true,
+     damage: cold, min: 13, max: 25,
+     reagents: {1006: 1, 1018: 2}}
+
+  # Level 5
+  - {id: 1, key: lightning_bolt, version: 1, school: 4, level: 5,
+     requisite: mysticism, chance: 7, mana: 10, exertion: 2,
+     effect: attack, target: combatant, range: 32, harmful: true, outlaw: true,
+     damage: shock, min: 13, max: 18, focus_bonus: 10,
+     reagents: {1002: 2, 1014: 1}}
+  - {id: 14, key: earthquake, version: 1, school: 4, level: 5,
+     requisite: mysticism, chance: 10, mana: 12, exertion: 2, cast_ms: 5000,
+     effect: earthquake, target: room, range: 20, harmful: true, outlaw: true,
+     damage: quake, min: 5, max: 9,
+     reagents: {1016: 2, 1018: 2}}
+  - {id: 57, key: shatter, version: 1, school: 4, level: 5,
+     requisite: mysticism, chance: 20, mana: 12, exertion: 2, cast_ms: 6000, min_hp: 40,
+     effect: shatter, target: player, range: 16, harmful: true, outlaw: true,
+     reagents: {1016: 3, 1018: 3}}
+  - {id: 75, key: sandstorm, version: 1, school: 4, level: 5,
+     requisite: mysticism, chance: 35, mana: 14, exertion: 2,
+     effect: sandstorm, target: room, range: 20, harmful: true, outlaw: true,
+     reagents: {1014: 2}}
+  - {id: 160, key: ring_of_flames, version: 1, school: 4, level: 5,
+     requisite: mysticism, chance: 20, mana: 15, exertion: 10, cast_ms: 1000,
+     effect: ring_of_flames, target: combatant, range: 16, harmful: true,
+     damage: fire,
+     reagents: {1010: 3, 1018: 3}}
+
+  # Level 6
+  - {id: 87, key: spore_burst, version: 1, school: 4, level: 6,
+     requisite: mysticism, chance: 15, mana: 20, exertion: 30, cast_ms: 5000,
+     effect: spore_burst, target: wall, harmful: true,
+     reagents: {1016: 2, 1021: 1}}
+  - {id: 140, key: lightning_wall, version: 1, school: 4, level: 6,
+     requisite: mysticism, chance: 25, mana: 20, exertion: 10, cast_ms: 1000,
+     effect: lightning_wall, target: wall, harmful: true,
+     damage: shock,
+     reagents: {1002: 3, 1026: 1}}
