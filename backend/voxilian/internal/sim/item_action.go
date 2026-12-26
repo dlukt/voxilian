@@ -170,7 +170,7 @@ func (e *Engine) planItemAction(r ItemAction) (itemPlan, error) {
 		if e.jigAt(actor) != nil || actor.morph(e.CurrentTick()) != nil {
 			return itemPlan{}, ErrActionDenied
 		}
-		if err := p.equip(e, r.Item); err != nil {
+		if err := p.equip(e, actor, r.Item); err != nil {
 			return itemPlan{}, err
 		}
 	default:
@@ -214,7 +214,7 @@ func (p *itemPlan) give(e *Engine, r ItemAction) error {
 	return nil
 }
 
-func (p *itemPlan) equip(e *Engine, id int64) error {
+func (p *itemPlan) equip(e *Engine, actor *entity, id int64) error {
 	v := &p.Players[0]
 	item := v.direct(id)
 	if item == nil || e.equipment == nil {
@@ -243,7 +243,10 @@ func (p *itemPlan) equip(e *Engine, id int64) error {
 		}
 		change(item, gear.Slot)
 	}
-	_, err := e.loadout(&entity{durable: &v.Durable})
+	wear, err := e.loadout(&entity{durable: &v.Durable})
+	if err == nil && wear.weaponItem.ID == id && wear.inheritance != "" && actor.skill(gear.Proficiency) < 50 {
+		return ErrActionDenied
+	}
 	return err
 }
 

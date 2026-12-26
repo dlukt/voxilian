@@ -5,6 +5,7 @@ import "errors"
 var ErrCombatCooldown = errors.New("sim: combat cooldown")
 
 type SwingResult struct {
+	inheritance         string
 	Pending             bool
 	Stroke, Proficiency uint16
 	Offense, Defense    int
@@ -213,6 +214,9 @@ func (e *Engine) resolveSwing(source, target EntityID, paid *pendingShot) (Swing
 		result.Raw, err = RollMobDamage(e.rng, m.Level, m.MinDamage, m.MaxDamage)
 	} else {
 		sig = attack.signature(s.tag)
+		if profPower >= 50 {
+			result.inheritance = attack.inheritance
+		}
 		result.Raw, err = e.rollWeapon(attack, a, b, s)
 	}
 	if err != nil {

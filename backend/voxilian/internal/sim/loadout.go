@@ -47,13 +47,15 @@ type Equipment struct {
 type EquipmentResolver func(protoID int32) (Equipment, bool)
 
 type bonuses struct {
-	Curse      json.RawMessage `json:"curse"`
-	Dedication json.RawMessage `json:"dedication"`
-	MaxHits    int32           `json:"max_hits"`
-	Hit        int             `json:"hit"`
-	Damage     int             `json:"damage"`
+	Inheritance string          `json:"inheritance"`
+	Curse       json.RawMessage `json:"curse"`
+	Dedication  json.RawMessage `json:"dedication"`
+	MaxHits     int32           `json:"max_hits"`
+	Hit         int             `json:"hit"`
+	Damage      int             `json:"damage"`
 }
 type loadout struct {
+	inheritance                                string
 	dedication                                 string
 	form                                       *MobProfile
 	heat                                       int
@@ -119,6 +121,12 @@ func (e *Engine) loadout(p *entity) (loadout, error) {
 			var enchant bonuses
 			if err := json.Unmarshal(item.Enchants, &enchant); err != nil {
 				return loadout{}, ErrActionDenied
+			}
+			if !gear.Ranged {
+				switch enchant.Inheritance {
+				case "vampirism", "blinding", "paralysis":
+					result.inheritance = enchant.Inheritance
+				}
 			}
 			if len(enchant.Curse) > 0 {
 				if value, ok := activeAttribute(enchant.Curse, e.equipmentNow()); ok {

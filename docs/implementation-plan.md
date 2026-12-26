@@ -1122,7 +1122,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
 - [x] **M9-T14e6i** Persist the ritual attributes in gear state,
   including Bond retention, transfer limits, discovery and the
   inherited curse distribution. Spec §9.7.36.
-- [ ] **M9-T14e6ii** Apply inherited weapons to equipment checks
+- [x] **M9-T14e6ii** Apply inherited weapons to equipment checks
   and landed PvP and PvE blows. Test roll boundaries and wards.
 - [ ] **M9-T14e6iii** Wire the owner and helpers to one claimed
   prism. Settle both rituals with post-commit practice for the

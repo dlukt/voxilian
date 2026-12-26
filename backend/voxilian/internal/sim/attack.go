@@ -153,6 +153,9 @@ func (e *Engine) applySwing(source, target EntityID, swing SwingResult) (AttackR
 		defer e.train(a, use)
 	}
 	out.DamageResult, err = e.routeDamage(a, b, damageIntent{amount: swing.Damage, miss: !swing.Hit.Landed, unlawful: swing.Unlawful})
+	if err == nil {
+		e.inheritedHit(a, b, out)
+	}
 	if err == nil && out.Applied > 0 && !out.Killed {
 		if form := a.morph(e.CurrentTick()); form != nil && swing.Stroke == 0 {
 			e.expose(a, b, form.Exposures)
