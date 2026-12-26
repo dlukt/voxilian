@@ -171,3 +171,26 @@ func TestFarenSchool(t *testing.T) {
 		t.Fatal(shatter)
 	}
 }
+
+func TestRiijaSchool(t *testing.T) {
+	c := checkSchool(t, 5, [6][]uint16{
+		{32, 76, 86, 113, 142},
+		{102, 112, 115, 155},
+		{77, 99, 106, 107, 129},
+		{64, 101, 105},
+		{84, 104, 143},
+		{103, 135, 169},
+	}, spellTotals{294, 254, 83500, 505, 10, 8, 7, 84})
+	blink := checkRecipe(t, c, 32, nil)
+	if blink.Mana != 15 || blink.CastMS != 10000 || blink.Effect != "blink" || c.Starter().Spells[0].ID != 32 {
+		t.Fatal(blink)
+	}
+	feign := checkRecipe(t, c, 142, map[int32]int32{1023: 1, 1017: 1})
+	if feign.MinHP != 0 || feign.Drain != 5 || feign.DrainMS != 5000 {
+		t.Fatal(feign)
+	}
+	listen, _ := c.SpellProfile(155)
+	if listen.Drain != 1 || listen.DrainMS != 500 {
+		t.Fatal(listen)
+	}
+}

@@ -12,5 +12,3 @@ items:
   - {id: 2, key: coins, version: 1, kind: currency}
   - {id: 3, key: apple, version: 1, kind: food, nutrition: 10, filling: 24}
   - {id: 4, key: herbs, version: 1, kind: reagent}
-spells:
-  - {id: 32, key: blink, version: 1, school: 5, level: 1, initial: 10, effect: blink, mana: 15, exertion: 20, chance: 15, requisite: mysticism, cast_ms: 10000}

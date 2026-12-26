@@ -1,0 +1,106 @@
+format: 1
+spells:
+  # Level 1
+  - {id: 32, key: blink, version: 2, school: 5, level: 1, initial: 10,
+     requisite: intellect, chance: 15, mana: 15, exertion: 20, cast_ms: 10000,
+     effect: blink, target: self}
+  - {id: 76, key: shadow_form, version: 1, school: 5, level: 1, initial: 10, offered: true,
+     requisite: intellect, chance: 30, mana: 5, exertion: 5, cast_ms: 3000,
+     effect: shadow_form, target: player, range: 16,
+     reagents: {1017: 3}}
+  - {id: 86, key: anonymity, version: 1, school: 5, level: 1, initial: 10, offered: true,
+     requisite: intellect, chance: 40, mana: 15, exertion: 10, cast_ms: 5000,
+     effect: anonymity, target: self,
+     reagents: {1010: 1, 1017: 2}}
+  - {id: 113, key: flash, version: 1, school: 5, level: 1, initial: 10, offered: true,
+     requisite: intellect, chance: 15, mana: 15, exertion: 3,
+     effect: flash, target: room, range: 20, harmful: true, outlaw: true,
+     reagents: {1005: 2}}
+  - {id: 142, key: feign_death, version: 1, school: 5, level: 1, initial: 10, offered: true,
+     requisite: intellect, chance: 40, mana: 5, exertion: 10,
+     effect: feign_death, target: self,
+     drain: 5, drain_ms: 5000, reagents: {1017: 1, 1023: 1}}
+
+  # Level 2
+  - {id: 102, key: forget, version: 1, school: 5, level: 2, initial: 10, offered: true,
+     requisite: intellect, chance: 25, mana: 20, exertion: 10,
+     effect: forget, target: player, range: 16, harmful: true, outlaw: true,
+     reagents: {1010: 2, 1024: 2}}
+  - {id: 112, key: foresight, version: 1, school: 5, level: 2, initial: 10, offered: true,
+     requisite: intellect, chance: 10, mana: 5, exertion: 4,
+     effect: foresight, target: player, range: 16, harmful: true, outlaw: true,
+     reagents: {1024: 2}}
+  - {id: 115, key: bait, version: 1, school: 5, level: 2, initial: 10, offered: true,
+     requisite: intellect, chance: 15, mana: 8, exertion: 2, cast_ms: 2000,
+     effect: bait, target: room, range: 20,
+     reagents: {1010: 1, 1025: 1}}
+  - {id: 155, key: eavesdrop, version: 1, school: 5, level: 2, initial: 10, offered: true,
+     requisite: intellect, chance: 20, mana: 8, exertion: 4,
+     effect: eavesdrop, target: self,
+     drain: 1, drain_ms: 500, reagents: {1005: 2}}
+
+  # Level 3
+  - {id: 77, key: illusionary_form, version: 1, school: 5, level: 3,
+     requisite: intellect, chance: 40, mana: 15, exertion: 20, cast_ms: 6000,
+     effect: illusionary_form, target: self,
+     reagents: {1017: 3, 1025: 2}}
+  - {id: 99, key: reflection, version: 1, school: 5, level: 3,
+     requisite: intellect, chance: 20, mana: 15, exertion: 10, cast_ms: 1000,
+     effect: reflection, target: self,
+     reagents: {1010: 2, 1017: 2, 1024: 2}}
+  - {id: 106, key: illusionary_wounds, version: 1, school: 5, level: 3,
+     requisite: intellect, chance: 10, mana: 10, exertion: 3,
+     effect: illusion, target: player, range: 4, harmful: true, outlaw: true,
+     damage: spell,
+     reagents: {1010: 1, 1023: 1}}
+  - {id: 107, key: vertigo, version: 1, school: 5, level: 3,
+     requisite: intellect, chance: 15, mana: 12, exertion: 10,
+     effect: vertigo, target: player, range: 16, harmful: true, outlaw: true,
+     reagents: {1005: 2, 1023: 1}}
+  - {id: 129, key: illusionary_firewall, version: 1, school: 5, level: 3,
+     requisite: intellect, chance: 20, mana: 15, exertion: 10, cast_ms: 1000,
+     effect: illusion_wall, target: wall, harmful: true,
+     damage: fire,
+     reagents: {1010: 2, 1017: 3}}
+
+  # Level 4
+  - {id: 64, key: dement, version: 1, school: 5, level: 4,
+     requisite: intellect, chance: 30, mana: 6, exertion: 2,
+     effect: dement, target: player, range: 16, harmful: true, outlaw: true,
+     reagents: {1023: 2, 1024: 1}}
+  - {id: 101, key: apparition, version: 1, school: 5, level: 4,
+     requisite: intellect, chance: 25, mana: 30, exertion: 20, cast_ms: 4000,
+     effect: apparition, target: combatant, range: 16, harmful: true, outlaw: true,
+     reagents: {1017: 2, 1025: 1}}
+  - {id: 105, key: denial, version: 1, school: 5, level: 4,
+     requisite: intellect, chance: 20, mana: 15, exertion: 5, cast_ms: 1000,
+     effect: denial, target: self,
+     reagents: {1010: 2, 1023: 1}}
+
+  # Level 5
+  - {id: 84, key: artifice, version: 1, school: 5, level: 5,
+     requisite: intellect, chance: 20, mana: 10, exertion: 10, cast_ms: 10000,
+     effect: artifice, target: equipment,
+     reagents: {1010: 3, 1024: 3}}
+  - {id: 104, key: morph, version: 1, school: 5, level: 5,
+     requisite: intellect, chance: 35, mana: 20, exertion: 10, cast_ms: 20000,
+     effect: morph, target: self,
+     reagents: {1005: 2, 1025: 3}}
+  - {id: 143, key: evil_twin, version: 1, school: 5, level: 5,
+     requisite: intellect, chance: 20, mana: 10, exertion: 20, cast_ms: 500,
+     effect: evil_twin, target: player, range: 16, harmful: true,
+     reagents: {1023: 3, 1025: 3}}
+
+  # Level 6
+  - {id: 103, key: seduce, version: 1, school: 5, level: 6,
+     requisite: intellect, chance: 15, mana: 15, exertion: 6,
+     effect: seduce, target: mob, range: 16, harmful: true, outlaw: true,
+     reagents: {1010: 5, 1025: 5}}
+  - {id: 135, key: summon_cow, version: 1, school: 5, level: 6,
+     requisite: intellect, chance: 15, mana: 5, exertion: 10, cast_ms: 20000,
+     effect: summon_cow, target: self,
+     drain: 1, drain_ms: 1000, reagents: {1015: 5}}
+  - {id: 169, key: elusion, version: 1, school: 5, level: 6,
+     requisite: intellect, chance: 10, mana: 20, exertion: 50,
+     effect: elusion, target: self,
+     reagents: {1012: 2}}
