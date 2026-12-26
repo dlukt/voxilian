@@ -1,4 +1,4 @@
-# Voxilian Backend SPEC (v0.4.31)
+# Voxilian Backend SPEC (v0.4.32)
 
 > Living backend contract. See [the implementation plan](implementation-plan.md)
 > for verified work, dependencies and release gates. Requirements describe
@@ -1882,7 +1882,7 @@ Durable IDs stay `BIGINT` inside PG only. Using a stale/invalid handle
 Namespaces: fields named `entity/item/target/vendor/container/from`
 are NetEntityID `u32`. Fields named `spell/skill/proto/listing` are
 STABLE `u16` IDs from seed data (`105 use{kind=0}` → stable skill ID;
-`kind=1` → item NetEntityID; `114 buy{listing}` → stable shop-listing
+`kind=1` → item NetEntityID, `kind=2` → node NetEntityID, `114 buy{listing}` → stable shop-listing
 ID defined per vendor proto in seed files).
 
 ### 6.1 Session lifecycle
@@ -2170,8 +2170,8 @@ injectable clock (tests never wait a real 90 s).
   source; header `tick` = sampling tick, §6 framing), `103 attack
   {target u32 NetEntityID}`, `104 cast {spell u16 stable, target u32}`,
   `105 use {kind u8, id u32}` (fixed `u32` union payload: `kind=0 skill`
-  → `id` MUST fit `u16` stable skill ID; `kind=1 item` → `id` is
-  NetEntityID),
+  → `id` MUST fit `u16` stable skill ID, `kind=1 item` and
+  `kind=2 mana node` → `id` is NetEntityID),
   `106 get {entity u32, item u32}`, `107 drop {item u32}`,
   `108 put {item u32, container u32}`, `109 give {target u32, item u32,
   qty u16}`, `110 offer {target u32, items {count u16 + u32[..]}}`,
@@ -13244,7 +13244,8 @@ The following assignments are Voxilian wire decisions.
   initiating unlawful PvP, never supersedes a volume prohibition.
 * **105** kind 0 requires a learned, executable skill. Kind 1 resolves
   a private inventory handle and dispatches by trusted prototype. Food
-  shares the **116** path. Reject unknown, passive-only or unowned uses.
+  shares the **116** path. Kind 2 resolves a visible mana node (§9.7.22).
+  Reject unknown, passive-only or unowned uses.
   Accepted actions mark acted-since-entry. Chat alone does not.
 * **Second Wind** uses skill 405, level **4** per the supplied
   `secwind.kod` (correcting the earlier level-1 summary). Test automatically
@@ -13453,7 +13454,8 @@ formation per caster is active. Only due elements reroll intervals.
 #### 9.7.5 Ground visibility and handles
 
 Entity kinds on 203 and 204 are player 1, hostile 2, NPC 3, ground
-item 4, player corpse 5 and monster corpse 6. Player and player corpse
+item 4, player corpse 5, monster corpse 6 and mana node 7. A node
+uses the node ID namespace (§9.7.22). Player and player corpse
 use prototype zero. NPCs, hostiles and monster corpses use the mob
 namespace. A ground item uses the item
 namespace. Use the existing visibility table, including its non-reuse
@@ -14645,6 +14647,7 @@ Use the player's own handle as the source for private 209 replies.
 
 ## 14. Version history
 
+- v0.4.32 — cross-reference mana nodes in the wire and world handle tables.
 - v0.4.31 — specify area control, mana node melding and nodeburst release.
 - v0.4.30 — keep light and visual effect ids separate from the ability group.
 - v0.4.29 — specify perceived light, private effects and weather spells.
