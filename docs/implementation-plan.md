@@ -1588,9 +1588,9 @@ Exit: prod compose deployable; outage/shutdown behaviors demonstrated; load gate
   GHCR digest. Test failed setup, private diagnostics, WSS login,
   purchase, graceful shutdown, audit and durable reconnect using
   the two external fixtures. Ensure cleanup on every exit.
-- [ ] **M12-T1e4** Record the release digest, image revision, schema,
-  content fingerprint and reproducible rehearsal results without
-  credentials. Distinguish the drill from an actual rollout.
+- [x] **M12-T1e4** Record the release digest, image revision, schema,
+  content fingerprint and [rehearsal results](production-rehearsal.md)
+  without credentials. Distinguish the drill from an actual rollout.
 - [ ] **M12-T1f** Demonstrate PostgreSQL point-in-time recovery in a
   disposable cluster with gameplay invariants. Document a repeatable
   operator check for the external service.
