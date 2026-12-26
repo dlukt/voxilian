@@ -402,43 +402,24 @@ func (q *outboundQueue) SendCritical(
 		}
 	}()
 
+	var timedOut bool
 	q.mu.Lock()
 	rep := outboundReport{}
 	for !q.closed {
+		// The producer can be canceled during encoding, while waiting for
+		// the mutex, or at the same time that a capacity waiter wakes.
+		if err := ctx.Err(); err != nil {
+			q.mu.Unlock()
+			q.emit(rep)
+			return fmt.Errorf("gateway: outbound send cancelled before admission: %w", err)
+		}
 		ok, evicted := q.admitCriticalReportLocked(item)
 		rep.mergeDrops(evicted)
 		if ok {
 			break
 		}
-		broadcast := q.capBroadcast
-		q.mu.Unlock()
-		if timer == nil {
-			timer = time.NewTimer(q.policy.ReliableEnqueueTimeout)
-			timerC = timer.C
-		}
-		var timedOut bool
-		select {
-		case <-broadcast:
-		case <-ctx.Done():
-			// Cancelled before admission: the item was never published,
-			// so returning abandons nothing and the healthy session is
-			// not closed (spec §7.1.5).
-			return fmt.Errorf("gateway: outbound send cancelled before admission: %w", ctx.Err())
-		case <-timerC:
-			timedOut = true
-		}
-		q.mu.Lock()
-		if q.closed {
-			break
-		}
 		if timedOut {
-			admitted, evictedNow := q.admitCriticalReportLocked(item)
-			rep.mergeDrops(evictedNow)
-			if admitted {
-				// Capacity arrived at the deadline instant: prefer
-				// admission over failing a live session.
-				break
-			}
+			// Capacity at the deadline still gets the final attempt above.
 			slow := &slowClientError{reason: DropReasonEnqueueTimeout}
 			rep.mergeDrops(q.closeLocked(slow, DropReasonEnqueueTimeout, stateDropClosed))
 			q.mu.Unlock()
@@ -446,10 +427,24 @@ func (q *outboundQueue) SendCritical(
 			q.forceClose()
 			return slow
 		}
+		broadcast := q.capBroadcast
+		q.mu.Unlock()
+		if timer == nil {
+			timer = time.NewTimer(q.policy.ReliableEnqueueTimeout)
+			timerC = timer.C
+		}
+		select {
+		case <-broadcast:
+		case <-ctx.Done():
+		case <-timerC:
+			timedOut = true
+		}
+		q.mu.Lock()
 	}
 	if q.closed {
 		err := q.closeErr
 		q.mu.Unlock()
+		q.emit(rep)
 		return err
 	}
 	rep.mergeDepthLocked(q)

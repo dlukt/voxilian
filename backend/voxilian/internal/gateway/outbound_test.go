@@ -1865,3 +1865,54 @@ func TestOutboundDirectTerminalIndependentOfFlow(t *testing.T) {
 		t.Fatalf("normal frame at max lag err = %v, want ErrSlowClient", err)
 	}
 }
+
+func TestOutboundCallerCanceledWithCapacity(t *testing.T) {
+	f := newOutboundFixture(t, tinyPolicy(4, 262144, 5*time.Second, 5*time.Second))
+	for _, when := range []string{"before", "encoding"} {
+		ctx, cancel := context.WithCancel(t.Context())
+		if when == "before" {
+			cancel()
+		}
+		err := f.oc.SendCritical(ctx, f.sid, proto.OpcodeError, proto.MessageVersion1, func(e *proto.Encoder) error {
+			cancel()
+			return payloadOf(1, 64)(e)
+		})
+		cancel()
+		if !errors.Is(err, context.Canceled) {
+			t.Fatalf("canceled %s admission: %v", when, err)
+		}
+	}
+	if n, b := f.resident(); n != 0 || b != 0 || f.tr.recordedCount() != 0 || f.tr.closeNowCount() != 0 {
+		t.Fatal("canceled reply had transport effects")
+	}
+	if err := <-f.sendAsync(t, 2, 64); err != nil {
+		t.Fatal(err)
+	}
+	frames := f.tr.recorded()
+	if len(frames) != 1 || headerOf(t, frames[0]).Seq != 1 || markerOf(t, frames[0]) != 2 {
+		t.Fatal("canceled reply consumed a sequence")
+	}
+}
+
+func TestOutboundCallerCanceledAfterAdmission(t *testing.T) {
+	f := newOutboundFixture(t, tinyPolicy(4, 262144, 5*time.Second, 5*time.Second))
+	f.hold()
+	first := f.sendAsync(t, 1, 64)
+	f.waitParked(t, 1)
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	second := make(chan error, 1)
+	go func() {
+		second <- f.oc.SendCritical(ctx, f.sid, proto.OpcodeError, proto.MessageVersion1, payloadOf(2, 64))
+	}()
+	waitUntil(t, "second reply admitted", func() bool { n, _ := f.resident(); return n == 2 })
+	cancel()
+	f.releaseAll()
+	if a, b := <-first, <-second; a != nil || b != nil {
+		t.Fatal(a, b)
+	}
+	frames := f.tr.recorded()
+	if len(frames) != 2 || headerOf(t, frames[1]).Seq != 2 || markerOf(t, frames[1]) != 2 {
+		t.Fatal("already admitted frame lost")
+	}
+}

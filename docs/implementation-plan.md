@@ -75,7 +75,7 @@ independently buildable. Local commits do not imply release or deployment.
   Synchronize simulated ticks with actual input admission. Check
   movement, visibility crossings and slow-client isolation under delay.
 
-- [ ] **V10a** Reproduce the forced drain reply observed on
+- [x] **V10a** Reproduce the forced drain reply observed on
   [GitHub](https://github.com/dlukt/voxilian/actions/runs/52003975024).
   Check cancellation at every reliable admission, including immediate
   capacity. Preserve frames already accepted by the queue.
