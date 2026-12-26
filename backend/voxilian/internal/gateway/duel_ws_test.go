@@ -120,7 +120,7 @@ func newPairGame(t *testing.T) pairGame {
 		t.Fatal(err)
 	}
 	var executor *persist.DeathExecutor
-	eng, err := sim.NewEngine(sim.EngineConfig{TickHz: 20}, sim.EngineDeps{Clock: clk, RNG: &gwTestRNG{}, Collision: duelWorld{}, RunGate: gwStaticGate{true}, Movement: live, Vitals: fan, Food: catalog.Food, Container: catalog.Container, Equipment: catalog.Equipment, Spells: catalog.SpellProfile, CombatEvents: fan.OnCombatEvent, WorldEvents: live.OnWorldEvent, Refresh: live.OnPlayerRefresh, Death: wire, DeathRuntime: sim.DeathRuntime{Cost: 100, NowSeconds: func() int64 { return time.Now().Unix() }, Underworld: world.Vec3{X: 512}, Reserve: func() (sim.ImmediateDeathWorkReservation, error) { return executor.ReserveImmediateDeath() }}})
+	eng, err := sim.NewEngine(sim.EngineConfig{TickHz: 20}, sim.EngineDeps{Clock: clk, RNG: &gwTestRNG{}, Collision: duelWorld{}, RunGate: gwStaticGate{true}, Movement: live, Vitals: fan, Food: catalog.Food, Container: catalog.Container, TradeEvents: fan.OnTrade, Equipment: catalog.Equipment, Spells: catalog.SpellProfile, CombatEvents: fan.OnCombatEvent, WorldEvents: live.OnWorldEvent, Refresh: live.OnPlayerRefresh, Death: wire, DeathRuntime: sim.DeathRuntime{Cost: 100, NowSeconds: func() int64 { return time.Now().Unix() }, Underworld: world.Vec3{X: 512}, Reserve: func() (sim.ImmediateDeathWorkReservation, error) { return executor.ReserveImmediateDeath() }}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -158,7 +158,7 @@ func newPairGame(t *testing.T) pairGame {
 
 	rt.SetRespawnForgetter(wire.ForgetSession)
 	chars := &multiChars{byAccount: map[int64]int64{aa: a, bb: b}}
-	combat := &CombatHandler{Presence: presence, Attacks: eng, Casts: players, Next: &PersonalHandler{Sim: eng, Fanout: fan, Items: players}}
+	combat := &CombatHandler{Presence: presence, Attacks: eng, Casts: players, Next: &PersonalHandler{Sim: eng, Fanout: fan, Items: players, Next: &TradeHandler{Fanout: fan, Trades: players}}}
 	ack, err := NewDeathAckHandler(wire, eng, combat)
 	if err != nil {
 		t.Fatal(err)
@@ -176,7 +176,15 @@ func newPairGame(t *testing.T) pairGame {
 	if err != nil {
 		t.Fatal(err)
 	}
-	server := NewServer(ServerDeps{Registry: reg, Handler: handler, Tick: eng.CurrentTick, Now: time.Now, Outbound: DefaultOutboundPolicy()})
+	reaper, err := NewSessionReaper(reg, presence, rt)
+	if err != nil {
+		t.Fatal(err)
+	}
+	liveness, err := NewTransportLiveness(presence, reg, reaper, time.Now, ProdTickerFactory)
+	if err != nil {
+		t.Fatal(err)
+	}
+	server := NewServer(ServerDeps{Registry: reg, Liveness: liveness, Handler: handler, Tick: eng.CurrentTick, Now: time.Now, Outbound: DefaultOutboundPolicy()})
 	ts := httptest.NewServer(server)
 	t.Cleanup(func() { ts.Close(); server.Close() })
 

@@ -766,7 +766,7 @@ Exit: atomic player trade + bank/vault with ledger audit; race tests green.
   Race accepts across cells and verify the recovered inventory trees.
 - [x] **M8-T1d** Session-local preview handles, 211/212/213 and writer
   acknowledgement barrier. Verify replacement, wraparound and isolation.
-- [ ] **M8-T1e** Wire 110–113. Test late accepts, disconnects, cancellation
+- [x] **M8-T1e** Wire 110–113. Test late accepts, disconnects, cancellation
   and a complete trade over two WebSockets with real PostgreSQL.
 - [ ] **M8-T2a** Freeze banker and vendor contracts and validate per-region
   services, lawful refusals, integer quotes and stable listings.
