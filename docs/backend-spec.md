@@ -1,4 +1,4 @@
-# Voxilian Backend SPEC (v0.4.24)
+# Voxilian Backend SPEC (v0.4.25)
 
 > Living backend contract. See [the implementation plan](implementation-plan.md)
 > for verified work, dependencies and release gates. Requirements describe
@@ -14004,6 +14004,18 @@ no reagent, mana or inventory debit and no separate trance.
   active. Existing deadlines never restart merely because a song
   starts, ends, or changes occupants. Keep §9.4's original formulas.
 
+##### 9.7.17.1 Instrument power and replacement
+
+Use the strongest directly held instrument for the Jala primary bonus.
+The lute supplies 20 and the fine lute 30. Neither stacks. Preserve
+the secondary MaxHP/12 bonus capped at ten. Use the resulting power
+for the performance even after a later instrument swap. Compare
+volume at admission and release. A new performance at an occupied
+point ends all quieter performances covering that point only after
+the new field has started. A dormant field cannot regain precedence
+after such a replacement. A pending transaction never creates two
+running performances for the same caster.
+
 ### 9.8 Inventory and economy (M5–M8)
 
 * Every externally referenced object has a typed handle. Sim checks
@@ -14415,6 +14427,7 @@ Use the player's own handle as the source for private 209 replies.
 
 ## 14. Version history
 
+- v0.4.25 — distinguish instrument power and safe performance replacement from interruption policies.
 - v0.4.24 — specify sustained spell payments and jala performance and regeneration rules.
 - v0.4.23 — partition remaining room spells and specify bounded seamless area membership.
 - v0.4.22 — specify guard aggression, ranged creature attacks, innate boss control and counters.

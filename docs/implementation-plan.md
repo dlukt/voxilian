@@ -1,6 +1,6 @@
-# Voxilian Backend — Implementation Plan (v1.75)
+# Voxilian Backend — Implementation Plan (v1.76)
 
-> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.24).
+> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.25).
 > This file is the WHAT-ORDER + WHO-DOES-IT tracker.
 > If implementation discovers the spec is wrong, change the SPEC first
 > (separate commit), then implement — never silently diverge.
@@ -929,9 +929,10 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
 - [x] **M9-T14c2a** Sustain a channel with recurring mana,
   release-order service, interruption, cancellation and safe
   behavior across payment barriers.
-- [ ] **M9-T14c2b** Perform Jala with a carried instrument, volume
-  arbitration and necklace behavior. Wire Invigorate, Restorate and
-  Rejuvenate to timer calculations (§9.7.17).
+- [ ] **M9-T14c2b1** Check instruments, arbitrate Jala volume,
+  and wire Invigorate, Restorate and Rejuvenate to timer creation.
+- [ ] **M9-T14c2b2** Respect the equipped Jala necklace when
+  processing damage, movement and physical attack interruptions.
 - [ ] **M9-T14c3** Integrate Mirth, Melancholy, Warp Time, Mana
   Convergence and Jig. Crystalize Mana belongs to T14e. Keep the
   six hinder-only spells at the explicit §1 phase-2 boundary.
