@@ -1,6 +1,6 @@
-# Voxilian Backend — Implementation Plan (v1.96)
+# Voxilian Backend — Implementation Plan (v1.97)
 
-> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.38).
+> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.39).
 > This file is the WHAT-ORDER + WHO-DOES-IT tracker.
 > If implementation discovers the spec is wrong, change the SPEC first
 > (separate commit), then implement — never silently diverge.
@@ -1043,8 +1043,16 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   retention rules and confirmed release.
 - [x] **M9-T14d4vii** Resolve Dispel Illusion, including early
   refunds and retirement of affected walls and summons.
-- [ ] **M9-T14d5** Resolve Reflection, Apparition, Evil Twin, Seduce
-  and Summon Cow using the transient creature lifecycle.
+- [ ] **M9-T14d5i** Bound local summoning and resolve Summon Cow
+  through prism settlement (§9.7.29).
+- [ ] **M9-T14d5ii** Implement controlled movement and combat.
+  Verify player safety, owner attribution and monster targets.
+- [ ] **M9-T14d5iii** Mirror combat and release Reflection and Evil
+  Twin. Verify mana deadlines, targeting and cleanup.
+- [ ] **M9-T14d5iv** Select and bind Apparitions, including
+  weighted fallback and valid player or monster targets.
+- [ ] **M9-T14d5v** Support Seduce against eligible creatures and
+  the informational player interaction, including expiry and dispel.
 - [ ] **M9-T14d6** Connect Animate, Defile, Final Rites and Portal of
   Life to verified corpses, pending deaths and durable outcomes.
 - [ ] **M9-T14e** Item creation and modification via the critical

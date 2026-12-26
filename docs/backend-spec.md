@@ -1,4 +1,4 @@
-# Voxilian Backend SPEC (v0.4.38)
+# Voxilian Backend SPEC (v0.4.39)
 
 > Living backend contract. See [the implementation plan](implementation-plan.md)
 > for verified work, dependencies and release gates. Requirements describe
@@ -14502,6 +14502,66 @@ through saves, commerce, death or reconnect.
   refresh and retirement paths. Never cancel pending durable work or
   generate rewards for removing an illusion.
 
+#### 9.7.29 Summoning, allegiance and copied attacks (M9-T14d5)
+
+Use the supplied SummonReflection, EvilTwin, Apparition, Seduce,
+SummonCow and monster scripts. Adapt the room census to 20 m around
+the caster. Count living hostile templates, including summons. Deny
+summoning if the current count exceeds 25 (15 for Apparition) or if
+more than 18 summons already exist. Apply the source's additional
+limits below, the global entity budget and a valid open placement
+outside NoCombat, NoMobCombat and NoMagic. Check again at release.
+Temporary creatures never generate treasure, respawn or grant health
+gain on defeat. They belong to the caster's live session.
+
+- Summon Cow uses the existing prism rules. Deny when more than
+  five cows are present. Spawn one 1009 at the first remaining
+  contributor on success. Use ordinary non-aggressive creature AI.
+- Controlled allies follow the owner's current eligible opponent,
+  or approach the owner within 2 m. Fixed-target summons never
+  retarget another bystander. Use existing chase, attack and sight
+  deadlines, pathing, 32 m leash and cross-cell routing. No attacks
+  while owner or target is frozen. Recheck owner and target
+  eligibility at each attack, including PK protection, safety,
+  line of sight and volumes. Credit controlled damage, unlawful
+  attacks and kill processing to the owner. Never duplicate payment,
+  ammunition or weapon training. End fixed-target summons on owner
+  or target departure, death, recovery fence or leash loss.
+- Reflection requires PK eligibility. Deny if over ten reflections
+  nearby. Spawn 1049 with max(1,p/5) HP at the caster. Each copy
+  independently debits the owner one mana every eight seconds.
+  Defer due drain and activity during pending writes, drop the copy
+  if unpaid. Evil Twin forbids a second local twin, self or a
+  morphed victim. Spawn 1021 on the chosen player. Redirect to one
+  of that player's existing local copies on a successful one-in-two
+  roll in entity order. Display copies as players through stat 16.
+  Copy the original player's current attack rating, defense and
+  ordinary melee damage and signature, using an unarmed stroke for
+  missing or incompatible equipment. No copied private inventory
+  or learned abilities cross the wire.
+- Apparition is a hostile combatant cast. Exclude NoPK, require
+  a legal opponent and select a uniformly random local natural
+  creature template. If none are available, roll 1..60 against
+  thresholds 5, 15, 35. Below power 35 choose Scorpion, Spider,
+  Spider Baby, Giant Rat. At powers 35..65 choose Red Ant, Slime,
+  Spider Baby, Centipede. Above 65 choose Troll, Fungus Beast,
+  Red Ant, Slime. Spawn the chosen illusion at the opponent with
+  max(1,normal HP/5). It only uses template melee.
+- Seduce 103 accepts a combatant. Correct the earlier creature-only
+  seed target. Player casts convey private flavor notices and no
+  forced actions. Refuse previously controlled or summoned creatures,
+  brambles, Revenant, Lich, Dead Lich, Lupogg King, Ghost, Spider
+  Queen, Orc Pit Boss and Yeti. Compare
+  min(2×MaxHP,(MaxHP/2+Intellect+random(0,25))×clamp(p,25,100)/100)
+  against the creature's actual maximum health. Above it, stop
+  hostile activity and follow the caster as an ally. Below a
+  quarter, provoke retaliation. Otherwise leave behavior unchanged.
+  Follow the live EndEnchantment loop, draining floor(level/10)
+  mana every two seconds until unaffordable, separated beyond
+  20 m, dispelled or either participant leaves or dies. Preserve
+  the existing natural creature and its original profile and slot.
+  Do not convert a summoned object into a durable possession.
+
 ### 9.8 Inventory and economy (M5–M8)
 
 * Every externally referenced object has a typed handle. Sim checks
@@ -14913,6 +14973,7 @@ Use the player's own handle as the source for private 209 replies.
 
 ## 14. Version history
 
+- v0.4.39 — specify player-controlled creatures, copies, summoned allies and seduce.
 - v0.4.38 — define reversible illusions, creature forms and atomic feigned drops.
 - v0.4.37 — define recipient-specific magical senses, eavesdropping and tracking.
 - v0.4.36 — specify the shared three-caster prism and temporary shadow rift.
