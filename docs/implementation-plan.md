@@ -1255,7 +1255,7 @@ Exit: both `classic` (starter region) and `procedural` (seeded) playable; portal
 - [x] **M10-T4eiii** Exercise contiguous crossings, rapid remaps,
   respawn and combat over the live world transport. Verify ordering
   under concurrent publication and teardown (§4.6, §7.4).
-- [ ] **M10-T4fi** Implement a bounded classic terrain sender with
+- [x] **M10-T4fi** Implement a bounded classic terrain sender with
   progress per pending cell. Replace obsolete work, keep retained
   progress and preserve the baseline budget (§4.6).
 - [ ] **M10-T4fii** Bind the sender to a single live epoch. Handle
