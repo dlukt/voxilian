@@ -1,0 +1,106 @@
+[atlas]
+version = 1
+min = [-576, -1, -256]
+max = [576, 15, 256]
+floor = "grass"
+layers = ["coast", "roads", "saltwind", "settlements", "wilds"]
+home = "saltwind"
+underworld = [512, 0, 0]
+
+[district.underworld]
+id = 2
+min = [416, -1, -256]
+max = [576, 15, 256]
+
+[district.western_vaults]
+id = 1
+min = [-576, -1, -256]
+max = [-192, 15, 256]
+
+[volume.underworld]
+min = [416, -1, -256]
+max = [576, 15, 256]
+flags = ["underworld", "no_combat", "no_pk", "no_magic"]
+
+[site.saltwind]
+name = "Saltwind"
+position = [0, 0, 0]
+
+[site.pinewatch]
+name = "Pinewatch"
+position = [-146, 0, 56]
+
+[site.high_haven]
+name = "High Haven"
+position = [139, 0, -77]
+
+[site.bellmarsh]
+name = "Bellmarsh"
+position = [24, 0, 196]
+
+[site.reedcross]
+name = "Reedcross"
+position = [168, 0, 21]
+
+[site.outer_isle]
+name = "Outer Isle"
+position = [300, 0, -96]
+
+[island.north]
+min = [220, -1, -256]
+max = [416, 15, -56]
+
+[volume.saltwind]
+min = [-24, -1, -24]
+max = [24, 15, 24]
+flags = ["hometown", "no_pk", "no_combat", "no_mob_combat"]
+
+[volume.arcade]
+min = [-8, 0, 3]
+max = [1, 5, 11]
+flags = ["sanctuary"]
+
+[volume.shrine]
+min = [-5, 0, 5]
+max = [0, 4, 9]
+flags = ["triple_heal"]
+
+[volume.greenbank]
+min = [24, -1, -42]
+max = [96, 15, 42]
+flags = ["newbie_area", "no_pk"]
+
+[volume.pinewatch]
+min = [-157, -1, 45]
+max = [-134, 15, 68]
+flags = ["no_pk", "no_combat", "sanctuary"]
+
+[volume.high_haven]
+min = [128, -1, -88]
+max = [151, 15, -65]
+flags = ["no_pk", "no_combat", "sanctuary"]
+
+[volume.bellmarsh]
+min = [13, -1, 185]
+max = [36, 15, 208]
+flags = ["no_pk", "no_combat", "sanctuary"]
+
+[volume.reedcross]
+min = [157, -1, 10]
+max = [180, 15, 33]
+flags = ["no_pk", "no_combat", "sanctuary"]
+
+[volume.outer_isle]
+min = [287, -1, -109]
+max = [314, 15, -82]
+flags = ["no_pk", "no_combat", "sanctuary"]
+
+[volume.cinder_dunes]
+min = [108, -1, 96]
+max = [206, 15, 198]
+flags = ["kill_zone"]
+
+[volume.flooded_ring]
+min = [-110, -1, -97]
+max = [-78, 15, -65]
+flags = ["arena", "safe_death"]

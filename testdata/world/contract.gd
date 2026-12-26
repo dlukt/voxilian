@@ -30,6 +30,7 @@ func _init() -> void:
     check(not contains(gate, Vector3(-17, 0, -2)), "exclusive edge")
     check(point(portals.get_value(key, "destination")) == Vector3(-306, 0, 7), "destination")
     check_chunk(manifest)
+    check_atlas(manifest)
     if failed:
         quit(1)
         return
@@ -43,6 +44,24 @@ func point(v: Array) -> Vector3:
 # exactly where one trigger ends and another can begin.
 func contains(box: AABB, p: Vector3) -> bool:
     return box.has_point(p) and p.x < box.end.x and p.y < box.end.y and p.z < box.end.z
+
+func check_atlas(manifest: ConfigFile) -> void:
+    var root := "res://backend/voxilian/seed/world/"
+    var atlas := ConfigFile.new()
+    check(atlas.load(root + "atlas.toml") == OK, "world atlas")
+    var home: String = atlas.get_value("atlas", "home")
+    check(point(atlas.get_value("site." + home, "position")) == Vector3.ZERO, "home")
+    for layer_name in atlas.get_value("atlas", "layers"):
+        var layer := ConfigFile.new()
+        check(layer.load(root + layer_name + ".toml") == OK, layer_name)
+        var brushes := layer.get_sections()
+        brushes.sort()
+        check(brushes.size() > 0, layer_name)
+        for brush in brushes:
+            var mat: String = layer.get_value(brush, "material")
+            check(manifest.has_section_key("material", mat), mat)
+            for box in layer.get_value(brush, "boxes"):
+                check(box.size() == 6 and box[0] < box[3] and box[1] < box[4] and box[2] < box[5], brush)
 
 func check_chunk(manifest: ConfigFile) -> void:
     var raw := FileAccess.get_file_as_string("res://testdata/world/chunk_v1.hex")

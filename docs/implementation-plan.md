@@ -1184,7 +1184,7 @@ Exit: both `classic` (starter region) and `procedural` (seeded) playable; portal
   both simulation and streaming during R1–R2.
 - [x] **M10-T2ai** Implement bounded atlas loading, voxel painting and
   immutable cell, volume, portal and landmark queries (§4.1–4.2).
-- [ ] **M10-T2aii** Author Saltwind, the starter belt, coast, forest,
+- [x] **M10-T2aii** Author Saltwind, the starter belt, coast, forest,
   island and six public settlements. Verify spawn, shop and trial
   positions, starter protections and routes (§4.2, §8.2).
 - [ ] **M10-T2aiii** Install the 12 non-guest nodes from world data,
