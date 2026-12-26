@@ -1,4 +1,4 @@
-# Voxilian Backend SPEC (v0.4.79)
+# Voxilian Backend SPEC (v0.4.80)
 
 > Living backend contract. See [the implementation plan](implementation-plan.md)
 > for verified work, dependencies and release gates. Requirements describe
@@ -2768,6 +2768,16 @@ whichever deadline/cancellation occurs first wins. If capacity does not
 become available in time, the session is classified slow, the
 connection is failed closed, and the send returns a stable slow-client
 error. Producers never block indefinitely.
+
+Check caller cancellation under the queue lock immediately before
+each admission attempt, including the first one with free space.
+Cancellation before admission returns the context error without a
+wire frame, sequence allocation or slow-client classification. Once
+admitted, finish the frame or fail the session even if the producer
+is subsequently canceled. When shutdown cancels access validation,
+return cancellation before acting on the result. Do not send an
+authentication error or begin account provisioning for an interrupted
+check.
 
 Every NORMAL queued physical WebSocket write uses a fresh internal
 `write_timeout_ms` timeout — never one inherited solely from a
@@ -16256,6 +16266,7 @@ give SUB SLOT PROTO QTY
 
 ## 14. Version history
 
+- v0.4.80 — specify canceled reply admission during forced shutdown.
 - v0.4.79 — recheck the deployed release after acquiring world ownership.
 - v0.4.78 — specify offline deployment locks and verified production connections.
 - v0.4.77 — specify database grant and startup checks for the production role.

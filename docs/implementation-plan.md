@@ -1,6 +1,6 @@
-# Voxilian Backend — Implementation Plan (v1.149)
+# Voxilian Backend — Implementation Plan (v1.150)
 
-> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.79).
+> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.80).
 > This file is the WHAT-ORDER + WHO-DOES-IT tracker.
 > If implementation discovers the spec is wrong, change the SPEC first
 > (separate commit), then implement — never silently diverge.
@@ -74,6 +74,14 @@ independently buildable. Local commits do not imply release or deployment.
   [GitHub](https://github.com/dlukt/voxilian/actions/runs/51992247387).
   Synchronize simulated ticks with actual input admission. Check
   movement, visibility crossings and slow-client isolation under delay.
+
+- [ ] **V10a** Reproduce the forced drain reply observed on
+  [GitHub](https://github.com/dlukt/voxilian/actions/runs/52003975024).
+  Check cancellation at every reliable admission, including immediate
+  capacity. Preserve frames already accepted by the queue.
+- [ ] **V10b** Propagate canceled access checks before identity or
+  account changes. Delay transport close in a stress run, then verify
+  the graceful and forced drain paths and the full race suite.
 
 ## Working directory rule (binding)
 
