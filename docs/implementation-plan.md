@@ -1288,7 +1288,7 @@ Exit: E2E login → WS → world against configured realm using a headless test 
 - [x] **M11-T2b** Refresh immutable JWKS snapshots in the background.
   Cover rotation, stale cutoff, failures, backoff, recovery, concurrent
   readers and cancellation (§11.2).
-- [ ] **M11-T2c** Bound verification by connection and peer IP before
+- [x] **M11-T2c** Bound verification by connection and peer IP before
   JWT work. Test address provenance, memory bounds, refill and WebSocket
   failure semantics (§11.2).
 - [ ] **M11-T2d** Validate real Keycloak access and ID token isolation.

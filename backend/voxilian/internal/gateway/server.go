@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"net/netip"
 	"sync"
 	"time"
 
@@ -161,9 +162,11 @@ func (w *wsConnection) Ping(ctx context.Context) error {
 // wall clock, AfterFunc scheduling, no-op handler) so tests only set
 // what they exercise. No DI framework, no config wiring (later tasks).
 type ServerDeps struct {
-	Registry  *session.Registry
-	Validator auth.Validator
-	Accounts  AccountProvisioner
+	// TrustedProxies must overwrite X-Real-IP on every upgrade. Defaults to direct TCP peer addresses.
+	TrustedProxies []netip.Prefix
+	Registry       *session.Registry
+	Validator      auth.Validator
+	Accounts       AccountProvisioner
 
 	Welcome  WelcomeFunc
 	Tick     TickFunc
@@ -193,17 +196,18 @@ type ServerDeps struct {
 // with NewServer; tests instantiate it directly over httptest (no
 // cmd/serve wiring in T2).
 type Server struct {
-	Registry  *session.Registry
-	validator auth.Validator
-	accounts  AccountProvisioner
-	welcome   WelcomeFunc
-	tick      TickFunc
-	now       NowFunc
-	schedule  ScheduleFunc
-	outbound  OutboundPolicy
-	observer  OutboundObserver
-	liveness  *TransportLiveness
-	handler   MessageHandler
+	authLimiter *authLimiter
+	Registry    *session.Registry
+	validator   auth.Validator
+	accounts    AccountProvisioner
+	welcome     WelcomeFunc
+	tick        TickFunc
+	now         NowFunc
+	schedule    ScheduleFunc
+	outbound    OutboundPolicy
+	observer    OutboundObserver
+	liveness    *TransportLiveness
+	handler     MessageHandler
 }
 
 // NewServer builds a gateway from deps. When Liveness is configured it
@@ -211,17 +215,18 @@ type Server struct {
 // case.
 func NewServer(deps ServerDeps) *Server {
 	s := &Server{
-		Registry:  deps.Registry,
-		validator: deps.Validator,
-		accounts:  deps.Accounts,
-		welcome:   deps.Welcome,
-		tick:      deps.Tick,
-		now:       deps.Now,
-		schedule:  deps.Schedule,
-		outbound:  deps.Outbound,
-		observer:  deps.OutboundObserver,
-		liveness:  deps.Liveness,
-		handler:   deps.Handler,
+		authLimiter: newAuthLimiter(deps.TrustedProxies),
+		Registry:    deps.Registry,
+		validator:   deps.Validator,
+		accounts:    deps.Accounts,
+		welcome:     deps.Welcome,
+		tick:        deps.Tick,
+		now:         deps.Now,
+		schedule:    deps.Schedule,
+		outbound:    deps.Outbound,
+		observer:    deps.OutboundObserver,
+		liveness:    deps.Liveness,
+		handler:     deps.Handler,
 	}
 	// Per-field policy defaulting (spec §7.1.1): every unset bound
 	// independently receives its default, so a policy overriding only
@@ -278,18 +283,19 @@ func prodSchedule(at time.Time, fn func()) CancelFunc {
 }
 
 // connAuth is the per-connection authorization-deadline controller. It
-// owns ONLY deadline state: timer generation, cancellation, and the
+// carries a reader-owned validation budget plus the timer generation, cancellation, and the
 // done flag. Application-write serialization lives on the connection
 // adapter, never here. The scheduled callback only ever terminates the
 // connection whose generation and TokenExp it still matches: a
 // successful reauth supersedes the old timer, and a late-firing stale
 // callback can never disconnect the reauthenticated session.
 type connAuth struct {
-	mu       sync.Mutex
-	cancel   CancelFunc
-	gen      uint64
-	deadline time.Time
-	done     bool
+	allowVerification func(time.Time) bool
+	mu                sync.Mutex
+	cancel            CancelFunc
+	gen               uint64
+	deadline          time.Time
+	done              bool
 }
 
 // ServeHTTP accepts one WebSocket connection and serves it until it
@@ -327,7 +333,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 	ctx := r.Context()
 	sid := s.Registry.Create(out)
-	ca := &connAuth{}
+	ca := &connAuth{allowVerification: s.authLimiter.connection(r, s.now())}
 	// T5b2 (spec §7.4.7): at most ONE heartbeat ping goroutine per
 	// accepted WebSocket, stopped with the connection lifetime (the
 	// read loop unblocks on CloseNow — including a forced takeover —
@@ -506,9 +512,9 @@ func (s *Server) handleHello(
 	if err != nil {
 		return &ClientError{Code: proto.ErrorCodeProtocol, Message: "malformed hello payload"}
 	}
-	id, err := s.validator.Validate(ctx, hello.AccessToken)
+	id, err := s.verifyAccess(ctx, ca, hello.AccessToken)
 	if err != nil {
-		return &ClientError{Code: proto.ErrorCodeSessionExpired, Message: "hello authentication failed"}
+		return err
 	}
 	var email *string
 	if id.HasEmail {
@@ -553,9 +559,9 @@ func (s *Server) handleReauth(
 	if err != nil {
 		return &ClientError{Code: proto.ErrorCodeProtocol, Message: "malformed reauth payload"}
 	}
-	id, err := s.validator.Validate(ctx, reauth.AccessToken)
+	id, err := s.verifyAccess(ctx, ca, reauth.AccessToken)
 	if err != nil {
-		return &ClientError{Code: proto.ErrorCodeSessionExpired, Message: "reauth authentication failed"}
+		return err
 	}
 	if err := s.Registry.Reauthenticate(sid, id.Sub, snap.AccountID, id.ExpiresAt); err != nil {
 		if errors.Is(err, session.ErrIdentityMismatch) ||

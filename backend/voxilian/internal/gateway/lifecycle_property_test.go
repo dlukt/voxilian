@@ -708,7 +708,9 @@ func (e *m3Engine) connect(t *testing.T, p *m3Peer) {
 		return
 	}
 	p.conn = &m3RecConn{}
-	p.ca = &connAuth{}
+	// This in-memory M3 state model has no network peer or transport
+	// clock. Socket-level admission is covered by auth_limit_ws_test.
+	p.ca = &connAuth{allowVerification: func(time.Time) bool { return true }}
 	sid := e.reg.Create(p.conn)
 	if e.usedSIDs[sid] {
 		e.failf(t, "Registry reused session ID %d", uint64(sid))
