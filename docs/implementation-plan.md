@@ -1,6 +1,6 @@
-# Voxilian Backend — Implementation Plan (v1.105)
+# Voxilian Backend — Implementation Plan (v1.106)
 
-> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.46).
+> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.47).
 > This file is the WHAT-ORDER + WHO-DOES-IT tracker.
 > If implementation discovers the spec is wrong, change the SPEC first
 > (separate commit), then implement — never silently diverge.
@@ -1129,8 +1129,22 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   circle. Test interruption, stale targets and rejected writes.
 - [x] **M9-T14e6iv** Verify ritual payments, ownership transfer and
   attribute recovery through PostgreSQL and the real catalog.
-- [ ] **M9-T14e7** Complete spell-bearing item dispatch including
-  cast origins and targeting, and verify real item uses.
+- [ ] **M9-T14e7i** Carry item origin through damage, reflected
+  attacks, quake self-hits and deferred release. Verify no school
+  feedback or practice. Spec §9.7.37.
+- [ ] **M9-T14e7ii** Resolve verified item profiles and use potions
+  and scrolls through the existing player change. Test prerequisites,
+  fixed potency, payment, rollback and interruption.
+- [ ] **M9-T14e7iii** Admit targeted wand charges and depletion.
+  Cover sight, legality, handle type and revalidation on completion.
+- [ ] **M9-T14e7iv** Implement the fire, vampire, healing and jolting
+  implements with bounded targeting, effects and alignment.
+- [ ] **M9-T14e7v** Expose authenticated 105 and targeted /apply
+  paths with private and world handles, tests for invalidation and
+  durable activation receipts.
+- [ ] **M9-T14e7vi** Exercise the real linked items and special wands
+  in PG18 through recharge boundaries and recovery. Consume a newly
+  distilled potion. Verify ledger, power and caster costs.
 - [ ] **M9-T14f** Audit spell coverage, validate all live school
   adapters and exercise representative learned casts on the wire.
 - [ ] **M9 exit criteria met** (`seed` from scratch reproduces full content; counts asserted in test).

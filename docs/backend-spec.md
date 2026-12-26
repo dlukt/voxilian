@@ -1,4 +1,4 @@
-# Voxilian Backend SPEC (v0.4.46)
+# Voxilian Backend SPEC (v0.4.47)
 
 > Living backend contract. See [the implementation plan](implementation-plan.md)
 > for verified work, dependencies and release gates. Requirements describe
@@ -14894,6 +14894,51 @@ only after confirmation. No refund on later interruption or abort.
   Inspect exposes known labels only. Discovery rules still apply
   to cursed items.
 
+#### 9.7.37 Spell-bearing items (M9-T14e7)
+
+Use the provided SpellItem, Potion, Scroll, Wand and SpecialWand
+scripts and §9.3a.16. An item cast uses the verified prototype link
+or one of the four explicit special effects. No client spell, power
+or charge selection. Only a direct pack instance is eligible.
+
+* Use 105 kind 1 for the holder, including room effects centered on
+  the holder. For targeted wands use 117 channel 0 with
+  `/apply <wand-handle> <target-handle>`. Intercept privately like
+  /inspect. Use two positive decimal session handles. Identify accepts
+  only direct gear in the same inventory. Other targets use visible
+  entities. No implicit last combat target. Check again at resolution.
+* Admit an active holder with no ongoing trance and respect the normal
+  two-second spell cooldown (three seconds for jolting), prohibitions,
+  minimum base HP, range, combat safety, consent rules where applicable
+  and target availability. Require clear sight for wands. No need to
+  know the spell, no trance delay, success roll or learned-cast payment.
+  Honor the source's potion karma exemption. Scrolls and spell wands
+  check school karma. Ordinary spell drains still apply to channels.
+  Suppress school feedback and practice for item releases. Roll generic
+  attack damage raw and apply normal mitigation. Earthquake self-hits
+  use §9.3b.11. Never issue follow-up effects before confirmed debit.
+* Potions 4001–4028 apply to the drinker. Use 20..60 power or fixed
+  Distill potency 5..99. Apply the normal stomach check with filling
+  10 and no nutrition. Scrolls 4101–4110 use 30..60. Debit one from
+  the stack in the same player change as any stomach update. Reserve
+  the spell and item on admission. Preflight refusal costs no item.
+  Later target loss or interruption cannot refund a committed payment.
+* The eleven linked wands use 30..60 power, including Slitherbolt
+  117. Use a single root with positive hits. Persist the decrement
+  with ledger 21 and retire a linked wand's last charge with 22.
+  The four special implements retain the spent item at zero hits.
+  Commit any unlawful status and Vampire Wand karma with the charge.
+* Fire Wand 4205 and Vampire Wand 4214 use a single hostile target
+  within 16 m. A d100 strictly below clamp(mysticism+aim,10,90)
+  lands. Fire deals 4..10 fire damage. Vampire applies karma act −80
+  with swing 6 on activation, deals 2..6 unholy shock on hit and
+  restores roll−1 normal HP. Both include the all-spells tag. Heal
+  Wand 4207 restores 2..10 normal HP to one player in 16 m. Disallow
+  cross-arena healing. Staff of Jolting 4215 disrupts concentration
+  within 20 m. Check legal player combat and sight per opponent.
+  Skip a target on 1 of 1..8. No damage. Use the existing combat
+  event with spell zero for implements without a spell ID.
+
 ### 9.8 Inventory and economy (M5–M8)
 
 * Every externally referenced object has a typed handle. Sim checks
@@ -15305,6 +15350,7 @@ Use the player's own handle as the source for private 209 replies.
 
 ## 14. Version history
 
+- v0.4.47 — specify trusted item casts and target selection for charged implements.
 - v0.4.46 — specify permanent equipment rituals and split the ownership and combat checks.
 - v0.4.45 — specify curse release and hostile inventory spell settlement.
 - v0.4.44 — specify private equipment targeting and durable item enchantments.
