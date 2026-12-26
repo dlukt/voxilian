@@ -76,3 +76,26 @@ func TestShopRosters(t *testing.T) {
 		t.Fatal("duplicate roster")
 	}
 }
+
+func TestSaltwindFletcherWebSocketPG(t *testing.T) {
+	g := newPairGameWithEquipment(t, false, nil, 2022)
+	for _, r := range []*wsRecorder{g.attacker, g.victim} {
+		eventually(t, "shipped fletcher", func() bool { return r.count(220) == 1 })
+		_, d, _ := proto.DecodeFrame(r.of(220)[0].raw)
+		shop, err := proto.DecodeShopList(d)
+		if err != nil || shop.Vendor != entityHandle(t, r, 2022) || len(shop.Listings) != 10 || shop.Listings[5] != (proto.ShopListingEntry{Listing: 2201, Price: 200, Qty: 20}) {
+			t.Fatal(shop, err)
+		}
+	}
+	buy := proto.Buy{Vendor: entityHandle(t, g.attacker, 2022), Listing: 2201, Qty: 2}
+	sendIntent(t, g.left, 114, 1, buy.Encode)
+	eventually(t, "two arrow lots", func() bool { return g.attacker.count(211) == 2 })
+	after := lastItems(t, g.attacker)
+	if after[2201].Qty != 40 || after[2201].Item == 0 || after[2].Qty != 100 || g.victim.count(211) != 1 {
+		t.Fatal(after)
+	}
+	v, err := g.st.LoadPlayerBootstrapRecovery(t.Context(), g.a)
+	if err != nil || len(v.Items) != 5 || v.Items[1].Qty != 100 || v.Items[4].ProtoID != 2201 || v.Items[4].Qty != 40 {
+		t.Fatal(v, err)
+	}
+}

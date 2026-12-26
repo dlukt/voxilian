@@ -37,8 +37,9 @@ func TestSeedBinary(t *testing.T) {
 		}
 		return string(out)
 	}
+	const counts = "spells=150 skills=19 items=181 mobs=87 listings=96"
 	const invalid = "postgres://leak-secret@%zz"
-	if out := run(invalid, true, "seed", "--check"); !strings.Contains(out, "validated spells=") {
+	if out := run(invalid, true, "seed", "--check"); !strings.Contains(out, "validated "+counts) {
 		t.Fatal(out)
 	}
 	run(invalid, false, "seed")
@@ -46,7 +47,7 @@ func TestSeedBinary(t *testing.T) {
 	pg := simtest.StartPostgres18(t)
 	run(pg.DSN, true, "migrate", "up")
 	first := run(pg.DSN, true, "seed")
-	if second := run(pg.DSN, true, "seed"); first != second || !strings.Contains(first, "verified spells=") {
+	if second := run(pg.DSN, true, "seed"); first != second || !strings.Contains(first, "verified "+counts) {
 		t.Fatalf("first %s next %s", first, second)
 	}
 	if out := run(pg.DSN, true, "seed", "--allow-downgrade"); !strings.Contains(out, "actor=vox") {

@@ -871,7 +871,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   Verify boss profiles, total coverage and real population admission.
 - [x] **M9-T12a** Teachers, bankers, vaults and priests, including
   complete school and skill eligibility checks.
-- [ ] **M9-T12b** Vendor inventories and prices, plus live 220 delivery
+- [x] **M9-T12b** Vendor inventories and prices, plus live 220 delivery
   and a purchase against the shipped catalog.
 - [ ] **M9-T14a** Core status timers, cleansing, healing and player
   resource transfers. Check live prerequisites, cleanup and expiry.

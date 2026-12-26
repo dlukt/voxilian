@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 	"time"
 
@@ -52,7 +53,7 @@ func newPairGameWithMarket(t *testing.T, market bool) pairGame {
 	t.Helper()
 	return newPairGameWithEquipment(t, market, nil)
 }
-func newPairGameWithEquipment(t *testing.T, market bool, configure func(*store.NewCharacter)) pairGame {
+func newPairGameWithEquipment(t *testing.T, market bool, configure func(*store.NewCharacter), stock ...uint16) pairGame {
 	t.Helper()
 	ctx := t.Context()
 	pg := simtest.StartPostgres18(t)
@@ -137,20 +138,24 @@ func newPairGameWithEquipment(t *testing.T, market bool, configure func(*store.N
 	eng, err := sim.NewEngine(sim.EngineConfig{TickHz: 20}, sim.EngineDeps{
 		AutomaticChanges:   func(c sim.PlayerChange) bool { return players.SubmitChange(c) },
 		AutomaticTransfers: func(tr sim.Transfer) bool { return players.SubmitTransfer(tr) },
-		Clock:              clk, RNG: &gwTestRNG{}, Collision: duelWorld{}, RunGate: gwStaticGate{true}, Movement: live, Vitals: fan, Food: catalog.Food, Commerce: catalog.Commerce(), Container: catalog.Container, TradeEvents: fan.OnTrade, Equipment: catalog.Equipment, Spells: catalog.SpellProfile, CombatEvents: fan.OnCombatEvent, WorldEvents: live.OnWorldEvent, Refresh: live.OnPlayerRefresh, Death: wire, DeathRuntime: sim.DeathRuntime{Cost: 100, NowSeconds: func() int64 { return time.Now().Unix() }, Underworld: world.Vec3{X: 512}, Reserve: func() (sim.ImmediateDeathWorkReservation, error) { return executor.ReserveImmediateDeath() }}})
+		Clock:              clk, RNG: &gwTestRNG{}, Collision: duelWorld{}, RunGate: gwStaticGate{true}, Movement: live, Vitals: fan, Food: catalog.Food, Commerce: catalog.Commerce(), Container: catalog.Container, TradeEvents: fan.OnTrade, Equipment: catalog.Equipment, Spells: catalog.CastProfile, CombatEvents: fan.OnCombatEvent, WorldEvents: live.OnWorldEvent, Refresh: live.OnPlayerRefresh, Death: wire, DeathRuntime: sim.DeathRuntime{Cost: 100, NowSeconds: func() int64 { return time.Now().Unix() }, Underworld: world.Vec3{X: 512}, Reserve: func() (sim.ImmediateDeathWorkReservation, error) { return executor.ReserveImmediateDeath() }}})
 	if err != nil {
 		t.Fatal(err)
 	}
 	live.Engine = eng
 	count := 2
-	if market {
+	if market || len(stock) > 0 {
 		var services []sim.MobProfile
 		for _, m := range catalog.Mobs() {
-			if m.ID >= 30001 && m.ID <= 30004 {
+			if market && m.ID >= 30001 && m.ID <= 30004 || slices.Contains(stock, m.ID) {
 				services = append(services, m)
 			}
 		}
-		if len(services) != 4 {
+		want := len(stock)
+		if market {
+			want += 4
+		}
+		if len(services) != want {
 			t.Fatal(services)
 		}
 		shops, err := NewShopCatalog(services)

@@ -75,3 +75,38 @@ func TestLessonsOnlyOnTrainers(t *testing.T) {
 		}
 	}
 }
+
+func TestShippedStock(t *testing.T) {
+	c, err := content.Load("../../seed")
+	if err != nil {
+		t.Fatal(err)
+	}
+	sold := map[uint16]bool{}
+	vendors := 0
+	for _, m := range c.Mobs() {
+		if m.Role != "vendor" {
+			continue
+		}
+		vendors++
+		for _, l := range m.Listings {
+			item, ok := c.Commerce().Product(int32(l.Item))
+			if !ok || item.Currency || l.ID != l.Item || l.Price == 0 || l.Qty == 0 {
+				t.Fatal(m.ID, l)
+			}
+			sold[l.Item] = true
+		}
+	}
+	if vendors != 5 || c.Counts().Listings != 96 {
+		t.Fatal(vendors, c.Counts())
+	}
+	for id := uint16(1001); id <= 1026; id++ {
+		if !sold[id] {
+			t.Errorf("no reagent %d", id)
+		}
+	}
+	for _, id := range []uint16{1, 3, 4, 2101, 2107, 2201, 2202, 2203, 2204, 2205, 2301, 2401, 3001, 3101, 3102} {
+		if !sold[id] {
+			t.Errorf("no stock %d", id)
+		}
+	}
+}
