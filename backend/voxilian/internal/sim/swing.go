@@ -64,6 +64,9 @@ func (e *Engine) resolveSwing(source, target EntityID, paid *pendingShot) (Swing
 	if err != nil {
 		return result, err
 	}
+	if a.cannotAttack(e.CurrentTick()) {
+		return result, ErrActionDenied
+	}
 	if paid == nil {
 		now := e.CurrentTick()
 		ready, err := SwingReady(a.hasSwung, a.lastSwing, now, e.tickHz)

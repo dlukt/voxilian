@@ -36,10 +36,6 @@ func disarmRoll(rng RNG, skill, agility, modifier int) bool {
 	return err == nil && roll < threshold
 }
 
-func (p *entity) heldAt(tick uint32) bool {
-	return p.hold != nil && tick-p.hold.start < p.hold.duration
-}
-
 func (e *Engine) disarm(a, b *entity) {
 	skill := a.skill(disarmSkill)
 	if skill == 0 {
@@ -65,9 +61,7 @@ func (e *Engine) disarm(a, b *entity) {
 	}
 	seconds := max(2, min(6, (skill+mod-b.mob.slot.profile.Level/2)/10))
 	_ = e.routeEffect(a, b, func(target *entity) error {
-		e.breakTrance(target)
-		target.hold = &timedSpell{source: a.id, spell: SpellProfile{ID: holdSpell, Effect: "hold"}, start: e.CurrentTick(), duration: uint32(seconds * e.tickHz)}
-		e.combatEffect(EffectCastResolved, a.id, target, holdSpell, 0)
+		e.applyHold(target, a.id, uint32(seconds*e.tickHz), false)
 		return nil
 	})
 }

@@ -893,7 +893,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   and Umbrella against weapons, spells, mixed hits and undead.
 - [x] **M9-T14b3** Deflect a directed attack once on release.
   Verify costs, power, damage attribution, drain and failure paths.
-- [ ] **M9-T14b4i** Share a timed Hold across players and monsters.
+- [x] **M9-T14b4i** Share a timed Hold across players and monsters.
   Test interrupted trance, held controls, attack and cast admission.
 - [ ] **M9-T14b4ii** Integrate Bless, Super Strength and Karahol's
   Curse into live attacks and apply the mandatory Hold on teardown.

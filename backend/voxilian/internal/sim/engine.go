@@ -319,6 +319,9 @@ func (e *Engine) Step() {
 // history is appended by the Step caller AFTER this returns, so the
 // sample always sees the final authoritative position of the tick.
 func (e *Engine) stepEntity(ent *entity, tick uint32) (MovementUpdate, bool) {
+	if ent.hold != nil && !ent.heldAt(tick) {
+		ent.hold = nil
+	}
 	processedNew := false
 	if ent.hasPending {
 		// Consume the newest pending control: yaw updates even for a
@@ -542,7 +545,7 @@ func (e *Engine) SubmitMove(id EntityID, intent MoveIntent) (MoveDisposition, er
 		if rec.entity.mob != nil {
 			return MoveAccepted, ErrActionDenied
 		}
-		return e.submitMigrating(rec, intent)
+		return e.submitMigrating(rec, rec.entity.movementControl(intent, e.CurrentTick()))
 	}
 	ent, err := e.registry.lookup(id)
 	if err != nil {
@@ -575,7 +578,7 @@ func (e *Engine) SubmitMove(id EntityID, intent MoveIntent) (MoveDisposition, er
 	}
 	ent.hasAccepted = true
 	ent.lastAcceptedSeq = intent.InputSeq
-	ent.pending = intent
+	ent.pending = ent.movementControl(intent, e.CurrentTick())
 	ent.hasPending = true
 	return MoveAccepted, nil
 }

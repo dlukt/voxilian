@@ -140,7 +140,7 @@ func applyDebits(d *PlayerDurableState, debits []StackDebit) {
 }
 
 func (e *Engine) spellPreflight(a *entity, id uint16) (SpellProfile, int, error) {
-	if e.spells == nil || a.restArmed || a.trance != nil {
+	if e.spells == nil || a.cannotAttack(e.CurrentTick()) || a.restArmed || a.trance != nil {
 		return SpellProfile{}, 0, ErrActionDenied
 	}
 	ability := a.spell(id)
