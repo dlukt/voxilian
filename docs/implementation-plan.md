@@ -1,6 +1,6 @@
-# Voxilian Backend — Implementation Plan (v1.98)
+# Voxilian Backend — Implementation Plan (v1.99)
 
-> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.39).
+> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.40).
 > This file is the WHAT-ORDER + WHO-DOES-IT tracker.
 > If implementation discovers the spec is wrong, change the SPEC first
 > (separate commit), then implement — never silently diverge.
@@ -1055,8 +1055,23 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   weighted fallback and valid player or monster targets.
 - [x] **M9-T14d5v** Support Seduce against eligible creatures and
   the informational player interaction, including expiry and dispel.
-- [ ] **M9-T14d6** Connect Animate, Defile, Final Rites and Portal of
-  Life to verified corpses, pending deaths and durable outcomes.
+- [ ] **M9-T14d6i** Target live undead with Final Rites (§9.7.30).
+- [ ] **M9-T14d6iiA** Add corpse flags and transactional SQL. Check
+  migrations, regenerated queries and consumed-body visibility.
+- [ ] **M9-T14d6iiB** Capture good alignment at death. Materialize
+  the immutable fact on the server and verify reload after changes.
+- [ ] **M9-T14d6iiiA** Resolve static corpse handles and cast Portal
+  of Life through the existing reserved worker. Publish only once.
+- [ ] **M9-T14d6iiiB** Verify the live spell against PostgreSQL,
+  including repeat attempts and pending-death recovery.
+- [ ] **M9-T14d6iv** Settle a corpse claim and character image
+  together. Prove expiry, stale revisions and duplicate claim rollback.
+- [ ] **M9-T14d6v** Cast Animate through corpse settlement and test
+  risen ally selection, deadlines, cleanup and neutral reversion.
+- [ ] **M9-T14d6vi** Progress karma on confirmed eligible kills.
+  Preserve fractional progress and exercise higher school gates.
+- [ ] **M9-T14d6vii** Cast Defile through corpse settlement. Check
+  mana, alignment, recent victims and failure paths.
 - [ ] **M9-T14e** Item creation and modification via the critical
   transaction path. Confirm quantities, revisions and ledger effects.
 - [ ] **M9-T14f** Audit spell coverage, validate all live school

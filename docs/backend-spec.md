@@ -1,4 +1,4 @@
-# Voxilian Backend SPEC (v0.4.39)
+# Voxilian Backend SPEC (v0.4.40)
 
 > Living backend contract. See [the implementation plan](implementation-plan.md)
 > for verified work, dependencies and release gates. Requirements describe
@@ -14562,6 +14562,73 @@ gain on defeat. They belong to the caster's live session.
   the existing natural creature and its original profile and slot.
   Do not convert a summoned object into a durable possession.
 
+#### 9.7.30 Corpses, Final Rites and alignment (M9-T14d6)
+
+- Final Rites 133 targets living undead combatants in a hostile
+  20 m room cast. The supplied GetTargets never consumes a corpse.
+  Apply the existing room, safety, sight and volume checks. Use
+  max(0, random(1,5)+p/20+2×((casterKarma−targetKarma)/40)) holy
+  spell damage per eligible undead, through normal mitigation and
+  defeat. Only MobUndead profiles qualify in this catalog. There
+  is no Necromancer Amulet. Shadow Amulet does not qualify.
+- Portal of Life 110, Animate 114 and Defile 49 require a specific
+  live player corpse, kind 5. Recheck the same handle at release,
+  with clear sight, 3 m reach, magic allowed at both endpoints
+  and whole seconds strictly before expiry. No loot, mob remains
+  or Feign Death projection is a substitute. Serialize by corpse
+  through asynchronous resolution. Do not retrain on retry.
+- Portal of Life requires the victim online with a matching
+  unclaimed pending death, no conflicting transition, and an
+  available reserved worker. Follow §9.5.10 and §9.5.10a exactly,
+  including recovery and the lower-only cost rule. Signal success
+  and train after owner acceptance. Keep the body. Portal changes
+  the delayed penalty and never forces a release or world exit.
+- Preserve two server-only booleans per player corpse, both false
+  for older rows. Freeze positive karma at death. For Animate and
+  Defile, compare body ID and victim, good status if required,
+  expiry at release and unused state. Mark consumed atomically
+  with the caster snapshot under its next revision. Exclude these
+  bodies from projection and further Portal use. Preserve existing
+  pending death and all separate ground placements. No spawn or
+  reward before confirmation. Abort frees the claim. An uncertain
+  outcome fences the caster and withdraws the handle until reload.
+- Animate forbids NoPK. Require legal summons under §9.7.29. Roll
+  uniformly from p/3 through p. Select the first matching row,
+  clamping level p to its interval. Preserve template difficulty,
+  karma and melee. Control for (p/2+random(25,50))×12 seconds.
+  Then reset behavior to the template, without treasure, credit or
+  respawn. End temporary creatures on owner loss as in §9.7.29.
+
+  | Draw | Template | Level |
+  | --- | --- | --- |
+  | <20 | Mummy 1039 | 1..25 |
+  | <40 | Zombie 1070 | 1..50 |
+  | <60 | Battered Skeleton 1005 | 1..55 |
+  | <75 | Skeleton 1053 | 25..75 |
+  | <90 | Tusked Skeleton 1063 | 50..85 |
+  | otherwise | Daemon Skeleton 1010 | 75..99 |
+
+- Defile requires positive victim karma at death and current mana
+  below 3×MaxMana. Grant 10+p/3 uncapped mana. Suppress karma
+  change and practice for repeat victims among the last five
+  distinct successfully defiled characters on this shard. Use
+  character IDs in place of mutable names. Reserve concurrent
+  first credit once. Apply act −min(abs(karma),p+1), swing 4.
+- Keep the §9 creation and eligibility unit, whole karma −100..100.
+  Preserve the signed remainder in advancement JSON as hundredths.
+  Use the supplied player CalculateKarmaChangeFromAct. For zero
+  act or same-sign karma already beyond the act return zero.
+  Otherwise with d = current whole karma − act, change in hundredths
+  is −(d³/2500+5d)/(11−swing), truncating toward zero. Clamp total
+  to ±10000 before splitting. On confirmed eligible killing blows,
+  use act −victimKarma, swing 10 for players or 6 for monsters
+  (monster delta capped at ±150). The neutral swing override
+  returns zero under the same-sign rule. Exclude NewbieArea,
+  Arena and existing excluded or safe-death kill credit. Preserve
+  whole and fractional changes together through the critical
+  progression path. This makes spells requiring |karma| > 20
+  reachable in normal play.
+
 ### 9.8 Inventory and economy (M5–M8)
 
 * Every externally referenced object has a typed handle. Sim checks
@@ -14973,6 +15040,7 @@ Use the player's own handle as the source for private 209 replies.
 
 ## 14. Version history
 
+- v0.4.40 — specify spell effects on undead and corpses and progression past starting karma.
 - v0.4.39 — specify player-controlled creatures, copies, summoned allies and seduce.
 - v0.4.38 — define reversible illusions, creature forms and atomic feigned drops.
 - v0.4.37 — define recipient-specific magical senses, eavesdropping and tracking.
