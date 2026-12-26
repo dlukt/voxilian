@@ -3,8 +3,10 @@ package store
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"path/filepath"
+	"strings"
 
 	"github.com/dlukt/voxilian/migrations"
 	_ "github.com/jackc/pgx/v5/stdlib"
@@ -44,22 +46,40 @@ type Migrator struct {
 	provider *goose.Provider
 }
 
+// The pgx parser can include the entire DSN and PostgreSQL can include
+// data values in error details. Keep diagnostics to local operation
+// names, cancellation and SQLSTATE.
+func migrationError(stage string, err error) error {
+	for _, reason := range []error{context.DeadlineExceeded, context.Canceled} {
+		if errors.Is(err, reason) {
+			return fmt.Errorf("%s: %w", stage, reason)
+		}
+	}
+	var db interface{ SQLState() string }
+	if errors.As(err, &db) {
+		if code := db.SQLState(); len(code) == 5 && strings.Trim(code, "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ") == "" {
+			return fmt.Errorf("%s failed (SQLSTATE %s)", stage, code)
+		}
+	}
+	return errors.New(stage + " failed")
+}
+
 // OpenMigrator connects (verifying with ctx) and builds a goose v3.28
 // Provider over the embedded migration FS. No global goose state is
 // touched. The DSN never appears in returned errors.
 func OpenMigrator(ctx context.Context, dsn string) (*Migrator, error) {
 	db, err := sql.Open("pgx", dsn)
 	if err != nil {
-		return nil, fmt.Errorf("migrate: open postgres: %w", err)
+		return nil, migrationError("migrate: open postgres", err)
 	}
 	if err := db.PingContext(ctx); err != nil {
 		_ = db.Close()
-		return nil, fmt.Errorf("migrate: connect postgres: %w", err)
+		return nil, migrationError("migrate: connect postgres", err)
 	}
 	provider, err := goose.NewProvider(goose.DialectPostgres, db, migrations.FS)
 	if err != nil {
 		_ = db.Close()
-		return nil, fmt.Errorf("migrate: create provider: %w", err)
+		return nil, migrationError("migrate: create provider", err)
 	}
 	return &Migrator{db: db, provider: provider}, nil
 }
@@ -67,7 +87,7 @@ func OpenMigrator(ctx context.Context, dsn string) (*Migrator, error) {
 // Close releases the database handle.
 func (m *Migrator) Close() error {
 	if err := m.db.Close(); err != nil {
-		return fmt.Errorf("migrate: close: %w", err)
+		return migrationError("migrate: close", err)
 	}
 	return nil
 }
@@ -76,7 +96,7 @@ func (m *Migrator) Close() error {
 // strict no-op success (important for retried init jobs).
 func (m *Migrator) Up(ctx context.Context) error {
 	if _, err := m.provider.Up(ctx); err != nil {
-		return fmt.Errorf("migrate up: %w", err)
+		return migrationError("migrate up", err)
 	}
 	return nil
 }
@@ -84,7 +104,7 @@ func (m *Migrator) Up(ctx context.Context) error {
 // Down rolls back exactly one currently applied migration.
 func (m *Migrator) Down(ctx context.Context) error {
 	if _, err := m.provider.Down(ctx); err != nil {
-		return fmt.Errorf("migrate down: %w", err)
+		return migrationError("migrate down", err)
 	}
 	return nil
 }
@@ -93,11 +113,11 @@ func (m *Migrator) Down(ctx context.Context) error {
 func (m *Migrator) Status(ctx context.Context) (MigrationReport, error) {
 	current, target, err := m.provider.GetVersions(ctx)
 	if err != nil {
-		return MigrationReport{}, fmt.Errorf("migrate status: versions: %w", err)
+		return MigrationReport{}, migrationError("migrate status: versions", err)
 	}
 	stats, err := m.provider.Status(ctx)
 	if err != nil {
-		return MigrationReport{}, fmt.Errorf("migrate status: %w", err)
+		return MigrationReport{}, migrationError("migrate status", err)
 	}
 	rep := MigrationReport{Current: current, Target: target}
 	for _, s := range stats {

@@ -1445,7 +1445,7 @@ Exit: E2E login → WS → world against configured realm using a headless test 
   startup, listener errors, signal cancellation, ownership loss, bounded
   shutdown and resource cleanup. Verify service-level success and failure
   against real PG18, HTTP and WebSocket clients (§9.9.2, §10).
-- [ ] **R2k1** Keep configuration values, database connection details and
+- [x] **R2k1** Keep configuration values, database connection details and
   remote errors out of command diagnostics and structured logs. Verify
   negative paths with secret markers (§9.9.2, §10).
 - [ ] **R2k2** Replace the Cobra serve stub. Handle TERM and INT, return

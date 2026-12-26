@@ -163,7 +163,15 @@ func Load(path string) (Config, error) {
 		dec := yaml.NewDecoder(strings.NewReader(string(raw)))
 		dec.KnownFields(true)
 		if err := dec.Decode(&fc); err != nil {
-			return Config{}, fmt.Errorf("config: parse %s: %w", path, err)
+			// A YAML type error may include a value or a secret-looking key.
+			// Keep the numeric location when available.
+			if _, part, ok := strings.Cut(err.Error(), "line "); ok {
+				line, _, _ := strings.Cut(part, ":")
+				if n, e := strconv.ParseUint(strings.TrimSpace(line), 10, 32); e == nil {
+					return Config{}, fmt.Errorf("config: invalid YAML field or value at line %d of %s", n, path)
+				}
+			}
+			return Config{}, fmt.Errorf("config: invalid YAML or unknown setting in %s", path)
 		}
 		if err := dec.Decode(&yaml.Node{}); err != io.EOF {
 			return Config{}, fmt.Errorf("config: expected one YAML document in %s", path)
@@ -285,63 +293,63 @@ func applyEnv(cfg Config) (Config, error) {
 	if v, ok := lookupEnv("VOX_TICK_HZ"); ok {
 		n, err := strconv.Atoi(strings.TrimSpace(v))
 		if err != nil {
-			return Config{}, fmt.Errorf("config: invalid VOX_TICK_HZ %q: must be an integer", v)
+			return Config{}, fmt.Errorf("config: invalid VOX_TICK_HZ: must be an integer")
 		}
 		cfg.TickHz = n
 	}
 	if v, ok := lookupEnv("VOX_SNAPSHOT_INTERVAL_SECONDS"); ok {
 		n, err := strconv.Atoi(strings.TrimSpace(v))
 		if err != nil {
-			return Config{}, fmt.Errorf("config: invalid VOX_SNAPSHOT_INTERVAL_SECONDS %q: must be an integer", v)
+			return Config{}, fmt.Errorf("config: invalid VOX_SNAPSHOT_INTERVAL_SECONDS: must be an integer")
 		}
 		cfg.SnapshotIntervalSeconds = n
 	}
 	if v, ok := lookupEnv("VOX_RATE_MOVE_PER_SEC"); ok {
 		n, err := strconv.Atoi(strings.TrimSpace(v))
 		if err != nil {
-			return Config{}, fmt.Errorf("config: invalid VOX_RATE_MOVE_PER_SEC %q: must be an integer", v)
+			return Config{}, fmt.Errorf("config: invalid VOX_RATE_MOVE_PER_SEC: must be an integer")
 		}
 		cfg.RateLimits.MovePerSec = n
 	}
 	if v, ok := lookupEnv("VOX_RATE_INTENT_PER_SEC"); ok {
 		n, err := strconv.Atoi(strings.TrimSpace(v))
 		if err != nil {
-			return Config{}, fmt.Errorf("config: invalid VOX_RATE_INTENT_PER_SEC %q: must be an integer", v)
+			return Config{}, fmt.Errorf("config: invalid VOX_RATE_INTENT_PER_SEC: must be an integer")
 		}
 		cfg.RateLimits.IntentPerSec = n
 	}
 	if v, ok := lookupEnv("VOX_OUTBOUND_MAX_MESSAGES"); ok {
 		n, err := strconv.Atoi(strings.TrimSpace(v))
 		if err != nil {
-			return Config{}, fmt.Errorf("config: invalid VOX_OUTBOUND_MAX_MESSAGES %q: must be an integer", v)
+			return Config{}, fmt.Errorf("config: invalid VOX_OUTBOUND_MAX_MESSAGES: must be an integer")
 		}
 		cfg.Outbound.MaxMessages = n
 	}
 	if v, ok := lookupEnv("VOX_OUTBOUND_MAX_BYTES"); ok {
 		n, err := strconv.Atoi(strings.TrimSpace(v))
 		if err != nil {
-			return Config{}, fmt.Errorf("config: invalid VOX_OUTBOUND_MAX_BYTES %q: must be an integer", v)
+			return Config{}, fmt.Errorf("config: invalid VOX_OUTBOUND_MAX_BYTES: must be an integer")
 		}
 		cfg.Outbound.MaxBytes = n
 	}
 	if v, ok := lookupEnv("VOX_OUTBOUND_RELIABLE_ENQUEUE_TIMEOUT_MS"); ok {
 		n, err := strconv.Atoi(strings.TrimSpace(v))
 		if err != nil {
-			return Config{}, fmt.Errorf("config: invalid VOX_OUTBOUND_RELIABLE_ENQUEUE_TIMEOUT_MS %q: must be an integer", v)
+			return Config{}, fmt.Errorf("config: invalid VOX_OUTBOUND_RELIABLE_ENQUEUE_TIMEOUT_MS: must be an integer")
 		}
 		cfg.Outbound.ReliableEnqueueTimeoutMS = n
 	}
 	if v, ok := lookupEnv("VOX_OUTBOUND_WRITE_TIMEOUT_MS"); ok {
 		n, err := strconv.Atoi(strings.TrimSpace(v))
 		if err != nil {
-			return Config{}, fmt.Errorf("config: invalid VOX_OUTBOUND_WRITE_TIMEOUT_MS %q: must be an integer", v)
+			return Config{}, fmt.Errorf("config: invalid VOX_OUTBOUND_WRITE_TIMEOUT_MS: must be an integer")
 		}
 		cfg.Outbound.WriteTimeoutMS = n
 	}
 	if v, ok := lookupEnv("VOX_OUTBOUND_MAX_UNACKED_MESSAGES"); ok {
 		n, err := strconv.Atoi(strings.TrimSpace(v))
 		if err != nil {
-			return Config{}, fmt.Errorf("config: invalid VOX_OUTBOUND_MAX_UNACKED_MESSAGES %q: must be an integer", v)
+			return Config{}, fmt.Errorf("config: invalid VOX_OUTBOUND_MAX_UNACKED_MESSAGES: must be an integer")
 		}
 		cfg.Outbound.MaxUnackedMessages = n
 	}
@@ -393,7 +401,7 @@ func (c Config) Validate() error {
 	switch strings.ToLower(strings.TrimSpace(c.LogLevel)) {
 	case "debug", "info", "warn", "error":
 	default:
-		return fmt.Errorf("config: log_level %q must be one of debug|info|warn|error", c.LogLevel)
+		return fmt.Errorf("config: log_level must be one of debug|info|warn|error")
 	}
 	return nil
 }

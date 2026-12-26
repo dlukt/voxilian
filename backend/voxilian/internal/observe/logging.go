@@ -19,7 +19,7 @@ func ParseLevel(s string) (slog.Level, error) {
 	case "error":
 		return slog.LevelError, nil
 	default:
-		return slog.LevelInfo, fmt.Errorf("observe: log level %q must be one of debug|info|warn|error", s)
+		return slog.LevelInfo, fmt.Errorf("observe: log level must be one of debug|info|warn|error")
 	}
 }
 
@@ -31,7 +31,20 @@ func NewLogger(w io.Writer, level string) (*slog.Logger, error) {
 	if err != nil {
 		return nil, err
 	}
-	return slog.New(slog.NewJSONHandler(w, &slog.HandlerOptions{Level: lvl})), nil
+	return slog.New(slog.NewJSONHandler(w, &slog.HandlerOptions{Level: lvl, ReplaceAttr: safeAttribute})), nil
+}
+
+// Only local event names belong in log messages. Remote error text
+// may contain a DSN, untrusted headers, or part of a client frame.
+func safeAttribute(_ []string, a slog.Attr) slog.Attr {
+	switch strings.ToLower(a.Key) {
+	case "pg_dsn", "dsn", "authorization", "password", "secret", "token", "id_token", "access_token", "refresh_token", "request_body":
+		return slog.Attr{}
+	}
+	if v, ok := a.Value.Any().(error); ok {
+		return slog.String(a.Key, fmt.Sprintf("%T", v))
+	}
+	return a
 }
 
 // WithTick attaches the canonical sim-tick field (spec §10).
