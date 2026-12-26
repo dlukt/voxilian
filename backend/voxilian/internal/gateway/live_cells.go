@@ -135,6 +135,15 @@ func (r *FanoutRuntime) introduceCells(snap PresenceSnapshot, entered []world.Ce
 	if err != nil {
 		return err
 	}
+	// The presentation index can already be ahead of an observer's
+	// deferred stop. A self snapshot carries no input acknowledgement.
+	r.meta.Lock()
+	for _, p := range introductions {
+		if p.EntityID != snap.EntityID {
+			delete(r.stops, fanoutThrottleKey{sid: sid, entity: p.EntityID})
+		}
+	}
+	r.meta.Unlock()
 	for _, f := range frames {
 		// A queued older position must never follow the fresh snapshot.
 		for _, row := range f.Entities {

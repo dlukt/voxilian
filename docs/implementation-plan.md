@@ -1408,7 +1408,7 @@ Exit: E2E login → WS → world against configured realm using a headless test 
 - [x] **R2g3d** Forward movement anomalies through a bounded diagnostic
   queue. Verify counting, saturation, logging and operator attribution
   without blocking the owner (§5.3.8, §11).
-- [ ] **R2h1** Preserve a stationary 205 suppressed by the tick stride.
+- [x] **R2h1** Preserve a stationary 205 suppressed by the tick stride.
   Verify final input acknowledgement, owner and observer anchors,
   retirement, replacement and tick wrap without exceeding the cap.
 - [ ] **R2h2** Compose the authenticated game edge, admin and all gameplay

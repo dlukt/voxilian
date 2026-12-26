@@ -90,6 +90,7 @@ const (
 	fanoutBootstrap
 	fanoutRemove
 	fanoutAppearance
+	fanoutMovementTick
 )
 
 // fanoutEvent is the private typed pump-union (spec §7.4.3):
@@ -164,6 +165,7 @@ type FanoutRuntime struct {
 	meta     sync.Mutex
 	ready    map[session.ID]bool
 	throttle map[fanoutThrottleKey]fanoutThrottle
+	stops    map[fanoutThrottleKey]pendingStop
 	// relocated records the sim tick of the last accepted
 	// post-death teleport per entity (spec §9.5.1l L5):
 	// movement events at or before that tick predate the
@@ -207,6 +209,7 @@ func NewFanoutRuntime(presence *PresenceRegistry, sessions *session.Registry, so
 		done:      make(chan struct{}),
 		ready:     make(map[session.ID]bool),
 		throttle:  make(map[fanoutThrottleKey]fanoutThrottle),
+		stops:     make(map[fanoutThrottleKey]pendingStop),
 		relocated: make(map[sim.EntityID]uint32),
 	}
 	r.wg.Add(1)
@@ -276,6 +279,7 @@ func (r *FanoutRuntime) ForgetSession(sid session.ID) {
 	for k := range r.throttle {
 		if k.sid == sid {
 			delete(r.throttle, k)
+			delete(r.stops, k)
 		}
 	}
 }
@@ -315,14 +319,6 @@ func (r *FanoutRuntime) readySubset(ids []session.ID) []session.ID {
 	return out
 }
 
-// getThrottle loads one visibility-epoch throttle entry.
-func (r *FanoutRuntime) getThrottle(k fanoutThrottleKey) (fanoutThrottle, bool) {
-	r.meta.Lock()
-	defer r.meta.Unlock()
-	th, ok := r.throttle[k]
-	return th, ok
-}
-
 // setThrottle stores one visibility-epoch throttle entry.
 func (r *FanoutRuntime) setThrottle(k fanoutThrottleKey, th fanoutThrottle) {
 	r.meta.Lock()
@@ -335,6 +331,7 @@ func (r *FanoutRuntime) deleteThrottle(k fanoutThrottleKey) {
 	r.meta.Lock()
 	defer r.meta.Unlock()
 	delete(r.throttle, k)
+	delete(r.stops, k)
 }
 
 // clearThrottleFor removes every throttle entry scoped to sid or to
@@ -345,6 +342,7 @@ func (r *FanoutRuntime) clearThrottleFor(sid session.ID, entity sim.EntityID) {
 	for k := range r.throttle {
 		if k.sid == sid || k.entity == entity {
 			delete(r.throttle, k)
+			delete(r.stops, k)
 		}
 	}
 }
@@ -465,6 +463,8 @@ func (r *FanoutRuntime) dispatch(ev fanoutEvent) {
 		r.handleAppearance(ev.entity, ev.appearance)
 	case fanoutMovement:
 		r.handleMovement(ev.update)
+	case fanoutMovementTick:
+		r.flushStops(ev.update.Tick)
 	case fanoutBootstrap:
 		err = r.handleBootstrap(ev.sid)
 	case fanoutRemove:
@@ -764,7 +764,7 @@ func (r *FanoutRuntime) sendMove(sid session.ID, u sim.MovementUpdate, isOwner b
 		return
 	}
 	key := fanoutThrottleKey{sid: sid, entity: u.EntityID}
-	if th, ok := r.getThrottle(key); ok && th.sent && u.Tick-th.last < r.stride {
+	if r.throttled(key, h, u) {
 		return
 	}
 	wire, err := WirePosition(u.Position)

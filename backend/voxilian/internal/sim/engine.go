@@ -380,6 +380,9 @@ func (e *Engine) Step() {
 	if len(e.hunts) > 0 {
 		e.stepHunts()
 	}
+	if sink, ok := e.movement.(MovementTickSink); ok {
+		sink.OnMovementTick(tick)
+	}
 }
 
 // stepEntity runs one entity's movement phase and reports its

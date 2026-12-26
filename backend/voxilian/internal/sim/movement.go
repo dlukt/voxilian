@@ -146,6 +146,13 @@ type MovementSink interface {
 	OnMovement(MovementUpdate)
 }
 
+// MovementTickSink optionally receives one nonblocking notification
+// after movement, even on a tick with no new inputs. Network consumers
+// use it to release final samples held by their own rate limits.
+type MovementTickSink interface {
+	OnMovementTick(tick uint32)
+}
+
 // MovementAnomalyKind names the defensive tripwire violation.
 type MovementAnomalyKind string
 
