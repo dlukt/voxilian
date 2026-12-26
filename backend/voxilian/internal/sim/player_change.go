@@ -208,6 +208,7 @@ func (e *Engine) FinishPlayerChange(token ChangeToken, outcome ChangeOutcome) (P
 		return PlayerView{}, ErrStaleChange
 	}
 	ent.change = nil
+	e.validateTrade(ent.id)
 	if changed && e.progression.Changed != nil {
 		e.progression.Changed(ent.view())
 	}

@@ -21,6 +21,7 @@ type TransferReceipt struct {
 	GroundRevision int64
 }
 type pendingTransfer struct {
+	trade  *exchange
 	plan   itemPlan
 	routes []CrossCellOp
 }
@@ -198,11 +199,19 @@ func (e *Engine) FinishTransfer(r TransferReceipt, outcome ChangeOutcome) error 
 	}
 	for _, op := range t.routes {
 		if ent, err := e.registry.lookup(op.Target); err == nil {
+			e.validateTrade(ent.id)
 			if outcome == ChangeCommitted && e.refresh != nil {
 				e.refresh(ent.view())
 			}
 			e.applyCredits(ent)
 		}
+	}
+	if t.trade != nil {
+		stage := TradeCanceled
+		if outcome == ChangeCommitted {
+			stage = TradeCompleted
+		}
+		e.publishTrade(t.trade, stage)
 	}
 	return nil
 }

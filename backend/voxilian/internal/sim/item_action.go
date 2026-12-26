@@ -15,6 +15,7 @@ const (
 	UnpackItem
 	GiveItem
 	EquipItem
+	TradeItem
 )
 
 type ItemAction struct {

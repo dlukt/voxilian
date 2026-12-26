@@ -302,6 +302,7 @@ func (e *Engine) PlayerBeginDeathPersistence(id EntityID) (DeathAttemptToken, er
 	}
 	ent.deathEpoch++
 	ent.lifeState = PlayerLifeDeathPersisting
+	e.cancelTrade(id)
 	token := DeathAttemptToken{
 		EntityID:    ent.id,
 		CharacterID: ent.characterID,

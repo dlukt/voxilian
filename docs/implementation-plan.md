@@ -758,7 +758,7 @@ Exit: bestiary live with spawners, AI timers, caster mobs, loot rolls.
 
 Exit: atomic player trade + bank/vault with ledger audit; race tests green.
 
-- [ ] **M8-T1a** Owner offer, counter, confirmation and cancellation.
+- [x] **M8-T1a** Owner offer, counter, confirmation and cancellation.
   Verify quantity, contact, ownership, race and lifecycle gates (§9.8.2).
 - [ ] **M8-T1b** PG18 atomic exchange with audit, protected-item checks,
   conflicts and whole-transaction rollback. Exercise contested roots.

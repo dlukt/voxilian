@@ -44,6 +44,7 @@ type EngineConfig struct {
 // Movement, Anomaly, Vitals, and Death MAY be nil, which selects an
 // internal no-op (output observers must never stall the sim owner).
 type EngineDeps struct {
+	TradeEvents  func(TradeEvent)
 	Container    func(int32) bool
 	OperationIDs *OpIDGenerator
 	MobKills     MobKillReserve
@@ -91,6 +92,9 @@ type EngineDeps struct {
 // background ticker. The owner explicitly drives simulation with Run
 // (production) or Step (tests); both execute the SAME step core.
 type Engine struct {
+	tradeEvents   func(TradeEvent)
+	trades        map[EntityID]*exchange
+	tradeRevision uint64
 	transfers     map[OpID]*pendingTransfer
 	container     func(int32) bool
 	elapsedTicks  uint64
@@ -150,6 +154,7 @@ func NewEngine(cfg EngineConfig, deps EngineDeps) (*Engine, error) {
 		return nil, fmt.Errorf("%w: nil run gate", ErrInvalidConfig)
 	}
 	return &Engine{
+		tradeEvents:  deps.TradeEvents,
 		container:    deps.Container,
 		operations:   deps.OperationIDs,
 		mobKills:     deps.MobKills,
@@ -288,6 +293,7 @@ func (e *Engine) Step() {
 	if len(e.walls) > 0 {
 		e.stepWalls(tick)
 	}
+	e.stepTrades()
 }
 
 // stepEntity runs one entity's movement phase and reports its
@@ -657,6 +663,7 @@ func (e *Engine) RemoveEntity(id EntityID) error {
 	}
 	err := e.registry.RemoveEntity(id)
 	if err == nil {
+		e.cancelTrade(id)
 		delete(e.walls, id)
 		if ent != nil && ent.mob != nil {
 			e.retireMob(ent)
@@ -684,7 +691,11 @@ func (e *Engine) SetPosition(id EntityID, pos world.Vec3) error {
 			}
 		}
 	}
-	return e.registry.SetPosition(id, pos)
+	err := e.registry.SetPosition(id, pos)
+	if err == nil {
+		e.validateTrade(id)
+	}
+	return err
 }
 
 // Entity returns an immutable snapshot copy.
