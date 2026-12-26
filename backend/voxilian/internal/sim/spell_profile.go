@@ -4,6 +4,8 @@ package sim
 // An unimplemented effect must never arm cooldowns or take payment.
 func (s SpellProfile) Executable() bool {
 	switch s.Effect {
+	case "breath_of_life", "relay":
+		return true
 	case "hospice", "major_heal":
 		return true
 	case "heal", "touch", "attack", "drain", "illusion", "blink", "earthquake", "fire_wall",
@@ -21,7 +23,7 @@ func KnownSpellEffect(effect string) bool {
 	}
 	switch effect {
 	case "animate", "anonymity", "antimagic_aura", "apparition", "armor_of_gort", "artifice",
-		"bait", "bless", "blind", "blood_inheritance", "bond", "bramble_wall", "breath_of_life",
+		"bait", "bless", "blind", "blood_inheritance", "bond", "bramble_wall",
 		"brittle", "civility", "cloak", "conciliation", "create_food", "create_weapon",
 		"crystalize_mana", "cure_disease", "cure_poison", "curse_weapon", "darkness", "dazzle",
 		"death_link", "defile", "deflect", "dement", "denial", "detect_evil", "detect_good",
@@ -34,7 +36,7 @@ func KnownSpellEffect(effect string) bool {
 		"magic_shield", "mana_bomb", "mana_convergence", "mana_focus",
 		"mark_of_dishonor", "martyrs_battleground", "melancholy", "mend", "mirth", "morph",
 		"mystic_touch", "night_vision", "nodeburst", "poison_fog", "portal_of_life",
-		"profane_resonance", "purge", "purify", "qorbane", "reflection", "rejuvenate", "relay",
+		"profane_resonance", "purge", "purify", "qorbane", "reflection", "rejuvenate",
 		"remove_curse", "rescue", "resist_acid", "resist_cold", "resist_fire", "resist_magic",
 		"resist_poison", "resist_shock", "restorate", "reveal", "ring_of_flames",
 		"sacred_resonance", "sandstorm", "seance", "seduce", "shadow_form", "shadow_rift",

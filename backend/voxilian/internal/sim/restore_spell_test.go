@@ -81,3 +81,125 @@ func TestHealNeedsMissingHealthAtAdmissionAndRelease(t *testing.T) {
 		}
 	}
 }
+
+func TestSpellTransfersAtCellBoundary(t *testing.T) {
+	for _, tc := range []struct {
+		effect string
+		id     uint16
+	}{{"breath_of_life", 148}, {"relay", 158}} {
+		for _, mode := range []string{"commit", "aborted", "no route", "changed target", "self"} {
+			t.Run(tc.effect+"/"+mode, func(t *testing.T) {
+				s := restoreProfile(tc.effect, tc.id)
+				e, a := casterFixture(t, 0, s)
+				b := fighter(t, e, 2, world.Vec3{X: -1}, 40, PlayerDurableState{Karma: 80})
+				if mode == "self" {
+					if _, err := e.BeginCast(a, a, s.ID); !errors.Is(err, ErrActionDenied) {
+						t.Fatal(err)
+					}
+					return
+				}
+				if mode == "no route" {
+					e.operations, _ = NewOpIDGenerator(1, func() int64 { return OpIDEpochUnixMillis - 1 })
+				}
+				plan, err := e.BeginCast(a, b, s.ID)
+				if err != nil || !plan.Roll.Success || plan.Power != 42 {
+					t.Fatal(plan, err)
+				}
+				outcome := ChangeCommitted
+				if mode == "aborted" {
+					outcome = ChangeAborted
+				}
+				if mode == "changed target" {
+					if s.ID == 148 {
+						_, _, _ = e.PlayerGainHealthOvercap(b, 20)
+					} else {
+						_, _ = e.PlayerApplyExertion(b, -500000, false)
+					}
+				}
+				before, _, _ := e.PlayerVitalsOf(b)
+				if _, err = e.FinishPlayerChange(plan.Change.Token, outcome); err != nil {
+					t.Fatal(err)
+				}
+				av, _, _ := e.PlayerVitalsOf(a)
+				bv, _, _ := e.PlayerVitalsOf(b)
+				if mode != "commit" {
+					if av.HP != 40 || av.Vigor != 100 || bv != before {
+						t.Fatalf("unexpected transfer %+v %+v", av, bv)
+					}
+				} else if s.ID == 148 {
+					if av.HP != 10 || bv.HP != 60 {
+						t.Fatalf("breath %d/%d", av.HP, bv.HP)
+					}
+				} else if av.Vigor != 58 || bv.Vigor != 152 || bv.Exertion != -5000 {
+					t.Fatalf("relay %+v %+v", av, bv)
+				}
+				if _, err = e.FinishPlayerChange(plan.Change.Token, outcome); !errors.Is(err, ErrStaleChange) {
+					t.Fatal("transfer replay", err)
+				}
+			})
+		}
+	}
+}
+
+func TestSpellTransferBoundaries(t *testing.T) {
+	for _, tc := range []struct {
+		effect  string
+		id      uint16
+		prepare func(*Engine, EntityID, EntityID)
+	}{
+		{"breath_of_life", 148, func(e *Engine, a, b EntityID) { _, _, _ = e.PlayerLoseHealth(a, 30, false) }},
+		{"breath_of_life", 148, func(e *Engine, a, b EntityID) { _, _, _ = e.PlayerGainHealthOvercap(b, 20) }},
+		{"relay", 158, func(e *Engine, a, b EntityID) { _, _ = e.PlayerApplyExertion(a, 850000, false) }},
+		{"relay", 158, func(e *Engine, a, b EntityID) { _, _ = e.PlayerApplyExertion(b, -500000, false) }},
+		{"relay", 158, func(e *Engine, a, b EntityID) {
+			p, _ := e.registry.lookup(b)
+			p.vitals.RestThreshold = 10
+			p.vitals.WindSeconds = 300
+		}},
+	} {
+		s := restoreProfile(tc.effect, tc.id)
+		e, a := casterFixture(t, 0, s)
+		b := fighter(t, e, 2, world.Vec3{Z: 1}, 40, PlayerDurableState{Karma: 35})
+		tc.prepare(e, a, b)
+		if plan, err := e.BeginCast(a, b, s.ID); !errors.Is(err, ErrActionDenied) || plan.Payment.BeginTrance {
+			t.Fatal(tc.effect, plan, err)
+		}
+	}
+}
+
+func TestBreathOfLifeRecipientCap(t *testing.T) {
+	for _, tc := range []struct {
+		hp, missing, karma int
+		mark               bool
+		give, receive      int
+	}{
+		{100, 0, 80, false, 30, 28},
+		{126, 0, 80, false, 30, 4},
+		{100, 5, 80, true, 30, 5},
+		{100, 0, 80, true, 0, 0},
+		{100, 0, -80, false, 4, 3},
+	} {
+		s := restoreProfile("breath_of_life", 148)
+		e, a := casterFixture(t, 0, s)
+		b := fighter(t, e, 2, world.Vec3{Z: 1}, tc.hp, PlayerDurableState{Karma: int32(tc.karma)})
+		if tc.missing > 0 {
+			_, _, _ = e.PlayerLoseHealth(b, tc.missing, false)
+		}
+		if tc.mark {
+			p, _ := e.registry.lookup(b)
+			p.conditions = map[string]*timedSpell{"mark_of_dishonor": {duration: 20}}
+		}
+		if tc.give == 0 {
+			if _, err := e.BeginCast(a, b, s.ID); !errors.Is(err, ErrActionDenied) {
+				t.Fatal(err)
+			}
+		} else {
+			payNow(t, e, a, b, s.ID)
+		}
+		sender, _, _ := e.PlayerVitalsOf(a)
+		recipient, _, _ := e.PlayerVitalsOf(b)
+		if sender.HP != 40-tc.give || recipient.HP != tc.hp-tc.missing+tc.receive {
+			t.Fatal(tc, sender, recipient)
+		}
+	}
+}

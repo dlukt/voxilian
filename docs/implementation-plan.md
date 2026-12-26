@@ -875,7 +875,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   and a purchase against the shipped catalog.
 - [x] **M9-T14a1** Implement the three healing formulas and full-health
   gate. Check successful, denied and interrupted casts (§9.7.9).
-- [ ] **M9-T14a2** Route Breath of Life and Relay. Cover cap checks,
+- [x] **M9-T14a2** Route Breath of Life and Relay. Cover cap checks,
   failed routing, expiry and competing changes.
 - [ ] **M9-T14a3** Add timed personal effects, cancellation and Mana
   Focus. Check transaction, wrap, handoff and death boundaries.

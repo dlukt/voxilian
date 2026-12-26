@@ -79,18 +79,19 @@ type entity struct {
 	killCredits   []KillCredit
 	contributors  []creditRecipient
 
-	hold      *timedSpell
-	touch     *timedSpell
-	illusions []timedSpell
-	hasCast   bool
-	lastCast  uint32
-	trance    *pendingCast
-	hasSwung  bool
-	lastSwing uint32
-	id        EntityID
-	position  world.Vec3
-	cell      world.CellCoord
-	history   *positionHistory
+	conditions map[string]*timedSpell
+	hold       *timedSpell
+	touch      *timedSpell
+	illusions  []timedSpell
+	hasCast    bool
+	lastCast   uint32
+	trance     *pendingCast
+	hasSwung   bool
+	lastSwing  uint32
+	id         EntityID
+	position   world.Vec3
+	cell       world.CellCoord
+	history    *positionHistory
 
 	// generation is the ownership epoch generation (spec §5.4.1):
 	// reserved 0 is never stored on a live entity.
@@ -281,4 +282,12 @@ func (e *entity) snapshot() EntitySnapshot {
 		OwnershipGeneration:   e.generation,
 		IsPlayer:              e.isPlayer,
 	}
+}
+
+func (p *entity) condition(key string, tick uint32) *timedSpell {
+	c := p.conditions[key]
+	if c != nil && c.duration != 0 && tick-c.start >= c.duration {
+		return nil
+	}
+	return c
 }

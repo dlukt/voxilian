@@ -203,7 +203,7 @@ func (e *Engine) BeginCast(source, target EntityID, id uint16) (CastPlan, error)
 	if err != nil {
 		return plan, err
 	}
-	check, err := e.spellTarget(a, b, s)
+	check, err := e.spellTarget(a, b, s, power)
 	if err != nil {
 		return plan, err
 	}

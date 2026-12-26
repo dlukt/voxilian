@@ -34,3 +34,80 @@ func (e *Engine) healPlayer(a, b *entity, c *pendingCast) error {
 		return err
 	})
 }
+
+// A transfer is computed from both current residents. No side can become
+// visible if authorization, calculation or delivery fails.
+type vitalTransfer struct {
+	sender, receiver PlayerVitals
+	effect           CombatEffect
+	gain             int
+}
+
+func (e *Engine) planVitalTransfer(a, b *entity, effect string, power int) (vitalTransfer, error) {
+	var plan vitalTransfer
+	if a == b || b.mob != nil || a.mob != nil || power < 1 || power > 99 {
+		return plan, ErrActionDenied
+	}
+	from, to := a.vitals, b.vitals
+	var err error
+	switch effect {
+	case "breath_of_life":
+		ceiling := min(to.MaxHP, 130)
+		if b.condition("mark_of_dishonor", e.CurrentTick()) == nil {
+			ceiling = min(130, 3*ceiling/2)
+		}
+		if from.HP <= 10 || to.HP >= ceiling {
+			return plan, ErrActionDenied
+		}
+		percent := min(80, max(10, int(b.durable.Karma)))
+		// HP is not bounded above. Scale the quotient and remainder
+		// separately, and saturate the gain before the recipient cap.
+		cost := min(from.HP-10, from.HP/100*percent+(from.HP%100)*percent/100)
+		gain := min(ceiling-to.HP, int(satMul(int64(cost), int64(75+power/2))/100))
+		if gain == 0 {
+			return plan, ErrActionDenied
+		}
+		plan.sender, _, err = LoseHealth(from, cost, false)
+		if err != nil {
+			return plan, err
+		}
+		plan.receiver, plan.gain, err = GainHealthOvercap(to, gain)
+		plan.effect = EffectHeal
+	case "relay":
+		if from.Vigor <= 15 || to.Vigor >= 150 || to.WindSeconds != 0 {
+			return plan, ErrActionDenied
+		}
+		units := int64(min(power, from.Vigor-10, 150-to.Vigor))
+		plan.sender, err = ApplyExertion(from, units*ExertionPerVigor, false)
+		if err != nil {
+			return plan, err
+		}
+		plan.sender, _, err = a.windBoost(plan.sender)
+		if err != nil {
+			return plan, err
+		}
+		plan.receiver, err = ApplyExertion(to, -units*ExertionPerVigor*5/4, false)
+		plan.effect = EffectCastResolved
+		plan.gain = plan.receiver.Vigor - to.Vigor
+	default:
+		return plan, ErrActionDenied
+	}
+	return plan, err
+}
+
+func (e *Engine) transferVitals(a, b *entity, c *pendingCast) error {
+	return e.routeEffect(a, b, func(target *entity) error {
+		plan, err := e.planVitalTransfer(a, target, c.spell.Effect, c.power)
+		if err != nil {
+			return err
+		}
+		e.commitRuntimeVitals(a, plan.sender, "spell transfer sender")
+		e.commitRuntimeVitals(target, plan.receiver, "spell transfer recipient")
+		if plan.effect == EffectHeal {
+			e.reconcileHealth(a, e.CurrentTick())
+			e.reconcileHealth(target, e.CurrentTick())
+		}
+		e.combatEffect(plan.effect, a.id, target, c.spell.ID, plan.gain)
+		return nil
+	})
+}

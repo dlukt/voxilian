@@ -16,11 +16,15 @@ func (s SpellProfile) selfCast() bool {
 	return false
 }
 
-func (e *Engine) spellTarget(a, b *entity, s SpellProfile) (TargetResolution, error) {
+func (e *Engine) spellTarget(a, b *entity, s SpellProfile, power int) (TargetResolution, error) {
 	if b.mob != nil && (s.Effect != "attack" && s.Effect != "drain" && s.Effect != "illusion" || !s.Harmful) {
 		return TargetResolution{}, ErrActionDenied
 	}
 	switch s.Effect {
+	case "breath_of_life", "relay":
+		if _, err := e.planVitalTransfer(a, b, s.Effect, power); err != nil || s.Harmful {
+			return TargetResolution{}, ErrActionDenied
+		}
 	case "heal", "hospice", "major_heal":
 		if s.Harmful || s.Target == "player" && b.vitals.HP >= b.vitals.MaxHP {
 			return TargetResolution{}, ErrActionDenied
