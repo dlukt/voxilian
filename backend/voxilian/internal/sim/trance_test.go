@@ -85,7 +85,8 @@ func TestCommittedTranceLifetime(t *testing.T) {
 			}
 			if mode == "complete" || mode == "instant" {
 				v, _, _ := e.PlayerVitalsOf(target)
-				if v.HP != 34 || len(events) != 2 || events[1].Effect != EffectHeal || events[1].Target != target {
+				// A neutral recipient gains 1 + (42+1)/20.
+				if v.HP != 33 || len(events) != 2 || events[1].Effect != EffectHeal || events[1].Target != target {
 					t.Fatalf("healing %+v events %+v", v, events)
 				}
 			}

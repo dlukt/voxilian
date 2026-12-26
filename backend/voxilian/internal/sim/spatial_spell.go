@@ -20,6 +20,12 @@ func (e *Engine) spellTarget(a, b *entity, s SpellProfile) (TargetResolution, er
 	if b.mob != nil && (s.Effect != "attack" && s.Effect != "drain" && s.Effect != "illusion" || !s.Harmful) {
 		return TargetResolution{}, ErrActionDenied
 	}
+	switch s.Effect {
+	case "heal", "hospice", "major_heal":
+		if s.Harmful || s.Target == "player" && b.vitals.HP >= b.vitals.MaxHP {
+			return TargetResolution{}, ErrActionDenied
+		}
+	}
 	if s.Effect == "forget" && (!s.Harmful || !e.canForget(b)) {
 		return TargetResolution{}, ErrActionDenied
 	}

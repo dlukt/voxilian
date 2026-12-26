@@ -873,7 +873,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   complete school and skill eligibility checks.
 - [x] **M9-T12b** Vendor inventories and prices, plus live 220 delivery
   and a purchase against the shipped catalog.
-- [ ] **M9-T14a1** Implement the three healing formulas and full-health
+- [x] **M9-T14a1** Implement the three healing formulas and full-health
   gate. Check successful, denied and interrupted casts (§9.7.9).
 - [ ] **M9-T14a2** Route Breath of Life and Relay. Cover cap checks,
   failed routing, expiry and competing changes.

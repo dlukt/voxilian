@@ -266,7 +266,18 @@ func expectDenial(t *testing.T, attacker *wsRecorder, n int, code uint16) {
 }
 
 func TestScriptedDuelWebSocketPG(t *testing.T) {
-	gme := newPairGame(t)
+	gme := newPairGameWithEquipment(t, false, func(c *store.NewCharacter) {
+		// Minor Heal is only legal on an injured character.
+		v, err := sim.NewPlayerVitals(int(c.Mysticism))
+		if err != nil {
+			t.Fatal(err)
+		}
+		v.HP -= 6
+		c.Vitals, err = json.Marshal(v)
+		if err != nil {
+			t.Fatal(err)
+		}
+	})
 	ctx := t.Context()
 	attacker, victim := gme.attacker, gme.victim
 	left, right, target, advance := gme.left, gme.right, gme.target, gme.advance

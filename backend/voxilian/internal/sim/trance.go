@@ -99,7 +99,8 @@ func (e *Engine) resolvePaidSpell(a, b *entity, c *pendingCast) error {
 		return e.earthquake(a, c)
 	case "fire_wall", "lightning_wall", "illusion_wall":
 		return e.castWall(a, c)
-	case "heal":
+	case "heal", "hospice", "major_heal":
+		return e.healPlayer(a, b, c)
 	case "attack", "drain":
 		return e.attackSpell(a, b, c)
 	case "touch":
@@ -109,17 +110,4 @@ func (e *Engine) resolvePaidSpell(a, b *entity, c *pendingCast) error {
 	default:
 		return ErrActionDenied
 	}
-	roll, err := rollBounded(e.rng, s.Min, s.Max)
-	if err != nil {
-		return err
-	}
-	heal := max(0, roll+(c.power+1)/20+int(a.durable.Karma)/20)
-	return e.routeEffect(a, b, func(b *entity) error {
-		_, gained, err := e.PlayerGainHealthNormal(b.id, heal)
-		if err != nil {
-			return err
-		}
-		e.combatEffect(EffectHeal, a.id, b, s.ID, gained)
-		return nil
-	})
 }
