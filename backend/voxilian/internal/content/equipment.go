@@ -86,6 +86,6 @@ func (c *Catalog) Equipment(protoID int32) (sim.Equipment, bool) {
 		Kind: kind, Slot: row.Slot, Family: sim.WeaponFamily(row.Family), Quality: sim.WeaponQuality(row.Quality),
 		Proficiency: row.Proficiency, Ranged: row.Proficiency == 456, Range: min(row.Range, 96),
 		Defense: row.Defense, Reduction: row.Reduction, SpellMod: row.SpellMod,
-		AlwaysReduce: row.Record.Key == "soldier_shield", Resists: entries,
+		AlwaysReduce: row.Record.Key == "soldier_shield", ReagentRing: row.Record.Key == "reagent_ring", Resists: entries,
 	}, true
 }

@@ -100,3 +100,21 @@ func TestManifestRejectsInvalidInput(t *testing.T) {
 		t.Fatal("empty catalog")
 	}
 }
+
+func TestCastProfile(t *testing.T) {
+	c, err := content.Load("../../seed")
+	if err != nil {
+		t.Fatal(err)
+	}
+	p, ok := c.SpellProfile(2)
+	if !ok || p.ID != 2 || p.Mana != 3 || p.CastMS != 600 || p.School != 1 || p.Effect != "heal" || len(p.Reagents) != 1 || p.Reagents[0].ProtoID != 4 {
+		t.Fatalf("profile %+v", p)
+	}
+	p.Reagents[0].Qty = 0
+	if again, _ := c.SpellProfile(2); again.Reagents[0].Qty != 1 {
+		t.Fatal("mutable reagents")
+	}
+	if _, ok := c.SpellProfile(0); ok {
+		t.Fatal("unknown ID")
+	}
+}

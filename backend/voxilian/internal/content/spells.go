@@ -1,0 +1,27 @@
+package content
+
+import (
+	"maps"
+	"slices"
+
+	"github.com/dlukt/voxilian/internal/sim"
+)
+
+// SpellProfile returns a detached, deterministic cast description. The
+// school IDs stay in wire order until sim maps them to its karma domain.
+func (c *Catalog) SpellProfile(id uint16) (sim.SpellProfile, bool) {
+	row, ok := c.spells[id]
+	if !ok {
+		return sim.SpellProfile{}, false
+	}
+	p := sim.SpellProfile{
+		ID: id, School: int(row.Ability.School), Level: int(row.Ability.Level),
+		Mana: int(row.Mana), Exertion: int(row.Ability.Exertion), CastMS: int(row.CastMS), MinHP: int(row.MinHP),
+		Range: row.Range, Min: row.Min, Max: row.Max, Duration: row.Duration,
+		Harmful: row.Harmful, Outlaw: row.Outlaw, Effect: row.Effect, Damage: spellTags[row.Damage],
+	}
+	for _, proto := range slices.Sorted(maps.Keys(row.Reagents)) {
+		p.Reagents = append(p.Reagents, sim.ReagentCost{ProtoID: int32(proto), Qty: int32(row.Reagents[proto])})
+	}
+	return p, true
+}
