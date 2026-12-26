@@ -1,4 +1,4 @@
-# Voxilian Backend — Implementation Plan (v1.91)
+# Voxilian Backend — Implementation Plan (v1.92)
 
 > Source of truth for WHAT: `docs/backend-spec.md` (v0.4.37).
 > This file is the WHAT-ORDER + WHO-DOES-IT tracker.
@@ -1016,8 +1016,10 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   queue saturation. Include initial creature traits in WorldEvent.
 - [x] **M9-T14d3iiiB** Project cues on existing handles during entry,
   movement, expiry and observer changes. Test audience isolation.
-- [ ] **M9-T14d3iv** Recover character display names for spoken spell
-  targets. Resolve Seance from confirmed murders with Cloak checks.
+- [ ] **M9-T14d3ivA** Recover public character names for spoken spell
+  targets. Use normalized exact matches and reject ambiguity.
+- [ ] **M9-T14d3ivB** Resolve Seance from confirmed murders with
+  Cloak checks and cached false readings.
 - [ ] **M9-T14d3v** Attach Hunt to a prism, a named live target and
   the final contributors. Notify on cell changes and teardown.
 - [ ] **M9-T14d4** Resolve denial, disguises, Feign Death and Dispel
