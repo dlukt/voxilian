@@ -61,7 +61,7 @@ func (e *Engine) mobSpellAllowed(a, b *entity, s SpellProfile) bool {
 	case "forget":
 		return e.canForget(b)
 	case "purge":
-		return b.touch != nil
+		return len(b.dispellable(false, e.CurrentTick())) != 0
 	}
 	return false
 }
@@ -131,12 +131,6 @@ func (e *Engine) releaseMobCast(a *entity, tick uint32) {
 		if n, err = rollBounded(e.rng, s.Min, s.Max); err == nil {
 			e.healMob(a, a.id, s.ID, n)
 		}
-	case "purge":
-		err = e.routeEffect(a, b, func(target *entity) error {
-			target.touch = nil
-			e.combatEffect(EffectCastResolved, a.id, target, s.ID, 0)
-			return nil
-		})
 	default:
 		err = e.resolvePaidSpell(a, b, c)
 	}

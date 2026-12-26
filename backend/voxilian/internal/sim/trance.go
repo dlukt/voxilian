@@ -95,6 +95,8 @@ func (e *Engine) stepTrance(a *entity, tick uint32) {
 func (e *Engine) resolvePaidSpell(a, b *entity, c *pendingCast) error {
 	s := c.spell
 	switch s.Effect {
+	case "purge", "purify":
+		return e.dispel(a, b, c)
 	case "cure_poison", "cure_disease":
 		return e.cure(a, b, c)
 	case "resist_poison":

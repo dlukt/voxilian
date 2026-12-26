@@ -24,6 +24,11 @@ func (e *Engine) spellTarget(a, b *entity, s SpellProfile, power int) (TargetRes
 		return TargetResolution{}, ErrActionDenied
 	}
 	switch s.Effect {
+	case "purify", "purge":
+		negative := s.Effect == "purify"
+		if negative != (a == b) || negative == s.Harmful || len(b.dispellable(negative, e.CurrentTick())) == 0 {
+			return TargetResolution{}, ErrActionDenied
+		}
 	case "cure_poison", "cure_disease":
 		if s.Harmful || !b.needsCure(s.Effect, e.CurrentTick()) {
 			return TargetResolution{}, ErrActionDenied

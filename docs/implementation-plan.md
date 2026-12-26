@@ -885,7 +885,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   Test nonlethal poison pulses and reversible combat penalties.
 - [x] **M9-T14a4iii** Implement Resist Poison, Cure Poison and Cure
   Disease. Check partial reduction, immunity and original expiry.
-- [ ] **M9-T14a5** Integrate Purify and Purge with the shared status
+- [x] **M9-T14a5** Integrate Purify and Purge with the shared status
   rules for players and enemy casters. Item curses belong to T14e.
 - [ ] **M9-T14b** Defenses, debuffs and movement or attack controls.
   Apply to mob and player targets where appropriate.

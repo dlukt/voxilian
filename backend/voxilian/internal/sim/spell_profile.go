@@ -4,6 +4,8 @@ package sim
 // An unimplemented effect must never arm cooldowns or take payment.
 func (s SpellProfile) Executable() bool {
 	switch s.Effect {
+	case "purge", "purify":
+		return true
 	case "cure_poison", "cure_disease", "resist_poison":
 		return true
 	case "mana_focus":
@@ -40,7 +42,7 @@ func KnownSpellEffect(effect string) bool {
 		"magic_shield", "mana_bomb", "mana_convergence",
 		"mark_of_dishonor", "martyrs_battleground", "melancholy", "mend", "mirth", "morph",
 		"mystic_touch", "night_vision", "nodeburst", "poison_fog", "portal_of_life",
-		"profane_resonance", "purge", "purify", "qorbane", "reflection", "rejuvenate",
+		"profane_resonance", "qorbane", "reflection", "rejuvenate",
 		"remove_curse", "rescue", "resist_acid", "resist_cold", "resist_fire", "resist_magic",
 		"resist_shock", "restorate", "reveal", "ring_of_flames",
 		"sacred_resonance", "sandstorm", "seance", "seduce", "shadow_form", "shadow_rift",
