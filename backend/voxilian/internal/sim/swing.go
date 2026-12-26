@@ -25,7 +25,7 @@ func (l loadout) stroke(attacker *entity) stroke {
 	}
 	w := l.weapon
 	if w.Ranged {
-		return stroke{425, w.Proficiency, 90, attacker.combat.Aim, w.Range, StandardSwingExertionCost, ResistWeaponPierce | ResistWeaponNonMagic}
+		return stroke{425, w.Proficiency, 90, attacker.combat.Aim, w.Range, StandardSwingExertionCost, ResistanceTag(l.ammo.Attack.Weapon)}
 	}
 	tag := [...]ResistanceTag{ResistWeaponBludgeon, ResistWeaponThrust, ResistWeaponSlash}[w.Family] | ResistWeaponNonMagic
 	if w.Quality == WeaponQualityNerudite {
@@ -34,10 +34,12 @@ func (l loadout) stroke(attacker *entity) stroke {
 	return stroke{421, w.Proficiency, 80, attacker.combat.Might, w.Range, StandardSwingExertionCost, tag}
 }
 
-func (e *Engine) rollWeapon(l loadout, a *entity, s stroke) (int, error) {
+func (e *Engine) rollWeapon(l loadout, a, b *entity, s stroke) (int, error) {
 	var base int
 	var err error
-	if l.armed {
+	if l.weapon.Ranged {
+		base, err = projectileBase(e.rng, l.weapon, l.ammo, b.mob != nil && b.mob.slot.profile.Flags&MobUndead != 0)
+	} else if l.armed {
 		base, err = RollWeaponBase(e.rng, l.weapon.Family, l.weapon.Quality)
 	} else {
 		base, err = rollBounded(e.rng, 1, 4)
@@ -73,7 +75,8 @@ func (e *Engine) prepareSwing(source, target EntityID) (SwingResult, error) {
 	if err != nil {
 		return result, err
 	}
-	if attack.weapon.NoDamage && a.touch == nil {
+	// Ranged attacks must enter through an ammunition debit.
+	if (attack.weapon.NoDamage || attack.weapon.Ranged) && a.touch == nil {
 		return result, ErrActionDenied
 	}
 	s := attack.stroke(a)
@@ -146,10 +149,12 @@ func (e *Engine) prepareSwing(source, target EntityID) (SwingResult, error) {
 		result.Raw, err = a.touch.touchDamage(e.rng, karma, undead)
 		sig.Spell = uint32(ResistSpellAll | a.touch.spell.Damage)
 	} else {
-		if attack.weapon.Attack != (DamageSignature{}) {
+		if attack.weapon.Ranged {
+			sig = attack.ammo.Attack
+		} else if attack.weapon.Attack != (DamageSignature{}) {
 			sig = attack.weapon.Attack
 		}
-		result.Raw, err = e.rollWeapon(attack, a, s)
+		result.Raw, err = e.rollWeapon(attack, a, b, s)
 	}
 	if err != nil {
 		return result, err

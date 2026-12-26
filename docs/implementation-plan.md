@@ -850,7 +850,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   and combat accessories. Verify source modifiers and live loadouts.
 - [x] **M9-T13b3** Seed consumables, food, containers and other
   suppliers of the loot and vendor references before M9-T9.
-- [ ] **M9-T13c1** Resolve the quiver, ammo signatures, range, wear
+- [x] **M9-T13c1** Resolve the quiver, ammo signatures, range, wear
   modifiers, damage rolls and melee or ranged defense differences.
 - [ ] **M9-T13c2** Admit a ranged swing using the owner debit path.
   Handle misses, movement, exhaustion, abort and replay (§8.2.4).

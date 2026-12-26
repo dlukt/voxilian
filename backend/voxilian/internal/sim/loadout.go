@@ -50,6 +50,8 @@ type bonuses struct {
 	Damage int `json:"damage"`
 }
 type loadout struct {
+	ammoItem                                   PlayerInventoryItemState
+	ammo                                       Equipment
 	weaponItem                                 PlayerInventoryItemState
 	ringID                                     int64
 	armed, shield                              bool
@@ -81,10 +83,15 @@ func (e *Engine) loadout(p *entity) (loadout, error) {
 		seen[item.Slot] = true
 		if gear.ReagentRing && gear.Slot == "ring" {
 			result.ringID = item.ID
-		} else if item.Qty != 1 {
+		} else if item.Qty != 1 && gear.Kind != EquipAmmo {
 			return loadout{}, ErrActionDenied
 		}
 		switch gear.Kind {
+		case EquipAmmo:
+			if item.Slot != "quiver" || gear.Ammo == 0 {
+				return loadout{}, ErrActionDenied
+			}
+			result.ammoItem, result.ammo = item, gear
 		case EquipWeapon:
 			result.weaponItem = item
 			if result.armed {
@@ -94,23 +101,31 @@ func (e *Engine) loadout(p *entity) (loadout, error) {
 			if err := json.Unmarshal(item.Enchants, &enchant); err != nil {
 				return loadout{}, ErrActionDenied
 			}
-			hit, err := WeaponHitModifier(gear.Family, gear.Quality, enchant.Hit)
-			if err != nil {
-				return loadout{}, err
-			}
-			family, _ := WeaponFamilyStatsOf(gear.Family)
-			quality, _ := WeaponQualityModsOf(gear.Quality)
-			if gear.Range == 0 {
-				gear.Range = family.Range + quality.RangeMod
+			if gear.Ranged {
+				if gear.InitialHits < 1 || item.Hits < 0 || gear.Ammo == 0 || gear.HitMod < 0 || gear.HitMod > 1000 {
+					return loadout{}, ErrActionDenied
+				}
+				durability := min(item.Hits, gear.InitialHits)
+				result.hitMod += enchant.Hit + int(int64(gear.HitMod)*int64(durability)/int64(gear.InitialHits))
+			} else {
+				hit, err := WeaponHitModifier(gear.Family, gear.Quality, enchant.Hit)
+				if err != nil {
+					return loadout{}, err
+				}
+				family, _ := WeaponFamilyStatsOf(gear.Family)
+				quality, _ := WeaponQualityModsOf(gear.Quality)
+				if gear.Range == 0 {
+					gear.Range = family.Range + quality.RangeMod
+				}
+				result.hitMod += hit
+				result.spellMod += family.SpellMod + quality.SpellMod
 			}
 			if gear.Range < 1 || gear.Range > 96 {
 				return loadout{}, ErrActionDenied
 			}
 			result.armed = true
 			result.weapon = gear
-			result.hitMod += hit
 			result.damageBonus += enchant.Damage
-			result.spellMod += family.SpellMod + quality.SpellMod
 		case EquipArmor:
 			result.hitMod += gear.HitMod
 			result.damageBonus += gear.DamageMod
@@ -138,7 +153,7 @@ func (e *Engine) loadout(p *entity) (loadout, error) {
 }
 
 func (l loadout) defenseRating(p *entity, canParry bool) (int, error) {
-	cap := DefenseCapability{HasWeapon: l.armed && p.touch == nil, ParryCostOK: true, AttackCanParry: canParry, HasShield: l.shield, BlockCostOK: true, AttackCanBlock: true, DodgeCostOK: true, AttackCanDodge: true}
+	cap := DefenseCapability{HasWeapon: l.armed && !l.weapon.Ranged && p.touch == nil, ParryCostOK: true, AttackCanParry: canParry, HasShield: l.shield, BlockCostOK: true, AttackCanBlock: true, DodgeCostOK: true, AttackCanDodge: true}
 	parry, err := ResolveParryComponent(p.skill(402), cap)
 	if err != nil {
 		return 0, err

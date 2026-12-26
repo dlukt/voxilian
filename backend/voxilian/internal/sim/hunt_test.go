@@ -19,14 +19,14 @@ func TestHuntWeaponsAndProtection(t *testing.T) {
 		{"mob protection", world.NoMobCombat, "hostile", 1, false},
 		{"safe", world.NoCombat, "hostile", 1, false},
 		{"far", 0, "hostile", 2.01, false},
-		{"ranged", 0, "hostile", 10, true},
+		{"empty quiver", 0, "hostile", 10, false},
 		{"touch", 0, "hostile", 1, true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			gear := func(id int32) (Equipment, bool) {
 				x, ok := testEquipment(id)
-				if tc.name == "ranged" {
-					x.Ranged = true
+				if tc.name == "empty quiver" {
+					x, ok = rangedEquipment(10)
 					x.Range = 10
 				}
 				return x, ok
@@ -70,10 +70,6 @@ func TestHuntWeaponsAndProtection(t *testing.T) {
 			switch tc.name {
 			case "newbie":
 				if r.Raw != 10 || r.Applied != 5 {
-					t.Fatal(r)
-				}
-			case "ranged":
-				if r.Stroke != 425 {
 					t.Fatal(r)
 				}
 			case "touch":
