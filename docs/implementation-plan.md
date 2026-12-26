@@ -1,6 +1,6 @@
-# Voxilian Backend — Implementation Plan (v1.126)
+# Voxilian Backend — Implementation Plan (v1.127)
 
-> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.64).
+> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.65).
 > This file is the WHAT-ORDER + WHO-DOES-IT tracker.
 > If implementation discovers the spec is wrong, change the SPEC first
 > (separate commit), then implement — never silently diverge.
@@ -1365,10 +1365,15 @@ Exit: E2E login → WS → world against configured realm using a headless test 
   backpressured progression, pending penalties and dependent rewards
   without an extra gameplay tick. Retain the recovery fence for any
   unresolved outcome (§9.9.1, §9.9.2, §10).
-- [ ] **R2g** Compose the world and persistence services in one runtime.
-  Install landmarks, content, population, registrations and durable ground.
-  Wire every owner observer, automatic action and death stage. Test both
-  modes and a real PG18 recovery with the production dependencies.
+- [ ] **R2g1** Report unresolved Portal of Life work to the service.
+  Fence the matching victim and prevent repeat cast or late completion.
+  Prove live recovery after a PG conflict without undoing caster cost.
+- [ ] **R2g2** Compose the release world, presence, fanout, simulation,
+  Saver, content and persistence workers. Install population and
+  durable ground before ticks. Exercise real PG18 recovery in both modes.
+- [ ] **R2g3** Connect actor-specific failures, readiness and fatal worker
+  failures to session and service supervision. Verify durable callbacks,
+  bounded metrics, precise disconnects and no owner-thread I/O.
 - [ ] **R2h** Compose the authenticated game edge, admin and all gameplay
   handlers. Exercise the real chain and the streamed, durable lifecycle
   with no fake gateway, presence or player paths (§6–§11).

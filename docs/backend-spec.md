@@ -1,4 +1,4 @@
-# Voxilian Backend SPEC (v0.4.64)
+# Voxilian Backend SPEC (v0.4.65)
 
 > Living backend contract. See [the implementation plan](implementation-plan.md)
 > for verified work, dependencies and release gates. Requirements describe
@@ -15657,6 +15657,15 @@ The production composition must use the following order.
    process failure. A new process reloads only materialized state.
    Never claim successful persistence after an unproven result.
 
+A Portal of Life executor result that proves neither successful
+delivery nor a definitive pre-Store abort must notify the runtime.
+Match victim entity, character and active portal epoch on the owner.
+Keep that attempt locked and fence the victim for §9.9.1 retirement.
+Ignore stale notifications. A late success or abort must not resolve
+a fenced attempt. Do not retry the transaction or undo the caster's
+committed charge. Re-entry recovers the actual pending-death row.
+This is the live-service response to §9.5.1k's unresolved case.
+
 A graceful join runs before executor cancellation. Closing admission
 rejects new reservations and direct submissions. Previously issued
 reservations can still prepare, activate or cancel. An empty queue
@@ -16021,6 +16030,7 @@ give SUB SLOT PROTO QTY
 
 ## 14. Version history
 
+- v0.4.65 — require recovery after an unproven portal commit and plan the live world composition.
 - v0.4.64 — separate persistence admission, in-flight completion and quiescent retries.
 - v0.4.63 — define held owner pulses and distinguish a stalled owner from an intentional pause.
 - v0.4.62 — specify executable startup, bounded shutdown and service settings and split production integration.
