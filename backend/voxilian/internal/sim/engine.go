@@ -406,6 +406,10 @@ func (e *Engine) Step() {
 // history is appended by the Step caller AFTER this returns, so the
 // sample always sees the final authoritative position of the tick.
 func (e *Engine) stepEntity(ent *entity, tick uint32) (MovementUpdate, bool) {
+	if e.observed.mode == stepWalking && e.graceMoveError(ent, tick) != nil {
+		e.clearMotion(ent, ent.position)
+		return MovementUpdate{}, false
+	}
 	if ent.hold != nil && !ent.heldAt(tick) {
 		ent.hold = nil
 	}
@@ -634,7 +638,20 @@ func (e *Engine) observe(a MovementAnomaly) {
 // Owner-local: call only from the sim owner goroutine (Run/Step) or
 // in Step-driven tests. Concurrent gateway callers use EnqueueMove.
 func (e *Engine) SubmitMove(id EntityID, intent MoveIntent) (MoveDisposition, error) {
+	e.syncPolicy()
+	return e.submitMove(id, intent)
+}
+
+// Mailbox execution already sampled the policy for this command.
+func (e *Engine) submitMove(id EntityID, intent MoveIntent) (MoveDisposition, error) {
+	mode := e.observed.mode
+	if mode == stepHeld {
+		return MoveAccepted, ErrPersistenceUnavailable
+	}
 	if rec, ok := e.registry.migrations[id]; ok {
+		if mode == stepWalking {
+			return MoveAccepted, ErrPersistenceUnavailable
+		}
 		// A locked migrating player rejects before any queue
 		// mutation or frontier advance (spec §9.5.1f).
 		if rec.entity.isPlayer && rec.entity.lifeState != PlayerLifeAlive {
@@ -648,6 +665,11 @@ func (e *Engine) SubmitMove(id EntityID, intent MoveIntent) (MoveDisposition, er
 	ent, err := e.registry.lookup(id)
 	if err != nil {
 		return MoveAccepted, err
+	}
+	if mode == stepWalking {
+		if err := e.graceMoveError(ent, e.gameTick()); err != nil {
+			return MoveAccepted, err
+		}
 	}
 	if ent.mob != nil {
 		return MoveAccepted, ErrActionDenied

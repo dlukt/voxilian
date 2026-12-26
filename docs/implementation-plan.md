@@ -1505,7 +1505,7 @@ Exit: E2E login → WS → world against configured realm using a headless test 
 - [x] **R4d4** Clear motion on owner policy transitions before accepting
   new controls or stepping. Preserve sequence frontiers and reset
   parked controls. Exercise lost grace windows and rollback.
-- [ ] **R4d5** Enforce walking eligibility at both input and consumption.
+- [x] **R4d5** Enforce walking eligibility at both input and consumption.
   Test death, writes, trades, holds, spells and occupied players. Reject
   unavailable moves without consuming the sequence.
 - [ ] **R4d6** Share collision, movement and handoff with walking. Deny

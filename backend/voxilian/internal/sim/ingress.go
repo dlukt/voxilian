@@ -118,7 +118,7 @@ type ingressMove struct {
 }
 
 func (c ingressMove) execute(e *Engine) {
-	disp, err := e.SubmitMove(c.id, c.intent)
+	disp, err := e.submitMove(c.id, c.intent)
 	c.res <- ingressMoveResult{disp: disp, err: err}
 }
 

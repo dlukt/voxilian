@@ -136,3 +136,89 @@ func TestWalkingParkedControl(t *testing.T) {
 		})
 	}
 }
+
+func TestWalkingEligibility(t *testing.T) {
+	for _, state := range []string{"dead", "zero hp", "pending death", "penalty", "portal", "write", "recovery", "rest", "trade", "trance", "channel", "hold", "web", "fade", "focus", "rescue"} {
+		t.Run(state, func(t *testing.T) {
+			gate := &walkingPolicy{mode: stepWalking}
+			e := mustEngine(t, 20, EngineDeps{RNG: newTestRNG(4), Clock: newManualClock(), Policy: gate.read})
+			id := personalPlayer(t, e, 60)
+			p := entOf(t, e, id)
+			want := ErrPersistenceUnavailable
+			switch state {
+			case "dead":
+				p.lifeState = PlayerLifeAwaitingRespawn
+				want = ErrPlayerNotAlive
+			case "zero hp":
+				p.vitals.HP = 0
+			case "pending death":
+				p.pendingDeath = &PendingDeathRuntime{}
+			case "penalty":
+				p.penaltyAttempt = &penaltyAttemptState{}
+			case "portal":
+				p.portalInFlight = true
+			case "write":
+				if _, err := p.holdChange(p.view(), 0, nil); err != nil {
+					t.Fatal(err)
+				}
+			case "recovery":
+				p.recoveryRequired = true
+			case "rest":
+				if err := e.PlayerStartResting(id); err != nil {
+					t.Fatal(err)
+				}
+			case "trade":
+				e.trades = map[EntityID]*exchange{id: {}}
+			case "trance":
+				p.trance = &pendingCast{}
+			case "channel":
+				e.areas.sources = map[EntityID][]*areaSpell{id: {{period: 1}}}
+			case "hold":
+				p.hold = &timedSpell{duration: 10}
+			case "web":
+				p.conditions = map[string]*timedSpell{"spider_web": {duration: 10}}
+			case "fade":
+				p.conditions = map[string]*timedSpell{"fade": {duration: 10}}
+			case "focus":
+				p.conditions = map[string]*timedSpell{"mana_focus": {duration: 10}}
+			case "rescue":
+				p.rescueDue = 10
+			}
+			before := p.snapshot()
+			if _, err := sendControl(e, id, MoveIntent{InputSeq: 1, HeldDirs: MoveDirRight}); !errors.Is(err, want) {
+				t.Fatal(err)
+			}
+			if p.hasAccepted || p.hasPending || p.snapshot() != before {
+				t.Fatal(p.snapshot())
+			}
+		})
+	}
+}
+
+func TestWalkingRechecksAtConsumption(t *testing.T) {
+	gate := &walkingPolicy{mode: stepWalking}
+	e := mustEngine(t, 20, EngineDeps{RNG: newTestRNG(4), Clock: newManualClock(), Policy: gate.read})
+	id := personalPlayer(t, e, 60)
+	p := entOf(t, e, id)
+	before := p.snapshot()
+	walkControl(t, e, id, 1, MoveDirRight)
+	if err := e.PlayerStartResting(id); err != nil {
+		t.Fatal(err)
+	}
+	e.runPulse()
+	if p.snapshot() != before || p.hasPending || !p.restArmed {
+		t.Fatal("moved or canceled rest", p.snapshot())
+	}
+	if err := e.PlayerStopResting(id); err != nil {
+		t.Fatal(err)
+	}
+	e.runPulse()
+	if p.snapshot() != before {
+		t.Fatal("replayed blocked input", p.snapshot())
+	}
+	walkControl(t, e, id, 2, MoveDirRight)
+	e.runPulse()
+	if p.lastProcessedSeq != 2 || p.position.X <= before.Position.X {
+		t.Fatal("ignored valid move", p.snapshot())
+	}
+}
