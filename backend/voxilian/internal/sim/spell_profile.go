@@ -4,6 +4,8 @@ package sim
 // An unimplemented effect must never arm cooldowns or take payment.
 func (s SpellProfile) Executable() bool {
 	switch s.Effect {
+	case "cure_poison", "cure_disease", "resist_poison":
+		return true
 	case "mana_focus":
 		return true
 	case "breath_of_life", "relay":
@@ -27,7 +29,7 @@ func KnownSpellEffect(effect string) bool {
 	case "animate", "anonymity", "antimagic_aura", "apparition", "armor_of_gort", "artifice",
 		"bait", "bless", "blind", "blood_inheritance", "bond", "bramble_wall",
 		"brittle", "civility", "cloak", "conciliation", "create_food", "create_weapon",
-		"crystalize_mana", "cure_disease", "cure_poison", "curse_weapon", "darkness", "dazzle",
+		"crystalize_mana", "curse_weapon", "darkness", "dazzle",
 		"death_link", "defile", "deflect", "dement", "denial", "detect_evil", "detect_good",
 		"detect_invisible", "discordance", "disharmony", "dispel_illusion", "distill",
 		"eagle_eyes", "eavesdrop", "elusion", "enchant_weapon", "enfeeble", "evil_twin", "fade",
@@ -40,7 +42,7 @@ func KnownSpellEffect(effect string) bool {
 		"mystic_touch", "night_vision", "nodeburst", "poison_fog", "portal_of_life",
 		"profane_resonance", "purge", "purify", "qorbane", "reflection", "rejuvenate",
 		"remove_curse", "rescue", "resist_acid", "resist_cold", "resist_fire", "resist_magic",
-		"resist_poison", "resist_shock", "restorate", "reveal", "ring_of_flames",
+		"resist_shock", "restorate", "reveal", "ring_of_flames",
 		"sacred_resonance", "sandstorm", "seance", "seduce", "shadow_form", "shadow_rift",
 		"shalillebane", "shatter", "shatterlock", "shroud", "silence", "spellbane", "spider_web",
 		"spiritual_hammer", "spore_burst", "summon_cow", "super_strength", "swap", "sweep",

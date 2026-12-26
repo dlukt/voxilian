@@ -24,6 +24,14 @@ func (e *Engine) spellTarget(a, b *entity, s SpellProfile, power int) (TargetRes
 		return TargetResolution{}, ErrActionDenied
 	}
 	switch s.Effect {
+	case "cure_poison", "cure_disease":
+		if s.Harmful || !b.needsCure(s.Effect, e.CurrentTick()) {
+			return TargetResolution{}, ErrActionDenied
+		}
+	case "resist_poison":
+		if s.Harmful || b.condition(s.Effect, e.CurrentTick()) != nil {
+			return TargetResolution{}, ErrActionDenied
+		}
 	case "mana_focus":
 		if a != b || s.Harmful || a.condition(s.Effect, e.CurrentTick()) != nil {
 			return TargetResolution{}, ErrActionDenied

@@ -95,6 +95,14 @@ func (e *Engine) stepTrance(a *entity, tick uint32) {
 func (e *Engine) resolvePaidSpell(a, b *entity, c *pendingCast) error {
 	s := c.spell
 	switch s.Effect {
+	case "cure_poison", "cure_disease":
+		return e.cure(a, b, c)
+	case "resist_poison":
+		ms, err := rollBounded(e.rng, 450000, 900000)
+		if err != nil {
+			return err
+		}
+		return e.enchant(a, b, c, ms, min(99, max(10, c.power)))
 	case "mana_focus":
 		return e.enchant(a, b, c, 0, c.power)
 	case "forget":
