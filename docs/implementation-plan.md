@@ -1,6 +1,6 @@
-# Voxilian Backend — Implementation Plan (v1.116)
+# Voxilian Backend — Implementation Plan (v1.117)
 
-> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.55).
+> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.56).
 > This file is the WHAT-ORDER + WHO-DOES-IT tracker.
 > If implementation discovers the spec is wrong, change the SPEC first
 > (separate commit), then implement — never silently diverge.
@@ -1246,9 +1246,15 @@ Exit: both `classic` (starter region) and `procedural` (seeded) playable; portal
 - [x] **M10-T4diii** Verify physical ready ordering, failure and
   catch-up with the real baseline over WebSockets in both world modes
   (§4.6, §7.3.5).
-- [ ] **M10-T4e** Send live full-cell snapshots on coverage changes and
-  reconcile departures using the same handles. Keep combat and
-  movement working with entering and exiting cells (§4.6, §7.4).
+- [ ] **M10-T4ei** Admit full 203s for newly entered cells. Preserve
+  existing handles and introduce new subjects and shops once. Cover
+  canonical order, departures and failure before publication (§4.6).
+- [ ] **M10-T4eii** Wire coverage changes to movement and relocation.
+  Order concurrent lifecycle and combat events with introductions,
+  force remapped positions and test retained movement (§4.6, §7.4).
+- [ ] **M10-T4eiii** Exercise contiguous crossings, rapid remaps,
+  respawn and combat over the live world transport. Verify ordering
+  under concurrent publication and teardown (§4.6, §7.4).
 - [ ] **M10-T4f** Stream entering classic chunks with bounded session
   state, cancel obsolete coverage and drain on teardown. Check slow
   viewers, rapid swaps, respawn and reconnect (§4.6, §7.1).

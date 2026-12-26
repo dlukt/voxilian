@@ -1,4 +1,4 @@
-# Voxilian Backend SPEC (v0.4.55)
+# Voxilian Backend SPEC (v0.4.56)
 
 > Living backend contract. See [the implementation plan](implementation-plan.md)
 > for verified work, dependencies and release gates. Requirements describe
@@ -3499,11 +3499,17 @@ invariant; no client data). The controlled-entity reverse index
 cell change runs `UpdateCenter(owner, newCell)` BEFORE new viewer
 computation so owner AOI follows authoritative position, while a
 same-cell move causes no subscription churn. The owner's full
-visible set then reconciles against the NEW 49-cell desired set
-(desired-but-invisible → 204, visible-but-undesired → 206 with the
-OLD handle captured before `HideVisible`, intersection retained,
-own always retained; cell crossings are 32 m-apart, so full-set
-rebuild stays deterministic and PG-free). Movement-driven viewer
+visible set then reconciles against the new, district-filtered
+coverage (at most 49 cells). Retain the intersection, including
+the owner. Send 206 with the old handle captured before
+`HideVisible` for departures. In streamed worlds (§4.6) introduce
+each newly subscribed cell with a full 203 including any retained
+handles in that cell. Reserve new handles privately, admit the 203
+before exposing new mappings to other producers, then send the
+initial visual stats and 220 as applicable. Never duplicate that
+introduction with 204. Use 204 for new subjects on retained cells
+and for non-streamed sessions. All changes remain deterministic
+and PG-free. Movement-driven viewer
 reconciliation uses ready Subscribers(newCell) vs ready
 Viewers(entity) with the same 204/206/retain rules (owner included
 via its center update). The update that creates visibility sends NO
@@ -3568,6 +3574,13 @@ via tick stride `max(1, (tickHz+9)/10)` (20→2, 60→6, 120→12,
 arithmetic. A 204 does not count as a 205 (first later update may
 still 205); epochs reset on handle retirement; the owner obeys the
 same 10 Hz cap with cumulative anchors across skipped ticks.
+Discontinuous remaps (gates, spell teleports and respawns) cancel
+stale queued motion and force a fresh position as in §9.5.1l L5.
+An ordinary crossing retains the usual rate cap. Serialize the
+public membership changes caused by movement, relocation and
+object lifecycle with dependent combat effects. Use only bounded,
+nonblocking outbound admission in these operations. Never wait for
+a physical write, a terrain sender or storage during a transition.
 
 #### 7.4.6 Lifecycle with fanout
 
@@ -15684,6 +15697,7 @@ Use the player's own handle as the source for private 209 replies.
 
 ## 14. Version history
 
+- v0.4.56 — clarify live cell introductions and movement ordering for streamed worlds.
 - v0.4.55 — specify staged entry, reliable world streaming, paced terrain and catch-up.
 - v0.4.54 — pin procedural terrain v1 and its cross-engine parity checks.
 - v0.4.53 — specify the Western Vaults, continuous gate traversal and district visibility.
