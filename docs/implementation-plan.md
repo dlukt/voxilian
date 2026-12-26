@@ -735,7 +735,7 @@ Exit: bestiary live with spawners, AI timers, caster mobs, loot rolls.
   snapshots as their direct inventory and ground roots (§9.8.1).
 - [x] **M7-T4a2** Maintain validated, detached contents in owner views and
   remove descendants with dropped roots during player death.
-- [ ] **M7-T4a3a** Load, transfer and retire all reachable registrations.
+- [x] **M7-T4a3a** Load, transfer and retire all reachable registrations.
   Verify recovery, player death and re-admission against PG18.
 - [ ] **M7-T4a3b** Publish private 211 trees and invalidate stale handles
   on 206, including nested descendants and multi-frame ordering.

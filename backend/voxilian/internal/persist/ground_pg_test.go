@@ -148,11 +148,11 @@ func TestDeathPublishesMaterializedGroundPG(t *testing.T) {
 				if err := restart.LoadGround(ctx, time.Unix(now, 0)); err != nil {
 					t.Fatal(err)
 				}
-				if restartSaver.TrackedCount() != 2 {
+				if restartSaver.TrackedCount() != 3 {
 					t.Fatalf("restart ground items=%d", restartSaver.TrackedCount())
 				}
 			}
-			if stale && saver.TrackedCount() != 0 || !stale && saver.TrackedCount() != 2 {
+			if stale && saver.TrackedCount() != 0 || !stale && saver.TrackedCount() != 3 {
 				t.Fatalf("keys after logout %d", saver.TrackedCount())
 			}
 		})

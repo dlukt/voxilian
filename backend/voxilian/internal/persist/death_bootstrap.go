@@ -157,6 +157,7 @@ func mapBootstrap(rec store.PlayerBootstrapRecoverySnapshot, characterID int64) 
 			"persist: player bootstrap character %d pending: %w", characterID, err)
 	}
 	return sim.PlayerRecoveryBootstrap{
+		Contents:      mapContents(rec.Contents),
 		CharacterID:   sim.CharacterID(characterID),
 		Position:      pos,
 		Vitals:        vitals,
@@ -170,4 +171,13 @@ func mapBootstrap(rec store.PlayerBootstrapRecoverySnapshot, characterID int64) 
 		Durable: durable,
 		Pending: pending,
 	}, nil
+}
+
+func mapContents(rows []store.ContainedItem) []sim.ContainedItem {
+	var contents []sim.ContainedItem
+	for _, c := range rows {
+		it := c.Item
+		contents = append(contents, sim.ContainedItem{RootID: c.RootID, ParentID: c.ParentID, Item: sim.PlayerInventoryItemState{ID: it.ID, ProtoID: it.ProtoID, Qty: it.Qty, Hits: it.Hits, Slot: it.Slot, Enchants: append([]byte(nil), it.Enchants...)}})
+	}
+	return contents
 }

@@ -18,7 +18,7 @@ func groundPosition(p store.GroundPosition) world.Vec3 {
 func groundObjects(g store.GroundSnapshot) []sim.GroundObject {
 	objects := make([]sim.GroundObject, 0, len(g.Items)+len(g.Corpses)+len(g.Mobs))
 	for _, i := range g.Items {
-		o := sim.GroundObject{Kind: sim.KindGroundItem, ID: i.ID, Revision: i.Revision, Position: groundPosition(i.Position), Victim: sim.CharacterID(i.VictimID),
+		o := sim.GroundObject{Contents: mapContents(i.Contents), Kind: sim.KindGroundItem, ID: i.ID, Revision: i.Revision, Position: groundPosition(i.Position), Victim: sim.CharacterID(i.VictimID),
 			Item: sim.PlayerInventoryItemState{ID: i.ID, ProtoID: i.ProtoID, Qty: i.Qty, Hits: i.Hits, Enchants: i.Enchants}}
 		if !i.ProtectedUntil.IsZero() {
 			o.ProtectedUntil = i.ProtectedUntil.Unix()
@@ -55,6 +55,13 @@ func (p *Players) LoadGround(ctx context.Context, now time.Time) error {
 			return err
 		}
 		keys = append(keys, key)
+		for _, c := range i.Contents {
+			child := deathItemKey(c.Item.ID)
+			if err = p.saver.Track(child, c.Item.Revision); err != nil {
+				return err
+			}
+			keys = append(keys, child)
+		}
 	}
 	err = p.engine.InstallGround(groundObjects(g))
 	return err
@@ -92,6 +99,11 @@ func (p *Players) MaterializeDeath(ctx context.Context, req store.DeathEntryRequ
 	g.Corpses = slices.DeleteFunc(g.Corpses, func(c store.GroundCorpse) bool { return c.VictimID != id || c.CreatedAt.Unix() != req.DeathTimeSeconds })
 	if len(g.Items) != len(dropped) || len(g.Corpses) != 1 {
 		return fmt.Errorf("persist: missing committed death placements for character %d", id)
+	}
+	for _, item := range g.Items {
+		for _, c := range item.Contents {
+			dropped[c.Item.ID] = true
+		}
 	}
 	// Retain dropped keys in the Saver, but no longer retire them at
 	// character logout. No owner can take them before publication.

@@ -57,13 +57,18 @@ func (p *Players) LoadPlayerBootstrap(ctx context.Context, id int64) (sim.Player
 	if err != nil {
 		return sim.PlayerRecoveryBootstrap{}, err
 	}
-	keys := make([]sim.AggregateKey, 0, 1+len(rec.Items))
+	items := make([]store.PlayerBootstrapItemSnapshot, 0, len(rec.Items)+len(rec.Contents))
+	items = append(items, rec.Items...)
+	for _, c := range rec.Contents {
+		items = append(items, c.Item)
+	}
+	keys := make([]sim.AggregateKey, 0, 1+len(items))
 	key := deathCharacterKey(id)
 	if err := p.saver.Track(key, rec.ExpectedRevision); err != nil {
 		return sim.PlayerRecoveryBootstrap{}, err
 	}
 	keys = append(keys, key)
-	for _, it := range rec.Items {
+	for _, it := range items {
 		key = deathItemKey(it.ID)
 		if err := p.saver.Track(key, it.Revision); err != nil {
 			for _, added := range keys {

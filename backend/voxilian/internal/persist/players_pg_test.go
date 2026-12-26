@@ -18,7 +18,11 @@ func TestPlayerUseAndReloadPG(t *testing.T) {
 		t.Fatal(err)
 	}
 	cid := pgAccountChar(t, q, "consumption", "Hungry")
-	apple, _ := pgBootstrapState(t, ctx, pool, cid)
+	apple, bag := pgBootstrapState(t, ctx, pool, cid)
+	// The food stack is consumable. Keep the fixture gem inside the other root.
+	if _, err := pool.Exec(ctx, "UPDATE item_locations SET container_item_id=$1 WHERE kind=4 AND container_item_id=$2", bag, apple); err != nil {
+		t.Fatal(err)
+	}
 	if _, err := pool.Exec(ctx, "UPDATE characters SET might=11,intellect=12,stamina=13,agility=14,mysticism=15,aim=16 WHERE id=$1", cid); err != nil {
 		t.Fatal(err)
 	}
@@ -38,7 +42,10 @@ func TestPlayerUseAndReloadPG(t *testing.T) {
 	if boot.Combat != (sim.CombatAttributes{Might: 11, Intellect: 12, Agility: 14, Aim: 16}) || boot.RuntimeInputs.EffectiveStamina != 13 || boot.RuntimeInputs.EffectiveMysticism != 15 {
 		t.Fatalf("recovered attributes: %+v %+v", boot.Combat, boot.RuntimeInputs)
 	}
-	if saver.TrackedCount() != 3 {
+	if len(boot.Contents) != 1 || boot.Contents[0].RootID != bag || boot.Contents[0].Item.ProtoID != 1003 {
+		t.Fatal(boot.Contents)
+	}
+	if saver.TrackedCount() != 4 {
 		t.Fatalf("registered %d roots", saver.TrackedCount())
 	}
 	snap, err := e.AddPlayerEntityWithRecovery(boot)
@@ -79,7 +86,7 @@ func TestPlayerUseAndReloadPG(t *testing.T) {
 		t.Fatal("leaked tracked roots")
 	}
 	reread, err := service.LoadPlayerBootstrap(ctx, cid)
-	if err != nil || reread.Vitals != applied.Status.Vitals || reread.Durable.Items[0].Qty != 2 {
+	if err != nil || len(reread.Contents) != 1 || reread.Contents[0].Item.ID != boot.Contents[0].Item.ID || reread.Vitals != applied.Status.Vitals || reread.Durable.Items[0].Qty != 2 {
 		t.Fatalf("reconnect: %+v %v", reread, err)
 	}
 	snap, err = e.EnqueueAddPlayerEntityWithRecovery(ctx, reread)
