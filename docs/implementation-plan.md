@@ -1,4 +1,4 @@
-# Voxilian Backend — Implementation Plan (v1.97)
+# Voxilian Backend — Implementation Plan (v1.98)
 
 > Source of truth for WHAT: `docs/backend-spec.md` (v0.4.39).
 > This file is the WHAT-ORDER + WHO-DOES-IT tracker.
@@ -1047,8 +1047,10 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   through prism settlement (§9.7.29).
 - [x] **M9-T14d5ii** Implement controlled movement and combat.
   Verify player safety, owner attribution and monster targets.
-- [ ] **M9-T14d5iii** Mirror combat and release Reflection and Evil
-  Twin. Verify mana deadlines, targeting and cleanup.
+- [ ] **M9-T14d5iiiA** Project player copies with live melee and
+  defense ratings, independent health and timed owner mana costs.
+- [ ] **M9-T14d5iiiB** Resolve Reflection and Evil Twin eligibility,
+  crowd limits, redirection and target cleanup.
 - [ ] **M9-T14d5iv** Select and bind Apparitions, including
   weighted fallback and valid player or monster targets.
 - [ ] **M9-T14d5v** Support Seduce against eligible creatures and
