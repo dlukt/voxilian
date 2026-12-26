@@ -3,7 +3,7 @@ version = 1
 min = [-576, -1, -256]
 max = [576, 15, 256]
 floor = "grass"
-layers = ["coast", "roads", "saltwind", "settlements", "wilds"]
+layers = ["coast", "roads", "saltwind", "settlements", "wilds", "nodes"]
 home = "saltwind"
 underworld = [512, 0, 0]
 
@@ -104,3 +104,52 @@ flags = ["kill_zone"]
 min = [-110, -1, -97]
 max = [-78, 15, -65]
 flags = ["arena", "safe_death"]
+
+[node.greenbank]
+id = 1
+position = [62, 0, 12]
+
+[node.east_bank]
+id = 2
+position = [113, 0, -32]
+
+[node.victory]
+id = 4
+position = [87, 0, 123]
+
+[node.badlands]
+id = 8
+position = [166, 0, 143]
+
+[node.orc_vault]
+id = 16
+position = [-367, 0, -36]
+
+[node.marsh]
+id = 32
+position = [34, 0, 214]
+
+[node.ice]
+id = 64
+position = [257, 0, -166]
+
+[node.bone_crypt]
+id = 128
+position = [-417, 0, -183]
+
+[node.pine_hollow]
+id = 256
+position = [-149, 0, 126]
+
+[node.fey]
+id = 512
+position = [-103, 0, 159]
+
+[node.queen]
+id = 2048
+position = [-390, 0, 106]
+
+[node.avar]
+id = 4096
+position = [287, 0, -25]
+alignment = 1

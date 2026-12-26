@@ -1187,7 +1187,7 @@ Exit: both `classic` (starter region) and `procedural` (seeded) playable; portal
 - [x] **M10-T2aii** Author Saltwind, the starter belt, coast, forest,
   island and six public settlements. Verify spawn, shop and trial
   positions, starter protections and routes (§4.2, §8.2).
-- [ ] **M10-T2aiii** Install the 12 non-guest nodes from world data,
+- [x] **M10-T2aiii** Install the 12 non-guest nodes from world data,
   including the dungeon nodes. Validate legal placement, activation
   and travel sites (§4.2, §9.7).
 - [ ] **M10-T2aiv** Resolve live rest recovery on the owner, including
