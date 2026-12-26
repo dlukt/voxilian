@@ -1,6 +1,6 @@
-# Voxilian Backend — Implementation Plan (v1.101)
+# Voxilian Backend — Implementation Plan (v1.102)
 
-> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.42).
+> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.43).
 > This file is the WHAT-ORDER + WHO-DOES-IT tracker.
 > If implementation discovers the spec is wrong, change the SPEC first
 > (separate commit), then implement — never silently diverge.
@@ -1088,8 +1088,15 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   including durability, attack bonus and confirmed expiry.
 - [x] **M9-T14e2v** Verify seeded creation, consumption and weapon
   expiry with the running owner and PostgreSQL.
-- [ ] **M9-T14e3** Implement Distill, Crystalize Mana and the live
-  consumption path for created potions and crystals.
+- [ ] **M9-T14e3i** Bind unique potion recipes to spell keys and
+  add the mana crystal as a non-vendor prototype.
+- [ ] **M9-T14e3ii** Resolve Distill via the paid speech prompt,
+  scaled reagent debits and labelled potion issue.
+- [ ] **M9-T14e3iii** Add Crystalize Mana as a paid song with
+  atomic periodic charges and strict direct ownership.
+- [ ] **M9-T14e3iv** Implement confirmed crystal consumption and test
+  both forms of alchemy through real seed and PostgreSQL. Route
+  distilled potion consumption through the shared item path in e7.
 - [ ] **M9-T14e4** Implement private equipment targeting, enchantment
   timers, identification, concealment, repair and weapon effects.
 - [ ] **M9-T14e5** Implement Remove Curse, Brittle, Shatter and Swap.

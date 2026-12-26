@@ -1,4 +1,4 @@
-# Voxilian Backend SPEC (v0.4.42)
+# Voxilian Backend SPEC (v0.4.43)
 
 > Living backend contract. See [the implementation plan](implementation-plan.md)
 > for verified work, dependencies and release gates. Requirements describe
@@ -14701,6 +14701,46 @@ direct pack stack (§9.7.31) with no practice until acknowledged.
   trade cannot postpone expiry. A transfer committed across a
   deadline subjects the recipient to the same guard.
 
+#### 9.7.33 Distill and Crystalize Mana (M9-T14e3)
+
+Use the supplied Distill, CrystalizeMana and ManaCrystal rules.
+Only verified catalog links may select a product. Use the same
+spell-bearing potion identity for Distill and §9.3a.16 item use.
+Reserve 3060 for the mana crystal, with no sale or loot source.
+Use opcode 105 kind 1 for both kinds of product. Distilled and
+pre-existing potions use the same dispatcher in M9-T14e7.
+
+* Distill 159 is a non-song self cast. After normal confirmed payment
+  prompt privately for one spell key, accepting spaces for underscores
+  and ignoring case. Capture one local speech answer for exactly 30
+  seconds regardless of power, then end the trance. Reject timeout,
+  interruption, unknown or unlearned spell and missing potion recipe.
+  Following SomethingSaidDuringTrance, the d100 must strictly **exceed**
+  the known target spell ability. Do not reverse this test.
+* Multiply the recipe spell's reagent amounts by
+  8 − clamp(floor(p/20),1,4). Select direct pack stacks in ID order
+  without a substitute. Require all amounts. The labelled product
+  records maker, Distill skill and potency. Start at
+  clamp(floor(target ability × (skill+1)/100),20,99), subtract
+  max(0,15 × target level − (base max HP − 20)), add a uniform
+  integer from −20 to floor(p/10) and clamp to 5..99. No spoilage.
+  Expend ingredients and issue one potion atomically under §9.7.31.
+  Only confirmed creation gives practice. A failed answer cannot
+  refund initial payment or consume ingredients.
+* Crystalize Mana 181 is a Jala song. On each paid one-second pulse
+  charge the caster's single direct crystal, creating it if absent.
+  Add 1 plus 1 if d99 ≤ p. Cap at min(250,floor(1.3 × max mana)).
+  Persist the pulse's two mana cost with the product or modification.
+  Stop on insufficient mana, no room or failed admission. No pulse
+  may mint a crystal or credit mana without a confirmed transfer.
+  Reject duplicate crystals and malformed or foreign charges.
+* Store the maker character and stored mana in instance attributes.
+  Crystals remain in the maker's direct pack through real and feigned
+  death. No drop, container, vault, gift, trade, Swap, Brittle or
+  Shatter. Apply to self only. In one critical debit restore stored
+  mana up to the absolute 250 ceiling and consume the crystal, even
+  if full. Stop a trance only when that debit commits.
+
 ### 9.8 Inventory and economy (M5–M8)
 
 * Every externally referenced object has a typed handle. Sim checks
@@ -15112,6 +15152,7 @@ Use the player's own handle as the source for private 209 replies.
 
 ## 14. Version history
 
+- v0.4.43 — specify distillation recipes and durable mana crystal charges.
 - v0.4.42 — specify creation probabilities and durable temporary equipment lifetimes.
 - v0.4.41 — define critical item changes and divide the remaining spell work.
 - v0.4.40 — specify spell effects on undead and corpses and progression past starting karma.
