@@ -83,7 +83,7 @@ independently buildable. Local commits do not imply release or deployment.
   account changes. Delay transport close in a stress run, then verify
   the graceful and forced drain paths and the full race suite.
 
-- [ ] **V11** Wait for PostgreSQL to finish releasing every session
+- [x] **V11** Wait for PostgreSQL to finish releasing every session
   lock after close in the offline deployment test. Reproduce both
   [seed](https://github.com/dlukt/voxilian/actions/runs/52004311926)
   and [migration](https://github.com/dlukt/voxilian/actions/runs/52004328559)

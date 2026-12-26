@@ -7,6 +7,17 @@ import (
 	"time"
 )
 
+// Closing the client socket does not acknowledge server-side cleanup.
+// Wait on a fresh transaction from the independent control connection.
+// Its exclusive lock ends with this statement. The real operations
+// below still use the same fail-fast path as production.
+func (f *claimFixture) waitRelease(t *testing.T) {
+	t.Helper()
+	if _, err := f.control.Exec(f.ctx, "SELECT pg_advisory_xact_lock(1448627278,1)"); err != nil {
+		t.Fatalf("world lock not released: %v", err)
+	}
+}
+
 func TestReleaseOfflinePG(t *testing.T) {
 	f := newClaimFixture(t)
 	ctx := f.ctx
@@ -32,6 +43,7 @@ func TestReleaseOfflinePG(t *testing.T) {
 		t.Fatal("current schema check", err)
 	}
 	f.first.Close()
+	f.waitRelease(t)
 	if err = seed(); err != nil {
 		t.Fatal(err)
 	}
@@ -59,6 +71,7 @@ func TestReleaseOfflinePG(t *testing.T) {
 		t.Fatalf("pending upgrade while running: %v", err)
 	}
 	f.second.Close()
+	f.waitRelease(t)
 	if err = m.Up(ctx); err != nil {
 		t.Fatal(err)
 	}
@@ -128,15 +141,9 @@ func TestReleaseExcludesClaimPG(t *testing.T) {
 			if err = tx.Rollback(ctx); err != nil {
 				t.Fatal(err)
 			}
-			for {
-				err = f.first.ClaimWorld(ctx)
-				if err == nil {
-					break
-				}
-				if !errors.Is(err, ErrWorldInUse) || ctx.Err() != nil {
-					t.Fatal(err)
-				}
-				time.Sleep(5 * time.Millisecond)
+			f.waitRelease(t)
+			if err = f.first.ClaimWorld(ctx); err != nil {
+				t.Fatal(err)
 			}
 		})
 	}
