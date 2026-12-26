@@ -233,7 +233,7 @@ func (c *Catalog) validateMob(m mob) error {
 		return errors.New("loot requires a table name and entries")
 	}
 	for _, d := range m.Loot {
-		if d.Min < 1 || d.Max < d.Min || d.Chance < 1 || d.Chance > 10000 || c.items[d.Item].Record.ID == 0 {
+		if c.items[d.Item].Record.ID == 0 || d.CoinsByLevel && d.Item != c.creation.Coins {
 			return fmt.Errorf("invalid drop %d", d.Item)
 		}
 	}

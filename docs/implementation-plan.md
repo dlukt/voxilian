@@ -856,7 +856,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   Handle misses, movement, exhaustion, abort and replay (§8.2.4).
 - [x] **M9-T13c3** Exercise a real PG18 ammunition debit and last-arrow
   retirement from a networked player. Verify reload and ledger.
-- [ ] **M9-T9a** Validate shared TIDs including enchantment and
+- [x] **M9-T9a** Validate shared TIDs including enchantment and
   implement level-scaled coin quantities (§8.2.5).
 - [ ] **M9-T9b** Resolve the non-player Slitherbolt for monsters
   and wands, while keeping the player roster closed.

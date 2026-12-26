@@ -134,3 +134,37 @@ func TestServiceCatalog(t *testing.T) {
 		}
 	}
 }
+
+type lootRoll uint64
+
+func (r lootRoll) Uint64() uint64 { return uint64(r) }
+
+func TestSharedTreasure(t *testing.T) {
+	second := strings.NewReplacer("id: 11", "id: 12", "shard_mite", "cave_mite", "level: 40", "level: 45").Replace(creature)
+	for _, change := range [][2]string{{"enchant_strength: 1", "enchant_strength: 3"}, {"enchant_chance: 5", "enchant_chance: 1"}, {"chance: 100}", "chance: 101}"}} {
+		if _, err := content.Load(manifest(t, sample+creature+strings.Replace(second, change[0], change[1], 1))); err == nil {
+			t.Errorf("conflicting TID accepted %s", change[0])
+		}
+	}
+	src := sample + strings.ReplaceAll(creature+second, "item: 1, min: 1, max: 1, chance: 100", "item: 2, coins_by_level: true, chance: 10000")
+	c, err := content.Load(manifest(t, src))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		index int
+		roll  lootRoll
+		want  int32
+	}{{0, 0, 40}, {0, 40, 120}, {1, 0, 44}, {1, 45, 134}} {
+		m := c.Mobs()[tc.index]
+		drops, err := sim.RollLoot(tc.roll, m)
+		if err != nil || len(drops) != 1 || drops[0].ProtoID != 2 || drops[0].Qty != tc.want || drops[0].Strength != 0 {
+			t.Errorf("level %d, roll %d: %+v %v", m.Level, tc.roll, drops, err)
+		}
+	}
+	for _, bad := range []string{"item: 2, min: 1, coins_by_level: true", "item: 3, coins_by_level: true", "item: 2, coins_by_level: false"} {
+		if _, err := content.Load(manifest(t, strings.ReplaceAll(src, "item: 2, coins_by_level: true", bad))); err == nil {
+			t.Errorf("accepted %q", bad)
+		}
+	}
+}

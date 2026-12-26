@@ -42,7 +42,7 @@ func (c *Catalog) profile(m mob) (sim.MobProfile, error) {
 	}
 	for _, row := range m.Loot {
 		it := c.items[row.Item]
-		p.Loot = append(p.Loot, sim.LootEntry{Item: row.Item, Min: row.Min, Max: row.Max, Chance: row.Chance, Hits: it.Hits, Equipment: it.Kind == "weapon" || it.Kind == "armor" || it.Kind == "shield"})
+		p.Loot = append(p.Loot, sim.LootEntry{CoinsByLevel: row.CoinsByLevel, Item: row.Item, Min: row.Min, Max: row.Max, Chance: row.Chance, Hits: it.Hits, Equipment: it.Kind == "weapon" || it.Kind == "armor" || it.Kind == "shield"})
 	}
 	for _, s := range m.Spawns {
 		p.Spawns = append(p.Spawns, sim.SpawnDisc{Center: world.Vec3{X: float64(s.X), Y: float64(s.Y), Z: float64(s.Z)}, Radius: s.Radius, Count: s.Count, Respawn: s.Respawn})
@@ -55,7 +55,7 @@ func (c *Catalog) profile(m mob) (sim.MobProfile, error) {
 }
 
 func (c *Catalog) validatePopulation() error {
-	tids := make(map[string][]drop)
+	tids := make(map[string]mob)
 	slots := 0
 	for _, id := range slices.Sorted(maps.Keys(c.mobs)) {
 		m := c.mobs[id]
@@ -63,10 +63,10 @@ func (c *Catalog) validatePopulation() error {
 			return fmt.Errorf("mob %q: %w", m.Record.Key, err)
 		}
 		if m.LootTID != "" {
-			if other, ok := tids[m.LootTID]; ok && !slices.Equal(other, m.Loot) {
+			if other, ok := tids[m.LootTID]; ok && (other.EnchantChance != m.EnchantChance || other.EnchantStrength != m.EnchantStrength || !slices.Equal(other.Loot, m.Loot)) {
 				return fmt.Errorf("conflicting loot table %q", m.LootTID)
 			}
-			tids[m.LootTID] = m.Loot
+			tids[m.LootTID] = m
 		}
 		for _, s := range m.Spawns {
 			slots += s.Count

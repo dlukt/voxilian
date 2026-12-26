@@ -25,7 +25,17 @@ func (m MobProfile) loot(rng RNG) ([]LootDrop, error) {
 		if chance > entry.Chance {
 			continue
 		}
-		qty, _ := rollBounded(rng, int(entry.Min), int(entry.Max))
+		lo, hi := int(entry.Min), int(entry.Max)
+		if entry.CoinsByLevel {
+			lo, hi = m.Level/2, 3*m.Level/2
+		}
+		qty, err := rollBounded(rng, lo, hi)
+		if err != nil {
+			return nil, err
+		}
+		if entry.CoinsByLevel {
+			qty = 2 * max(1, qty)
+		}
 		drop := LootDrop{ProtoID: int32(entry.Item), Qty: int32(qty), Hits: entry.Hits}
 		if entry.Equipment && m.EnchantChance > 0 {
 			if roll, _ := RollD100(rng); roll <= m.EnchantChance {

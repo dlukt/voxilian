@@ -69,9 +69,10 @@ type listing struct {
 	Qty      uint16
 }
 type drop struct {
-	Item     uint16
-	Min, Max uint16
-	Chance   int
+	CoinsByLevel bool `yaml:"coins_by_level" json:",omitempty"`
+	Item         uint16
+	Min, Max     uint16
+	Chance       int
 }
 type spawn struct {
 	X, Y, Z                int

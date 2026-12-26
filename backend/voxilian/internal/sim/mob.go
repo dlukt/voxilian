@@ -38,6 +38,7 @@ type MobSpell struct {
 	Chance int
 }
 type LootEntry struct {
+	CoinsByLevel   bool
 	Item, Min, Max uint16
 	Chance         int // basis points
 	Hits           int32
@@ -99,7 +100,11 @@ func (m MobProfile) Validate() error {
 		return ErrMobProfile
 	}
 	for _, d := range m.Loot {
-		if d.Item == 0 || d.Min < 1 || d.Max < d.Min || d.Chance < 1 || d.Chance > 10000 || d.Hits < 0 {
+		validQuantity := d.Min > 0 && d.Max >= d.Min
+		if d.CoinsByLevel {
+			validQuantity = d.Min == 0 && d.Max == 0 && !d.Equipment && d.Hits == 0
+		}
+		if d.Item == 0 || !validQuantity || d.Chance < 1 || d.Chance > 10000 || d.Hits < 0 {
 			return ErrMobProfile
 		}
 	}
