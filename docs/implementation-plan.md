@@ -1049,7 +1049,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   Verify player safety, owner attribution and monster targets.
 - [x] **M9-T14d5iiiA** Project player copies with live melee and
   defense ratings, independent health and timed owner mana costs.
-- [ ] **M9-T14d5iiiB** Resolve Reflection and Evil Twin eligibility,
+- [x] **M9-T14d5iiiB** Resolve Reflection and Evil Twin eligibility,
   crowd limits, redirection and target cleanup.
 - [ ] **M9-T14d5iv** Select and bind Apparitions, including
   weighted fallback and valid player or monster targets.

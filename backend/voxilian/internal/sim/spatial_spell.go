@@ -45,6 +45,17 @@ func (e *Engine) spellTarget(a, b *entity, s SpellProfile, power int) (TargetRes
 	}
 	var unlawful bool
 	switch s.Effect {
+	case "reflection", "evil_twin":
+		if s.Effect == "reflection" {
+			if s.Target != "self" || s.Harmful || !PKEligible(a.vitals.BaseMaxHP, a.durable.Flags) {
+				return TargetResolution{}, ErrActionDenied
+			}
+		} else if s.Target != "player" || !s.Harmful || !b.isPlayer || a == b || b.morph(e.CurrentTick()) != nil {
+			return TargetResolution{}, ErrActionDenied
+		}
+		if !e.canSummon(a, copyAt(b, s.Effect, power)) {
+			return TargetResolution{}, ErrActionDenied
+		}
 	case "summon_cow":
 		if s.Harmful || s.Target != "self" || !e.canSummon(a, cowAt(a)) {
 			return TargetResolution{}, ErrActionDenied

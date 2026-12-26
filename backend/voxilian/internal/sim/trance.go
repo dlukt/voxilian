@@ -157,6 +157,8 @@ func (e *Engine) resolvePaidSpell(a, b *entity, c *pendingCast) error {
 		return e.enchant(a, b, c, spec.ms, spec.amount)
 	}
 	switch s.Effect {
+	case "reflection", "evil_twin":
+		return e.summonCopy(a, b, c)
 	case "illusionary_form", "morph":
 		return e.castForm(a, c)
 	case "denial":
