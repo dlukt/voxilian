@@ -5,6 +5,7 @@ import "github.com/dlukt/voxilian/internal/world"
 // KillCredit contains owner facts sampled at defeat. The trigger is a
 // confirmed kill. A miss, failed write or stale completion cannot grant HP.
 type KillCredit struct {
+	KarmaAct                                                        int
 	Level                                                           int
 	Monster, DidDamage, TookDamage, KillingBlow, Dodged, Ineligible bool
 }
@@ -121,6 +122,9 @@ func (e *Engine) recordDefeat(victim *entity, killer EntityID, level int, monste
 			continue
 		}
 		k := KillCredit{Level: level, Monster: monster, DidDamage: true, TookDamage: f&tookDamage != 0, KillingBlow: killer == p.id, Dodged: f&evadedAttack != 0}
+		if k.KillingBlow && (e.collision.VolumeFlagsAt(p.position)|e.collision.VolumeFlagsAt(victim.position))&world.NewbieArea == 0 {
+			k.KarmaAct = -victim.karma()
+		}
 		victim.contributors = append(victim.contributors, creditRecipient{p.id, k})
 		p.killTarget = 0
 	}
@@ -178,15 +182,22 @@ func (e *Engine) applyCredits(p *entity) {
 			continue
 		}
 		state.GainChance = out.GainChance
+		karma := p.durable.Karma
+		delta := k.alignmentChange(karma)
+		if delta != 0 {
+			karma = state.addKarma(karma, delta)
+		}
 		data, err := state.Encode()
 		if err != nil {
 			continue
 		}
-		if out.Gained {
+		if out.Gained || delta != 0 {
 			v := p.view()
-			v.Durable.Advancement = data
+			v.Durable.Karma, v.Durable.Advancement = karma, data
 			v.Status.Vitals = out.Vitals
-			_ = e.submitGain(p, v)
+			if err := e.submitGain(p, v); err == nil && !out.Gained && k.Dodged {
+				p.change.defenseLevel = k.Level
+			}
 		} else {
 			p.durable.Advancement = data
 			if k.Dodged {

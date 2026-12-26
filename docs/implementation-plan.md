@@ -1068,7 +1068,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   together. Prove expiry, stale revisions and duplicate claim rollback.
 - [x] **M9-T14d6v** Cast Animate through corpse settlement and test
   risen ally selection, deadlines, cleanup and neutral reversion.
-- [ ] **M9-T14d6vi** Progress karma on confirmed eligible kills.
+- [x] **M9-T14d6vi** Progress karma on confirmed eligible kills.
   Preserve fractional progress and exercise higher school gates.
 - [ ] **M9-T14d6vii** Cast Defile through corpse settlement. Check
   mana, alignment, recent victims and failure paths.

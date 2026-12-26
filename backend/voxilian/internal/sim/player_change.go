@@ -71,6 +71,7 @@ type PlayerChange struct {
 }
 
 type heldChange struct {
+	defenseLevel  int
 	corpse        EntityID
 	clearForget   bool
 	release       *pendingCast
@@ -226,6 +227,9 @@ func (e *Engine) FinishPlayerChange(token ChangeToken, outcome ChangeOutcome) (P
 	e.validateTrade(ent.id)
 	if changed && e.progression.Changed != nil {
 		e.progression.Changed(ent.view())
+	}
+	if held.defenseLevel > 0 && outcome == ChangeCommitted {
+		e.defensePractice(ent, held.defenseLevel)
 	}
 	if held.release != nil {
 		e.finishRelease(ent, held.release, outcome == ChangeCommitted)
