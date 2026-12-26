@@ -52,6 +52,7 @@ type PlayerBootstrapItemSnapshot struct {
 // character owns no carried inventory (never a partial
 // enumeration: every error returns the zero value).
 type PlayerBootstrapRecoverySnapshot struct {
+	Name             string
 	CharacterID      int64
 	ExpectedRevision int64
 
@@ -178,6 +179,7 @@ func loadPlayerBootstrapRecoveryTx(ctx context.Context, tx pgx.Tx, characterID i
 	}
 	return PlayerBootstrapRecoverySnapshot{
 		CharacterID:      row.ID,
+		Name:             row.Name,
 		ExpectedRevision: row.Revision,
 		Might:            row.Might, Intellect: row.Intellect, Agility: row.Agility, Aim: row.Aim,
 		Stamina:     row.Stamina,

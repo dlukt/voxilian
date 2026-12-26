@@ -90,6 +90,9 @@ func TestLoadPlayerBootstrapRecovery(t *testing.T) {
 	if err != nil {
 		t.Fatalf("LoadPlayerBootstrapRecovery: %v", err)
 	}
+	if got.Name != "BootstrapChar" {
+		t.Fatal(got.Name)
+	}
 	if got.CharacterID != charID {
 		t.Fatalf("char = %d; want %d", got.CharacterID, charID)
 	}

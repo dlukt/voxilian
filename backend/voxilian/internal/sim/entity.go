@@ -135,9 +135,10 @@ type entity struct {
 	// InvalidCharacterID while generic, the bound durable ID while
 	// a player. It rides this SAME entity object through cell
 	// handoff — never removed, recreated, or rebound.
-	isPlayer    bool
-	characterID CharacterID
-	vitals      PlayerVitals
+	isPlayer         bool
+	characterID      CharacterID
+	name, spokenName string
+	vitals           PlayerVitals
 
 	// durable is the complete store-independent durable shadow
 	// (spec §9.5.1g, M5-T5c3c2): the mutable gameplay content not

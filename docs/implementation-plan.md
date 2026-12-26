@@ -1016,7 +1016,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   queue saturation. Include initial creature traits in WorldEvent.
 - [x] **M9-T14d3iiiB** Project cues on existing handles during entry,
   movement, expiry and observer changes. Test audience isolation.
-- [ ] **M9-T14d3ivA** Recover public character names for spoken spell
+- [x] **M9-T14d3ivA** Recover public character names for spoken spell
   targets. Use normalized exact matches and reject ambiguity.
 - [ ] **M9-T14d3ivB** Resolve Seance from confirmed murders with
   Cloak checks and cached false readings.

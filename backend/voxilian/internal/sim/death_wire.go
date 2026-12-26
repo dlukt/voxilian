@@ -88,6 +88,7 @@ func (e *Engine) emitDeathCompleted(ev DeathCompletedEvent) {
 // gameplay. Treat values as immutable: typed ingress
 // freezes the payload before publication.
 type PlayerRecoveryBootstrap struct {
+	Name          string
 	Contents      []ContainedItem
 	Combat        CombatAttributes
 	CharacterID   CharacterID
@@ -165,6 +166,8 @@ func (e *Engine) AddPlayerEntityWithRecovery(boot PlayerRecoveryBootstrap) (Enti
 		return EntitySnapshot{}, fmt.Errorf("sim: entity %d vanished after recovery add: %w", uint64(snap.ID), err)
 	}
 	ent.contents = cloneContents(boot.Contents)
+	ent.name = boot.Name
+	ent.spokenName = spokenName(boot.Name)
 	ent.forget = forget
 	ent.naturalCombat, ent.combat = boot.Combat, boot.Combat
 	ent.pendingDeath = frozenPending

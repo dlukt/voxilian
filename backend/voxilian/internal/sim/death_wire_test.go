@@ -579,3 +579,31 @@ func TestDeathPresentationSink(t *testing.T) {
 		_ = id
 	})
 }
+func TestSpokenPlayerNames(t *testing.T) {
+	e := newPlayerEngine(t, nil)
+	boot := PlayerRecoveryBootstrap{CharacterID: 1, Name: "Élodie", Vitals: testVitals(), RuntimeInputs: testRuntimeInputs(), Durable: testFullDurableState()}
+	snap, err := e.AddPlayerEntityWithRecovery(boot)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p := e.namedPlayer("E\u0301LODIE"); p == nil || p.id != snap.ID || p.name != "Élodie" {
+		t.Fatal(p)
+	}
+	if e.namedPlayer("1") != nil || e.namedPlayer("") != nil || e.namedPlayer("Élo") != nil {
+		t.Fatal("partial or numeric identity")
+	}
+	boot.CharacterID, boot.Name = 2, "élodie"
+	other, err := e.AddPlayerEntityWithRecovery(boot)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if e.namedPlayer("Élodie") != nil {
+		t.Fatal("ambiguous")
+	}
+	if err = e.RemoveEntity(other.ID); err != nil {
+		t.Fatal(err)
+	}
+	if p := e.namedPlayer("élodie"); p == nil || p.id != snap.ID {
+		t.Fatal(p)
+	}
+}

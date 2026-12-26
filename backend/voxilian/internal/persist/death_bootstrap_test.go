@@ -48,7 +48,7 @@ func bootstrapVitalsJSON(t *testing.T) json.RawMessage {
 func bootstrapRecovery() store.PlayerBootstrapRecoverySnapshot {
 	corpse := int64(77)
 	return store.PlayerBootstrapRecoverySnapshot{
-		CharacterID: 7, ExpectedRevision: 4,
+		Name: "Eir", CharacterID: 7, ExpectedRevision: 4,
 		// Deliberately NOT 10/10: the adapter must derive
 		// runtime inputs from the real durable base stats.
 		Stamina:   7,
@@ -82,6 +82,9 @@ func TestLoadPlayerBootstrap(t *testing.T) {
 		boot, err := LoadPlayerBootstrap(context.Background(), st, 7)
 		if err != nil {
 			t.Fatalf("LoadPlayerBootstrap: %v", err)
+		}
+		if boot.Name != "Eir" {
+			t.Fatal(boot.Name)
 		}
 		if boot.CharacterID != sim.CharacterID(7) {
 			t.Fatalf("char = %d; want 7", int64(boot.CharacterID))

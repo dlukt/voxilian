@@ -159,6 +159,7 @@ func mapBootstrap(rec store.PlayerBootstrapRecoverySnapshot, characterID int64) 
 	return sim.PlayerRecoveryBootstrap{
 		Contents:      mapContents(rec.Contents),
 		CharacterID:   sim.CharacterID(characterID),
+		Name:          rec.Name,
 		Position:      pos,
 		Vitals:        vitals,
 		RuntimeInputs: inputs,
