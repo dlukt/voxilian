@@ -70,6 +70,8 @@ type EntitySnapshot struct {
 // owning tasks. Only the single sim writer mutates it: no per-entity
 // lock.
 type entity struct {
+	touch     *timedSpell
+	illusions []timedSpell
 	hasCast   bool
 	lastCast  uint32
 	trance    *pendingCast

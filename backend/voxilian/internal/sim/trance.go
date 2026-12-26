@@ -82,7 +82,15 @@ func (e *Engine) stepTrance(a *entity, tick uint32) {
 
 func (e *Engine) resolvePaidSpell(a, b *entity, c *pendingCast) error {
 	s := c.spell
-	if s.Effect != "heal" {
+	switch s.Effect {
+	case "heal":
+	case "attack", "drain":
+		return e.attackSpell(a, b, c)
+	case "touch":
+		return e.startTouch(a, c)
+	case "illusion":
+		return e.illusionSpell(a, b, c)
+	default:
 		return ErrActionDenied
 	}
 	roll, err := rollBounded(e.rng, s.Min, s.Max)

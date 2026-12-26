@@ -1,0 +1,129 @@
+package sim
+
+import "slices"
+
+type timedSpell struct {
+	spell           SpellProfile
+	source          EntityID
+	power, amount   int
+	start, duration uint32
+}
+
+func (e *Engine) attackSpell(a, b *entity, c *pendingCast) error {
+	s := c.spell
+	if !s.Harmful {
+		return ErrActionDenied
+	}
+	l, err := e.loadout(b)
+	if err != nil {
+		return err
+	}
+	focus := a.runtimeInputs.ManaFocusPower
+	bonus := 5
+	if s.Effect == "drain" {
+		bonus = 0
+	}
+	roll, err := RollAttackSpellDamage(e.rng, AttackSpellInput{
+		Min: s.Min, Max: s.Max, Power: c.power, Origin: OriginPlayer, Policy: PolicyOrdinary,
+		Focus:     ManaFocusInput{Active: focus > 0, Power: focus, Bonus: bonus},
+		Signature: DamageSignature{Spell: uint32(ResistSpellAll | s.Damage)},
+	})
+	if err != nil {
+		return err
+	}
+	damage, _, err := l.mitigate(e.rng, b, roll.Damage, roll.Signature)
+	if err != nil {
+		return err
+	}
+	result, err := e.damagePlayer(a, b, damage, s.ID, c.unlawful)
+	if err != nil || s.Effect != "drain" {
+		return err
+	}
+	heal, err := VampiricDrainHeal(result.Applied, result.Killed, s.Max)
+	if err != nil {
+		return err
+	}
+	_, n, err := e.PlayerGainHealthOvercap(a.id, heal)
+	if err == nil {
+		e.combatEffect(EffectHeal, a.id, a, s.ID, n)
+	}
+	return err
+}
+
+func (e *Engine) startTouch(a *entity, c *pendingCast) error {
+	ms, err := TouchDurationMs(e.rng, c.power)
+	if err != nil {
+		return err
+	}
+	duration, err := CastTicks(ms, e.tickHz)
+	if err != nil {
+		return err
+	}
+	a.touch = &timedSpell{spell: c.spell, source: a.id, power: c.power, start: e.CurrentTick(), duration: uint32(duration)}
+	e.combatEffect(EffectCastResolved, a.id, a, c.spell.ID, 0)
+	return nil
+}
+
+func (t *timedSpell) touchDamage(rng RNG, karma int, undead bool) (int, error) {
+	damage, err := RollTouchDamage(rng, t.spell.Min, t.spell.Max, t.power)
+	if err != nil {
+		return 0, err
+	}
+	if t.spell.Damage == ResistSpellHoly {
+		damage, err = ApplyHolyTouchModifier(damage, karma, undead)
+	}
+	return max(1, damage), err
+}
+
+func (p *entity) illusionVictim() IllusionaryVictim {
+	return IllusionaryVictim{Kind: VictimPlayer, Intellect: p.combat.Intellect, MaxHP: p.vitals.MaxHP, HP: p.vitals.HP}
+}
+
+func (e *Engine) illusionSpell(a, b *entity, c *pendingCast) error {
+	if !c.spell.Harmful {
+		return ErrActionDenied
+	}
+	loss, err := RollIllusionaryWounds(b.illusionVictim(), c.power)
+	if err != nil {
+		return err
+	}
+	return e.applyIllusion(a, b, c, loss.Loss, loss.DurationMs)
+}
+
+func (e *Engine) applyIllusion(a, b *entity, c *pendingCast, loss, ms int) error {
+	ticks, err := CastTicks(ms, e.tickHz)
+	if err != nil {
+		return err
+	}
+	// The absolute loss is already capped to current HP - 1. No extra
+	// floor, armor, resistance, or damage cap can be introduced here.
+	result, err := e.damagePlayer(a, b, loss, c.spell.ID, c.unlawful)
+	if err != nil {
+		return err
+	}
+	if result.Applied > 0 {
+		b.illusions = append(b.illusions, timedSpell{source: a.id, spell: c.spell, amount: result.Applied, start: e.CurrentTick(), duration: uint32(ticks)})
+	}
+	return nil
+}
+
+func (e *Engine) stepSpellEffects(p *entity, tick uint32) {
+	if t := p.touch; t != nil && tick-t.start >= t.duration {
+		p.touch = nil
+	}
+	if len(p.illusions) == 0 {
+		return
+	}
+	p.illusions = slices.DeleteFunc(p.illusions, func(s timedSpell) bool {
+		if tick-s.start < s.duration {
+			return false
+		}
+		n, err := IllusionaryRefund(s.amount, p.lifeState == PlayerLifeAlive && p.vitals.HP > 0)
+		if err == nil && n > 0 {
+			if _, gained, err := e.PlayerGainHealthNormal(p.id, n); err == nil {
+				e.combatEffect(EffectHeal, s.source, p, s.spell.ID, gained)
+			}
+		}
+		return true
+	})
+}

@@ -644,7 +644,7 @@ Exit: M59 combat/vitals/death playable against stub mobs; formulas golden-tested
   including stale and duplicate completion tests.
 - [x] **M5-T7c1** Owner damage and bounded lethal handoff (§9.5).
   Test unavailable work and duplicate completion.
-- [ ] **M5-T7b3a** Compose generic spell and special damage after T7c1.
+- [x] **M5-T7b3a** Compose generic spell and special damage after T7c1.
   Test touch, drain and illusion against authoritative victims (§9.3).
 - [ ] **M5-T7b3b** Walls, quake, blink and timed effect ownership,
   deterministic expiry and interruption tests (§9.3).

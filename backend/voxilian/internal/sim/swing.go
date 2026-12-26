@@ -74,6 +74,16 @@ func (e *Engine) prepareSwing(source, target EntityID) (SwingResult, error) {
 		return result, err
 	}
 	s := attack.stroke(a)
+	strokePower, profPower, hitMod := a.skill(s.ability), a.skill(s.proficiency), attack.hitMod
+	if a.touch != nil {
+		s = stroke{ability: a.touch.spell.ID, reach: 2, tag: ResistWeaponUnarmed | ResistWeaponPunch}
+		hitMod = 0
+		strokePower = abilityOf(a.durable.Spells, s.ability)
+		profPower, err = TouchProficiency(a.skill(430), a.runtimeInputs.EffectiveMysticism)
+		if err != nil {
+			return result, err
+		}
+	}
 	check, err := e.checkTarget(a, b, TargetCheck{Reach: s.reach, Hostile: true})
 	if err != nil {
 		return result, err
@@ -84,17 +94,19 @@ func (e *Engine) prepareSwing(source, target EntityID) (SwingResult, error) {
 	}
 	result.Stroke, result.Proficiency = s.ability, s.proficiency
 	result.Unlawful = check.Unlawful
-	result.Offense, err = PlayerOffense(PlayerOffenseInput{Stroke: a.skill(s.ability), Proficiency: a.skill(s.proficiency), Aim: a.combat.Aim, BaseMaxHP: a.vitals.BaseMaxHP, WeaponHitMod: attack.hitMod})
+	result.Offense, err = PlayerOffense(PlayerOffenseInput{Stroke: strokePower, Proficiency: profPower, Aim: a.combat.Aim, BaseMaxHP: a.vitals.BaseMaxHP, WeaponHitMod: hitMod})
 	if err != nil {
 		return result, err
 	}
-	result.Defense, err = defense.defenseRating(b, !attack.weapon.Ranged)
+	result.Defense, err = defense.defenseRating(b, a.touch != nil || !attack.weapon.Ranged)
 	if err != nil {
 		return result, err
 	}
 	// All three default strokes skip the HasVigor gate.
-	if _, err = e.PlayerApplyExertion(source, int64(s.cost), false); err != nil {
-		return result, err
+	if s.cost > 0 {
+		if _, err = e.PlayerApplyExertion(source, int64(s.cost), false); err != nil {
+			return result, err
+		}
 	}
 	if check.Unlawful {
 		a.durable.Flags |= FlagOutlaw
@@ -108,10 +120,16 @@ func (e *Engine) prepareSwing(source, target EntityID) (SwingResult, error) {
 	if err != nil || !result.Hit.Landed {
 		return result, err
 	}
-	result.Raw, err = e.rollWeapon(attack, a, s)
+	sig := DamageSignature{Weapon: uint32(s.tag)}
+	if a.touch != nil {
+		result.Raw, err = a.touch.touchDamage(e.rng, int(b.durable.Karma), false)
+		sig.Spell = uint32(ResistSpellAll | a.touch.spell.Damage)
+	} else {
+		result.Raw, err = e.rollWeapon(attack, a, s)
+	}
 	if err != nil {
 		return result, err
 	}
-	result.Damage, result.Block, err = defense.mitigate(e.rng, b, result.Raw, DamageSignature{Weapon: uint32(s.tag)})
+	result.Damage, result.Block, err = defense.mitigate(e.rng, b, result.Raw, sig)
 	return result, err
 }

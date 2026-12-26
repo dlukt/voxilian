@@ -241,6 +241,7 @@ func (e *Engine) Step() {
 			// (spec §9.5.1f). AwaitingRespawn players keep the
 			// normal internal health/mana runtime.
 			e.stepPlayerVitalsRuntime(ent, tick)
+			e.stepSpellEffects(ent, tick)
 			if ent.trance != nil {
 				e.stepTrance(ent, tick)
 			}

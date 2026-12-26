@@ -117,7 +117,7 @@ func (e *Engine) loadout(p *entity) (loadout, error) {
 }
 
 func (l loadout) defenseRating(p *entity, canParry bool) (int, error) {
-	cap := DefenseCapability{HasWeapon: l.armed, ParryCostOK: true, AttackCanParry: canParry, HasShield: l.shield, BlockCostOK: true, AttackCanBlock: true, DodgeCostOK: true, AttackCanDodge: true}
+	cap := DefenseCapability{HasWeapon: l.armed && p.touch == nil, ParryCostOK: true, AttackCanParry: canParry, HasShield: l.shield, BlockCostOK: true, AttackCanBlock: true, DodgeCostOK: true, AttackCanDodge: true}
 	parry, err := ResolveParryComponent(p.skill(402), cap)
 	if err != nil {
 		return 0, err
