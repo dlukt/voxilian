@@ -89,10 +89,13 @@ func parseService(text string) (serviceCommand, bool) {
 // channel. Malformed commands must never enter chat or its fanout.
 func reservedService(text string) bool {
 	prefix := strings.ToLower(strings.TrimSpace(text))
-	return strings.HasPrefix(prefix, "/bank") || strings.HasPrefix(prefix, "/vault")
+	return strings.HasPrefix(prefix, "/inspect") || strings.HasPrefix(prefix, "/bank") || strings.HasPrefix(prefix, "/vault")
 }
 
 func (h *PersonalHandler) service(ctx context.Context, sid session.ID, text string) error {
+	if handle, ok := strings.CutPrefix(text, "/inspect "); ok {
+		return h.inspect(ctx, sid, handle)
+	}
 	c, ok := parseService(text)
 	if !ok {
 		return invalidIntent()
@@ -118,5 +121,35 @@ func (h *PersonalHandler) service(ctx context.Context, sid session.ID, text stri
 		return actionError(err)
 	}
 	reply := proto.Said{From: uint32(sender.OwnNetID), Channel: 0, Text: fmt.Sprintf("Balance %d", balance)}
+	return f.privateFrame(sid, proto.OpcodeSaid, reply.Encode)
+}
+
+type equipmentInspector interface {
+	EnqueueInspect(context.Context, sim.EntityID, int64) (string, error)
+}
+
+func (h *PersonalHandler) inspect(ctx context.Context, sid session.ID, handle string) error {
+	n, ok := serviceNumber(handle, 32)
+	if !ok {
+		return invalidIntent()
+	}
+	f := h.Fanout
+	owner, err := f.presence.Snapshot(sid)
+	if err != nil {
+		return err
+	}
+	item, ok := f.presence.ResolveInventory(sid, NetEntityID(n))
+	if !ok {
+		return invalidHandle()
+	}
+	inspector, ok := h.Sim.(equipmentInspector)
+	if !ok {
+		return retryAction()
+	}
+	desc, err := inspector.EnqueueInspect(ctx, owner.EntityID, item)
+	if err != nil {
+		return actionError(err)
+	}
+	reply := proto.Said{From: uint32(owner.OwnNetID), Channel: 0, Text: desc}
 	return f.privateFrame(sid, proto.OpcodeSaid, reply.Encode)
 }

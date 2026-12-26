@@ -1109,7 +1109,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   wielded ownership through every item, trade and disarm path.
 - [x] **M9-T14e4vi** Implement Shroud, Artifice, Identify and Reveal.
   Test arbitrary metadata survival and practice eligibility.
-- [ ] **M9-T14e4vii** Expose private inspection, verify direct targeting
+- [x] **M9-T14e4vii** Expose private inspection, verify direct targeting
   against real seed and PostgreSQL and check post-reload effects.
 - [ ] **M9-T14e5** Implement Remove Curse, Brittle, Shatter and Swap.
   Verify two-party changes and protected items.

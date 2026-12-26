@@ -1,6 +1,7 @@
 package sim
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"strings"
@@ -85,4 +86,25 @@ func (t *equipmentTarget) description(full bool) string {
 		}
 	}
 	return strings.Join(parts, ", ") + "."
+}
+
+type inspectRequest struct {
+	owner EntityID
+	item  int64
+}
+
+func (r inspectRequest) apply(e *Engine) (string, error) {
+	p, err := e.itemParticipant(r.owner)
+	if err != nil {
+		return "", err
+	}
+	t, err := e.heldEquipment(p, r.item)
+	if err != nil {
+		return "", err
+	}
+	return t.description(false), nil
+}
+
+func (e *Engine) EnqueueInspect(ctx context.Context, owner EntityID, item int64) (string, error) {
+	return submitOwner(ctx, e, inspectRequest{owner, item})
 }

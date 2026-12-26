@@ -7,6 +7,7 @@ import (
 
 	"github.com/dlukt/voxilian/internal/proto"
 	"github.com/dlukt/voxilian/internal/sim"
+	"github.com/dlukt/voxilian/internal/store"
 )
 
 const testMarketYAML = `
@@ -111,5 +112,22 @@ func TestServiceGrammar(t *testing.T) {
 	}
 	if cmd, ok := parseService("/bank 4294967295 withdraw 65535"); !ok || cmd.npc != ^uint32(0) || cmd.qty != 65535 || cmd.kind != sim.BankWithdraw {
 		t.Fatal(cmd, ok)
+	}
+}
+func TestInspectEquipmentWebSocketPG(t *testing.T) {
+	g := newPairGameWithEquipment(t, false, func(c *store.NewCharacter) {
+		c.Items[0].Enchants = []byte(`{"hit":9,"damage":2,"curse":{"power":1,"until":4000000000},"artifice":{"kind":"force","power":3,"until":4000000000},"private":88888888888}`)
+	})
+	command := fmt.Sprintf("/inspect %d", lastItems(t, g.attacker)[1].Item)
+	sendIntent(t, g.left, 117, 1, proto.Say{Channel: 0, Text: command}.Encode)
+	g.serviceReply(t, g.attacker, 1, "Durability 150/200, damage +1.")
+	for i, ch := range []uint8{sim.ChatSpeech, sim.ChatYell, sim.ChatEmote} {
+		sendIntent(t, g.left, 117, uint32(i+2), proto.Say{Channel: ch, Text: command}.Encode)
+		expectDenial(t, g.attacker, i+1, proto.ErrorCodeProtocol)
+	}
+	sendIntent(t, g.left, 117, 5, proto.Say{Channel: 0, Text: fmt.Sprintf("/inspect %d", g.target)}.Encode)
+	expectDenial(t, g.attacker, 4, proto.ErrorCodeInvalidHandle)
+	if g.victim.count(209) != 0 {
+		t.Fatal("inspection reached another player")
 	}
 }

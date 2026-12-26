@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -223,5 +224,33 @@ func TestCrystalChargesPG(t *testing.T) {
 	boot = g.reload(t)
 	if len(boot.Durable.Items) != 1 || boot.Durable.Items[0].ProtoID != 3055 || boot.Vitals.Mana != before.Status.Vitals.Mana {
 		t.Fatal(boot.Durable, boot.Vitals)
+	}
+}
+func TestEquipmentSpellAndInspectionPG(t *testing.T) {
+	g := playCasterPG(t, []uint16{153}, []store.NewCharacterItem{{ProtoID: 1, Slot: "hand", Qty: 1, Hits: 150, Enchants: []byte(`{"extra":1234567890123456789}`)}, {ProtoID: 1006, Qty: 2, Slot: "pack"}, {ProtoID: 1013, Qty: 2, Slot: "pack"}})
+	initial := g.step(t, 0)
+	id := initial.Durable.Items[0].ID
+	if err := g.p.CastItem(g.ctx, g.id, id, 153); err != nil {
+		t.Fatal(err)
+	}
+	g.p.WaitTransfers()
+	boot := g.reload(t)
+	if len(boot.Durable.Items) != 1 || boot.Durable.Items[0].ID != id || !strings.Contains(string(boot.Durable.Items[0].Enchants), "1234567890123456789") {
+		t.Fatal(boot.Durable)
+	}
+	// Power 56 includes the worn mace. The minimum glow roll is 19 for 19 hours.
+	got, err := g.e.EnqueueInspect(g.ctx, g.id, id)
+	if err != nil || got != "Durability 150/200, light +19." {
+		t.Fatal(got, err)
+	}
+	if light := g.step(t, 1).Status.Perception.Light(); light != 183 {
+		t.Fatal(light)
+	}
+	g.now.Store(1000 + 3600*19)
+	if got, err = g.e.EnqueueInspect(g.ctx, g.id, id); err != nil || got != "Durability 150/200." {
+		t.Fatal(got, err)
+	}
+	if light := g.step(t, 1).Status.Perception.Light(); light != 164 {
+		t.Fatal(light)
 	}
 }
