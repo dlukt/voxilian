@@ -1,6 +1,6 @@
-# Voxilian Backend — Implementation Plan (v1.53)
+# Voxilian Backend — Implementation Plan (v1.54)
 
-> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.7).
+> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.8).
 > This file is the WHAT-ORDER + WHO-DOES-IT tracker.
 > If implementation discovers the spec is wrong, change the SPEC first
 > (separate commit), then implement — never silently diverge.
@@ -780,7 +780,10 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
 - [ ] **M9-T5** School Faren. Spec: meridian59 §5.
 - [ ] **M9-T6** School Riija. Spec: meridian59 §5.
 - [ ] **M9-T7** School Jala spell definitions (songs as room-enchant data). Hinder-matrix SYSTEM is phase 2 / non-MVP — port the data, do not gate MVP completion on the matrix. Spec: meridian59 §5.
-- [ ] **M9-T8** Weaponcraft + utility skills (strokes, proficiencies, parry/dodge/block/disarm/second wind). Spec: meridian59 §5.
+- [ ] **M9-T8a** Weaponcraft and utility catalog, creation eligibility,
+  levels, costs, prerequisites and special definitions (§8.2.2).
+- [ ] **M9-T8b** Integrate automatic Disarm, including mob holds,
+  equipment changes and confirmed ground drops (§8.2.2 and §9.8.1).
 - [ ] **M9-T9** Bestiary batch 1 (protos + loot TIDs + spawner placements; alphabetical third 1/3). Spec: meridian59 §8.
 - [ ] **M9-T10** Bestiary batch 2 (third 2/3). Spec: meridian59 §8.
 - [ ] **M9-T11** Bestiary batch 3 (third 3/3) + bosses. Spec: meridian59 §8.
@@ -891,7 +894,7 @@ Exit: prod compose deployable; outage/shutdown behaviors demonstrated; load gate
 | M7-T2a…c, T3, T4 | M4-T1…T3a, M1-T7b | `backend/voxilian/internal/sim` |
 | M8-T1, T2 | M1-T7a…c, M3-T1, M4-T3b/c | `backend/voxilian/internal/sim`, `internal/store` |
 | M9-T1 | M1-T2 (catalog tables) + M1-T6d (registry API) | `backend/voxilian/seed/` + validator |
-| M9-T2…T13 | M9-T1 | `backend/voxilian/seed/` content only |
+| M9-T2…T13 | M9-T1 | `seed/`, `internal/content`, corresponding simulation and transaction adapters |
 | M10-T1…T2c | M4-T1 | `backend/voxilian/internal/world`, `seed/world` |
 | M10-T3 | M10-T1 | generator only |
 | M10-T4 | M3-T4a/T4b (fake baseline), M10-T1…T2c | `backend/voxilian/internal/{gateway,world}` |
@@ -916,6 +919,8 @@ Exit: prod compose deployable; outage/shutdown behaviors demonstrated; load gate
 | 125 ack | M3-T5b | flow control |
 
 ## Plan history
+
+- v1.54 — separate the registered skills from live Disarm resolution.
 
 - v1.44 — align with v0.4.0, reconcile M5-T5c4 history, split T6/T7,
   order M9-T1 before its dependents and add executable integration R1–R4.

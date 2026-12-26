@@ -1,4 +1,4 @@
-# Voxilian Backend SPEC (v0.4.7)
+# Voxilian Backend SPEC (v0.4.8)
 
 > Living backend contract. See [the implementation plan](implementation-plan.md)
 > for verified work, dependencies and release gates. Requirements describe
@@ -3935,6 +3935,29 @@ defaults if a record differs or is missing. IDs retired from the source
 are not deleted by reseed and are not offered to new characters. A
 downgrade is a logged operator action restricted to the catalog owner.
 Rerunning an identical version never changes an existing row.
+
+#### 8.2.2 Weaponcraft and utility data (M9-T8)
+
+Use the 19 concrete skills registered by `CreateAllSkillsIfNew` in
+the supplied `kod/util/system.kod`. ID 420 is an abstract default.
+Use division 7 for the combined skill progression domain, separate
+from the six spell schools. The individual definitions take precedence
+over summary tables. In particular Dodge is level 2, Second Wind is
+level 4, Disarm is level 6 and Slash uses Agility. Preserve Assess,
+Thrust and Kick as level 50, excluded from offers, lessons and ordinary
+advancement. Only these special records may carry the legacy exertion
+values above 100 (Thrust 500 and Kick 2000). Use 10 as the fixed starting
+power of each selectable level 1–2 skill. A level 50 definition never
+authorizes a live action. Existing Blink and starter equipment metadata
+remain independent of which skills the player buys.
+
+Disarm is an automatic on-hit skill. It does not change the 105 payload.
+After a damaging swing against a surviving, eligible target, validate
+the attacker's weapon or Brawling prerequisite, skill and target again.
+Use the supplied `disarm.kod` thresholds and weapon modifiers. Move
+unwielded weapons atomically through the item path. A dropped weapon
+on a non-arena roll follows the ground rules. Mob hits use a timed hold
+instead. No second strike or repeat roll on completion or recovery.
 
 ### 8.1 Persistence ordering and recovery (D7)
 
@@ -13767,6 +13790,8 @@ or world restart when ground state is uncertain.
    survives it.
 
 ## 14. Version history
+
+- v0.4.8 — clarify skill registration, starter choices and automatic Disarm.
 
 - v0.4.0 — align project status and goose pin with the repository.
   Add §9.6–9.9, the 202/13 refusal code, executable and release
