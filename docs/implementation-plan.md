@@ -1198,7 +1198,7 @@ Exit: both `classic` (starter region) and `procedural` (seeded) playable; portal
 - [x] **M10-T2bii** Validate entry against live geometry and pending
   death. Handle sub-millimetre rounding beside solids and reject
   incompatible placements (§4.3).
-- [ ] **M10-T2biii** Resolve LeaveHold on the owner. Freeze the exit
+- [x] **M10-T2biii** Resolve LeaveHold on the owner. Freeze the exit
   destination in the penalty capture and remap on success only.
   Cover lock contention, delayed retries, stale deliveries, one
   penalty roll and destination history (§4.3, §9.5).

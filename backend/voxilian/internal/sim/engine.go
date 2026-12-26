@@ -302,7 +302,10 @@ func (e *Engine) Step() {
 			ent.history.Append(PositionSample{Tick: tick, Position: ent.position})
 			continue
 		}
-		if len(e.deferredGains) != 0 {
+		if ent.penaltyAttempt != nil && ent.penaltyAttempt.exit {
+			e.retryLeaveHold(ent)
+		}
+		if len(e.deferredGains) != 0 && ent.penaltyAttempt == nil {
 			e.retryGain(ent)
 		}
 		if ent.changeError() != nil || ent.isPlayer && ent.lifeState == PlayerLifeDeathPenaltyPersisting {
@@ -334,6 +337,9 @@ func (e *Engine) Step() {
 		prev := ent.position
 		if update, emit := e.stepEntity(ent, tick); emit && !e.crossRift(ent, prev) && e.movement != nil {
 			e.movement.OnMovement(update)
+		}
+		if ent.isPlayer && ent.pendingDeath != nil && ent.lifeState == PlayerLifeAlive {
+			e.stepLeaveHold(ent)
 		}
 		if ent.isPlayer && ent.lifeState == PlayerLifeAlive {
 			e.stepWeather(ent)

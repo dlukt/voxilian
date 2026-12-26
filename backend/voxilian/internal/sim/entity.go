@@ -217,6 +217,8 @@ type entity struct {
 	// persisted or sent on the wire.
 	penaltyEpoch   uint64
 	penaltyAttempt *penaltyAttemptState
+	// Earliest simulation tick for a capacity or frozen exit retry.
+	leaveRetryAt uint64
 
 	// pendingDeath is the authoritative owner-local
 	// pending-death runtime state (spec §9.5.1k,

@@ -118,6 +118,7 @@ type DeathPenaltyAttemptToken struct {
 type penaltyAttemptState struct {
 	capture           DeathPenaltyCapture
 	persistenceActive bool
+	exit              bool
 }
 
 // DeathPenaltyCapture is the immutable frozen retryable
@@ -385,6 +386,10 @@ func applyDeathPenaltyPlanToDurable(current PlayerDurableState, plan DeathPenalt
 // Owner-local: call only from the sim owner goroutine
 // (Run/Step) or in Step-driven tests.
 func (e *Engine) PlayerOrchestrateDeathPenalties(id EntityID, input UnderworldExitResolvedInput, rng RNG, provider DeathPenaltyWorkProvider) (DeathPenaltyOrchestrationResult, error) {
+	return e.orchestratePenalty(id, input, rng, provider, nil)
+}
+
+func (e *Engine) orchestratePenalty(id EntityID, input UnderworldExitResolvedInput, rng RNG, provider DeathPenaltyWorkProvider, exit *world.Vec3) (DeathPenaltyOrchestrationResult, error) {
 	if provider == nil {
 		return DeathPenaltyOrchestrationResult{}, fmt.Errorf("sim: death penalty nil provider: %w", ErrInvalidDeathInput)
 	}
@@ -486,9 +491,13 @@ func (e *Engine) PlayerOrchestrateDeathPenalties(id EntityID, input UnderworldEx
 	}
 	frozenPlan := plan
 	frozenPlan.AbilityLosses = copyDeathAbilityLosses(plan.AbilityLosses)
+	position := ent.position
+	if exit != nil {
+		position = *exit
+	}
 	capture := freezeDeathPenaltyCapture(DeathPenaltyCapture{
 		Token:         predicted,
-		Position:      ent.position,
+		Position:      position,
 		Vitals:        plan.VitalsAfter,
 		Durable:       postDurable,
 		PendingBefore: *pending,
@@ -511,7 +520,7 @@ func (e *Engine) PlayerOrchestrateDeathPenalties(id EntityID, input UnderworldEx
 		ent.penaltyEpoch--
 		return fail(fmt.Errorf("sim: death penalty token prediction mismatch: %w", ErrDeathPenaltyAttemptMismatch))
 	}
-	ent.penaltyAttempt = &penaltyAttemptState{capture: capture, persistenceActive: false}
+	ent.penaltyAttempt = &penaltyAttemptState{capture: capture, exit: exit != nil}
 	ent.lifeState = PlayerLifeDeathPenaltyPersisting
 	if err := reservation.PrepareDeathPenaltyWork(capture); err != nil {
 		// Prepare failure after install: the reservation
@@ -672,6 +681,9 @@ func (e *Engine) PlayerMarkDeathPenaltyPersistenceRetryable(token DeathPenaltyAt
 		return DeathPenaltyRetryDuplicate, nil
 	}
 	ent.penaltyAttempt.persistenceActive = false
+	if ent.penaltyAttempt.exit {
+		ent.leaveRetryAt = e.elapsedTicks + uint64(e.tickHz)
+	}
 	return DeathPenaltyRetryApplied, nil
 }
 
@@ -788,6 +800,11 @@ func (e *Engine) PlayerAcceptDeathPenaltyCompletion(completion DeathPenaltyCompl
 		if err := ValidatePendingDeathRuntime(&stored.PendingBefore); err != nil {
 			return DeathPenaltyCompletionApplied, err
 		}
+		if attempt.exit {
+			if err := e.placeStopped(ent, stored.Position); err != nil {
+				return DeathPenaltyCompletionApplied, err
+			}
+		}
 		ent.vitals = stored.Vitals
 		ent.durable = func() *PlayerDurableState { frozen := freezePlayerDurableState(stored.Durable); return &frozen }()
 		// Frozen v0.3.57 health semantics (source
@@ -804,6 +821,14 @@ func (e *Engine) PlayerAcceptDeathPenaltyCompletion(completion DeathPenaltyCompl
 		ent.pendingDeath = nil
 		ent.penaltyAttempt = nil
 		ent.lifeState = PlayerLifeAlive
+		if attempt.exit {
+			ent.leaveRetryAt = 0
+			e.publishRelocation(ent)
+			e.refreshPerception(ent)
+			if e.refresh != nil {
+				e.refresh(ent.view())
+			}
+		}
 		return DeathPenaltyCompletionApplied, nil
 	case PlayerLifeAlive:
 		if ent.penaltyAttempt == nil && ent.pendingDeath == nil {

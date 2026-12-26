@@ -11,6 +11,7 @@ import (
 // DeathRuntime is bound before the engine runs. Reserve may acquire
 // queue capacity, but must never wait for I/O or for a worker.
 type DeathRuntime struct {
+	Penalties        DeathPenaltyWorkProvider
 	ReservePortal    func() (PortalOfLifeWorkReservation, error)
 	Cost             int
 	NowSeconds       func() int64

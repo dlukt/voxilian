@@ -284,6 +284,16 @@ func (e *Engine) nearby(center world.Vec3, radius float64) []*entity {
 
 // relocate keeps identity, handoff generation and presence together.
 func (e *Engine) relocate(p *entity, dest world.Vec3) error {
+	if err := e.placeStopped(p, dest); err != nil {
+		return err
+	}
+	e.publishRelocation(p)
+	return nil
+}
+
+// Placement can fail. Compound operations publish the stopped sample
+// only after their remaining infallible state changes are complete.
+func (e *Engine) placeStopped(p *entity, dest world.Vec3) error {
 	cell, err := world.CellForPosition(dest)
 	if err != nil {
 		return err
@@ -303,11 +313,14 @@ func (e *Engine) relocate(p *entity, dest world.Vec3) error {
 	p.activeHeldDirs, p.activeRun, p.hasPending = 0, false, false
 	p.pending = MoveIntent{}
 	p.history.Reset()
+	return nil
+}
+
+func (e *Engine) publishRelocation(p *entity) {
 	update := e.finalize(p, e.CurrentTick(), 0, false, false)
 	if e.movement != nil {
 		e.movement.OnMovement(update)
 	}
-	return nil
 }
 
 func (e *Engine) blink(a *entity, c *pendingCast) error {
