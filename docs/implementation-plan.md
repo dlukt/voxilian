@@ -1339,7 +1339,7 @@ Exit: E2E login → WS → world against configured realm using a headless test 
 - [x] **R1f** Exercise save-now on the authenticated operator route.
   Test retirement during critical/death work and rerun recovery,
   reaper, periodic and takeover races on PG18 (§8.3, §9.9.1).
-- [ ] **R1 complete** Verify live recovery and registration, periodic
+- [x] **R1 complete** Verify live recovery and registration, periodic
   and operator saves, quiescence, logout and re-entry as one path.
 - [ ] **R2** Replace the `serve` stub. Connect real services and observers,
   require compatible migrations and content, supervise startup and shutdown.
