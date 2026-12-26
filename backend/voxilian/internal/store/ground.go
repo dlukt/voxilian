@@ -12,6 +12,7 @@ import (
 type GroundPosition struct{ X, Y, Z int64 }
 
 type GroundItem struct {
+	Contents           []ContainedItem
 	ID, Revision       int64
 	ProtoID, Qty, Hits int32
 	Enchants           []byte
@@ -53,6 +54,18 @@ func (s *PGStore) LoadGround(ctx context.Context, position *GroundPosition, now 
 	if err != nil {
 		return GroundSnapshot{}, fmt.Errorf("store: ground items: %w", err)
 	}
+	roots := make([]int64, len(items))
+	for i, r := range items {
+		roots[i] = r.ID
+	}
+	contents, err := loadContents(ctx, q, roots)
+	if err != nil {
+		return GroundSnapshot{}, err
+	}
+	subtrees := make(map[int64][]ContainedItem)
+	for _, c := range contents {
+		subtrees[c.RootID] = append(subtrees[c.RootID], c)
+	}
 	corpses, err := q.ListLiveCorpses(ctx, gen.ListLiveCorpsesParams(args))
 	if err != nil {
 		return GroundSnapshot{}, fmt.Errorf("store: corpses: %w", err)
@@ -66,7 +79,7 @@ func (s *PGStore) LoadGround(ctx context.Context, position *GroundPosition, now 
 	}
 	var out GroundSnapshot
 	for _, i := range items {
-		out.Items = append(out.Items, GroundItem{ID: i.ID, Revision: i.Revision, ProtoID: i.Proto, Qty: i.Qty, Hits: i.Hits, Enchants: i.Enchants, Position: GroundPosition{i.PosX.Int64, i.PosY.Int64, i.PosZ.Int64}, VictimID: i.VictimCharacterID.Int64, ProtectedUntil: i.ExpiresAt.Time})
+		out.Items = append(out.Items, GroundItem{Contents: subtrees[i.ID], ID: i.ID, Revision: i.Revision, ProtoID: i.Proto, Qty: i.Qty, Hits: i.Hits, Enchants: i.Enchants, Position: GroundPosition{i.PosX.Int64, i.PosY.Int64, i.PosZ.Int64}, VictimID: i.VictimCharacterID.Int64, ProtectedUntil: i.ExpiresAt.Time})
 	}
 	for _, c := range corpses {
 		out.Corpses = append(out.Corpses, GroundCorpse{ID: c.ID, VictimID: c.CharacterID, Position: GroundPosition{c.PosX, c.PosY, c.PosZ}, CreatedAt: c.CreatedAt.Time, ExpiresAt: c.ExpiresAt.Time})

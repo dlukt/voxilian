@@ -67,9 +67,10 @@ type PlayerBootstrapRecoverySnapshot struct {
 	Advancement json.RawMessage
 	Flags       int32
 
-	Spells []CharacterSpellSnapshot
-	Skills []CharacterSkillSnapshot
-	Items  []PlayerBootstrapItemSnapshot
+	Spells   []CharacterSpellSnapshot
+	Skills   []CharacterSkillSnapshot
+	Items    []PlayerBootstrapItemSnapshot
+	Contents []ContainedItem
 
 	Pending *PendingDeathSnapshot
 }
@@ -79,7 +80,7 @@ type PlayerBootstrapRecoverySnapshot struct {
 // recovery transaction from the existing generated
 // queries plus the one C4-authorized read-only
 // inventory enumeration. The query order is fixed
-// (character, spells, skills, inventory, pending) and
+// (character, spells, skills, inventory, contents, pending) and
 // every failure aborts with zero staged state.
 func loadPlayerBootstrapRecoveryTx(ctx context.Context, tx pgx.Tx, characterID int64) (PlayerBootstrapRecoverySnapshot, error) {
 	q := gen.New(tx)
@@ -114,6 +115,17 @@ func loadPlayerBootstrapRecoveryTx(ctx context.Context, tx pgx.Tx, characterID i
 	if err != nil {
 		return PlayerBootstrapRecoverySnapshot{}, fmt.Errorf(
 			"store: load player bootstrap recovery id=%d: inventory: %w", characterID, err)
+	}
+	roots := make([]int64, len(itemRows))
+	for i, r := range itemRows {
+		roots[i] = r.ID
+	}
+	contents, err := loadContents(ctx, q, roots)
+	if err != nil {
+		return PlayerBootstrapRecoverySnapshot{}, err
+	}
+	if len(roots)+len(contents) > 1024 {
+		return PlayerBootstrapRecoverySnapshot{}, errors.New("store: inventory exceeds player limit")
 	}
 	pendingRow, err := q.GetPendingDeathByCharacter(ctx, characterID)
 	var pending *PendingDeathSnapshot
@@ -180,6 +192,7 @@ func loadPlayerBootstrapRecoveryTx(ctx context.Context, tx pgx.Tx, characterID i
 		Spells:      charSpells,
 		Skills:      charSkills,
 		Items:       items,
+		Contents:    contents,
 		Pending:     pending,
 	}, nil
 }

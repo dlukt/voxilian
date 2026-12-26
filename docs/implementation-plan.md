@@ -731,7 +731,7 @@ Exit: bestiary live with spawners, AI timers, caster mobs, loot rolls.
   illusions on mobs. Exercise combat, loot and recovery end-to-end.
 - [x] **M7-T3d** Route live combat through §5.5 on cell boundaries.
   Exercise duplicate effect delivery and handoff with real combat.
-- [ ] **M7-T4a1** Read contained items and revisions on the same PG
+- [x] **M7-T4a1** Read contained items and revisions on the same PG
   snapshots as their direct inventory and ground roots (§9.8.1).
 - [ ] **M7-T4a2** Maintain validated, detached contents in owner views and
   remove descendants with dropped roots during player death.
