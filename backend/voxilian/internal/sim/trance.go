@@ -79,6 +79,10 @@ func (e *Engine) stepTrance(a *entity, tick uint32) {
 		return
 	}
 	a.trance = nil
+	if c.spell.Harmful && !c.spell.selfCast() && e.bossCounter(a, b, c.spell.School) {
+		e.combatEffect(EffectInterrupted, a.id, a, c.spell.ID, 0)
+		return
+	}
 	if err := e.resolvePaidSpell(a, b, c); err != nil {
 		e.combatEffect(EffectCastFailed, a.id, a, c.spell.ID, 0)
 		return

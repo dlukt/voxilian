@@ -920,7 +920,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   attacks and Mollusk rocks with range, sight and cooldown tests.
 - [x] **M9-T14b7iii** Replace approximate Lich and Lupogg King
   control spell weights with their innate attack profiles.
-- [ ] **M9-T14b7iv** Add counterattacks on paid directed spells
+- [x] **M9-T14b7iv** Add counterattacks on paid directed spells
   and bow attacks. Verify target, timing and accounting. Yeti
   Discordance belongs to T14c, Shatter and Brittle to T14e.
 - [ ] **M9-T14c** Room spells, sustained costs, walls, area effects

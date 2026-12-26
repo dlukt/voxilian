@@ -45,3 +45,19 @@ func (e *Engine) bossControlHit(a, b *entity, action bossControl) bool {
 	action.spell.Duration = seconds
 	return e.resolvePaidSpell(a, b, &pendingCast{spell: action.spell, power: mobSpellPower, target: b.id, success: true}) == nil
 }
+
+// Call once after payment and release-time checks. School zero denotes
+// a fired projectile. A countered action retains its original debit.
+func (e *Engine) bossCounter(attacker, boss *entity, school int) bool {
+	action, ok := boss.bossControl()
+	if !ok || boss.trance != nil || boss.cannotAttack(e.CurrentTick()) || !e.mobSpellAllowed(boss, attacker, action.spell) {
+		return false
+	}
+	if school != 2 || boss.mob.slot.profile.Flags&MobLich == 0 {
+		draw, err := rollBounded(e.rng, 1, action.counter)
+		if err != nil || draw != 1 {
+			return false
+		}
+	}
+	return e.bossControlHit(boss, attacker, action)
+}
