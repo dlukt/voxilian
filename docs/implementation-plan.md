@@ -1,6 +1,6 @@
-# Voxilian Backend — Implementation Plan (v1.146)
+# Voxilian Backend — Implementation Plan (v1.147)
 
-> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.76).
+> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.77).
 > This file is the WHAT-ORDER + WHO-DOES-IT tracker.
 > If implementation discovers the spec is wrong, change the SPEC first
 > (separate commit), then implement — never silently diverge.
@@ -1531,9 +1531,15 @@ Exit: prod compose deployable; outage/shutdown behaviors demonstrated; load gate
 - [x] **M12-T1b** Preserve shared merchant locks with select-only
   runtime access to catalogs. Migrate and test with distinct PG18 roles,
   regenerate SQL and verify locks, rollback and rejected updates.
-- [ ] **M12-T1c** Supply the runtime grants and checks for a dedicated
-  database. Test startup, DML and denied DDL, seeding, audit updates and
-  migrations with separate credentials (§11).
+- [ ] **M12-T1c1** Define the runtime permission set and an owner-only
+  transaction to grant it to an existing login. Verify effective
+  privileges, identity, rollback, idempotency and live-world exclusion.
+- [ ] **M12-T1c2** Expose the grant command and expected runtime role
+  setting. Refuse incorrect and overprivileged connections before
+  world start. Test config, command and redacted errors.
+- [ ] **M12-T1c3** Exercise the compiled server with separate database
+  owner and runtime credentials. Verify login, purchases, saves, audit
+  and restart. Test forbidden DDL, seeding, audit updates and migrations.
 - [ ] **M12-T1d** Ship the isolated prod Compose profile with GHCR
   digest pinning, one-shot migration and seed, external PG, TLS proxy
   and private diagnostics. Test invalid deployment settings and ensure

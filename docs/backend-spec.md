@@ -1,4 +1,4 @@
-# Voxilian Backend SPEC (v0.4.76)
+# Voxilian Backend SPEC (v0.4.77)
 
 > Living backend contract. See [the implementation plan](implementation-plan.md)
 > for verified work, dependencies and release gates. Requirements describe
@@ -50,9 +50,9 @@ server-reconcile, browser/web export specifics.
 | CLI | cobra (already `v1.10.2` in `go.mod`) | `voxilian serve / migrate / admin / seed` |
 | WS | `github.com/coder/websocket` **v1.8.15** | Pick over archived gorilla; single maintained dep |
 | OIDC/JWT | `github.com/lestrrat-go/jwx/v4` **v4.4.0** + `github.com/jwx-go/jwkfetch/v4` **v4.0.4** | Access-token validation against Keycloak JWKS (D6); Go 1.27 stdlib `encoding/json/v2`, no `GOEXPERIMENT=jsonv2` |
-| Logging | `log/slog` (stdlib) | JSON in prod, text in dev |
-| Metrics | Prometheus client (current) + `/metrics` | Counters/histograms per §11 |
-| Testing | stdlib + `testcontainers-go` (current) for PG integration | Unit sim with fake clock/store |
+| Logging | `log/slog` (stdlib) | Structured JSON with sensitive fields redacted |
+| Metrics | Prometheus client v1.24.1 + `/metrics` | Counters/histograms per §10 |
+| Testing | stdlib + `testcontainers-go` v0.44.0 for PG integration | Unit sim with fake clock/store |
 
 ## 3. Process architecture (single world process)
 
@@ -15918,6 +15918,29 @@ the actual restore result, reconciliation and the date checked. Never
 test recovery by replacing the live database. See the [PostgreSQL
 recovery guide](https://www.postgresql.org/docs/18/continuous-archiving.html).
 
+#### 10.3.1 Database permissions
+
+Provision two distinct logins for this database. Run
+`voxilian migrate grant-runtime ROLE` as the owner after migrations.
+This command assigns permissions to an existing dedicated login. It
+does not create accounts, manage passwords, remove unrelated grants
+or change role membership. Apply grants atomically, reject a live
+world and roll back on privilege mismatch. Repeating the command
+after a successful deployment is safe. Run seeding as the owner.
+
+Production sets `pg_runtime_role` (`VOX_PG_RUNTIME_ROLE`) to this
+login name. Leave it empty for the local single-role workflow. When
+configured, verify the connected and effective roles and their actual
+privileges before claiming the world. Check the game relations in
+the public schema, schema and database creation rights, elevated
+attributes and role memberships. The game login may read the migration
+history, catalog and locking views. It may read and append audit
+events. Only mutable gameplay relations receive the specific additional
+writes needed by the server. No grant options or administrative rights.
+Keep the existing [PostgreSQL role model](https://www.postgresql.org/docs/18/ddl-priv.html)
+and fail closed on missing or excessive grants. Report only the
+operation and safe error class in service diagnostics.
+
 ## 11. Security
 
 - Auth (D6): no local credentials — no password hashes, no reset/mails in the
@@ -16203,6 +16226,7 @@ give SUB SLOT PROTO QTY
 
 ## 14. Version history
 
+- v0.4.77 — specify database grant and startup checks for the production role.
 - v0.4.76 — specify isolated deployment, image promotion and runtime database access.
 - v0.4.75 — specify motion cutoff, rejected controls and brief outage recovery.
 - v0.4.74 — define movement and entry errors across the owner readiness boundary.
