@@ -47,11 +47,13 @@ type Equipment struct {
 type EquipmentResolver func(protoID int32) (Equipment, bool)
 
 type bonuses struct {
-	MaxHits int32 `json:"max_hits"`
-	Hit     int   `json:"hit"`
-	Damage  int   `json:"damage"`
+	Dedication json.RawMessage `json:"dedication"`
+	MaxHits    int32           `json:"max_hits"`
+	Hit        int             `json:"hit"`
+	Damage     int             `json:"damage"`
 }
 type loadout struct {
+	dedication                                 string
 	form                                       *MobProfile
 	heat                                       int
 	gort, umbrella                             int
@@ -116,6 +118,11 @@ func (e *Engine) loadout(p *entity) (loadout, error) {
 			var enchant bonuses
 			if err := json.Unmarshal(item.Enchants, &enchant); err != nil {
 				return loadout{}, ErrActionDenied
+			}
+			if len(enchant.Dedication) > 0 {
+				if value, ok := activeAttribute(enchant.Dedication, e.equipmentNow()); ok {
+					result.dedication = value.Kind
+				}
 			}
 			if enchant.MaxHits > 0 && enchant.MaxHits < gear.InitialHits {
 				gear.InitialHits = enchant.MaxHits
@@ -230,4 +237,24 @@ func (l loadout) mitigate(rng RNG, source, p *entity, damage int, sig DamageSign
 	}
 	final, err := ApplyPlayerDamageCaps(resisted, p.victim(), false)
 	return final, block, err
+}
+
+// Compose a new signature for each blow. In particular a paid shot
+// uses its captured ammunition and the weapon's current enchantment.
+func (l loadout) signature(fallback ResistanceTag) DamageSignature {
+	sig := l.weapon.Attack
+	if l.weapon.Ranged {
+		sig = l.ammo.Attack
+	} else if sig == (DamageSignature{}) {
+		sig.Weapon = uint32(fallback)
+	}
+	switch l.dedication {
+	case "enchant_weapon":
+		sig.Weapon = sig.Weapon&^uint32(ResistWeaponNonMagic) | uint32(ResistWeaponMagic)
+	case "holy_weapon":
+		sig.Spell |= uint32(ResistSpellHoly)
+	case "unholy_weapon":
+		sig.Spell |= uint32(ResistSpellUnholy)
+	}
+	return sig
 }

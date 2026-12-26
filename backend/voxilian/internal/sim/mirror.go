@@ -40,10 +40,7 @@ func (e *Engine) mobMeleeStats(p *entity, parry bool) (mobStroke, error) {
 	s := l.stroke(original)
 	out.original, out.gear, out.stroke = original, l, s
 	out.offense, err = PlayerOffense(PlayerOffenseInput{Stroke: original.skill(s.ability), Proficiency: original.skill(s.proficiency), Aim: e.weatherAim(original), BaseMaxHP: original.vitals.BaseMaxHP, WeaponHitMod: l.hitMod, ExtraMods: original.battleOffense(e.CurrentTick())})
-	out.sig = DamageSignature{Weapon: uint32(s.tag)}
-	if l.weapon.Attack != (DamageSignature{}) {
-		out.sig = l.weapon.Attack
-	}
+	out.sig = l.signature(s.tag)
 	return out, err
 }
 

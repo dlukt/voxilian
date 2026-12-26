@@ -6,8 +6,9 @@ import (
 )
 
 type itemEffect struct {
-	Power int   `json:"power"`
-	Until int64 `json:"until"`
+	Kind  string `json:"kind,omitempty"`
+	Power int    `json:"power"`
+	Until int64  `json:"until"`
 }
 
 func (e *Engine) equipmentNow() int64 {

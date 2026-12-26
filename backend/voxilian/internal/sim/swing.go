@@ -212,11 +212,7 @@ func (e *Engine) resolveSwing(source, target EntityID, paid *pendingShot) (Swing
 		sig = m.Attack
 		result.Raw, err = RollMobDamage(e.rng, m.Level, m.MinDamage, m.MaxDamage)
 	} else {
-		if attack.weapon.Ranged {
-			sig = attack.ammo.Attack
-		} else if attack.weapon.Attack != (DamageSignature{}) {
-			sig = attack.weapon.Attack
-		}
+		sig = attack.signature(s.tag)
 		result.Raw, err = e.rollWeapon(attack, a, b, s)
 	}
 	if err != nil {
