@@ -56,6 +56,7 @@ func (r *Readiness) Ready() bool {
 type Server struct {
 	readiness *Readiness
 	owner     *LoopMetrics
+	runtime   *RuntimeMetrics
 	registry  *prometheus.Registry
 	outbound  *OutboundMetrics
 	saver     *SaverMetrics
@@ -83,6 +84,7 @@ func New(readiness *Readiness) *Server {
 	build.WithLabelValues(Version, Revision).Set(1)
 	s.outbound = NewOutboundMetrics(s.registry)
 	s.saver = NewSaverMetrics(s.registry)
+	s.runtime = newRuntimeMetrics(s.registry)
 	s.mux.HandleFunc("/healthz", s.handleHealthz)
 	s.mux.HandleFunc("/readyz", s.handleReadyz)
 	s.mux.Handle("/metrics", promhttp.HandlerFor(s.registry, promhttp.HandlerOpts{}))

@@ -1,0 +1,82 @@
+package observe
+
+import (
+	"strconv"
+
+	"github.com/prometheus/client_golang/prometheus"
+)
+
+// RuntimeMetrics has one bounded series per protocol value. It receives
+// application byte counts and numeric codes, never payloads or identities.
+type RuntimeMetrics struct {
+	sessions                                      prometheus.Gauge
+	frames, bytes, errors, anomalies, persistence *prometheus.CounterVec
+}
+
+func newRuntimeMetrics(reg prometheus.Registerer) *RuntimeMetrics {
+	counter := func(name, help string, labels ...string) *prometheus.CounterVec {
+		v := prometheus.NewCounterVec(prometheus.CounterOpts{Name: "voxilian_" + name, Help: help}, labels)
+		reg.MustRegister(v)
+		return v
+	}
+	m := &RuntimeMetrics{
+		sessions:    prometheus.NewGauge(prometheus.GaugeOpts{Name: "voxilian_ws_sessions", Help: "Open upgraded game connections, including unauthenticated sockets."}),
+		frames:      counter("ws_frames_total", "Application WebSocket frames read or written successfully.", "direction", "opcode"),
+		bytes:       counter("ws_frame_bytes_total", "Application bytes including binary headers, excluding WebSocket and TLS overhead.", "direction", "opcode"),
+		errors:      counter("ws_errors_total", "Delivered protocol error replies by numeric code.", "code"),
+		anomalies:   counter("movement_anomalies_total", "Authoritative movement tripwire events.", "kind"),
+		persistence: counter("persistence_total", "Observed durable operation results.", "operation", "outcome"),
+	}
+	reg.MustRegister(m.sessions)
+	return m
+}
+
+func (s *Server) RuntimeMetrics() *RuntimeMetrics { return s.runtime }
+
+func (m *RuntimeMetrics) Socket(open bool) {
+	if open {
+		m.sessions.Inc()
+	} else {
+		m.sessions.Dec()
+	}
+}
+
+func (m *RuntimeMetrics) Frame(out bool, op uint16, n int, code uint16) {
+	if n < 0 {
+		return
+	}
+	dir, label := "in", "unknown"
+	if out {
+		dir = "out"
+	}
+	if !out && op >= 100 && op <= 127 || out && op >= 200 && op <= 221 {
+		label = strconv.Itoa(int(op))
+	}
+	m.frames.WithLabelValues(dir, label).Inc()
+	m.bytes.WithLabelValues(dir, label).Add(float64(n))
+	if out && op == 202 {
+		name := "unknown"
+		if code >= 1 && code <= 13 {
+			name = strconv.Itoa(int(code))
+		}
+		m.errors.WithLabelValues(name).Inc()
+	}
+}
+
+func (m *RuntimeMetrics) Anomaly(kind string) {
+	switch kind {
+	case "non_finite_candidate", "excess_displacement", "invalid_candidate":
+		m.anomalies.WithLabelValues(kind).Inc()
+	}
+}
+
+func (m *RuntimeMetrics) Persistence(op string, ok bool) {
+	switch op {
+	case "checkpoint", "save_now", "retirement", "change", "transfer", "trade", "death", "penalty", "portal", "mob_kill", "release":
+		outcome := "failed"
+		if ok {
+			outcome = "ok"
+		}
+		m.persistence.WithLabelValues(op, outcome).Inc()
+	}
+}

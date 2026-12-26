@@ -112,6 +112,7 @@ func (e *ClientError) Error() string {
 // so a takeover kick write can bound its wait behind a stuck writer
 // instead of blocking forever.
 type wsConnection struct {
+	traffic   TrafficObserver
 	conn      *websocket.Conn
 	writeGate chan struct{}
 }
@@ -133,12 +134,21 @@ func (w *wsConnection) WriteBinary(ctx context.Context, build session.BinaryFram
 	case <-ctx.Done():
 		return ctx.Err()
 	}
-	defer func() { <-w.writeGate }()
+	var sent []byte
+	defer func() {
+		<-w.writeGate
+		if sent != nil && w.traffic != nil {
+			w.observeWrite(sent)
+		}
+	}()
 	frame, err := build()
 	if err != nil {
 		return err
 	}
-	return w.conn.Write(ctx, websocket.MessageBinary, frame)
+	if err = w.conn.Write(ctx, websocket.MessageBinary, frame); err == nil {
+		sent = frame
+	}
+	return err
 }
 
 // Close implements session.Connection (graceful close handshake).
@@ -186,6 +196,7 @@ type ServerDeps struct {
 	// the no-op-by-default observation seam (spec §7.1.12).
 	Outbound         OutboundPolicy
 	OutboundObserver OutboundObserver
+	Traffic          TrafficObserver
 
 	// Liveness is the optional T5b2 transport-liveness composition
 	// (spec §7.4.7): 30 s stale sweep, per-connection heartbeat ping
@@ -215,6 +226,7 @@ type Server struct {
 	schedule    ScheduleFunc
 	outbound    OutboundPolicy
 	observer    OutboundObserver
+	traffic     TrafficObserver
 	liveness    *TransportLiveness
 	handler     MessageHandler
 }
@@ -235,6 +247,7 @@ func NewServer(deps ServerDeps) *Server {
 		schedule:    deps.Schedule,
 		outbound:    deps.Outbound,
 		observer:    deps.OutboundObserver,
+		traffic:     deps.Traffic,
 		liveness:    deps.Liveness,
 		handler:     deps.Handler,
 	}
@@ -323,6 +336,11 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	wsConn := newWSConnection(conn)
+	wsConn.traffic = s.traffic
+	if s.traffic != nil {
+		s.traffic.Socket(true)
+		defer s.traffic.Socket(false)
+	}
 	// T5a (spec §7.1): every session's normal traffic flows through its
 	// bounded two-lane outbound queue; the low-level wsConnection gate
 	// stays the one physical serialization for queued AND terminal
@@ -377,6 +395,9 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if msgType != websocket.MessageBinary {
+			if s.traffic != nil {
+				s.traffic.Frame(false, 0, len(data), 0)
+			}
 			// Text (or any non-binary) application message: protocol
 			// error on the first offense, session continues.
 			if err := s.sendError(ctx, sid,
@@ -420,6 +441,9 @@ func (s *Server) handleBinary(
 	data []byte,
 ) error {
 	header, payload, err := proto.DecodeFrame(data)
+	if s.traffic != nil {
+		s.traffic.Frame(false, header.Opcode, len(data), 0)
+	}
 	if err != nil {
 		msg := "malformed binary frame"
 		if errors.Is(err, proto.ErrTruncated) {

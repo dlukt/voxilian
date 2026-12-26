@@ -1352,7 +1352,7 @@ Exit: E2E login → WS → world against configured realm using a headless test 
 - [x] **R2d** Observe fixed-step work, owner ingress and stalled ticks.
   Add explicit run readiness and a quiescence control that still permits
   owner completions. Preserve deterministic stepping (§5.2, §10).
-- [ ] **R2e** Observe bounded WS session, opcode, AOI traffic, anomaly,
+- [x] **R2e** Observe bounded WS session, opcode, AOI traffic, anomaly,
   queue and persistence outcomes. Prove label bounds and isolated scrapes
   with real transport and owner events (§7, §8.3, §10).
 - [ ] **R2f** Give each persistence worker an observable startup and
