@@ -1,6 +1,6 @@
-# Voxilian Backend — Implementation Plan (v1.92)
+# Voxilian Backend — Implementation Plan (v1.93)
 
-> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.37).
+> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.38).
 > This file is the WHAT-ORDER + WHO-DOES-IT tracker.
 > If implementation discovers the spec is wrong, change the SPEC first
 > (separate commit), then implement — never silently diverge.
@@ -1022,8 +1022,19 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   Cloak checks and cached false readings.
 - [x] **M9-T14d3v** Attach Hunt to a prism, a named live target and
   the final contributors. Notify on cell changes and teardown.
-- [ ] **M9-T14d4** Resolve denial, disguises, Feign Death and Dispel
-  Illusion with reversible stats, presentation and timer teardown.
+- [ ] **M9-T14d4i** Implement Denial, repayment and save projection.
+  Verify expiry, damage, death and relog semantics (§9.7.28).
+- [ ] **M9-T14d4ii** Implement Anonymity and its limited PvP effect.
+- [ ] **M9-T14d4iii** Supply explicit morphable creature keys and
+  implement Illusionary Form, spoken choices and weighted fallback.
+- [ ] **M9-T14d4iv** Implement Morph and restore effective HP, gear
+  and combat on its end. Test disguise override clears over the wire.
+- [ ] **M9-T14d4v** Support multi-drop transfer receipts including
+  ground revisions and rejection of missing receipts. Verify in PG.
+- [ ] **M9-T14d4vi** Implement Feign Death with atomic drops,
+  appearance, AI avoidance, defense and interruption.
+- [ ] **M9-T14d4vii** Resolve Dispel Illusion, including early
+  refunds and retirement of affected walls and summons.
 - [ ] **M9-T14d5** Resolve Reflection, Apparition, Evil Twin, Seduce
   and Summon Cow using the transient creature lifecycle.
 - [ ] **M9-T14d6** Connect Animate, Defile, Final Rites and Portal of

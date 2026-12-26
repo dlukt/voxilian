@@ -1,4 +1,4 @@
-# Voxilian Backend SPEC (v0.4.37)
+# Voxilian Backend SPEC (v0.4.38)
 
 > Living backend contract. See [the implementation plan](implementation-plan.md)
 > for verified work, dependencies and release gates. Requirements describe
@@ -14443,6 +14443,65 @@ notices and retain the handle, visibility and mute rules in §9.6.
   applying Cloak at each change. Notify the target and retire on
   expiry, death or departure. A new session inherits no tracking.
 
+#### 9.7.28 Personal illusions and their removal (M9-T14d4)
+
+Use the supplied Denial, Anonymity, IllusionaryForm, Morph,
+FeignDeath, player and room scripts. Keep the authoritative identity
+throughout. Use §9.7.27 flags and clear each affected field at expiry,
+dispel or interruption. Temporary modifiers never become permanent
+through saves, commerce, death or reconnect.
+
+- Denial requires missing health. Grant the missing normal HP and
+  after clamp(random(10000,20000)+1000p,20000,120000) ms take back
+  gain−floor(floor((p+1)/5)×gain/100), leaving at least 1 HP if alive.
+  Do not interrupt a new trance on repayment. Persist the value that
+  would remain after teardown. Never revive a dead player.
+- Anonymity lasts (1+floor(p/10)) minutes. Anonymous and morphed
+  victims do not cause outlaw or murderer status for attackers.
+  Still enforce both players' PK eligibility, volume and range rules.
+  No changes to account or chat ownership.
+- Support the 42 CanMorphTo templates from the shipped creature
+  roster, in ID order. While casting, a private spoken creature
+  key can steer either form early if p > level+random(0,10)
+  (Morph at 99 always succeeds). Otherwise resolve the normal
+  weighted choice at trance expiry. Set w=p for Morph, floor(1.3p)
+  for Illusionary Form. Weight is level for level≤w, else
+  w−2(level−w), clamped to 1..100. Exclude weights below −99 for
+  Illusionary Form. Draw 0..sum inclusive and subtract to first ≤0.
+- Illusionary Form lasts half to all of 90+2p seconds. Show the
+  chosen creature's prototype and kind. It cannot replace either
+  active form. Morph replaces Illusionary Form, never another
+  Morph. Scale creature level by a 90..110 percent roll to H ≥ 1.
+  Apply −trunc((MaxHP−H)×p/100) to MaxHP with normal minimum 20,
+  storing the actual delta. Duration in seconds is
+  floor(floor((60+3p)×originalMaxHP/H)×random(80,120)/100).
+  Restore MaxHP with the inverse delta. Current HP follows ordinary
+  overcap and decay rules. Use the template's melee damage, signature,
+  rating, exposures and resistances. Suppress worn gear except the
+  soldier shield (2406) while morphed and deny equipping. This is
+  reversible without rewriting durable slots.
+- Feign Death breaks either form. Project a corpse on the same
+  player handle, without creating any lootable corpse or actual
+  death. Add 3p defense and prevent ordinary monster pursuit.
+  End on normal channel disruption or depletion, draining 5 mana
+  per 5000 ms. Drop eligible hand and head items, and other eligible
+  carried roots on d100 < clamp(10−floor(p/10),1,10). Use death
+  retention policy and always exempt Riija Sword (2009). Move whole
+  subtrees once by ascending root ID. All drops use one critical
+  transfer and one revision receipt per dropped root. Publish them
+  and start the channel only after commit. A failed transfer cannot
+  start the illusion. No fabricated server death or chat event.
+- Dispel Illusion requires a PK-enabled caster for personal and
+  object effects (explicit PK flag or §9.7 PK eligibility). Within
+  20 m and sight outside NoMagic, roll d100 ≤ clamp(p,10,99)
+  independently in stable order for Riija conditions, Fade,
+  Invisibility, Forget, illusionary losses, personal Riija channels,
+  illusion wall elements and transient illusion creatures. Skip
+  frozen participants and respect NoPK and target eligibility for
+  other players. Use existing teardown, refund, private ability
+  refresh and retirement paths. Never cancel pending durable work or
+  generate rewards for removing an illusion.
+
 ### 9.8 Inventory and economy (M5–M8)
 
 * Every externally referenced object has a typed handle. Sim checks
@@ -14854,6 +14913,7 @@ Use the player's own handle as the source for private 209 replies.
 
 ## 14. Version history
 
+- v0.4.38 — define reversible illusions, creature forms and atomic feigned drops.
 - v0.4.37 — define recipient-specific magical senses, eavesdropping and tracking.
 - v0.4.36 — specify the shared three-caster prism and temporary shadow rift.
 - v0.4.35 — specify delayed rescue, private spell choices and named travel sites.
