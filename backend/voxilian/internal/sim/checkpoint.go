@@ -59,7 +59,7 @@ func (e *Engine) CheckpointPlayer(character CharacterID, sink CheckpointSink) (E
 	if !ok || e.registry.staged[id] != nil {
 		return 0, nil
 	}
-	if e.registry.migrations[id] != nil {
+	if _, retiring := e.registry.retiring[id]; retiring || e.registry.migrations[id] != nil {
 		return id, ErrPlayerBusy
 	}
 	p, err := e.registry.lookup(id)

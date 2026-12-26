@@ -1323,7 +1323,7 @@ Exit: E2E login → WS → world against configured realm using a headless test 
 - [x] **R1a** Add immutable periodic character capture in owner order
   and a per-key Saver flush barrier. Test generation ordering against
   a concurrent critical write and failed flush (§8.3, §9.9.1).
-- [ ] **R1b** Quiesce a single resident for retirement. Retain identity
+- [x] **R1b** Quiesce a single resident for retirement. Retain identity
   and reject stale/duplicate completions. Prove busy, recovery and
   canceled exits cannot publish or lose a newer incarnation (§9.9.1).
 - [ ] **R1c** Run periodic and operator checkpoints over the live

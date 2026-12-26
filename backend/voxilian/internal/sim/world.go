@@ -20,11 +20,11 @@ type cell struct {
 // sim ownership set, entityCell locates every RESIDENT entity, and
 // migrations holds every MIGRATING entity's record (which owns the
 // quiesced entity object — never a second copy). Every live EntityID
-// has exactly one route: resident XOR migrating. No duplicate state
+// has one route, resident, migrating, staged or retiring. No duplicate state
 // structures may diverge: the cell map owns resident entities, the
 // locator only records which cell owns each ID. characters is the
 // player-identity index (spec §9.5.1d): CharacterID -> EntityID for
-// reserved, resident and migrating player entities. It is
+// reserved, resident, migrating and retiring player entities. It is
 // lifecycle/identity metadata only — not Presence, session binding,
 // NetEntityID mapping, or persistent storage. Cell handoff never
 // touches it (the same entity object keeps its binding); only
@@ -35,6 +35,8 @@ type registry struct {
 	entityCell      map[EntityID]world.CellCoord
 	migrations      map[EntityID]*migrationRecord
 	staged          map[EntityID]*entity
+	retiring        map[EntityID]retiringPlayer
+	retirementSeq   uint64
 	characters      map[CharacterID]EntityID
 	historyCapacity int
 }
@@ -51,6 +53,7 @@ func newRegistry(historyCapacity int) *registry {
 		entityCell:      make(map[EntityID]world.CellCoord),
 		migrations:      make(map[EntityID]*migrationRecord),
 		staged:          make(map[EntityID]*entity),
+		retiring:        make(map[EntityID]retiringPlayer),
 		characters:      make(map[CharacterID]EntityID),
 		historyCapacity: historyCapacity,
 	}
@@ -121,6 +124,9 @@ func (r *registry) detachResident(e *entity) {
 // return ErrEntityNotFound and disturb no identity mapping. IDs are
 // never reused.
 func (r *registry) RemoveEntity(id EntityID) error {
+	if _, ok := r.retiring[id]; ok {
+		return ErrPlayerBusy
+	}
 	if p := r.staged[id]; p != nil {
 		delete(r.characters, p.characterID)
 		delete(r.staged, id)
