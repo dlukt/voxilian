@@ -116,6 +116,7 @@ func (e *Engine) initPlayerRuntime(ent *entity, inputs PlayerVitalsRuntimeInputs
 	ent.actedSinceEntry = false
 	ent.restArmed = false
 	ent.stomachAnchorTick = tick
+	ent.windTicks = 0
 	e.reconcileHealth(ent, tick)
 	e.reconcileMana(ent, tick)
 }
@@ -236,6 +237,7 @@ func (e *Engine) commitRuntimeVitals(ent *entity, after PlayerVitals, context st
 func (e *Engine) stepPlayerVitalsRuntime(ent *entity, tick uint32) {
 	e.fireHealthIfDue(ent, tick)
 	e.fireManaIfDue(ent, tick)
+	e.stepSecondWind(ent)
 	e.fireRestIfDue(ent, tick)
 }
 
@@ -316,7 +318,7 @@ func (e *Engine) fireRestIfDue(ent *entity, tick uint32) {
 		return
 	}
 	ent.restArmed = false
-	if ent.vitals.Vigor < ent.vitals.RestThreshold {
+	if ent.vitals.WindSeconds == 0 && ent.vitals.Vigor < ent.vitals.RestThreshold {
 		after, err := ApplyRestExertion(
 			ent.vitals, -10000, ent.runtimeInputs.RestRecoveryMultiplier)
 		if err != nil {

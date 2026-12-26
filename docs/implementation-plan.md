@@ -609,7 +609,7 @@ Exit: M59 combat/vitals/death playable against stub mobs; formulas golden-tested
   base stats, powers `0`, multiplier `1`, no magic constants;
   all transport rules preserved). The follow-up fix in `9050590`
   completed this correction.
-- [ ] **M5-T6a** Owner commands for rest, safety, learned Second Wind,
+- [x] **M5-T6a** Owner commands for rest, safety, learned Second Wind,
   timing, recovery gates and food preflight. Test thresholds, timer expiry,
   failed use, death and handoff (§9.6).
 - [ ] **M5-T6b** Rate-gated 105/115–119 ingress, chat audiences, private

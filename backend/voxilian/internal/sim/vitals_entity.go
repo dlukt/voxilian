@@ -393,7 +393,13 @@ func (e *Engine) PlayerApplyExertion(id EntityID, amount int64, setToThreshold b
 	if err != nil {
 		return PlayerVitals{}, err
 	}
+	if ent.vitals.WindSeconds > 0 && (amount < 0 || setToThreshold) {
+		return ent.vitals, nil
+	}
 	after, err := ApplyExertion(ent.vitals, amount, setToThreshold)
+	if err == nil && amount > 0 {
+		after, _, err = ent.windBoost(after)
+	}
 	if err != nil {
 		return ent.vitals, err
 	}
@@ -413,6 +419,9 @@ func (e *Engine) PlayerApplyRestExertion(id EntityID, amount int64, roomMultipli
 	if err != nil {
 		return PlayerVitals{}, err
 	}
+	if ent.vitals.WindSeconds > 0 && amount < 0 {
+		return ent.vitals, nil
+	}
 	after, err := ApplyRestExertion(ent.vitals, amount, roomMultiplier)
 	if err != nil {
 		return ent.vitals, err
@@ -429,6 +438,9 @@ func (e *Engine) PlayerSetRestThreshold(id EntityID, threshold int) (PlayerVital
 	ent, err := e.resolveActivePlayer(id)
 	if err != nil {
 		return PlayerVitals{}, err
+	}
+	if ent.vitals.WindSeconds > 0 && threshold >= minRestThreshold && threshold <= maxRestThreshold {
+		threshold = 10
 	}
 	after, err := SetRestThreshold(ent.vitals, threshold)
 	if err != nil {

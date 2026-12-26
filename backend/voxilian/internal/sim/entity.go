@@ -229,6 +229,7 @@ type entity struct {
 	restDue           uint32
 	actedSinceEntry   bool
 	stomachAnchorTick uint32
+	windTicks         int // elapsed fraction of this Second Wind second
 
 	// recentOps is the bounded cross-cell dedupe cache
 	// (spec §5.5.15): the most recent RecentOpIDCapacity

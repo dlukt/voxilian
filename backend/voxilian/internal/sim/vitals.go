@@ -76,6 +76,9 @@ type PlayerVitals struct {
 	RestThreshold int   `json:"threshold"`
 	Exertion      int64 `json:"exertion"`
 	Stomach       int   `json:"stomach"`
+	// Whole seconds of active play left. The optional key preserves
+	// compatibility with pre-skill snapshots and bounds relog recovery.
+	WindSeconds int `json:"wind_seconds,omitempty"`
 }
 
 // Validate rejects impossible/corrupt values (spec §9.4.3). It enforces
@@ -84,6 +87,9 @@ type PlayerVitals struct {
 // independently of BaseMaxHP/HP. In particular Validate MUST NOT reject
 // HP > MaxHP, HP > 2*MaxHP, MaxHP < BaseMaxHP, or Mana > MaxMana.
 func (v PlayerVitals) Validate() error {
+	if v.WindSeconds < 0 || v.WindSeconds > 600 || v.WindSeconds != 0 && v.RestThreshold != 10 {
+		return fmt.Errorf("sim: inconsistent second wind: %w", ErrInvalidVitals)
+	}
 	if v.HP < 0 {
 		return fmt.Errorf("sim: vitals hp = %d: %w", v.HP, ErrInvalidVitals)
 	}
