@@ -1115,7 +1115,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   Brittle to a legal target's eligible weapon.
 - [x] **M9-T14e5ii** Derive selection prices, sample direct roots
   and implement Shatter with exclusions and partial stack debits.
-- [ ] **M9-T14e5iii** Apply reciprocal Swap with ownership and
+- [x] **M9-T14e5iii** Apply reciprocal Swap with ownership and
   protection checks after sampling. Verify denial and rollback.
 - [ ] **M9-T14e5iv** Exercise the two-party effects through PostgreSQL
   and verify ledger and registrations after recovery.

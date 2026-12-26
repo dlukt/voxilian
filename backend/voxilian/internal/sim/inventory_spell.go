@@ -25,7 +25,7 @@ func (e *Engine) inventorySpellReady(a, b *entity, s SpellProfile) bool {
 		return false
 	}
 	switch s.Effect {
-	case "shatter":
+	case "swap", "shatter":
 		return e.commerce.Product != nil
 	case "brittle":
 		l, err := e.loadout(b)
@@ -39,6 +39,10 @@ func (e *Engine) inventorySpell(a, b *entity, c *pendingCast) error {
 	index := len(plan.Players) - 1
 	v := &plan.Players[index]
 	switch c.spell.Effect {
+	case "swap":
+		if err := e.swapPrizes(&plan, c.power); err != nil {
+			return err
+		}
 	case "shatter":
 		if err := e.shatter(&plan, c.power); err != nil {
 			return err
@@ -66,4 +70,37 @@ func (e *Engine) inventorySpell(a, b *entity, c *pendingCast) error {
 		return ErrActionDenied
 	}
 	return e.beginSpellTransfer(a, c, plan)
+}
+
+func (e *Engine) swapPrizes(plan *itemPlan, power int) error {
+	a, b := &plan.Players[0], &plan.Players[1]
+	left, ok := e.drawPrize(*a, 1, true)
+	if !ok {
+		return ErrActionDenied
+	}
+	right, ok := e.drawPrize(*b, 1+power/25, true)
+	if !ok || !e.prizeAllowed(left, true) || !e.prizeAllowed(right, true) || left.ID == right.ID {
+		return ErrActionDenied
+	}
+	// Validate both trees before either extraction. Every operation below
+	// touches the detached prediction only until both owners commit.
+	if _, err := plan.spellRoot(0, left.ID); err != nil {
+		return err
+	}
+	if _, err := plan.spellRoot(1, right.ID); err != nil {
+		return err
+	}
+	out, err := a.extractRoot(left.ID)
+	if err != nil {
+		return err
+	}
+	in, err := b.extractRoot(right.ID)
+	if err != nil {
+		return err
+	}
+	a.addPack(in)
+	b.addPack(out)
+	plan.move(SwapItem, left, directPlace(a.Entity.CharacterID, left), packPlace(b.Entity.CharacterID), left.Qty)
+	plan.move(SwapItem, right, directPlace(b.Entity.CharacterID, right), packPlace(a.Entity.CharacterID), right.Qty)
+	return nil
 }
