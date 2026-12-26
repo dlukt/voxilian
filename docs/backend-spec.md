@@ -1,4 +1,4 @@
-# Voxilian Backend SPEC (v0.4.82)
+# Voxilian Backend SPEC (v0.4.83)
 
 > Living backend contract. See [the implementation plan](implementation-plan.md)
 > for verified work, dependencies and release gates. Requirements describe
@@ -16247,7 +16247,10 @@ certify a player's network or client rendering.
   never wait on the simulation or take a presence lock. Record
   ingress rejections, queue depth, ACK lag, coalescing, state drops,
   disconnect reasons, stale snapshots and failed saves. A missing
-  measurement is not a zero observation.
+  measurement is not a zero observation. Initialize all bounded
+  counter series at registration, including unknown protocol values,
+  persistence outcomes and each stale aggregate. An unused opcode
+  then has an explicit zero at both boundaries.
 - For healthy runs require sustained play, successful saves, correct
   frame order, no unexpected disconnect, no saturation, no authority
   loss and no item or coin discrepancy. Reconcile from durable rows
@@ -16327,6 +16330,7 @@ intended environment. A bounded soak cannot close the 24-hour gate.
 
 ## 14. Version history
 
+- v0.4.83 — require explicit zero samples for bounded load counters.
 - v0.4.82 — specify load measurements, reconciliation, fault isolation and capacity sign-off.
 - v0.4.81 — order outbound retirement before removing the shutdown sequence allocator.
 - v0.4.80 — specify canceled reply admission during forced shutdown.

@@ -1,6 +1,6 @@
-# Voxilian Backend — Implementation Plan (v1.157)
+# Voxilian Backend — Implementation Plan (v1.158)
 
-> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.82).
+> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.83).
 > This file is the WHAT-ORDER + WHO-DOES-IT tracker.
 > If implementation discovers the spec is wrong, change the SPEC first
 > (separate commit), then implement — never silently diverge.
@@ -1620,7 +1620,10 @@ Exit: prod compose deployable; outage/shutdown behaviors demonstrated; load gate
 - [x] **M12-T3a** Expose the bounded fanout queue and its existing
   movement drop counter on the private metrics surface. Test isolated
   registries, saturation and closed-world reads (§12.1).
-- [ ] **M12-T3b** Derive interval statistics from actual metrics.
+- [ ] **M12-T3b1** Publish all bounded frame, byte, error, anomaly,
+  persistence and stale-CAS counters before the first event. Test
+  completeness, registry isolation and label bounds.
+- [ ] **M12-T3b2** Derive interval statistics from actual metrics.
   Test nearest-rank histogram bounds, missing data, resets, saturation,
   tick cadence, AOI attribution and lag. Preserve the raw counters.
 - [ ] **M12-T3c** Add a loopback-only load client for signed login,
