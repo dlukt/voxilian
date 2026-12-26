@@ -17,6 +17,7 @@ const (
 	KindGroundItem
 	KindCorpse
 	KindMobCorpse
+	KindManaNode
 )
 
 type WorldEvent struct {

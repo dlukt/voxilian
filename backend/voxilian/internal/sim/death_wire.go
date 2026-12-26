@@ -143,6 +143,9 @@ func (e *Engine) AddPlayerEntityWithRecovery(boot PlayerRecoveryBootstrap) (Enti
 	if err := ValidateInventory(boot.Durable.Items, boot.Contents); err != nil {
 		return EntitySnapshot{}, err
 	}
+	if err := validateRecoveredNodes(boot); err != nil {
+		return EntitySnapshot{}, err
+	}
 	forget, err := e.recoverForget(&boot.Durable)
 	if err != nil {
 		return EntitySnapshot{}, err

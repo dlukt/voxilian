@@ -974,7 +974,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   casts. Check effective radius, mana loss and monster suppression.
 - [x] **M9-T14c7ii** Implement Bait and Holy Symbol with targeted
   fear, stable rolls, movement and expiry.
-- [ ] **M9-T14c7iii** Add validated mana-node identities, world
+- [x] **M9-T14c7iii** Add validated mana-node identities, world
   entities and durable meld bonuses without overwriting advancement.
 - [ ] **M9-T14c7iv** Expose node melding through owner-checked use
   and prove persistence and recovery with a PG-backed client.

@@ -197,7 +197,7 @@ func (e *Engine) FinishPlayerChange(token ChangeToken, outcome ChangeOutcome) (P
 			ent.actedSinceEntry = true
 		}
 		e.commitRuntimeVitals(ent, held.after.Status.Vitals, "committed player change")
-		if ent.vitals.Mana != before.Mana {
+		if ent.vitals.Mana != before.Mana || ent.vitals.MaxMana != before.MaxMana {
 			e.reconcileMana(ent, e.CurrentTick())
 		}
 		if ent.vitals.HP != before.HP || ent.vitals.MaxHP != before.MaxHP {

@@ -19,6 +19,8 @@ const (
 // Advancement is detached from the owner. Retain the unowned members
 // in their original numeric precision through every encode.
 type Advancement struct {
+	ManaNodes          map[uint16]int
+	NodeburstDay       *int64
 	Points, GainChance int
 	DueMS              int64
 	Casts              [7]int // schools 1..6
@@ -33,8 +35,9 @@ func DecodeAdvancement(raw []byte) (Advancement, error) {
 		return Advancement{}, ErrInvalidAdvancement
 	}
 	var casts map[string]json.RawMessage
+	var nodes map[string]int
 	for key, out := range map[string]any{
-		advPointsKey: &a.Points, advGainKey: &a.GainChance, advTimerDueKey: &a.DueMS,
+		"mana_nodes": &nodes, "nodeburst_day": &a.NodeburstDay, advPointsKey: &a.Points, advGainKey: &a.GainChance, advTimerDueKey: &a.DueMS,
 		"weapon_swings": &a.Swings, "weapon_prof": &a.Proficiency, "school_casts": &casts,
 	} {
 		value, ok := a.extra[key]
@@ -51,13 +54,13 @@ func DecodeAdvancement(raw []byte) (Advancement, error) {
 			return Advancement{}, ErrInvalidAdvancement
 		}
 	}
-	if !a.valid() {
+	if !a.decodeNodes(nodes) || !a.valid() {
 		return Advancement{}, ErrInvalidAdvancement
 	}
 	return a, nil
 }
 func (a Advancement) valid() bool {
-	if a.Points < 0 || a.Points > advancementLimit || a.DueMS < 0 || a.Swings < 0 || a.Swings > maxCounter || a.Swings > 0 && a.Proficiency == 0 {
+	if !a.validNodes() || a.Points < 0 || a.Points > advancementLimit || a.DueMS < 0 || a.Swings < 0 || a.Swings > maxCounter || a.Swings > 0 && a.Proficiency == 0 {
 		return false
 	}
 	for _, n := range a.Casts {
@@ -76,6 +79,12 @@ func (a Advancement) Encode() ([]byte, error) {
 		fields[k] = v
 	}
 	fields[advPointsKey], fields[advGainKey] = a.Points, a.GainChance
+	if len(a.ManaNodes) > 0 {
+		fields["mana_nodes"] = a.ManaNodes
+	}
+	if a.NodeburstDay != nil {
+		fields["nodeburst_day"] = *a.NodeburstDay
+	}
 	if a.DueMS > 0 {
 		fields[advTimerDueKey] = a.DueMS
 	}

@@ -101,6 +101,7 @@ type EngineDeps struct {
 // background ticker. The owner explicitly drives simulation with Run
 // (production) or Step (tests); both execute the SAME step core.
 type Engine struct {
+	manaNodes        map[EntityID]ManaNode
 	automaticChanges func(PlayerChange) bool
 
 	automaticTransfers func(Transfer) bool
@@ -714,6 +715,10 @@ func (e *Engine) RemoveEntity(id EntityID) error {
 	}
 	err := e.registry.RemoveEntity(id)
 	if err == nil {
+		if n, ok := e.manaNodes[id]; ok {
+			delete(e.manaNodes, id)
+			e.nodeEvent(id, n, true)
+		}
 		e.cancelTrade(id)
 		if ent != nil {
 			e.dismissSummons(ent)
@@ -733,6 +738,9 @@ func (e *Engine) RemoveEntity(id EntityID) error {
 // ErrPlayerNotAlive before any mutation (spec §9.5.1f); generic
 // entities and Alive players keep the existing behavior.
 func (e *Engine) SetPosition(id EntityID, pos world.Vec3) error {
+	if _, ok := e.manaNodes[id]; ok {
+		return ErrActionDenied
+	}
 	if _, migrating := e.registry.migrations[id]; !migrating {
 		if ent, err := e.registry.lookup(id); err == nil {
 			if ent.mob != nil && ent.mob.defeat != nil {
