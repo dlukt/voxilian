@@ -1,4 +1,4 @@
-# Voxilian Backend SPEC (v0.4.35)
+# Voxilian Backend SPEC (v0.4.36)
 
 > Living backend contract. See [the implementation plan](implementation-plan.md)
 > for verified work, dependencies and release gates. Requirements describe
@@ -13454,8 +13454,9 @@ formation per caster is active. Only due elements reroll intervals.
 #### 9.7.5 Ground visibility and handles
 
 Entity kinds on 203 and 204 are player 1, hostile 2, NPC 3, ground
-item 4, player corpse 5, monster corpse 6, mana node 7 and wall
-element 8. Wall elements use the spell namespace (§9.7.23). A node
+item 4, player corpse 5, monster corpse 6, mana node 7, wall
+element 8 and rift 9. Walls and rifts use the spell namespace (§9.7.23,
+§9.7.26). A node
 uses the node ID namespace (§9.7.22). Player and player corpse
 use prototype zero. NPCs, hostiles and monster corpses use the mob
 namespace. A ground item uses the item
@@ -14353,6 +14354,46 @@ destination. Break other ongoing trances and cancel out-of-reach trades.
   The same prompt and answer rules apply to other spoken-choice spells
   except where a spell defines its own timeout.
 
+#### 9.7.26 Prism rituals and Shadow Rift (M9-T14d2iv)
+
+Supply a three-sided prism as a single portable miscellaneous item
+(3103) at the Saltwind provisions vendor, one per listing for 500
+coins. This increases the shipped totals to 182 items and 97 listings.
+Use the normal commerce, drop and pickup paths. The ceremony is an
+ephemeral effect over an actual unclaimed ground root, never a new
+inventory location or client-chosen operation. Reject attempts to
+join a different ritual on an occupied prism.
+
+- Resolve the closest clear compatible prism within 8 m, breaking
+  ties by entity ID. Respect NoMagic, ownership protection and
+  pending claims at admission and release. Refuse a fourth participant
+  and duplicate contributors. The first release exclusively claims
+  the item until the last contributor leaves. Ordinary pickup and
+  Sweep obey the same claim. Use the existing catalog cast times for
+  forming the circle, then the exact drain intervals.
+- Following MultiCastSpell and Prism, add p/2 power at each entry and
+  clamp((p+1)/25,1,4) per paid pulse using that caster's power. Keep
+  charge as casters rotate. Stop on movement, damage, death, departure
+  or insufficient mana. A pending critical write suspends participation
+  until reconciled. Release once with all three distinct casters active
+  and enough charge. Reset on release or when the last caster leaves.
+  Train and publish success only on effect resolution.
+- Thresholds follow the supplied scripts. Shadow Rift needs 1500,
+  Hunt 5000, Blood Inheritance 3000, Bond 6000 and Summon Cow 2250000.
+  A threshold is shared across the circle. No guildhall ritual.
+- On first completion of Shadow Rift remember the prism's location.
+  Store the attunement by durable item identity in the running world
+  so it follows ordinary pickup and re-drop. Attunements, like other
+  spell effects, reset at process restart. Bound to 4096 active
+  attunements and rifts. Repeating the ritual at least 20 m from the
+  remembered site opens a one-way rift at the new location for 30 s
+  and consumes the attunement. Reject overlapping portal endpoints,
+  invalid destinations, Arena, Underworld, NoMagic and solid points.
+  Emit kind 9 creation and retirement once. Actual movement into 1 m
+  of the center with sight may transport a live player, subject to
+  §9.7.25. Clear movement and history, keep identity and recheck both
+  ends. Stationary occupants stay put.
+
 ### 9.8 Inventory and economy (M5–M8)
 
 * Every externally referenced object has a typed handle. Sim checks
@@ -14764,6 +14805,7 @@ Use the player's own handle as the source for private 209 replies.
 
 ## 14. Version history
 
+- v0.4.36 — specify the shared three-caster prism and temporary shadow rift.
 - v0.4.35 — specify delayed rescue, private spell choices and named travel sites.
 - v0.4.34 — distinguish movement clouds, mana transfers and the seven deferred catalog entries.
 - v0.4.33 — specify visible spell walls, overlapping hazards and atomic sweep pickups.

@@ -1,6 +1,6 @@
-# Voxilian Backend — Implementation Plan (v1.88)
+# Voxilian Backend — Implementation Plan (v1.89)
 
-> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.35).
+> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.36).
 > This file is the WHAT-ORDER + WHO-DOES-IT tracker.
 > If implementation discovers the spec is wrong, change the SPEC first
 > (separate commit), then implement — never silently diverge.
@@ -1002,9 +1002,12 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   prompt. Resolve Elusion through a time-limited spoken choice.
 - [x] **M9-T14d2iii** Deliver private spell notices to the current
   controller, including invalid choices and timeouts.
-- [ ] **M9-T14d2iv** Supply movable prisms and shared ritual channels.
-  Use the prism lifecycle for Shadow Rift with legal anchor, expiry
-  and walk-through remap checks.
+- [ ] **M9-T14d2ivA** Add a three-sided prism to the stock and verify
+  the new counts through the seed command.
+- [ ] **M9-T14d2ivB** Support shared ritual admission, payment,
+  contribution and cleanup without exposing unfinished effects.
+- [ ] **M9-T14d2ivC** Activate Shadow Rift, carrying the attunement
+  on the same movable prism, with visible expiry and movement tests.
 - [ ] **M9-T14d3** Resolve senses, tracking, concealment, Foresight
   and communication spells, including recipient-specific presentation.
 - [ ] **M9-T14d4** Resolve denial, disguises, Feign Death and Dispel
