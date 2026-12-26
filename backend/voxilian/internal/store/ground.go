@@ -24,7 +24,14 @@ type GroundCorpse struct {
 	Position             GroundPosition
 	CreatedAt, ExpiresAt time.Time
 }
+type GroundMobCorpse struct {
+	ID                   int64
+	MobID                int32
+	Position             GroundPosition
+	CreatedAt, ExpiresAt time.Time
+}
 type GroundSnapshot struct {
+	Mobs    []GroundMobCorpse
 	Items   []GroundItem
 	Corpses []GroundCorpse
 }
@@ -50,6 +57,10 @@ func (s *PGStore) LoadGround(ctx context.Context, position *GroundPosition, now 
 	if err != nil {
 		return GroundSnapshot{}, fmt.Errorf("store: corpses: %w", err)
 	}
+	mobs, err := q.ListLiveMobCorpses(ctx, gen.ListLiveMobCorpsesParams(args))
+	if err != nil {
+		return GroundSnapshot{}, fmt.Errorf("store: mob corpses: %w", err)
+	}
 	if err := tx.Commit(ctx); err != nil {
 		return GroundSnapshot{}, err
 	}
@@ -59,6 +70,9 @@ func (s *PGStore) LoadGround(ctx context.Context, position *GroundPosition, now 
 	}
 	for _, c := range corpses {
 		out.Corpses = append(out.Corpses, GroundCorpse{ID: c.ID, VictimID: c.CharacterID, Position: GroundPosition{c.PosX, c.PosY, c.PosZ}, CreatedAt: c.CreatedAt.Time, ExpiresAt: c.ExpiresAt.Time})
+	}
+	for _, c := range mobs {
+		out.Mobs = append(out.Mobs, GroundMobCorpse{ID: c.ID, MobID: c.MobID, Position: GroundPosition{c.PosX, c.PosY, c.PosZ}, CreatedAt: c.CreatedAt.Time, ExpiresAt: c.ExpiresAt.Time})
 	}
 	return out, nil
 }

@@ -719,7 +719,7 @@ Exit: bestiary live with spawners, AI timers, caster mobs, loot rolls.
   and quantities against seeded ensembles.
 - [x] **M7-T3b1a** Reversible PG18 mob corpse schema, operation identity,
   materialization queries and CI migration gate.
-- [ ] **M7-T3b1b** Atomic kill, loot, independent recovery and duplicate
+- [x] **M7-T3b1b** Atomic kill, loot, independent recovery and duplicate
   operation handling. Verify concurrent retries and rollback on PG18.
 - [ ] **M7-T3b2a** Owner admission, immutable kill intent, completion
   checks, ground publication, respawn and assistance rewards.
