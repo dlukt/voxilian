@@ -174,6 +174,9 @@ func (e *Engine) FinishPlayerChange(token ChangeToken, outcome ChangeOutcome) (P
 		return PlayerView{}, ErrStaleChange
 	}
 	ent.change = nil
+	if outcome == ChangeCommitted && held.cast != nil {
+		e.startPaidCast(ent, held.cast)
+	}
 	return ent.view(), nil
 }
 

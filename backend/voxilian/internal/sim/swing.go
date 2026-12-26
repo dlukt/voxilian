@@ -99,6 +99,7 @@ func (e *Engine) prepareSwing(source, target EntityID) (SwingResult, error) {
 	if check.Unlawful {
 		a.durable.Flags |= FlagOutlaw
 	}
+	e.breakTrance(a)
 	a.actedSinceEntry = true
 	if err = e.PlayerStopResting(source); err != nil {
 		return result, err

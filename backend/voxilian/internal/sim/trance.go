@@ -1,0 +1,99 @@
+package sim
+
+import "github.com/dlukt/voxilian/internal/world"
+
+// CombatEffect values are the stable opcode 210 assignments (§9.7.1).
+type CombatEffect uint16
+
+const (
+	EffectMiss CombatEffect = iota + 1
+	EffectHit
+	EffectLethal
+	EffectCastStarted
+	EffectCastFailed
+	EffectCastResolved
+	EffectInterrupted
+	EffectHeal
+)
+
+type CombatEvent struct {
+	Tick           uint32
+	Effect         CombatEffect
+	Source, Target EntityID
+	Position       world.Vec3
+	Spell          uint16
+	Amount         int
+}
+
+// CombatObserver runs synchronously on the owner. It must not block or
+// reenter the engine. IDs are translated by each recipient's gateway.
+type CombatObserver func(CombatEvent)
+
+func (e *Engine) combatEffect(effect CombatEffect, source EntityID, target *entity, spell uint16, amount int) {
+	if e.combatEvents != nil {
+		e.combatEvents(CombatEvent{Tick: e.CurrentTick(), Effect: effect, Source: source, Target: target.id, Position: target.position, Spell: spell, Amount: amount})
+	}
+}
+
+func (e *Engine) startPaidCast(a *entity, c *pendingCast) {
+	if !c.success {
+		e.combatEffect(EffectCastFailed, a.id, a, c.spell.ID, 0)
+		return
+	}
+	c.start = e.CurrentTick()
+	a.trance = c
+	e.combatEffect(EffectCastStarted, a.id, a, c.spell.ID, 0)
+	if c.duration == 0 {
+		e.stepTrance(a, c.start)
+	}
+}
+
+func (e *Engine) breakTrance(a *entity) {
+	if c := a.trance; c != nil {
+		a.trance = nil
+		e.combatEffect(EffectInterrupted, a.id, a, c.spell.ID, 0)
+	}
+}
+
+func (e *Engine) stepTrance(a *entity, tick uint32) {
+	c := a.trance
+	if c == nil || tick-c.start < c.duration {
+		return
+	}
+	if a.lifeState != PlayerLifeAlive || a.vitals.HP <= 0 {
+		e.breakTrance(a)
+		return
+	}
+	b, err := e.combatPlayer(c.target)
+	if err != nil {
+		e.breakTrance(a)
+		return
+	}
+	check, err := e.checkTarget(a, b, TargetCheck{Reach: c.spell.Range, Hostile: c.spell.Harmful, Magic: true})
+	if err != nil || check.Unlawful && !c.unlawful {
+		e.breakTrance(a)
+		return
+	}
+	a.trance = nil
+	if err := e.resolvePaidSpell(a, b, c); err != nil {
+		e.combatEffect(EffectCastFailed, a.id, a, c.spell.ID, 0)
+	}
+}
+
+func (e *Engine) resolvePaidSpell(a, b *entity, c *pendingCast) error {
+	s := c.spell
+	if s.Effect != "heal" {
+		return ErrActionDenied
+	}
+	roll, err := rollBounded(e.rng, s.Min, s.Max)
+	if err != nil {
+		return err
+	}
+	heal := max(0, roll+(c.power+1)/20+int(a.durable.Karma)/20)
+	_, gained, err := e.PlayerGainHealthNormal(b.id, heal)
+	if err != nil {
+		return err
+	}
+	e.combatEffect(EffectHeal, a.id, b, s.ID, gained)
+	return nil
+}

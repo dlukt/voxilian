@@ -405,6 +405,7 @@ func (e *Engine) PlayerStartResting(id EntityID) error {
 	if ent.restArmed {
 		return nil
 	}
+	e.breakTrance(ent)
 	e.armRestDeadline(ent, e.tick.Load())
 	return nil
 }

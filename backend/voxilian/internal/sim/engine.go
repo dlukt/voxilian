@@ -44,14 +44,15 @@ type EngineConfig struct {
 // Movement, Anomaly, Vitals, and Death MAY be nil, which selects an
 // internal no-op (output observers must never stall the sim owner).
 type EngineDeps struct {
-	Spells    SpellResolver
-	Equipment EquipmentResolver
-	Clock     Clock
-	RNG       RNG
-	Collision CollisionWorld
-	RunGate   RunGate
-	Movement  MovementSink
-	Anomaly   MovementObserver
+	CombatEvents CombatObserver
+	Spells       SpellResolver
+	Equipment    EquipmentResolver
+	Clock        Clock
+	RNG          RNG
+	Collision    CollisionWorld
+	RunGate      RunGate
+	Movement     MovementSink
+	Anomaly      MovementObserver
 	// Vitals is the optional player-vitals dirty/event observer
 	// (spec §9.4b.6): immutable before/after values, non-blocking,
 	// no persistence ownership.
@@ -83,22 +84,23 @@ type EngineDeps struct {
 // background ticker. The owner explicitly drives simulation with Run
 // (production) or Step (tests); both execute the SAME step core.
 type Engine struct {
-	spells    SpellResolver
-	equipment EquipmentResolver
-	tickHz    int
-	tickDur   time.Duration
-	dt        float64
-	clock     Clock
-	rng       RNG
-	collision CollisionWorld
-	runGate   RunGate
-	movement  MovementSink
-	anomaly   MovementObserver
-	vitalsObs PlayerVitalsObserver
-	death     DeathPresentationSink
-	food      FoodResolver
-	tick      atomic.Uint32
-	registry  *registry
+	combatEvents CombatObserver
+	spells       SpellResolver
+	equipment    EquipmentResolver
+	tickHz       int
+	tickDur      time.Duration
+	dt           float64
+	clock        Clock
+	rng          RNG
+	collision    CollisionWorld
+	runGate      RunGate
+	movement     MovementSink
+	anomaly      MovementObserver
+	vitalsObs    PlayerVitalsObserver
+	death        DeathPresentationSink
+	food         FoodResolver
+	tick         atomic.Uint32
+	registry     *registry
 	// ingress is the bounded owner-command mailbox (spec §5.2.10):
 	// exactly SimIngressCapacity slots, built once in NewEngine
 	// (never nil, never rebuilt). runState tracks Run ownership;
@@ -128,22 +130,23 @@ func NewEngine(cfg EngineConfig, deps EngineDeps) (*Engine, error) {
 		return nil, fmt.Errorf("%w: nil run gate", ErrInvalidConfig)
 	}
 	return &Engine{
-		spells:    deps.Spells,
-		equipment: deps.Equipment,
-		tickHz:    cfg.TickHz,
-		tickDur:   time.Second / time.Duration(cfg.TickHz),
-		dt:        1.0 / float64(cfg.TickHz),
-		clock:     deps.Clock,
-		rng:       deps.RNG,
-		collision: deps.Collision,
-		runGate:   deps.RunGate,
-		movement:  deps.Movement,
-		anomaly:   deps.Anomaly,
-		vitalsObs: deps.Vitals,
-		death:     deps.Death,
-		food:      deps.Food,
-		registry:  newRegistry(HistoryHorizonSeconds * cfg.TickHz),
-		ingress:   make(chan ingressCommand, SimIngressCapacity),
+		combatEvents: deps.CombatEvents,
+		spells:       deps.Spells,
+		equipment:    deps.Equipment,
+		tickHz:       cfg.TickHz,
+		tickDur:      time.Second / time.Duration(cfg.TickHz),
+		dt:           1.0 / float64(cfg.TickHz),
+		clock:        deps.Clock,
+		rng:          deps.RNG,
+		collision:    deps.Collision,
+		runGate:      deps.RunGate,
+		movement:     deps.Movement,
+		anomaly:      deps.Anomaly,
+		vitalsObs:    deps.Vitals,
+		death:        deps.Death,
+		food:         deps.Food,
+		registry:     newRegistry(HistoryHorizonSeconds * cfg.TickHz),
+		ingress:      make(chan ingressCommand, SimIngressCapacity),
 	}, nil
 }
 
@@ -235,6 +238,9 @@ func (e *Engine) Step() {
 			// (spec §9.5.1f). AwaitingRespawn players keep the
 			// normal internal health/mana runtime.
 			e.stepPlayerVitalsRuntime(ent, tick)
+			if ent.trance != nil {
+				e.stepTrance(ent, tick)
+			}
 		}
 		ent.history.Append(PositionSample{Tick: tick, Position: ent.position})
 	}
@@ -270,6 +276,9 @@ func (e *Engine) stepEntity(ent *entity, tick uint32) (MovementUpdate, bool) {
 	}
 
 	dx, dz, active := heldDirectionVector(ent.activeHeldDirs, ent.yaw)
+	if (active || processedNew) && ent.trance != nil {
+		e.breakTrance(ent)
+	}
 	if !active {
 		// Stationary: no translation, no gate/collision queries.
 		// An idle entity (nothing newly processed) emits nothing and
@@ -586,8 +595,11 @@ func (e *Engine) AddEntity(pos world.Vec3) (EntitySnapshot, error) {
 // in Step-driven tests. Concurrent gateway callers use
 // EnqueueRemoveEntity.
 func (e *Engine) RemoveEntity(id EntityID) error {
-	if ent, err := e.registry.lookup(id); err == nil && ent.change != nil {
-		return ErrPlayerBusy
+	if ent, err := e.registry.lookup(id); err == nil {
+		if ent.change != nil {
+			return ErrPlayerBusy
+		}
+		e.breakTrance(ent)
 	}
 	return e.registry.RemoveEntity(id)
 }
