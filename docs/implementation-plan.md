@@ -629,8 +629,11 @@ Exit: M59 combat/vitals/death playable against stub mobs; formulas golden-tested
   swing cooldown, charges and deterministic roll tests (§9.1–2).
 - [ ] **M5-T7b1** Typed spell resolution, targets, failure costs, reagent
   selection and owner staging. Verify cost and rejection boundaries.
-- [ ] **M5-T7b2** Atomic spell payment, trance, interruption and target
-  revalidation, including disconnect and stale completion tests.
+- [ ] **M5-T7b1m** Spell and substitute mappings in the verified catalog.
+- [ ] **M5-T7b2a** Atomic spell payment, committed debits, disconnect
+  recovery and PG tests for zero, single and multi-stack payment.
+- [ ] **M5-T7b2b** Trance timing, interruption and target revalidation,
+  including stale and duplicate completion tests.
 - [ ] **M5-T7b3** Generic and special effects using §9.3. Test cast
   resolution and deterministic boundaries before delivery.
 - [ ] **M5-T7c1** Owner damage and bounded lethal handoff (§9.5).
