@@ -1681,7 +1681,7 @@ Exit: prod compose deployable; outage/shutdown behaviors demonstrated; load gate
   verified baseline and final ACK, stop reading on one and keep
   consuming frames without further ACKs on the other. Keep normal
   clients, server queue bounds and timeouts unchanged.
-- [ ] **M12-T3g2** Track additional viewers through admission,
+- [x] **M12-T3g2** Track additional viewers through admission,
   departure and a fresh join. Bind each to an individual location,
   character, inventory and observer-local handle. Test retirement
   and re-introduction without pausing active players.

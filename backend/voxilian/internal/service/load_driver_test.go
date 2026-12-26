@@ -102,7 +102,7 @@ func (g *loadGroup) runSlot(ctx context.Context, start time.Time, d time.Duratio
 		offset := time.Duration(i-4) * 4 * time.Second / time.Duration(g.bankers)
 		row.timing, row.err = loadtest.Pace(ctx, start, d, 4*time.Second, offset, func(int) error { return a.bank(ctx, i) })
 	default:
-		walkers := len(g.actors) - firstWalker
+		walkers := g.active - firstWalker
 		ordinal := i - firstWalker
 		r := rand.New(rand.NewPCG(seed, uint64(i)))
 		offset := time.Duration(ordinal) * walkPeriod / time.Duration(walkers)
@@ -137,7 +137,7 @@ func (g *loadGroup) runSlot(ctx context.Context, start time.Time, d time.Duratio
 // deadlines. Only that role can mutate its row, balance or handoff
 // count. Readers, including the two passive roles, run continuously.
 func (g *loadGroup) drive(ctx context.Context, start time.Time, d time.Duration, seed uint64) (stageWork, error) {
-	w := stageWork{slots: make([]stageSlot, len(g.actors)), priorGifts: g.gifts}
+	w := stageWork{slots: make([]stageSlot, g.active), priorGifts: g.gifts}
 	if err := ctx.Err(); err != nil {
 		return w, err
 	}
@@ -198,7 +198,7 @@ func (g *loadGroup) drive(ctx context.Context, start time.Time, d time.Duration,
 // one frame per input. Count distinct echoes and position changes, and
 // require every peer to see the last input and every sender's own chat.
 func (g *loadGroup) confirm(ctx context.Context, w *stageWork) error {
-	clients := make([]*loadtest.Client, len(g.actors))
+	clients := make([]*loadtest.Client, g.active)
 	for i := range clients {
 		clients[i] = g.actors[i].client
 	}

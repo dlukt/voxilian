@@ -35,6 +35,7 @@ type loadGroup struct {
 	fixture         *fixture
 	game            executable
 	actors          []loadActor
+	active          int    // mixed workload owns [0,active), followed by test viewers
 	gifts           int    // completed handoffs between slots 2 and 3
 	bankers         int    // indices [4,4+bankers) use the local bank
 	target          uint32 // in player zero's session
@@ -53,7 +54,13 @@ func modeLabel(mode uint8) string {
 // external player credentials. All provisioning precedes world start.
 func prepareLoad(t *testing.T, ctx context.Context, mode uint8, n, snapshotSeconds int) *loadGroup {
 	t.Helper()
-	if n < 8 || n > 4096 || mode > world.ModeProcedural {
+	return prepareWithViewers(t, ctx, mode, n, 0, snapshotSeconds)
+}
+
+func prepareWithViewers(t *testing.T, ctx context.Context, mode uint8, active, viewers, snapshotSeconds int) *loadGroup {
+	t.Helper()
+	n := active + viewers
+	if active < 8 || active > 4096 || viewers < 0 || viewers > 64 || n > 4096 || mode > world.ModeProcedural {
 		t.Fatal("invalid group", n, mode)
 	}
 	f := fixtureOn(t, simtest.StartDurablePostgres18(t))
@@ -72,7 +79,7 @@ func prepareLoad(t *testing.T, ctx context.Context, mode uint8, n, snapshotSecon
 	defer db.Close()
 	g := &loadGroup{
 		database: settings,
-		fixture:  f, game: compileGame(t, f.cfg), actors: make([]loadActor, n), bankers: (n + 15) / 16,
+		fixture:  f, game: compileGame(t, f.cfg), actors: make([]loadActor, n), active: active, bankers: (active + 15) / 16,
 		expiry: make([]time.Time, n), renewAt: make([]time.Time, n),
 	}
 	info := proto.WorldInfo{Mode: mode, Seed: f.cfg.World.Seed, Version: world.Version}
@@ -81,14 +88,18 @@ func prepareLoad(t *testing.T, ctx context.Context, mode uint8, n, snapshotSecon
 		a.sub = fmt.Sprintf("load-%04d", i)
 		a.profile = loadtest.Profile{Name: fmt.Sprintf("Rill%c%c%c", 'a'+i/676, 'a'+i/26%26, 'a'+i%26), World: info}
 		a.amount = 500 + i // a distinct fingerprint for every returning pack
-		if err := a.provision(ctx, db, i); err != nil {
+		pos := loadStart(i)
+		if i >= active {
+			pos = viewerStart(i - active)
+		}
+		if err := a.provision(ctx, db, i, pos); err != nil {
 			t.Fatal("provision", i, err)
 		}
 	}
 	return g
 }
 
-func (a *loadActor) provision(ctx context.Context, db *store.PGStore, i int) error {
+func (a *loadActor) provision(ctx context.Context, db *store.PGStore, i int, pos proto.Position) error {
 	account, err := db.EnsureAccount(ctx, a.sub, nil)
 	if err != nil {
 		return err
@@ -99,6 +110,7 @@ func (a *loadActor) provision(ctx context.Context, db *store.PGStore, i int) err
 	}
 	character := store.NewCharacter{
 		AccountID: account, Name: a.profile.Name, Hometown: "Saltwind",
+		PosX: int64(pos.X), PosZ: int64(pos.Z),
 		Might: 10, Intellect: 35, Stamina: 50, Agility: 40, Aim: 35, Mysticism: 30,
 		Face: []byte("{}"), Advancement: []byte("{}"),
 		Items: []store.NewCharacterItem{{ProtoID: 1, Qty: 1, Hits: 200, Slot: "pack"}, {ProtoID: 2, Qty: int32(a.amount), Slot: "pack"}},
@@ -106,19 +118,14 @@ func (a *loadActor) provision(ctx context.Context, db *store.PGStore, i int) err
 	if i < 2 {
 		// Stationary unarmed sparring outside the protected square. Use
 		// a lawful target, ample health and no consumable equipment.
-		character.PosX = int64(loadStart(i).X)
 		character.Flags = sim.FlagPKEnabled | sim.FlagSafetyOff
 		if i == 1 {
 			character.Flags |= sim.FlagOutlaw
 		}
 		v.BaseMaxHP, v.MaxHP, v.HP = 100, 100, 100
 	}
-	if i == 2 || i == 3 {
-		pos := loadStart(i)
-		character.PosX, character.PosZ = int64(pos.X), int64(pos.Z)
-		if i == 2 {
-			character.Items[0].Hits = 199
-		}
+	if i == 2 {
+		character.Items[0].Hits = 199
 	}
 	character.Vitals, err = json.Marshal(v)
 	if err != nil {
@@ -249,16 +256,16 @@ func sampleLoad(t *testing.T, p *binaryProcess) loadtest.Snapshot {
 
 func (g *loadGroup) checkEntry(t *testing.T, p *binaryProcess) {
 	t.Helper()
-	if n := sampleLoad(t, p).Gauges().Sessions; n != uint64(len(g.actors)) {
+	if n := sampleLoad(t, p).Gauges().Sessions; n != uint64(g.active) {
 		t.Fatal("session count", n)
 	}
-	for i := range g.actors {
+	for i := range g.active {
 		a := &g.actors[i]
 		waitFor(t, "peer introductions", func() bool {
 			if err := a.client.Err(); err != nil {
 				t.Fatal("disconnected", i, err)
 			}
-			return playerCount(a.client.View()) == len(g.actors)
+			return playerCount(a.client.View()) == g.active
 		})
 		v := a.client.View()
 		if v.Position != loadStart(i) || v.HP <= 0 || !packMatches(i, v, a.amount, g.gifts) {

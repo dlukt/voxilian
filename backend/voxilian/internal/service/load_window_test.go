@@ -40,8 +40,13 @@ func boundary(t *testing.T, p *binaryProcess) loadSample {
 
 func (g *loadGroup) measure(t *testing.T, ctx context.Context, p *binaryProcess, d time.Duration, seed uint64) (loadStage, error) {
 	t.Helper()
+	return g.measureDuring(t, ctx, p, d, seed, nil)
+}
+
+func (g *loadGroup) measureDuring(t *testing.T, ctx context.Context, p *binaryProcess, d time.Duration, seed uint64, during func()) (loadStage, error) {
+	t.Helper()
 	stage := loadStage{Seed: seed, ScheduledSeconds: d.Seconds()}
-	for i, a := range g.actors {
+	for i, a := range g.actors[:g.active] {
 		if err := a.client.Err(); err != nil {
 			return stage, fmt.Errorf("inactive slot %d: %w", i, err)
 		}
@@ -49,7 +54,7 @@ func (g *loadGroup) measure(t *testing.T, ctx context.Context, p *binaryProcess,
 	before := boundary(t, p)
 	stage.StartedUTC = before.at.UTC()
 	stage.ScrapeStart = before.latency
-	work, driveErr := g.drive(ctx, time.Now(), d, seed)
+	work, driveErr := g.driveDuring(ctx, d, seed, during)
 	// Include the tail of the work in the interval. Do not assign a
 	// delayed final acknowledgement to the next load level or phase.
 	delivery := time.Now()

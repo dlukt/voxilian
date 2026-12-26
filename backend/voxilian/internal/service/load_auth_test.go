@@ -74,7 +74,7 @@ func (g *loadGroup) renew(ctx context.Context, end time.Time) (int, error) {
 	sent := 0
 	for {
 		i := 0
-		for j, at := range g.renewAt {
+		for j, at := range g.renewAt[:g.active] {
 			if at.Before(g.renewAt[i]) {
 				i = j
 			}
