@@ -24,7 +24,7 @@ func (s SpellProfile) targetsMob() bool {
 		return false
 	}
 	switch s.Effect {
-	case "attack", "drain", "illusion", "enfeeble", "hold", "blind", "dazzle":
+	case "attack", "drain", "illusion", "enfeeble", "mark_of_dishonor", "hold", "blind", "dazzle":
 		return true
 	}
 	return false
@@ -45,6 +45,10 @@ func (e *Engine) spellTarget(a, b *entity, s SpellProfile, power int) (TargetRes
 		}
 	}
 	switch s.Effect {
+	case "mark_of_dishonor":
+		if !s.Harmful || b.condition(s.Effect, e.CurrentTick()) != nil {
+			return TargetResolution{}, ErrActionDenied
+		}
 	case "blind", "dazzle":
 		if !s.Harmful || !b.canBlind(s.Effect, e.CurrentTick()) {
 			return TargetResolution{}, ErrActionDenied
@@ -71,7 +75,7 @@ func (e *Engine) spellTarget(a, b *entity, s SpellProfile, power int) (TargetRes
 			return TargetResolution{}, ErrActionDenied
 		}
 	case "heal", "hospice", "major_heal":
-		if s.Harmful || s.Target == "player" && b.vitals.HP >= b.vitals.MaxHP {
+		if s.Harmful || s.Target == "player" && b.vitals.HP >= b.healthLimit() {
 			return TargetResolution{}, ErrActionDenied
 		}
 	}

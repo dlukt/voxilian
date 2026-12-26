@@ -7,6 +7,8 @@ func (s SpellProfile) Executable() bool {
 		return true
 	}
 	switch s.Effect {
+	case "mark_of_dishonor":
+		return true
 	case "blind", "dazzle":
 		return true
 	case "hold":
@@ -49,7 +51,7 @@ func KnownSpellEffect(effect string) bool {
 		"holy_symbol", "holy_weapon", "hunt", "identify", "illusionary_form",
 		"invigorate", "invisibility", "jig", "killing_fields", "light",
 		"mana_bomb", "mana_convergence",
-		"mark_of_dishonor", "martyrs_battleground", "melancholy", "mend", "mirth", "morph",
+		"martyrs_battleground", "melancholy", "mend", "mirth", "morph",
 		"mystic_touch", "night_vision", "nodeburst", "poison_fog", "portal_of_life",
 		"profane_resonance", "qorbane", "reflection", "rejuvenate",
 		"remove_curse", "rescue",

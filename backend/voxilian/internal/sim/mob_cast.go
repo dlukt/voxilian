@@ -62,6 +62,8 @@ func (e *Engine) mobSpellAllowed(a, b *entity, s SpellProfile) bool {
 	switch s.Effect {
 	case "attack", "drain", "illusion":
 		return true
+	case "mark_of_dishonor":
+		return b.condition(s.Effect, e.CurrentTick()) == nil
 	case "blind", "dazzle":
 		return b.canBlind(s.Effect, e.CurrentTick())
 	case "hold":

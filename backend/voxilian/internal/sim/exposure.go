@@ -71,6 +71,8 @@ func (e *Engine) applyExposure(a, b *entity, x Exposure) error {
 
 func (e *Engine) startCondition(p *entity, c *timedSpell) {
 	switch c.spell.Effect {
+	case "mark_of_dishonor":
+		e.startDishonor(p, c)
 	case "blind", "dazzle":
 		e.breakTrance(p)
 		if p.mob != nil {

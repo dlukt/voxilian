@@ -910,7 +910,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
 - [x] **M9-T14b6i** Bound healing and rest recovery under Mark
   of Dishonor without persisting temporary thresholds. Include
   the effective limit in private HUD updates.
-- [ ] **M9-T14b6ii** Wire the mark into player and monster casts
+- [x] **M9-T14b6ii** Wire the mark into player and monster casts
   including karma-dependent exertion, dispel and target switching.
 - [ ] **M9-T14b6iii** Account for movement exertion and Haste
   using authoritative speed, including handoffs and collision.

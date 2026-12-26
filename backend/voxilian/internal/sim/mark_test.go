@@ -84,3 +84,57 @@ func TestMarkBoundsStagedRecoveryImage(t *testing.T) {
 		t.Fatal(change.After.Status.Vitals, err)
 	}
 }
+
+func TestMarkCastKarmaCostAndPurification(t *testing.T) {
+	for _, tc := range []struct {
+		karma        int32
+		vigor, limit int
+	}{{-100, 80, 10}, {-50, 80, 45}, {0, 100, 80}, {100, 100, 80}} {
+		mark := harmfulProfile("mark_of_dishonor", 44, "combatant")
+		purify := restoreProfile("purify", 72)
+		purify.Target = "self"
+		var refreshed []PlayerStatus
+		e, a, b := spellPair(t, EngineDeps{Refresh: func(v PlayerView) { refreshed = append(refreshed, v.Status) }}, mark, purify)
+		p, _ := e.registry.lookup(b)
+		p.durable.Karma = tc.karma
+		if _, _, err := e.PlayerGainHealthOvercap(b, 22); err != nil {
+			t.Fatal(err)
+		}
+		payNow(t, e, a, b, 44)
+		x := p.condition(mark.Effect, 0)
+		if x == nil || x.duration != 288*20 || p.vitals.Vigor != tc.vigor || p.vitals.HP != 40 || p.status().RestLimit() != tc.limit || len(refreshed) != 1 || refreshed[0].RestLimit() != tc.limit {
+			t.Fatal(tc, x, p.status(), refreshed)
+		}
+		steps(t, e, 40)
+		if _, err := e.BeginCast(a, b, 44); !errors.Is(err, ErrActionDenied) {
+			t.Fatal(err)
+		}
+		// The mark does not silence its victim. Satisfy the separate
+		// Shalille karma gate after capturing the original reduction.
+		p.durable.Karma = 20
+		if p.status().RestLimit() != tc.limit {
+			t.Fatal("penalty was recalculated")
+		}
+		payNow(t, e, b, b, 72)
+		if p.condition(mark.Effect, 40) != nil || p.vitals.Vigor != tc.vigor || p.status().RestLimit() != 80 || len(refreshed) != 2 || refreshed[1].RestLimit() != 80 {
+			t.Fatal(tc, p.status(), refreshed)
+		}
+	}
+}
+
+func TestMarkOfDishonorSwitchesCreatureTarget(t *testing.T) {
+	s := harmfulProfile("mark_of_dishonor", 44, "combatant")
+	e, a, b := spellPair(t, EngineDeps{}, s)
+	m := creature(13, 1)
+	m.Flags = MobImmobile
+	if err := e.InstallPopulation([]MobProfile{m}); err != nil {
+		t.Fatal(err)
+	}
+	p, _ := e.registry.lookup(3)
+	p.mob.ai.target = b
+	payNow(t, e, a, 3, 44)
+	x := p.condition(s.Effect, 0)
+	if x == nil || x.duration != 120*20 || p.mob.ai.target != a {
+		t.Fatal(x, p.mob.ai)
+	}
+}
