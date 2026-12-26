@@ -22,7 +22,7 @@ func TestOwnerQuiescence(t *testing.T) {
 	clk := newManualClock()
 	obs := &testLoop{make(chan bool, 1), make(chan string, 32)}
 	var pause atomic.Bool
-	e := mustEngine(t, 20, EngineDeps{RNG: newTestRNG(9), Clock: clk, Loop: obs, AllowStep: func() bool { return !pause.Load() }})
+	e := mustEngine(t, 20, EngineDeps{RNG: newTestRNG(9), Clock: clk, Loop: obs, Policy: func() (bool, bool, uint64) { return true, !pause.Load(), 0 }})
 	if err := e.EnqueueQuiesce(t.Context()); !errors.Is(err, ErrEngineNotRunning) || <-obs.admission != "stopped" {
 		t.Fatal(err)
 	}

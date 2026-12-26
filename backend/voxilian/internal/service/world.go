@@ -112,9 +112,8 @@ func (r *worldRuntime) dependencies() sim.EngineDeps {
 	c, fan := r.catalog, r.live
 	return sim.EngineDeps{
 		Clock: r.clock, RNG: r.rng, Collision: r.world, OperationIDs: r.ids,
-		Loop:          r.metrics.WatchOwner(time.Second / time.Duration(r.cfg.TickHz)),
-		AllowStep:     r.availability.AllowMovement,
-		GameplayReady: r.availability.Ready,
+		Loop:   r.metrics.WatchOwner(time.Second / time.Duration(r.cfg.TickHz)),
+		Policy: r.availability.Policy,
 		// Real players use their Vigor. Generic fixtures cannot run.
 		RunGate:  sim.RunGateFunc(func(sim.EntityID) bool { return false }),
 		Movement: fan, Anomaly: r, Vitals: fan, Death: r.deathWire, Refresh: fan.OnPlayerRefresh,

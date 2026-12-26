@@ -45,14 +45,11 @@ type EngineConfig struct {
 // Movement, Anomaly, Vitals, and Death MAY be nil, which selects an
 // internal no-op (output observers must never stall the sim owner).
 type EngineDeps struct {
-	// Loop observes scheduling and bounded command admission. AllowStep
-	// can hold gameplay during an outage without stopping the mailbox.
-	Loop      LoopObserver
-	AllowStep func() bool
-	// GameplayReady closes ordinary actions and gameplay time. While it
-	// is false, only an explicit positive AllowStep permits movement.
-	GameplayReady func() bool
-	TravelSites   []world.TravelSite
+	Loop LoopObserver
+	// Policy samples readiness, movement permission and the outage
+	// generation together. A standalone engine is always active.
+	Policy      func() (ready, movement bool, generation uint64)
+	TravelSites []world.TravelSite
 	// Notice is an owner-only nonblocking private system message.
 	Notice func(EntityID, string)
 
@@ -116,8 +113,7 @@ type EngineDeps struct {
 // (production) or Step (tests); both execute the SAME step core.
 type Engine struct {
 	loop             LoopObserver
-	allowStep        func() bool
-	gameplayReady    func() bool
+	policy           func() (bool, bool, uint64)
 	quiescent        bool
 	hunts            []*hunt
 	lastMurderer     CharacterID
@@ -200,7 +196,7 @@ func NewEngine(cfg EngineConfig, deps EngineDeps) (*Engine, error) {
 		return nil, fmt.Errorf("%w: invalid travel sites", ErrInvalidConfig)
 	}
 	return &Engine{
-		loop: deps.Loop, allowStep: deps.AllowStep, gameplayReady: deps.GameplayReady,
+		loop: deps.Loop, policy: deps.Policy,
 		travelSites: slices.Clone(deps.TravelSites), notice: deps.Notice,
 		automaticChanges: deps.AutomaticChanges,
 

@@ -14,7 +14,7 @@ func TestOwnerRechecksQueuedAdmissions(t *testing.T) {
 	collision := newBlockingCollision()
 	var outage, hold atomic.Bool
 	e := mustEngine(t, 20, EngineDeps{RNG: newTestRNG(9), Clock: clk, Collision: collision,
-		GameplayReady: func() bool { return !outage.Load() }, AllowStep: func() bool { return !hold.Load() },
+		Policy: func() (bool, bool, uint64) { return !outage.Load(), !hold.Load(), 0 },
 	})
 	id := personalPlayer(t, e, 60)
 	ctx := t.Context()
@@ -70,7 +70,7 @@ func TestOwnerRechecksQueuedAdmissions(t *testing.T) {
 
 func TestOwnerOutageAdmitsReceiptsAndRetirement(t *testing.T) {
 	clk := newManualClock()
-	e := mustEngine(t, 20, EngineDeps{RNG: newTestRNG(7), Clock: clk, GameplayReady: func() bool { return false }, AllowStep: func() bool { return false }})
+	e := mustEngine(t, 20, EngineDeps{RNG: newTestRNG(7), Clock: clk, Policy: func() (bool, bool, uint64) { return false, false, 0 }})
 	tok, completion := prepareIngressDeath(t, e)
 	id := fighter(t, e, 4739, world.Vec3{}, 40, PlayerDurableState{})
 	p, err := e.registry.lookup(id)
@@ -139,5 +139,44 @@ func TestOwnerOutageAdmitsReceiptsAndRetirement(t *testing.T) {
 	}
 	if pending, err := e.EnqueueResolvePending(ctx); err != nil || pending {
 		t.Fatal(pending, err)
+	}
+}
+
+func TestPolicySampledOncePerDecision(t *testing.T) {
+	var count int
+	var ready, walk bool
+	e := mustEngine(t, 20, EngineDeps{RNG: newTestRNG(4), Clock: newManualClock(), Policy: func() (bool, bool, uint64) {
+		count++
+		return ready, walk, 1
+	}})
+	id := personalPlayer(t, e, 60)
+	move := func(seq uint32, want error) {
+		t.Helper()
+		prev := count
+		cmd := ingressMove{id: id, intent: MoveIntent{InputSeq: seq, HeldDirs: MoveDirRight}, res: make(chan ingressMoveResult, 1)}
+		e.executeIngress(cmd)
+		r := <-cmd.res
+		if !errors.Is(r.err, want) || count != prev+1 || want == nil && r.disp != MoveAccepted {
+			t.Fatal(r, count, prev)
+		}
+	}
+	pulse := func(tick uint32) {
+		t.Helper()
+		prev := count
+		e.runPulse()
+		if e.CurrentTick() != tick || count != prev+1 {
+			t.Fatal(e.CurrentTick(), count, prev)
+		}
+	}
+	move(1, ErrPersistenceUnavailable)
+	pulse(0)
+	walk = true
+	move(1, nil)
+	pulse(1)
+	ready = true
+	move(2, nil)
+	pulse(2)
+	if entOf(t, e, id).lastProcessedSeq != 2 {
+		t.Fatal("failed to process fresh input")
 	}
 }

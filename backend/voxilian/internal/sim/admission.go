@@ -8,26 +8,35 @@ const (
 	stepActive
 )
 
-// Owner only. Every check is nonblocking. Absence of the optional
-// service gates keeps a standalone engine fully active.
-func (e *Engine) mode() stepMode {
-	if e.quiescent || e.allowStep != nil && !e.allowStep() {
-		return stepHeld
+type ownerPolicy struct {
+	mode       stepMode
+	generation uint64
+}
+
+// Owner only. One nonblocking read covers the entire decision.
+func (e *Engine) samplePolicy() ownerPolicy {
+	if e.quiescent {
+		return ownerPolicy{mode: stepHeld}
 	}
-	if e.gameplayReady == nil || e.gameplayReady() {
-		return stepActive
+	if e.policy == nil {
+		return ownerPolicy{mode: stepActive}
 	}
-	if e.allowStep != nil {
-		return stepWalking
+	ready, movement, generation := e.policy()
+	mode := stepHeld
+	if movement {
+		mode = stepWalking
+		if ready {
+			mode = stepActive
+		}
 	}
-	return stepHeld
+	return ownerPolicy{mode, generation}
 }
 
 // Check *after* queueing and the priority pulse. Gameplay that has not
 // begun must not run on a stale gateway decision. An accepted write can
 // still be delivered once, without replay or a second mailbox.
 func (e *Engine) executeIngress(cmd ingressCommand) {
-	mode := e.mode()
+	mode := e.samplePolicy().mode
 	if mode != stepActive && !admittedDuringOutage(cmd, mode) {
 		cmd.fail(ErrPersistenceUnavailable)
 		return

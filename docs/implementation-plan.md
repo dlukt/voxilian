@@ -1497,7 +1497,7 @@ Exit: E2E login → WS → world against configured realm using a headless test 
 - [x] **R4d1** Publish one nonblocking policy snapshot per transition
   with admission, walking permission and an outage generation. Verify
   expiry, repeated probes, recovery, drain and short outages.
-- [ ] **R4d2** Use that policy for owner admission and scheduling.
+- [x] **R4d2** Use that policy for owner admission and scheduling.
   Retain quiescence and the completion exceptions across all modes.
 - [ ] **R4d3** Flush deferred zero-speed samples on a movement cutoff
   through the ordered fanout queue. Test wrap, rate limits, supersession
