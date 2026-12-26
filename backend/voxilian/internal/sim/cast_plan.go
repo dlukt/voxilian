@@ -33,6 +33,7 @@ type CastPlan struct {
 	TranceTicks uint32
 }
 type pendingCast struct {
+	warp            int
 	spell           SpellProfile
 	target          EntityID
 	power           int
@@ -62,7 +63,8 @@ func (p *entity) spellStat(school int) int {
 	}
 }
 
-func (e *Engine) spellPower(a *entity, school, ability, wear int) int {
+func (e *Engine) spellPower(a *entity, s SpellProfile, ability, wear int) int {
+	school := s.School
 	primary, secondary := 0, 0
 	switch school {
 	case 1, 2:
@@ -82,7 +84,11 @@ func (e *Engine) spellPower(a *entity, school, ability, wear int) int {
 		primary = a.instrument()
 		secondary = a.vitals.MaxHP / 12
 	}
-	return max(1, min(99, ability/2+min(primary, 30)+min(secondary, 10)+wear))
+	base := ability/2 + min(primary, 30) + min(secondary, 10)
+	if p := e.songPower(a, "mana_convergence", 0); p != 0 && s.Effect != "antimagic_aura" {
+		base += 25 + p/2
+	}
+	return max(1, min(99, base+wear))
 }
 
 // debitReagents works on a detached proposed image. Multiple required
@@ -179,7 +185,7 @@ func (e *Engine) BeginCast(source, target EntityID, id uint16) (CastPlan, error)
 	if err != nil {
 		return plan, err
 	}
-	power := e.spellPower(a, s.School, ability, gear.spellMod)
+	power := e.spellPower(a, s, ability, gear.spellMod)
 	cost, err := SpellManaCost(s.Mana, power, 0)
 	if err != nil {
 		return plan, err
@@ -227,11 +233,15 @@ func (e *Engine) BeginCast(source, target EntityID, id uint16) (CastPlan, error)
 	if !pay.ConsumeReagents && !pay.SubstituteConsumed {
 		debits = nil
 	}
-	var ticks int
+	var ticks, warp int
 	if pay.BeginTrance {
 		ms, err := TranceDurationMs(s.CastMS, power)
 		if err != nil {
 			return plan, err
+		}
+		warp = e.songPower(a, "warp_time", 0)
+		if warp > 0 {
+			ms = int(satMul(int64(ms), int64(100+warp)) / 100)
 		}
 		ticks, err = CastTicks(ms, e.tickHz)
 		if err != nil || ticks >= 1<<31 {
@@ -263,7 +273,7 @@ func (e *Engine) BeginCast(source, target EntityID, id uint16) (CastPlan, error)
 		return plan, err
 	}
 	s.Reagents = nil
-	a.change.cast = &pendingCast{spell: s, target: target, power: power, duration: uint32(ticks), success: pay.BeginTrance, unlawful: check.Unlawful}
+	a.change.cast = &pendingCast{spell: s, target: target, power: power, warp: warp, duration: uint32(ticks), success: pay.BeginTrance, unlawful: check.Unlawful}
 	return CastPlan{Change: change, Power: power, Roll: roll, Payment: pay, TranceTicks: uint32(ticks)}, nil
 }
 

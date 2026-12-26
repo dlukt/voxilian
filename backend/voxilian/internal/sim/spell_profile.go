@@ -53,7 +53,7 @@ func KnownSpellEffect(effect string) bool {
 		"glow", "heat",
 		"holy_symbol", "holy_weapon", "hunt", "identify", "illusionary_form",
 		"invisibility", "jig", "killing_fields", "light",
-		"mana_bomb", "mana_convergence",
+		"mana_bomb",
 		"martyrs_battleground", "mend", "morph",
 		"mystic_touch", "night_vision", "nodeburst", "poison_fog", "portal_of_life",
 		"profane_resonance", "qorbane", "reflection",
@@ -62,7 +62,7 @@ func KnownSpellEffect(effect string) bool {
 		"sacred_resonance", "sandstorm", "seance", "seduce", "shadow_rift",
 		"shalillebane", "shatter", "shatterlock", "shroud", "silence", "spellbane", "spider_web",
 		"spiritual_hammer", "spore_burst", "summon_cow", "swap", "sweep",
-		"truce", "truth", "unholy_weapon", "warp_time",
+		"truce", "truth", "unholy_weapon",
 		"winds":
 		return true
 	}

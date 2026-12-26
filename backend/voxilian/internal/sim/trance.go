@@ -47,9 +47,7 @@ func (e *Engine) startPaidCast(a *entity, c *pendingCast) {
 	c.start = e.CurrentTick()
 	a.trance = c
 	e.combatEffect(EffectCastStarted, a.id, a, c.spell.ID, 0)
-	if c.duration == 0 {
-		e.stepTrance(a, c.start)
-	}
+	e.stepTrance(a, c.start)
 }
 
 func (e *Engine) breakTrance(a *entity) {
@@ -63,7 +61,14 @@ func (e *Engine) breakTrance(a *entity) {
 
 func (e *Engine) stepTrance(a *entity, tick uint32) {
 	c := a.trance
-	if c == nil || tick-c.start < c.duration {
+	if c == nil {
+		return
+	}
+	if !e.updateWarp(a, c, tick) {
+		e.breakTrance(a)
+		return
+	}
+	if tick-c.start < c.duration {
 		return
 	}
 	if a.lifeState != PlayerLifeAlive || a.vitals.HP <= 0 {

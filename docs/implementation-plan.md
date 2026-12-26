@@ -935,7 +935,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   processing damage, movement and physical attack interruptions.
 - [x] **M9-T14c3i** Roll entry to Mirth and Melancholy and
   resolve alignment-specific attacks from the current performance.
-- [ ] **M9-T14c3ii** Apply Mana Convergence and Warp Time to
+- [x] **M9-T14c3ii** Apply Mana Convergence and Warp Time to
   player casts, including ongoing trance and replacement.
 - [ ] **M9-T14c3iii** Integrate Jig with monster combat and
   player item actions, using temporary free hands for dancers.
