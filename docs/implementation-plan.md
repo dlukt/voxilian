@@ -686,7 +686,7 @@ Exit: atomic player trade + bank/vault with ledger audit; race tests green.
 
 Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian seed` idempotent into catalog tables.
 
-- [ ] **M9-T1a** Strict versioned files and validation. Resolve all cross-file
+- [x] **M9-T1a** Strict versioned files and validation. Resolve all cross-file
   references and freeze creation metadata (§8.2.1).
 - [ ] **M9-T1b** Map to the Store registry, verify round-trip values and
   expose typed runtime content. Test creation and version drift on PG18.
