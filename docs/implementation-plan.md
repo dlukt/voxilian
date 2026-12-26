@@ -1454,7 +1454,7 @@ Exit: E2E login → WS → world against configured realm using a headless test 
 - [x] **R2k3** Make the local development profile executable including
   migration, seed and Keycloak. Keep loopback-only development identity,
   document CLI and Compose startup, and verify an isolated stack.
-- [ ] **R2 complete** Rebuild, regenerate, run race and integration checks
+- [x] **R2 complete** Rebuild, regenerate, run race and integration checks
   and verify the service contract (§9.9.2, §10).
 - [ ] **R3** Run a compiled-server WS smoke test from a clean database
   through seeded creation, entry, actions, save, reconnect and shutdown.
