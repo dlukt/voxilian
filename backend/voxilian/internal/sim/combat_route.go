@@ -57,6 +57,7 @@ func (e *Engine) deliverDamage(op CrossCellOp, d damageIntent) (DamageResult, er
 
 func (e *Engine) applyDamageIntent(a, b *entity, d damageIntent) (DamageResult, error) {
 	if d.miss {
+		e.markAggression(a, b)
 		if b.mob != nil {
 			e.retaliate(b, a)
 		} else {
@@ -71,6 +72,9 @@ func (e *Engine) applyDamageIntent(a, b *entity, d damageIntent) (DamageResult, 
 		result, err = e.damageMob(a, b, d.amount, d.spell)
 	} else {
 		result, err = e.damagePlayer(a, b, d.amount, d.spell, d.unlawful)
+	}
+	if err == nil && result.Applied > 0 {
+		e.markAggression(a, b)
 	}
 	if err == nil && result.Applied > 0 && d.illusion != nil {
 		loss := *d.illusion

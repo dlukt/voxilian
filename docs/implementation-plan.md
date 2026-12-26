@@ -948,7 +948,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   and song order, expiry and creature chance adjustments.
 - [x] **M9-T14c4iv** Resolve opposing school banes on successful
   releases. Verify safety, damage, expiry and no recursion.
-- [ ] **M9-T14c5i** Apply Truce, Killing Fields and Forces of Light
+- [x] **M9-T14c5i** Apply Truce, Killing Fields and Forces of Light
   to legal actions and current occupants. Check attack outcomes.
 - [ ] **M9-T14c5ii** Apply Discordance in stable field order.
   Include song resistance, automatic removal and Yeti spell AI.

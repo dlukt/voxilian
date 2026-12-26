@@ -1,25 +1,40 @@
 package sim
 
-// finiteField reports the upper duration and the size of one random
-// step in milliseconds. Use a single draw at successful release.
-func (s SpellProfile) finiteField(power int) (limit, unit int) {
-	switch s.Effect {
-	case "qorbane", "shalillebane":
-		return (45 + 3*power) * 1000, 1
-	case "antimagic_aura":
-		return 60 + power, 1000
-	}
-	return 0, 0
-}
+import "github.com/dlukt/voxilian/internal/world"
 
-func (e *Engine) castField(p *entity, c *pendingCast, limit, unit int) error {
+// A duration uses inclusive rolls in the given unit. Fixed fields
+// take no random draw. Never sample during the admission checks.
+type fieldDuration struct{ low, high, unit int }
+
+func (s SpellProfile) finiteField(p int) fieldDuration {
+	switch s.Effect {
+	case "truce":
+		return halfToFull((20+p)*1000, 1)
+	case "qorbane", "shalillebane":
+		return halfToFull((45+3*p)*1000, 1)
+	case "antimagic_aura":
+		return halfToFull(60+p, 1000)
+	case "killing_fields":
+		return fixedSeconds(50 + p)
+	case "forces_of_light":
+		return fixedSeconds(6 * (p/3 + 1))
+	}
+	return fieldDuration{}
+}
+func fixedSeconds(n int) fieldDuration     { return fieldDuration{n, n, 1000} }
+func halfToFull(n, unit int) fieldDuration { return fieldDuration{n / 2, n, unit} }
+func (e *Engine) castField(p *entity, c *pendingCast, duration fieldDuration) error {
 	ms := c.spell.Duration * 1000
 	if ms == 0 {
-		n, err := rollBounded(e.rng, limit/2, limit)
-		if err != nil {
-			return err
+		n := duration.low
+		if duration.high != n {
+			var err error
+			n, err = rollBounded(e.rng, n, duration.high)
+			if err != nil {
+				return err
+			}
 		}
-		ms = n * unit
+		ms = n * duration.unit
 	}
 	if _, err := e.startArea(p, c, ms); err != nil {
 		return err
@@ -73,4 +88,33 @@ func (e *Engine) schoolFeedback(p *entity, s SpellProfile) {
 	}
 	hit := pendingCast{spell: field.spell, power: field.power, unlawful: check.Unlawful}
 	_, _ = e.areaHit(a, p, &hit, raw, DamageSignature{Spell: uint32(ResistSpellAll | tag)})
+}
+
+func (e *Engine) canTruce(p *entity, s SpellProfile) bool {
+	flags := e.collision.VolumeFlagsAt(p.position)
+	if flags&(world.NoCombat|world.NoMobCombat|world.Arena) != 0 || e.preventsMobCombat(p) {
+		return false
+	}
+	pk := PKEligible(p.vitals.BaseMaxHP, p.durable.Flags)
+	mobNeeded := flags&world.NoPK != 0
+	if pk && !mobNeeded {
+		return true
+	}
+	for _, b := range e.nearby(p.position, float64(s.areaRadius())) {
+		if b == p || !e.clearSight(p.position, b.position, distanceSquared(p.position, b.position)) || e.collision.VolumeFlagsAt(b.position)&world.NoMagic != 0 {
+			continue
+		}
+		if !pk && b.isPlayer && b.aggressorUntil > e.elapsedTicks {
+			return false
+		}
+		if b.mob != nil && b.mob.hp > 0 && b.mob.slot.profile.Hostile() && b.mob.slot.profile.Flags&(MobIllusion|MobRevenant|MobNoAdvancement) == 0 {
+			mobNeeded = false
+		}
+	}
+	return !mobNeeded
+}
+func (e *Engine) markAggression(a, b *entity) {
+	if a != b && a.isPlayer && b.isPlayer {
+		a.aggressorUntil = e.elapsedTicks + uint64(e.tickHz*15*60)
+	}
 }

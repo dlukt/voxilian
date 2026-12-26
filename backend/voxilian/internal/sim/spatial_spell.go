@@ -34,11 +34,15 @@ func (e *Engine) spellTarget(a, b *entity, s SpellProfile, power int) (TargetRes
 	if e.magicBlocked(a, power) || s.song() && !e.canPerform(a, s, power) {
 		return TargetResolution{}, ErrActionDenied
 	}
-	if _, unit := s.finiteField(power); unit != 0 && (s.Target != "room" || s.Drain != 0 || !e.areaReady(a, s)) {
+	if s.finiteField(power).unit != 0 && (s.Target != "room" || s.Drain != 0 || !e.areaReady(a, s)) {
 		return TargetResolution{}, ErrActionDenied
 	}
 	var unlawful bool
 	switch s.Effect {
+	case "truce":
+		if !e.canTruce(a, s) {
+			return TargetResolution{}, ErrActionDenied
+		}
 	case "silence":
 		interval, err := CastTicks(s.DrainMS, e.tickHz)
 		if s.Drain <= 0 || s.Drain > 65535 || err != nil || interval <= 0 || interval >= 1<<31 || s.Duration != 0 || !e.areaReady(a, s) {

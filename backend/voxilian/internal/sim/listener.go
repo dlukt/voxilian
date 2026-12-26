@@ -55,5 +55,5 @@ func (e *Engine) jigAt(p *entity) *areaSpell {
 }
 
 func (e *Engine) preventsMobCombat(p *entity) bool {
-	return e.jigAt(p) != nil
+	return e.jigAt(p) != nil || e.roomAt(p, "truce") != nil
 }

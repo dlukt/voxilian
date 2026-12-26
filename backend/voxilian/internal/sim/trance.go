@@ -36,6 +36,11 @@ func (e *Engine) combatEffect(effect CombatEffect, source EntityID, target *enti
 }
 
 func (e *Engine) startPaidCast(a *entity, c *pendingCast) {
+	if c.spell.Harmful && !c.spell.selfCast() {
+		if target, err := e.registry.lookup(c.target); err == nil {
+			e.markAggression(a, target)
+		}
+	}
 	e.stopChannel(a.id)
 	if c.spell.Effect != "attack" && c.spell.Effect != "drain" {
 		delete(a.conditions, "mana_focus")
@@ -106,8 +111,8 @@ func (e *Engine) stepTrance(a *entity, tick uint32) {
 
 func (e *Engine) resolvePaidSpell(a, b *entity, c *pendingCast) error {
 	s := c.spell
-	if limit, unit := s.finiteField(c.power); unit != 0 {
-		return e.castField(a, c, limit, unit)
+	if d := s.finiteField(c.power); d.unit != 0 {
+		return e.castField(a, c, d)
 	}
 	if s.song() {
 		return e.performSong(a, c)

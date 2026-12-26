@@ -132,6 +132,9 @@ func (e *Engine) resolveSwing(source, target EntityID, paid *pendingShot) (Swing
 	if !attack.weapon.Ranged || paid != nil || a.touch != nil {
 		e.updateListener(a)
 	}
+	if light := e.roomAt(a, "forces_of_light"); light != nil && a.karma() > 0 {
+		hitMod += 50 + light.power
+	}
 	mood := e.moodBoost(a, b)
 	if mood {
 		hitMod += 100
@@ -205,6 +208,13 @@ func (e *Engine) resolveSwing(source, target EntityID, paid *pendingShot) (Swing
 	}
 	if result.Raw, err = e.battleDamage(a, result.Raw); err != nil {
 		return result, err
+	}
+	if e.roomAt(a, "killing_fields") != nil {
+		bonus, err := rollBounded(e.rng, 2, 5)
+		if err != nil {
+			return result, err
+		}
+		result.Raw += bonus
 	}
 	if mood {
 		bonus, err := rollBounded(e.rng, 1, 5)

@@ -70,14 +70,15 @@ type EntitySnapshot struct {
 // owning tasks. Only the single sim writer mutates it: no per-entity
 // lock.
 type entity struct {
-	acceptsGifts  bool
-	mob           *liveMob
-	forget        *forgetState
-	potionWarning int64
-	lessons       map[uint16]AbilityRef
-	killTarget    EntityID
-	killCredits   []KillCredit
-	contributors  []creditRecipient
+	acceptsGifts   bool
+	mob            *liveMob
+	forget         *forgetState
+	potionWarning  int64
+	lessons        map[uint16]AbilityRef
+	aggressorUntil uint64
+	killTarget     EntityID
+	killCredits    []KillCredit
+	contributors   []creditRecipient
 
 	listener   songListener
 	conditions map[string]*timedSpell
