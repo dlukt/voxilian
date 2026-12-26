@@ -35,3 +35,18 @@ func (e *Engine) applyMorph(p *entity, c *pendingCast, m *MobProfile) error {
 	e.notify(p.id, "You transform into "+m.Key+".")
 	return nil
 }
+
+func (p *entity) morph(tick uint32) *MobProfile {
+	if c := p.condition("morph", tick); c != nil {
+		return c.form
+	}
+	return nil
+}
+
+func (m *MobProfile) formRating(bonus int) (int, error) {
+	rating, err := MonsterRating(m.Level, m.Difficulty)
+	if err != nil {
+		return 0, err
+	}
+	return min(maxMonsterRating, max(minCombatRating, rating+bonus)), nil
+}

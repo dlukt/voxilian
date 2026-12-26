@@ -51,6 +51,7 @@ type bonuses struct {
 	Damage int `json:"damage"`
 }
 type loadout struct {
+	form                                       *MobProfile
 	heat                                       int
 	gort, umbrella                             int
 	ammoItem                                   PlayerInventoryItemState
@@ -66,9 +67,16 @@ type loadout struct {
 
 func (e *Engine) loadout(p *entity) (loadout, error) {
 	var result loadout
+	result.form = p.morph(e.CurrentTick())
+	if result.form != nil {
+		result.resists = append(result.resists, result.form.Resists...)
+	}
 	var worn []PlayerInventoryItemState
 	jig := e.jigAt(p)
 	for _, item := range p.durable.Items {
+		if result.form != nil && item.ProtoID != 2406 {
+			continue
+		}
 		if jig != nil && jig.source != p.id && (item.Slot == "hand" || item.Slot == "offhand") {
 			continue
 		}
@@ -183,6 +191,9 @@ func (l loadout) defenseRating(p *entity, canParry bool) (int, error) {
 	mods, err := ResolveDefensePowerModifier(l.defense)
 	if err != nil {
 		return 0, err
+	}
+	if l.form != nil {
+		return l.form.formRating(mods)
 	}
 	return PlayerDefense(PlayerDefenseInput{Parry: parry, Block: block, Dodge: dodge, Agility: p.combat.Agility, BaseMaxHP: p.vitals.BaseMaxHP, ExtraMods: mods})
 }

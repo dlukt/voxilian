@@ -1031,7 +1031,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   steering and weighted fallback (§9.7.28).
 - [x] **M9-T14d4ivA** Apply and reverse Morph health changes and
   remove temporary gains from saves and death captures.
-- [ ] **M9-T14d4ivB** Use the chosen template for physical combat
+- [x] **M9-T14d4ivB** Use the chosen template for physical combat
   and suppress incompatible gear and equipment changes.
 - [ ] **M9-T14d4ivC** Enable Morph and verify its presentation,
   equipment recovery and clearing of overrides over the wire.

@@ -143,7 +143,12 @@ func (e *Engine) resolveSwing(source, target EntityID, paid *pendingShot) (Swing
 	if mood {
 		hitMod += 100
 	}
-	result.Offense, err = PlayerOffense(PlayerOffenseInput{Stroke: strokePower, Proficiency: profPower, Aim: aim, BaseMaxHP: a.vitals.BaseMaxHP, WeaponHitMod: hitMod, ExtraMods: a.battleOffense(e.CurrentTick())})
+	if attack.form != nil && a.touch == nil {
+		result.Stroke, result.Proficiency = 0, 0
+		result.Offense, err = attack.form.formRating(hitMod + a.battleOffense(e.CurrentTick()))
+	} else {
+		result.Offense, err = PlayerOffense(PlayerOffenseInput{Stroke: strokePower, Proficiency: profPower, Aim: aim, BaseMaxHP: a.vitals.BaseMaxHP, WeaponHitMod: hitMod, ExtraMods: a.battleOffense(e.CurrentTick())})
+	}
 	if err != nil {
 		return result, err
 	}
@@ -199,6 +204,9 @@ func (e *Engine) resolveSwing(source, target EntityID, paid *pendingShot) (Swing
 		}
 		result.Raw, err = a.touch.touchDamage(e.rng, karma, undead)
 		sig.Spell = uint32(ResistSpellAll | a.touch.spell.Damage)
+	} else if m := attack.form; m != nil {
+		sig = m.Attack
+		result.Raw, err = RollMobDamage(e.rng, m.Level, m.MinDamage, m.MaxDamage)
 	} else {
 		if attack.weapon.Ranged {
 			sig = attack.ammo.Attack

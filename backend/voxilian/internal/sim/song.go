@@ -87,6 +87,9 @@ func (e *Engine) performSong(p *entity, c *pendingCast) error {
 }
 
 func (p *entity) wearsJalaNecklace() bool {
+	if p.conditions["morph"] != nil {
+		return false
+	}
 	if p.durable == nil {
 		return false
 	}

@@ -51,3 +51,45 @@ func TestMorphDeathRestoresMaxHPBeforeCapture(t *testing.T) {
 		t.Fatal(q.vitals, err)
 	}
 }
+
+func TestMorphCombatSuppressesGearAndChangesMelee(t *testing.T) {
+	s := formProfile("morph", 104)
+	gear := func(id int32) (Equipment, bool) {
+		if id == 2406 {
+			return testEquipment(2)
+		}
+		return testEquipment(id)
+	}
+	e, a, b := spellPair(t, EngineDeps{Equipment: gear}, s)
+	p, _ := e.registry.lookup(a)
+	q, _ := e.registry.lookup(b)
+	p.durable.Items = []PlayerInventoryItemState{gearItem(1, "hand"), gearItem(2406, "offhand"), gearItem(3, "chest")}
+	p.durable.Flags = 0
+	beast := formBeast(7, "beast", 60)
+	beast.MinDamage, beast.MaxDamage = 8, 10
+	beast.Resists = []ResistanceEntry{{Tag: ResistWeaponBludgeon, Value: 60}}
+	beast.Exposures = []Exposure{{Kind: "palsy", OneIn: 1, Seconds: 5, Amount: 3}}
+	if err := e.applyMorph(p, &pendingCast{spell: s, power: 50}, &beast); err != nil {
+		t.Fatal(err)
+	}
+	l, err := e.loadout(p)
+	if err != nil || l.armed || !l.shield || len(l.resists) != 1 || l.resists[0].Value != 60 {
+		t.Fatal(l, err)
+	}
+	if _, err = e.BeginItemAction(ItemAction{Kind: EquipItem, Actor: a, Item: 1}); err == nil {
+		t.Fatal("gear enabled during morph")
+	}
+	result, err := e.PlayerAttack(a, b)
+	if err != nil || result.Offense != 420 || result.Raw != 8 || result.Proficiency != 0 || q.combat.Might != 27 {
+		t.Fatal(result, q.combat, err)
+	}
+	result, err = e.PlayerAttack(b, a)
+	if err != nil || result.Defense != 420 || result.Unlawful {
+		t.Fatal(result, err)
+	}
+	e.endCondition(p, "morph", 0)
+	l, err = e.loadout(p)
+	if err != nil || !l.armed || !l.shield || len(l.resists) != 1 || l.resists[0].Value != 25 {
+		t.Fatal(l, err)
+	}
+}
