@@ -1,4 +1,4 @@
-# Voxilian Backend — Implementation Plan (v1.95)
+# Voxilian Backend — Implementation Plan (v1.96)
 
 > Source of truth for WHAT: `docs/backend-spec.md` (v0.4.38).
 > This file is the WHAT-ORDER + WHO-DOES-IT tracker.
@@ -1037,8 +1037,10 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   equipment recovery and clearing of overrides over the wire.
 - [x] **M9-T14d4v** Support multi-drop transfer receipts including
   ground revisions and rejection of missing receipts. Verify in PG.
-- [ ] **M9-T14d4vi** Implement Feign Death with atomic drops,
-  appearance, AI avoidance, defense and interruption.
+- [ ] **M9-T14d4viA** Implement the interruptible Feign Death
+  channel, corpse presentation, defense and AI avoidance.
+- [ ] **M9-T14d4viB** Enable Feign Death through atomic drops,
+  retention rules and confirmed release.
 - [ ] **M9-T14d4vii** Resolve Dispel Illusion, including early
   refunds and retirement of affected walls and summons.
 - [ ] **M9-T14d5** Resolve Reflection, Apparition, Evil Twin, Seduce
