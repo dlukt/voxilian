@@ -1,4 +1,4 @@
-# Voxilian Backend SPEC (v0.4.21)
+# Voxilian Backend SPEC (v0.4.22)
 
 > Living backend contract. See [the implementation plan](implementation-plan.md)
 > for verified work, dependencies and release gates. Requirements describe
@@ -13912,6 +13912,42 @@ does not interrupt the target.
   subsecond accumulator through handoff and reset on death or exit.
   Preserve the exertion conversion and Second Wind rules in §9.4.
 
+#### 9.7.15 Special monster actions (M9-T14b7)
+
+Use explicit seed traits. Keep §9.7.7 movement, visibility, volume
+and pursuit limits for all creatures, including Revenants. Resolve
+on the owning cells. The following actions are innate. They have
+no reagent, mana or inventory debit and no separate trance.
+
+* Guards initiate pursuit of murderers only. Outlaw status alone
+  does not qualify. Preserve neutral retaliation. A Revenant has
+  a one in ten chance per legal melee attempt, before the hit
+  roll, to charge the target current vigor × 1,000 exertion.
+* Before ordinary spell selection a ranged creature may try one
+  missile per attack opportunity. Require sight. Chieftains and
+  Icepeople throw a spear at distance² < 666, with chances 1/6 and
+  1/5 respectively. An Iceperson regenerates its spear after 10,200
+  ms. The Mollusk Monster throws a rock on a 1–100 draw below 50
+  at distance² > 4 and ≤ 100. A successful attempt consumes the
+  opportunity even on a miss. Use the same attack tags and creature
+  damage, excluding parry and contact transmission. A failed
+  attempt allows ordinary attacks. Keep line-of-sight decisions
+  independent of NoMagic for these physical missiles.
+* A hostile Lich can Blind for 20–30 seconds before ordinary
+  Eagle Eyes and duration bounds. A Lupogg King can Hold for 30–45
+  seconds before Free Action. These replace their earlier approximate
+  spell weights. Require allowed magic, pursuit, sight and ≤ 32 m.
+  Against an eligible target outside melee use this innate attack.
+  Within melee try it with probability 1/15 and 1/12 respectively.
+  The normal spell list and melee remain available otherwise.
+* These two bosses can counter a paid directed hostile spell at
+  release or a committed ranged shot before the hit roll. Use 1/7
+  for the Lich (always for a Qor spell) or 1/5 for the King. Use
+  the same eligibility, control duration and protection rules as
+  above. A counter consumes the incoming paid action without damage,
+  including when the caster resists the control. Never roll a
+  counter on an aborted debit, invalid target or other reaction.
+
 ### 9.8 Inventory and economy (M5–M8)
 
 * Every externally referenced object has a typed handle. Sim checks
@@ -14323,6 +14359,7 @@ Use the player's own handle as the source for private 209 replies.
 
 ## 14. Version history
 
+- v0.4.22 — specify guard aggression, ranged creature attacks, innate boss control and counters.
 - v0.4.21 — correct dishonor against the supplied scripts and define haste and movement costs.
 - v0.4.20 — define disabling spells and counters at attack and cast boundaries.
 - v0.4.19 — specify reversible battle effects and common hold enforcement.

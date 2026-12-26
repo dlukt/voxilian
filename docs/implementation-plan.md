@@ -1,6 +1,6 @@
-# Voxilian Backend — Implementation Plan (v1.72)
+# Voxilian Backend — Implementation Plan (v1.73)
 
-> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.21).
+> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.22).
 > This file is the WHAT-ORDER + WHO-DOES-IT tracker.
 > If implementation discovers the spec is wrong, change the SPEC first
 > (separate commit), then implement — never silently diverge.
@@ -914,9 +914,15 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   including karma-dependent exertion, dispel and target switching.
 - [x] **M9-T14b6iii** Account for movement exertion and Haste
   using authoritative speed, including handoffs and collision.
-- [ ] **M9-T14b7** Monster special attacks, including the ranged
-  spear profiles, guard aggression and Revenant drain. Verify against
-  the seeded population. Shatter and Brittle use T14e item changes.
+- [ ] **M9-T14b7i** Integrate Guard aggression and Revenant
+  vigor drain with live and seeded creature checks.
+- [ ] **M9-T14b7ii** Implement Chieftain and Iceperson spear
+  attacks and Mollusk rocks with range, sight and cooldown tests.
+- [ ] **M9-T14b7iii** Replace approximate Lich and Lupogg King
+  control spell weights with their innate attack profiles.
+- [ ] **M9-T14b7iv** Add counterattacks on paid directed spells
+  and bow attacks. Verify target, timing and accounting. Yeti
+  Discordance belongs to T14c, Shatter and Brittle to T14e.
 - [ ] **M9-T14c** Room spells, sustained costs, walls, area effects
   and songs, including interrupt, silence and regeneration effects.
 - [ ] **M9-T14d** Movement, awareness, illusion, summons and corpse
