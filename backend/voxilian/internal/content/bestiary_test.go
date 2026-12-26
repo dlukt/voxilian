@@ -105,6 +105,9 @@ func TestBestiaryFrogmanToPrincessTroop(t *testing.T) {
 
 func TestBestiaryRebelTroopToZombie(t *testing.T) {
 	b := bestiaryBatch(t, 1047, 1070)
+	if b[1050].Flags&sim.MobRevenant == 0 {
+		t.Fatal("missing Revenant immunities")
+	}
 	queen := b[1059]
 	if queen.Level != 165 || queen.Flags&sim.MobImmobile == 0 || queen.Spawns[0].Count != 1 || queen.LootTID != "spider_queen" {
 		t.Fatal(queen)

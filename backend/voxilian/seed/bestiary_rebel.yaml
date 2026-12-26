@@ -49,13 +49,13 @@ mobs:
 
   - id: 1050
     key: revenant
-    version: 1
+    version: 2
     role: hostile
     level: 55
     difficulty: 5
     karma: 20
     attack: slash
-    flags: [aggressive, incorporeal, fast]
+    flags: [aggressive, incorporeal, fast, revenant]
     resists: {spell: 40, magic: 40}
     spawns: [{x: -462, y: 0, z: -3, radius: 8, count: 1, respawn: 100}]
 

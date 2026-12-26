@@ -899,7 +899,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   Curse into live attacks and apply the mandatory Hold on teardown.
 - [x] **M9-T14b4iii** Implement Enfeeble, Dement and Vertigo with
   shared ailment, recovery and creature attack rules.
-- [ ] **M9-T14b5i** Introduce the explicit Revenant trait and
+- [x] **M9-T14b5i** Introduce the explicit Revenant trait and
   Free Action and Eagle Eyes wards including ranged bonuses.
 - [ ] **M9-T14b5ii** Apply directed Hold, including Free Action,
   target exclusions and enemy spell selection.

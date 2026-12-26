@@ -122,6 +122,13 @@ func (e *Engine) resolveSwing(source, target EntityID, paid *pendingShot) (Swing
 	}
 	result.Stroke, result.Proficiency = s.ability, s.proficiency
 	result.Unlawful = check.Unlawful
+	eagle := a.condition("eagle_eyes", e.CurrentTick())
+	if a.touch != nil || !attack.weapon.Ranged {
+		eagle = nil
+	}
+	if eagle != nil {
+		hitMod += eagle.amount
+	}
 	result.Offense, err = PlayerOffense(PlayerOffenseInput{Stroke: strokePower, Proficiency: profPower, Aim: a.combat.Aim, BaseMaxHP: a.vitals.BaseMaxHP, WeaponHitMod: hitMod, ExtraMods: a.battleOffense(e.CurrentTick())})
 	if err != nil {
 		return result, err
@@ -181,6 +188,9 @@ func (e *Engine) resolveSwing(source, target EntityID, paid *pendingShot) (Swing
 	}
 	if err != nil {
 		return result, err
+	}
+	if eagle != nil {
+		result.Raw++
 	}
 	if result.Raw, err = e.battleDamage(a, result.Raw); err != nil {
 		return result, err

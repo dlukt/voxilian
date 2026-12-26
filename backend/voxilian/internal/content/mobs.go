@@ -16,6 +16,7 @@ var mobTraits = map[string]sim.MobTraits{
 	"optimal_range": sim.MobOptimalRange, "karma_aggro": sim.MobKarmaAggro, "undead": sim.MobUndead,
 	"no_advancement": sim.MobNoAdvancement, "illusion": sim.MobIllusion, "lawful": sim.MobLawful,
 	"slow": sim.MobSlow, "fast": sim.MobFast, "incorporeal": sim.MobIncorporeal,
+	"revenant": sim.MobRevenant,
 }
 
 func (c *Catalog) profile(m mob) (sim.MobProfile, error) {

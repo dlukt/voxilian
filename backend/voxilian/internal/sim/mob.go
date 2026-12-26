@@ -31,6 +31,7 @@ const (
 	MobSlow
 	MobFast
 	MobIncorporeal
+	MobRevenant
 )
 
 // Exposure describes a possible condition following a landed contact.
