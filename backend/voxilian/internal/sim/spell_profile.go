@@ -52,7 +52,7 @@ func KnownSpellEffect(effect string) bool {
 		"feign_death", "final_rites", "flash", "fog", "forces_of_light", "foresight",
 		"glow", "heat",
 		"holy_symbol", "holy_weapon", "hunt", "identify", "illusionary_form",
-		"invisibility", "jig", "killing_fields", "light",
+		"invisibility", "killing_fields", "light",
 		"mana_bomb",
 		"martyrs_battleground", "mend", "morph",
 		"mystic_touch", "night_vision", "nodeburst", "poison_fog", "portal_of_life",

@@ -17,6 +17,10 @@ func (e *Engine) updateListener(p *entity) {
 		return
 	}
 	switch song.spell.Effect {
+	case "jig":
+		if song.source != p.id {
+			e.combatEffect(EffectCastResolved, song.source, p, song.spell.ID, 0)
+		}
 	case "mirth", "melancholy":
 		draw, err := RollD100(e.rng)
 		p.listener.affected = err == nil && draw < song.power
@@ -41,4 +45,15 @@ func (e *Engine) moodBoost(a, b *entity) bool {
 		return false
 	}
 	return s.spell.Effect == "mirth" && b.karma() < 0 || s.spell.Effect == "melancholy" && b.karma() > 0
+}
+
+func (e *Engine) jigAt(p *entity) *areaSpell {
+	if song := e.songAt(p); song != nil && song.spell.Effect == "jig" {
+		return song
+	}
+	return nil
+}
+
+func (e *Engine) preventsMobCombat(p *entity) bool {
+	return e.jigAt(p) != nil
 }

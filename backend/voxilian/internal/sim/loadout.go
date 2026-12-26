@@ -65,7 +65,11 @@ type loadout struct {
 func (e *Engine) loadout(p *entity) (loadout, error) {
 	var result loadout
 	var worn []PlayerInventoryItemState
+	jig := e.jigAt(p)
 	for _, item := range p.durable.Items {
+		if jig != nil && jig.source != p.id && (item.Slot == "hand" || item.Slot == "offhand") {
+			continue
+		}
 		if item.Slot != "" && item.Slot != "pack" {
 			worn = append(worn, item)
 		}

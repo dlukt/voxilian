@@ -937,7 +937,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   resolve alignment-specific attacks from the current performance.
 - [x] **M9-T14c3ii** Apply Mana Convergence and Warp Time to
   player casts, including ongoing trance and replacement.
-- [ ] **M9-T14c3iii** Integrate Jig with monster combat and
+- [x] **M9-T14c3iii** Integrate Jig with monster combat and
   player item actions, using temporary free hands for dancers.
 - [ ] **M9-T14c4** Apply Silence, Spellbane, school banes,
   Antimagic Aura and spell disruption at admission and release.

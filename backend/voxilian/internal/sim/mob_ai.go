@@ -47,7 +47,7 @@ func (m *liveMob) inLeash(pos world.Vec3) bool {
 }
 func (e *Engine) canPursue(p, b *entity) bool {
 	return b != nil && b.isPlayer && b.lifeState == PlayerLifeAlive && b.vitals.HP > 0 && b.durable != nil &&
-		!b.recoveryRequired && !p.blinded(e.CurrentTick()) && p.mob.inLeash(b.position) && e.mobAllowed(p.position) && e.mobAllowed(b.position)
+		!b.recoveryRequired && !e.preventsMobCombat(p) && !e.preventsMobCombat(b) && !p.blinded(e.CurrentTick()) && p.mob.inLeash(b.position) && e.mobAllowed(p.position) && e.mobAllowed(b.position)
 }
 
 func (e *Engine) chooseEnemy(p *entity) *entity {

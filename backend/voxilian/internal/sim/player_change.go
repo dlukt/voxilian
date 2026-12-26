@@ -125,7 +125,7 @@ func (e *Engine) BeginItemUse(id EntityID, itemID int64, foodOnly bool) (PlayerC
 	if err != nil {
 		return PlayerChange{}, err
 	}
-	if ent.durable == nil {
+	if ent.durable == nil || e.jigAt(ent) != nil {
 		return PlayerChange{}, ErrActionDenied
 	}
 	idx := slices.IndexFunc(ent.durable.Items, func(i PlayerInventoryItemState) bool { return i.ID == itemID })

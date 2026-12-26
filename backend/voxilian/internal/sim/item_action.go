@@ -157,6 +157,9 @@ func (e *Engine) planItemAction(r ItemAction) (itemPlan, error) {
 			return itemPlan{}, err
 		}
 	case EquipItem:
+		if e.jigAt(actor) != nil {
+			return itemPlan{}, ErrActionDenied
+		}
 		if err := p.equip(e, r.Item); err != nil {
 			return itemPlan{}, err
 		}

@@ -89,7 +89,7 @@ func (e *Engine) checkTarget(a, b *entity, req TargetCheck) (TargetResolution, e
 		return out, ErrActionDenied
 	}
 	if b.mob != nil {
-		if !req.Hostile || (f|g)&(world.NoCombat|world.NoMobCombat) != 0 {
+		if !req.Hostile || (f|g)&(world.NoCombat|world.NoMobCombat) != 0 || e.preventsMobCombat(a) || e.preventsMobCombat(b) {
 			return out, ErrActionDenied
 		}
 	} else if req.Hostile {
