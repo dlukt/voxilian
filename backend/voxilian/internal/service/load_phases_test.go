@@ -55,6 +55,9 @@ func TestLoadPhasesPG(t *testing.T) {
 			if g.drain(t, p) <= 0 {
 				t.Fatal("missing shutdown time")
 			}
+			if result, err := g.reconcile(ctx); err != nil || result.Gifts != 7 || result.Deposits != 2 || result.Withdrawals != 2 {
+				t.Fatal(result, err)
+			}
 		})
 	}
 }

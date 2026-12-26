@@ -59,6 +59,9 @@ func TestCompiledLoadGroupPG(t *testing.T) {
 				}
 			}
 			p.signal(t, syscall.SIGTERM, true)
+			if result, err := g.reconcile(ctx); err != nil || result.Gifts != 6 || result.Ledger != 6 {
+				t.Fatal(result, err)
+			}
 		})
 	}
 }

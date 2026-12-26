@@ -51,4 +51,7 @@ func TestLoadActionsPG(t *testing.T) {
 		t.Fatal("accepted canceled stage")
 	}
 	p.signal(t, syscall.SIGTERM, true)
+	if result, err := g.reconcile(ctx); err != nil || result.Gifts != 3 || result.Deposits != 1 || result.Withdrawals != 1 {
+		t.Fatal(result, err)
+	}
 }

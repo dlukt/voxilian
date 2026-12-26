@@ -1644,7 +1644,7 @@ Exit: prod compose deployable; outage/shutdown behaviors demonstrated; load gate
 - [x] **M12-T3d2c** Exercise distinct workload phases against the
   compiled game. Verify delivery, saves, failure reporting and
   controlled shutdown.
-- [ ] **M12-T3e1** Reconcile item identities, locations, transfers,
+- [x] **M12-T3e1** Reconcile item identities, locations, transfers,
   balances and audit rows independently in PostgreSQL. Cover injection
   of discrepancies.
 - [ ] **M12-T3e2** Renew signed access across the active cohort and
