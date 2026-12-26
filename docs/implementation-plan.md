@@ -1,6 +1,6 @@
-# Voxilian Backend — Implementation Plan (v1.69)
+# Voxilian Backend — Implementation Plan (v1.70)
 
-> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.18).
+> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.19).
 > This file is the WHAT-ORDER + WHO-DOES-IT tracker.
 > If implementation discovers the spec is wrong, change the SPEC first
 > (separate commit), then implement — never silently diverge.
@@ -893,8 +893,12 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   and Umbrella against weapons, spells, mixed hits and undead.
 - [x] **M9-T14b3** Deflect a directed attack once on release.
   Verify costs, power, damage attribution, drain and failure paths.
-- [ ] **M9-T14b4** Personal battle modifiers, including Bless, Super
-  Strength, Karahol's Curse and the damaging ailment family.
+- [ ] **M9-T14b4i** Share a timed Hold across players and monsters.
+  Test interrupted trance, held controls, attack and cast admission.
+- [ ] **M9-T14b4ii** Integrate Bless, Super Strength and Karahol's
+  Curse into live attacks and apply the mandatory Hold on teardown.
+- [ ] **M9-T14b4iii** Implement Enfeeble, Dement and Vertigo with
+  shared ailment, recovery and creature attack rules.
 - [ ] **M9-T14b5** Enforce Hold, Blind, Dazzle, Gaze, Free Action
   and Eagle Eyes across movement, combat and AI.
 - [ ] **M9-T14b6** Mark of Dishonor, Haste and the corresponding

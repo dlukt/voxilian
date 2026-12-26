@@ -1,4 +1,4 @@
-# Voxilian Backend SPEC (v0.4.18)
+# Voxilian Backend SPEC (v0.4.19)
 
 > Living backend contract. See [the implementation plan](implementation-plan.md)
 > for verified work, dependencies and release gates. Requirements describe
@@ -13814,6 +13814,39 @@ durations are exact. Here p is the snapshotted cast power.
   caster can gain drain healing. Keep the original legal check and
   avoid any extra payment, advancement or outlaw decision.
 
+#### 9.7.12 Battle modifiers (M9-T14b4)
+
+Use the timing and power conventions of §9.7.11. Apply temporary
+attributes to the resident only. Derive effective values from
+unmodified attributes and clamp once to 1–70. An effect ending in
+the same tick as a new cast does not extend its original deadline.
+
+* Hold prevents translation, attacking and spellcasting for players
+  and monsters. Applying Hold interrupts trance. Process and
+  acknowledge player control sequences and turns while held, clear
+  held direction and run controls and emit a stop for moving players.
+  Movement resumes only from fresh input after the hold. A held
+  combatant can still be targeted. Ordinary Hold cannot refresh a
+  live Hold. Treat expiry as exclusive, including on tick wrap.
+* Bless lasts a variable (40 + 6p) seconds. Add p to offense and
+  a 0–p/33 roll to landed physical or touch damage. Super Strength
+  adds 1 + p/5 Might for a variable (300 + 6p) seconds.
+* Karahol's Curse lasts 40 + p/2 seconds on the caster. Add 100 + 2p
+  to offense and 1 plus a 0–p/20 roll to landed damage. Apply both
+  attack bonuses before the offense cap, and damage bonuses in the
+  order Bless then Curse after raw damage and before defenses.
+  Expiry or Purge replaces any Hold with a Hold lasting one sixth of
+  the full curse duration in milliseconds. Free Action cannot stop it.
+* Enfeeble and Dement cause Palsy and Dementia respectively with a
+  penalty of 1 + p/3 for a variable (300 + 16p) × 100 ms. Use the
+  disease identity for duplicates, dispels and cures. Palsy removes
+  Super Strength on onset. On creatures Palsy scales melee offense
+  and raw damage to three quarters and leaves defense unchanged.
+  Dement and Vertigo target players only. Vertigo subtracts 15 + p/10
+  from each of Might, Agility and Aim for a variable (10 + p/2) ×
+  250 ms. As a separate harmful effect it admits Purify and does not
+  count as a disease.
+
 ### 9.8 Inventory and economy (M5–M8)
 
 * Every externally referenced object has a typed handle. Sim checks
@@ -14225,6 +14258,7 @@ Use the player's own handle as the source for private 209 replies.
 
 ## 14. Version history
 
+- v0.4.19 — specify reversible battle effects and common hold enforcement.
 - v0.4.18 — specify resistance, absorption and deflection before integrating personal defenses.
 - v0.4.17 — define on-hit poison and disease data, nonlethal pulses and cure thresholds.
 - v0.4.16 — specify live healing, resource transfers, personal status and dispel rules.
