@@ -169,3 +169,8 @@ func (c *Catalog) Counts() Counts {
 var kinds = []string{"currency", "weapon", "armor", "shield", "ammo", "reagent", "food", "potion", "container", "misc"}
 
 func (i item) kindID() int16 { return int16(slices.Index(kinds, i.Kind)) }
+
+// Container resolves immutable prototype metadata for the owner.
+func (c *Catalog) Container(id int32) bool {
+	return id > 0 && id <= 65535 && c.items[uint16(id)].Kind == "container"
+}

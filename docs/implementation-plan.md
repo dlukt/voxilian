@@ -739,7 +739,7 @@ Exit: bestiary live with spawners, AI timers, caster mobs, loot rolls.
   Verify recovery, player death and re-admission against PG18.
 - [x] **M7-T4a3b** Publish private 211 trees and invalidate stale handles
   on 206, including nested descendants and multi-frame ordering.
-- [ ] **M7-T4b1** Pure inventory proposals for 106–109 and equipment use.
+- [x] **M7-T4b1** Pure inventory proposals for 106–109 and equipment use.
   Cover ranges, PK protection, gift consent, splits, slots and cycles.
 - [ ] **M7-T4b2** Correlated holds, ground claims, admission and completion
   with cross-cell delivery, untrusted results and recovery fences.

@@ -44,6 +44,7 @@ type EngineConfig struct {
 // Movement, Anomaly, Vitals, and Death MAY be nil, which selects an
 // internal no-op (output observers must never stall the sim owner).
 type EngineDeps struct {
+	Container    func(int32) bool
 	OperationIDs *OpIDGenerator
 	MobKills     MobKillReserve
 	Progression  Progression
@@ -90,6 +91,7 @@ type EngineDeps struct {
 // background ticker. The owner explicitly drives simulation with Run
 // (production) or Step (tests); both execute the SAME step core.
 type Engine struct {
+	container     func(int32) bool
 	elapsedTicks  uint64
 	operations    *OpIDGenerator
 	mobKills      MobKillReserve
@@ -147,6 +149,7 @@ func NewEngine(cfg EngineConfig, deps EngineDeps) (*Engine, error) {
 		return nil, fmt.Errorf("%w: nil run gate", ErrInvalidConfig)
 	}
 	return &Engine{
+		container:    deps.Container,
 		operations:   deps.OperationIDs,
 		mobKills:     deps.MobKills,
 		progression:  deps.Progression,
