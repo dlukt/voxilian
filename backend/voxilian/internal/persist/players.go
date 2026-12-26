@@ -178,6 +178,9 @@ func (p *Players) UseItem(ctx context.Context, id sim.EntityID, item int64, food
 	err := p.change(ctx, func() (sim.PlayerChange, error) {
 		return p.engine.EnqueueBeginItemUse(ctx, id, item, foodOnly)
 	})
+	if errors.Is(err, sim.ErrWandUse) {
+		return p.UseWand(ctx, sim.WandAction{Actor: id, Item: item})
+	}
 	if errors.Is(err, sim.ErrEquipmentUse) {
 		return p.MoveItem(ctx, sim.ItemAction{Kind: sim.EquipItem, Actor: id, Item: item})
 	}

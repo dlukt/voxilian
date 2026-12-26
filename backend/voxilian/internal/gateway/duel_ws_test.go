@@ -136,6 +136,7 @@ func newPairGameWithEquipment(t *testing.T, market bool, configure func(*store.N
 	var executor *persist.DeathExecutor
 	var players *persist.Players
 	eng, err := sim.NewEngine(sim.EngineConfig{TickHz: 20}, sim.EngineDeps{
+		ItemSpell: catalog.ItemSpell, Notice: fan.OnNotice,
 		AutomaticChanges:   func(c sim.PlayerChange) bool { return players.SubmitChange(c) },
 		AutomaticTransfers: func(tr sim.Transfer) bool { return players.SubmitTransfer(tr) },
 		Clock:              clk, RNG: &gwTestRNG{}, Collision: duelWorld{}, RunGate: gwStaticGate{true}, Movement: live, Vitals: fan, Food: catalog.Food, Commerce: catalog.Commerce(), Container: catalog.Container, TradeEvents: fan.OnTrade, Equipment: catalog.Equipment, Spells: catalog.CastProfile, CombatEvents: fan.OnCombatEvent, WorldEvents: live.OnWorldEvent, Refresh: live.OnPlayerRefresh, Death: wire, DeathRuntime: sim.DeathRuntime{Cost: 100, NowSeconds: func() int64 { return time.Now().Unix() }, Underworld: world.Vec3{X: 512}, Reserve: func() (sim.ImmediateDeathWorkReservation, error) { return executor.ReserveImmediateDeath() }}})

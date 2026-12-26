@@ -1139,7 +1139,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   Cover sight, legality, handle type and revalidation on completion.
 - [x] **M9-T14e7iv** Implement the fire, vampire, healing and jolting
   implements with bounded targeting, effects and alignment.
-- [ ] **M9-T14e7v** Expose authenticated 105 and targeted /apply
+- [x] **M9-T14e7v** Expose authenticated 105 and targeted /apply
   paths with private and world handles, tests for invalidation and
   durable activation receipts.
 - [ ] **M9-T14e7vi** Exercise the real linked items and special wands

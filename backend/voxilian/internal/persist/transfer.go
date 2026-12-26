@@ -17,6 +17,12 @@ type transferCommitter interface {
 }
 
 func (p *Players) MoveItem(ctx context.Context, r sim.ItemAction) error {
+	return p.transfer(ctx, func() (sim.Transfer, error) { return p.engine.EnqueueBeginItemAction(ctx, r) })
+}
+func (p *Players) UseWand(ctx context.Context, r sim.WandAction) error {
+	return p.transfer(ctx, func() (sim.Transfer, error) { return p.engine.EnqueueBeginWand(ctx, r) })
+}
+func (p *Players) transfer(ctx context.Context, begin func() (sim.Transfer, error)) error {
 	if !p.available() {
 		return sim.ErrPersistenceUnavailable
 	}
@@ -26,7 +32,7 @@ func (p *Players) MoveItem(ctx context.Context, r sim.ItemAction) error {
 	default:
 		return sim.ErrPlayerBusy
 	}
-	tr, err := p.engine.EnqueueBeginItemAction(ctx, r)
+	tr, err := begin()
 	if err != nil {
 		return err
 	}

@@ -89,10 +89,13 @@ func parseService(text string) (serviceCommand, bool) {
 // channel. Malformed commands must never enter chat or its fanout.
 func reservedService(text string) bool {
 	prefix := strings.ToLower(strings.TrimSpace(text))
-	return strings.HasPrefix(prefix, "/inspect") || strings.HasPrefix(prefix, "/bank") || strings.HasPrefix(prefix, "/vault")
+	return strings.HasPrefix(prefix, "/apply") || strings.HasPrefix(prefix, "/inspect") || strings.HasPrefix(prefix, "/bank") || strings.HasPrefix(prefix, "/vault")
 }
 
 func (h *PersonalHandler) service(ctx context.Context, sid session.ID, text string) error {
+	if args, ok := strings.CutPrefix(text, "/apply "); ok {
+		return h.applyWand(ctx, sid, args)
+	}
 	if handle, ok := strings.CutPrefix(text, "/inspect "); ok {
 		return h.inspect(ctx, sid, handle)
 	}
@@ -122,6 +125,44 @@ func (h *PersonalHandler) service(ctx context.Context, sid session.ID, text stri
 	}
 	reply := proto.Said{From: uint32(sender.OwnNetID), Channel: 0, Text: fmt.Sprintf("Balance %d", balance)}
 	return f.privateFrame(sid, proto.OpcodeSaid, reply.Encode)
+}
+
+type wandUser interface {
+	UseWand(context.Context, sim.WandAction) error
+}
+
+func wandHandles(args string) (uint32, uint32, bool) {
+	left, right, ok := strings.Cut(args, " ")
+	item, first := serviceNumber(left, 32)
+	target, second := serviceNumber(right, 32)
+	return item, target, ok && first && second
+}
+
+func (h *PersonalHandler) applyWand(ctx context.Context, sid session.ID, args string) error {
+	source, target, ok := wandHandles(args)
+	if !ok {
+		return invalidIntent()
+	}
+	p := h.Fanout.presence
+	holder, err := p.Snapshot(sid)
+	if err != nil {
+		return err
+	}
+	item, ok := p.ResolveInventory(sid, NetEntityID(source))
+	if !ok {
+		return invalidHandle()
+	}
+	r := sim.WandAction{Actor: holder.EntityID, Item: item}
+	if r.Target, ok = p.ResolveHandle(sid, NetEntityID(target)); !ok {
+		if r.Gear, ok = p.ResolveInventory(sid, NetEntityID(target)); !ok {
+			return invalidHandle()
+		}
+	}
+	user, ok := h.Items.(wandUser)
+	if !ok {
+		return retryAction()
+	}
+	return actionError(user.UseWand(ctx, r))
 }
 
 type equipmentInspector interface {

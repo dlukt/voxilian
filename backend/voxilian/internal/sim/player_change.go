@@ -9,6 +9,7 @@ import (
 
 var (
 	ErrPersistenceUnavailable = errors.New("sim: persistence unavailable")
+	ErrWandUse                = errors.New("sim: use requires a wand transaction")
 	ErrEquipmentUse           = errors.New("sim: use requires equipment transaction")
 	ErrConfirmPotion          = errors.New("sim: confirm permanent school removal")
 	ErrPlayerBusy             = errors.New("sim: player has pending work")
@@ -141,6 +142,8 @@ func (e *Engine) BeginItemUse(id EntityID, itemID int64, foodOnly bool) (PlayerC
 	it := ent.durable.Items[idx]
 	if !foodOnly {
 		switch {
+		case it.ProtoID >= 4201 && it.ProtoID <= 4215:
+			return PlayerChange{}, ErrWandUse
 		case it.ProtoID >= 4001 && it.ProtoID <= 4028:
 			return e.useConsumable(ent, it, true)
 		case it.ProtoID >= 4101 && it.ProtoID <= 4110:
