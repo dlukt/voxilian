@@ -772,7 +772,7 @@ Exit: atomic player trade + bank/vault with ledger audit; race tests green.
   and lawful refusals for all NPC services (§9.8.3).
 - [x] **M8-T2a1b** Validate the catalog, including bulk, stable listings,
   service scopes and round-trip data for multiple bank branches.
-- [ ] **M8-T2a2a** Reversible PG service audit fields and migration
+- [x] **M8-T2a2a** Reversible PG service audit fields and migration
   gate. Verify preservation of historical ledger rows across rollback.
 - [ ] **M8-T2a2b** Scoped queries. Verify current listing and bank
   creation semantics.

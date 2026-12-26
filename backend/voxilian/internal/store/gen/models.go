@@ -142,6 +142,9 @@ type Ledger struct {
 	Qty              pgtype.Int4        `json:"qty"`
 	ItemID           pgtype.Int8        `json:"item_id"`
 	CreatedAt        pgtype.Timestamptz `json:"created_at"`
+	ServiceID        pgtype.Int4        `json:"service_id"`
+	ServiceScope     pgtype.Text        `json:"service_scope"`
+	Listing          pgtype.Int4        `json:"listing"`
 }
 
 type MobCorpse struct {

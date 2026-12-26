@@ -137,7 +137,7 @@ INSERT INTO ledger (
     item_id
 )
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-RETURNING id, kind, actor_account_id, actor_character_id, cpty_account_id, cpty_character_id, amount, qty, item_id, created_at
+RETURNING id, kind, actor_account_id, actor_character_id, cpty_account_id, cpty_character_id, amount, qty, item_id, created_at, service_id, service_scope, listing
 `
 
 type InsertLedgerParams struct {
@@ -179,6 +179,9 @@ func (q *Queries) InsertLedger(ctx context.Context, arg InsertLedgerParams) (Led
 		&i.Qty,
 		&i.ItemID,
 		&i.CreatedAt,
+		&i.ServiceID,
+		&i.ServiceScope,
+		&i.Listing,
 	)
 	return i, err
 }

@@ -11,7 +11,7 @@ import (
 )
 
 // TestMigratorEmbeddedSources proves the binary embeds exactly migrations
-// 1-7 with the expected filenames (no SQL contents asserted here).
+// 1-8 with the expected filenames (no SQL contents asserted here).
 func TestMigratorEmbeddedSources(t *testing.T) {
 	entries, err := migrations.FS.ReadDir(".")
 	if err != nil {
@@ -25,6 +25,7 @@ func TestMigratorEmbeddedSources(t *testing.T) {
 		"0005_audit_kills_sanctions.sql": false,
 		"0006_death_persistence.sql":     false,
 		"0007_mob_corpses.sql":           false,
+		"0008_service_ledger.sql":        false,
 	}
 	for _, e := range entries {
 		if _, ok := want[e.Name()]; !ok {
@@ -65,7 +66,7 @@ func TestMigratorFreshStatus(t *testing.T) {
 	if err != nil {
 		t.Fatalf("status: %v", err)
 	}
-	if rep.Current != 0 || rep.Target != 7 || rep.Pending() != 7 || len(rep.Entries) != 7 {
+	if rep.Current != 0 || rep.Target != 8 || rep.Pending() != 8 || len(rep.Entries) != 8 {
 		t.Fatalf("fresh report = %+v", rep)
 	}
 }
@@ -81,7 +82,7 @@ func TestMigratorUpDownUp(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if rep.Current != 7 || rep.Target != 7 || rep.Pending() != 0 {
+	if rep.Current != 8 || rep.Target != 8 || rep.Pending() != 0 {
 		t.Fatalf("after up = %+v", rep)
 	}
 	for _, tbl := range []string{"accounts", "characters", "spell_protos", "item_instances", "banks", "ledger", "kills", "bans", "mutes", "mob_corpses", "pending_deaths", "item_pk_protections"} {
@@ -99,16 +100,51 @@ func TestMigratorUpDownUp(t *testing.T) {
 		t.Fatalf("second up: %v", err)
 	}
 	rep, _ = m.Status(ctx)
-	if rep.Current != 7 || rep.Pending() != 0 {
+	if rep.Current != 8 || rep.Pending() != 0 {
 		t.Fatalf("after second up = %+v", rep)
 	}
 
-	// Down rolls back exactly one (7), then up restores it.
+	// Step through each downgrade and preserve old audit records.
+	if err := m.Down(ctx); err != nil {
+		t.Fatal(err)
+	}
+	rep, _ = m.Status(ctx)
+	if rep.Current != 7 || rep.Pending() != 1 {
+		t.Fatalf("after rollback of service audit = %+v", rep)
+	}
+	if _, err := m.db.ExecContext(ctx, `WITH a AS (
+      INSERT INTO accounts (keycloak_sub) VALUES ('historical') RETURNING id)
+      INSERT INTO ledger (kind,actor_account_id,amount) SELECT 1,id,88 FROM a`); err != nil {
+		t.Fatal(err)
+	}
+	checkAudit := func(want int) {
+		t.Helper()
+		var n int
+		if err := m.db.QueryRowContext(ctx, `SELECT count(*) FROM information_schema.columns WHERE table_name='ledger'
+          AND column_name IN ('service_id','service_scope','listing')`).Scan(&n); err != nil || n != want {
+			t.Fatalf("audit columns = %d, want %d, err=%v", n, want, err)
+		}
+		if err := m.db.QueryRowContext(ctx, `SELECT amount FROM ledger WHERE kind=1`).Scan(&n); err != nil || n != 88 {
+			t.Fatalf("historical ledger = %d, err=%v", n, err)
+		}
+	}
+	checkAudit(0)
+	if err := m.Up(ctx); err != nil {
+		t.Fatal(err)
+	}
+	checkAudit(3)
+	if _, err := m.db.ExecContext(ctx, `UPDATE ledger SET listing=0`); err == nil {
+		t.Fatal("zero listing accepted")
+	}
+	if err := m.Down(ctx); err != nil {
+		t.Fatal(err)
+	}
+	checkAudit(0)
 	if err := m.Down(ctx); err != nil {
 		t.Fatalf("down: %v", err)
 	}
 	rep, _ = m.Status(ctx)
-	if rep.Current != 6 || rep.Pending() != 1 {
+	if rep.Current != 6 || rep.Pending() != 2 {
 		t.Fatalf("after down = %+v", rep)
 	}
 	if tablePresent(t, m.db, "mob_corpses") {
@@ -123,7 +159,7 @@ func TestMigratorUpDownUp(t *testing.T) {
 		t.Fatalf("re-up: %v", err)
 	}
 	rep, _ = m.Status(ctx)
-	if rep.Current != 7 || rep.Pending() != 0 {
+	if rep.Current != 8 || rep.Pending() != 0 {
 		t.Fatalf("after re-up = %+v", rep)
 	}
 }
@@ -150,7 +186,7 @@ func TestMigratorNoWorkingDirectory(t *testing.T) {
 		t.Fatalf("up outside repo: %v", err)
 	}
 	rep, err := m.Status(ctx)
-	if err != nil || rep.Current != 7 || len(rep.Entries) != 7 {
+	if err != nil || rep.Current != 8 || len(rep.Entries) != 8 {
 		t.Fatalf("report = %+v, err = %v", rep, err)
 	}
 }
