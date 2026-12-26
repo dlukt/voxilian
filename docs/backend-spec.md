@@ -1,4 +1,4 @@
-# Voxilian Backend SPEC (v0.4.77)
+# Voxilian Backend SPEC (v0.4.78)
 
 > Living backend contract. See [the implementation plan](implementation-plan.md)
 > for verified work, dependencies and release gates. Requirements describe
@@ -15941,6 +15941,30 @@ Keep the existing [PostgreSQL role model](https://www.postgresql.org/docs/18/ddl
 and fail closed on missing or excessive grants. Report only the
 operation and safe error class in service diagnostics.
 
+#### 10.3.2 Release safeguards
+
+Use the same advisory key as the world claim for deployment writes.
+A migration holds an exclusive session lock on its own connection
+through the last transaction. Catalog seed and permission setup
+hold the exclusive lock through their writing transactions. Refuse
+conflicts immediately. Read-only inspection of an initialized schema
+and an already-current upgrade remain available. Drain the previous
+server before the first deployment step. Do not start a competing
+world between steps.
+
+The production profile sets `production: true` through
+`VOX_PRODUCTION` for every game command. Require authenticated
+PostgreSQL TLS with hostname verification on every configured host,
+including fallbacks. Reject unsafe connections before sending credentials.
+Use [PostgreSQL verified TLS](https://www.postgresql.org/docs/18/libpq-ssl.html)
+with `sslmode=verify-full` and the appropriate trusted roots.
+For serving require the runtime login name and HTTPS identity
+endpoints. Disable development and item grants. The production proxy
+accepts only upgrades at the literal path `/ws`, without a query
+string. Keep the upstream and diagnostics on loopback. Keep access
+logs off and avoid error logs carrying request targets. Keep local
+defaults unchanged.
+
 ## 11. Security
 
 - Auth (D6): no local credentials — no password hashes, no reset/mails in the
@@ -16226,6 +16250,7 @@ give SUB SLOT PROTO QTY
 
 ## 14. Version history
 
+- v0.4.78 — specify offline deployment locks and verified production connections.
 - v0.4.77 — specify database grant and startup checks for the production role.
 - v0.4.76 — specify isolated deployment, image promotion and runtime database access.
 - v0.4.75 — specify motion cutoff, rejected controls and brief outage recovery.

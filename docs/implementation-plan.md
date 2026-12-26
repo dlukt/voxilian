@@ -1,6 +1,6 @@
-# Voxilian Backend — Implementation Plan (v1.147)
+# Voxilian Backend — Implementation Plan (v1.148)
 
-> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.77).
+> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.78).
 > This file is the WHAT-ORDER + WHO-DOES-IT tracker.
 > If implementation discovers the spec is wrong, change the SPEC first
 > (separate commit), then implement — never silently diverge.
@@ -1540,10 +1540,15 @@ Exit: prod compose deployable; outage/shutdown behaviors demonstrated; load gate
 - [x] **M12-T1c3** Exercise the compiled server with separate database
   owner and runtime credentials. Verify login, purchases, saves, audit
   and restart. Test forbidden DDL, seeding, audit updates and migrations.
-- [ ] **M12-T1d** Ship the isolated prod Compose profile with GHCR
-  digest pinning, one-shot migration and seed, external PG, TLS proxy
-  and private diagnostics. Test invalid deployment settings and ensure
-  bare and dev Compose remain intact.
+- [ ] **M12-T1d1** Prevent migration and seed writes while a world is
+  running. Prove mutual exclusion, status checks and release on failure.
+- [ ] **M12-T1d2** Require verified TLS and safe server settings in
+  production mode before connecting. Cover migration, grant, seed and
+  serve. Preserve the local setup.
+- [ ] **M12-T1d3** Ship the isolated prod Compose profile with GHCR
+  digest pinning, one-shot migration, grants and seed, external PG, TLS
+  proxy and private diagnostics. Test invalid deployment settings and
+  ensure bare and dev Compose remain intact.
 - [ ] **M12-T1e** Run the published image in a disposable production
   rehearsal. Exercise TLS and WSS, real login, one purchase, graceful
   shutdown and durable reconnect. Keep secrets out of evidence.
