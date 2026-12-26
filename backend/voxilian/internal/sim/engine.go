@@ -137,6 +137,7 @@ type Engine struct {
 	transfers     map[OpID]*pendingTransfer
 	container     func(int32) bool
 	elapsedTicks  uint64
+	walkTicks     uint32
 	operations    *OpIDGenerator
 	mobKills      MobKillReserve
 	population    *population
@@ -241,6 +242,21 @@ func NewEngine(cfg EngineConfig, deps EngineDeps) (*Engine, error) {
 // TickFunc wiring. There is no writable tick.
 func (e *Engine) CurrentTick() uint32 { return e.tick.Load() }
 
+// gameTick is owner-only. Subtraction is in the same uint32
+// serial domain as deadlines. Both counters may wrap independently.
+// Absolute wall time is reserved for explicitly durable timestamps.
+func (e *Engine) gameTick() uint32 { return e.tick.Load() - e.walkTicks }
+
+func (e *Engine) advanceTick(walking bool) (frame, game uint32) {
+	if walking {
+		e.walkTicks++
+	} else {
+		e.elapsedTicks++
+	}
+	frame = e.tick.Add(1)
+	return frame, frame - e.walkTicks
+}
+
 // TickHz returns the configured fixed-step rate.
 func (e *Engine) TickHz() int { return e.tickHz }
 
@@ -294,8 +310,7 @@ func (e *Engine) RandUint64() uint64 { return e.rng.Uint64() }
 // systems insert their phase BEFORE history sampling; gameplay MUST
 // NOT run after the same tick's historical sample.
 func (e *Engine) Step() {
-	e.elapsedTicks++
-	tick := e.tick.Add(1)
+	frame, tick := e.advanceTick(false)
 	e.expireGround()
 	e.expireRifts()
 	e.stepAreas(tick)
@@ -311,7 +326,7 @@ func (e *Engine) Step() {
 				continue
 			}
 			e.stepMob(ent, tick)
-			ent.history.Append(PositionSample{Tick: tick, Position: ent.position})
+			ent.history.Append(PositionSample{Tick: frame, Position: ent.position})
 			continue
 		}
 		if ent.penaltyAttempt != nil && ent.penaltyAttempt.exit {
@@ -330,11 +345,11 @@ func (e *Engine) Step() {
 			// disarmed or re-anchored. History sampling
 			// below still continues at the unchanged
 			// position.
-			ent.history.Append(PositionSample{Tick: tick, Position: ent.position})
+			ent.history.Append(PositionSample{Tick: frame, Position: ent.position})
 			continue
 		}
 		if ent.isPlayer && ent.lifeState == PlayerLifeAlive && e.expireEquipment(ent) {
-			ent.history.Append(PositionSample{Tick: tick, Position: ent.position})
+			ent.history.Append(PositionSample{Tick: frame, Position: ent.position})
 			continue
 		}
 		if ent.isPlayer && ent.lifeState == PlayerLifeAlive && ent.durable != nil && (ent.haunt.pending != 0 || ent.durable.Flags&deathPenaltyFlagHaunted != 0) {
@@ -375,7 +390,7 @@ func (e *Engine) Step() {
 			e.stepAdvancement(ent, tick)
 			e.updatePerception(ent)
 		}
-		ent.history.Append(PositionSample{Tick: tick, Position: ent.position})
+		ent.history.Append(PositionSample{Tick: frame, Position: ent.position})
 	}
 	if len(e.walls) > 0 {
 		e.stepWalls(tick)
@@ -385,7 +400,7 @@ func (e *Engine) Step() {
 		e.stepHunts()
 	}
 	if sink, ok := e.movement.(MovementTickSink); ok {
-		sink.OnMovementTick(tick)
+		sink.OnMovementTick(frame)
 	}
 }
 
@@ -434,7 +449,7 @@ func (e *Engine) stepEntity(ent *entity, tick uint32) (MovementUpdate, bool) {
 		if !processedNew {
 			ent.speed = 0
 			return MovementUpdate{
-				Tick:                  tick,
+				Tick:                  tick + e.walkTicks,
 				EntityID:              ent.id,
 				Position:              ent.position,
 				Yaw:                   ent.yaw,
@@ -477,7 +492,7 @@ func (e *Engine) stepEntity(ent *entity, tick uint32) (MovementUpdate, bool) {
 		}
 		e.observe(MovementAnomaly{
 			EntityID:            ent.id,
-			Tick:                tick,
+			Tick:                tick + e.walkTicks,
 			Kind:                kind,
 			ExpectedMaxDistance: distance,
 			ObservedDistance:    observed,
@@ -517,7 +532,7 @@ func (e *Engine) stepEntity(ent *entity, tick uint32) (MovementUpdate, bool) {
 	if err != nil {
 		e.observe(MovementAnomaly{
 			EntityID:            ent.id,
-			Tick:                tick,
+			Tick:                tick + e.walkTicks,
 			Kind:                AnomalyInvalidCandidate,
 			ExpectedMaxDistance: distance,
 			ObservedDistance:    distance,
@@ -587,7 +602,7 @@ func (e *Engine) finalize(ent *entity, tick uint32, speed uint8, blocked, handof
 // authoritative state.
 func (e *Engine) update(ent *entity, tick uint32, speed uint8, blocked, handoff bool) MovementUpdate {
 	return MovementUpdate{
-		Tick:                  tick,
+		Tick:                  tick + e.walkTicks,
 		EntityID:              ent.id,
 		Position:              ent.position,
 		Yaw:                   ent.yaw,
@@ -631,7 +646,7 @@ func (e *Engine) SubmitMove(id EntityID, intent MoveIntent) (MoveDisposition, er
 		if rec.entity.mob != nil {
 			return MoveAccepted, ErrActionDenied
 		}
-		return e.submitMigrating(rec, rec.entity.movementControl(intent, e.CurrentTick()))
+		return e.submitMigrating(rec, rec.entity.movementControl(intent, e.gameTick()))
 	}
 	ent, err := e.registry.lookup(id)
 	if err != nil {
@@ -664,7 +679,7 @@ func (e *Engine) SubmitMove(id EntityID, intent MoveIntent) (MoveDisposition, er
 	}
 	ent.hasAccepted = true
 	ent.lastAcceptedSeq = intent.InputSeq
-	ent.pending = ent.movementControl(intent, e.CurrentTick())
+	ent.pending = ent.movementControl(intent, e.gameTick())
 	ent.hasPending = true
 	return MoveAccepted, nil
 }

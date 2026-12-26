@@ -242,7 +242,7 @@ func (e *Engine) PlayerLoseHealth(id EntityID, amount int, decay bool) (PlayerVi
 	if res.Applied > 0 && !decay {
 		e.disruptAction(ent)
 	}
-	e.reconcileHealth(ent, e.tick.Load())
+	e.reconcileHealth(ent, e.gameTick())
 	return after, res, nil
 }
 
@@ -278,7 +278,7 @@ func (e *Engine) PlayerGainHealthNormal(id EntityID, amount int) (PlayerVitals, 
 	if err := e.commitVitals(ent, after); err != nil {
 		return ent.vitals, 0, err
 	}
-	e.reconcileHealth(ent, e.tick.Load())
+	e.reconcileHealth(ent, e.gameTick())
 	return after, gained, nil
 }
 
@@ -300,7 +300,7 @@ func (e *Engine) PlayerGainHealthOvercap(id EntityID, amount int) (PlayerVitals,
 	if err := e.commitVitals(ent, after); err != nil {
 		return ent.vitals, 0, err
 	}
-	e.reconcileHealth(ent, e.tick.Load())
+	e.reconcileHealth(ent, e.gameTick())
 	return after, delta, nil
 }
 
@@ -344,7 +344,7 @@ func (e *Engine) PlayerAdjustMaxHP(id EntityID, amount int) (PlayerVitals, int, 
 	if err := e.commitVitals(ent, after); err != nil {
 		return ent.vitals, 0, err
 	}
-	e.reconcileHealth(ent, e.tick.Load())
+	e.reconcileHealth(ent, e.gameTick())
 	return after, delta, nil
 }
 
@@ -364,7 +364,7 @@ func (e *Engine) PlayerLoseMana(id EntityID, amount int) (PlayerVitals, int, err
 	if err := e.commitVitals(ent, after); err != nil {
 		return ent.vitals, 0, err
 	}
-	e.reconcileMana(ent, e.tick.Load())
+	e.reconcileMana(ent, e.gameTick())
 	return after, lost, nil
 }
 
@@ -384,7 +384,7 @@ func (e *Engine) PlayerGainMana(id EntityID, amount int, capped bool) (PlayerVit
 	if err := e.commitVitals(ent, after); err != nil {
 		return ent.vitals, 0, err
 	}
-	e.reconcileMana(ent, e.tick.Load())
+	e.reconcileMana(ent, e.gameTick())
 	return after, gained, nil
 }
 
@@ -405,7 +405,7 @@ func (e *Engine) PlayerAdjustMaxMana(id EntityID, amount int) (PlayerVitals, int
 	if err := e.commitVitals(ent, after); err != nil {
 		return ent.vitals, 0, err
 	}
-	e.reconcileMana(ent, e.tick.Load())
+	e.reconcileMana(ent, e.gameTick())
 	return after, delta, nil
 }
 

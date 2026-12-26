@@ -823,7 +823,7 @@ func (e *Engine) PlayerAcceptDeathPenaltyCompletion(completion DeathPenaltyCompl
 		// the health deadline. Mana/rest slots stay
 		// bit-identical: no mana/rest reconciliation, no
 		// `commitVitals`, no observer event.
-		e.reconcileHealth(ent, e.tick.Load())
+		e.reconcileHealth(ent, e.gameTick())
 		ent.pendingDeath = nil
 		ent.penaltyAttempt = nil
 		ent.lifeState = PlayerLifeAlive

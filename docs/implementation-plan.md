@@ -1476,7 +1476,7 @@ Exit: E2E login → WS → world against configured realm using a headless test 
 - [x] **R4b2** Connect the owner policy to the world service. Verify
   movement, entry, death, operator and save behavior at the second
   admission boundary (§7.3.2, §10.2).
-- [ ] **R4c1** Separate public movement ticks from gameplay time.
+- [x] **R4c1** Separate public movement ticks from gameplay time.
   Preserve history, serial input checks and observer timestamps. Test
   regeneration, digestion and death deadlines at wrap (§5.2, §10.2).
 - [ ] **R4c2** Use gameplay time for combat, equipment and item changes.

@@ -70,7 +70,7 @@ func (e *Engine) PlayerQuiesceForDeath(id EntityID) error {
 	e.endAreas(id)
 	e.endWalls(id)
 	e.dismissSummons(ent)
-	ent.refreshAttributes(e.CurrentTick())
+	ent.refreshAttributes(e.gameTick())
 	ent.activeHeldDirs = 0
 	ent.activeRun = false
 	ent.speed = 0

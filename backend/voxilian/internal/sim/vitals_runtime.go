@@ -112,7 +112,7 @@ func impossibleState(context string, err error) {
 // NewHealth/NewMana create semantics applied immediately from the
 // current tick using the supplied (already validated) inputs.
 func (e *Engine) initPlayerRuntime(ent *entity, inputs PlayerVitalsRuntimeInputs) {
-	tick := e.tick.Load()
+	tick := e.gameTick()
 	ent.runtimeInputs = inputs
 	ent.actedSinceEntry = false
 	ent.restArmed = false
@@ -397,7 +397,7 @@ func (e *Engine) restMultiplier(ent *entity) int {
 
 func (e *Engine) currentRuntime(ent *entity) PlayerVitalsRuntimeSnapshot {
 	snapshot := ent.runtimeSnapshotValue()
-	snapshot.Inputs.ManaFocusPower = ent.focusPower(e.CurrentTick())
+	snapshot.Inputs.ManaFocusPower = ent.focusPower(e.gameTick())
 	snapshot.Inputs.RestRecoveryMultiplier = e.restMultiplier(ent)
 	return snapshot
 }
@@ -433,7 +433,7 @@ func (e *Engine) PlayerStartResting(id EntityID) error {
 		return nil
 	}
 	e.breakTrance(ent)
-	e.armRestDeadline(ent, e.tick.Load())
+	e.armRestDeadline(ent, e.gameTick())
 	return nil
 }
 
@@ -515,7 +515,7 @@ func (e *Engine) PlayerUpdateStomach(id EntityID) (PlayerVitals, error) {
 	if err != nil {
 		return PlayerVitals{}, err
 	}
-	current := e.tick.Load()
+	current := e.gameTick()
 	elapsedTicks := current - ent.stomachAnchorTick // u32 modular
 	if elapsedTicks >= 1<<31 {
 		return ent.vitals, fmt.Errorf("sim: vitals stomach anchor %d vs current %d: %w",

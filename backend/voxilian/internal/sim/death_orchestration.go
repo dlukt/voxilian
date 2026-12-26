@@ -370,7 +370,7 @@ func (e *Engine) PlayerOrchestrateImmediateDeath(id EntityID, res ImmediateDeath
 			res.CancelImmediateDeathWork()
 			return ImmediateDeathOrchestrationResult{}, err
 		}
-		e.reconcileHealth(ent, e.tick.Load())
+		e.reconcileHealth(ent, e.gameTick())
 		res.CancelImmediateDeathWork()
 		return ImmediateDeathOrchestrationResult{Disposition: ImmediateDeathAvoided, Plan: plan}, nil
 	}
