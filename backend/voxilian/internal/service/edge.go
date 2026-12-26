@@ -75,8 +75,9 @@ func (r *worldRuntime) newEdge() (*gameEdge, error) {
 	cfg := r.cfg.Outbound
 	s := gateway.NewServer(gateway.ServerDeps{
 		TrustedProxies: r.proxies, Registry: r.sessions, Validator: r.keys, Accounts: r.store,
-		Admin:   admin.Service{Logger: r.log, Ready: r.availability.Ready, Development: r.cfg.Development, AllowGive: r.cfg.AllowGive, Execute: ops.Execute},
-		Welcome: r.welcome, Tick: r.engine.CurrentTick, Handler: chars, Liveness: live,
+		LoginReady: r.availability.Ready,
+		Admin:      admin.Service{Logger: r.log, Ready: r.availability.Ready, Development: r.cfg.Development, AllowGive: r.cfg.AllowGive, Execute: ops.Execute},
+		Welcome:    r.welcome, Tick: r.engine.CurrentTick, Handler: chars, Liveness: live,
 		Outbound: gateway.OutboundPolicy{
 			MaxMessages: cfg.MaxMessages, MaxBytes: cfg.MaxBytes, MaxUnackedMessages: cfg.MaxUnackedMessages,
 			ReliableEnqueueTimeout: time.Duration(cfg.ReliableEnqueueTimeoutMS) * time.Millisecond,

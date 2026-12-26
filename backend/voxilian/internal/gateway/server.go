@@ -184,7 +184,10 @@ type ServerDeps struct {
 	Registry       *session.Registry
 	Validator      auth.Validator
 	Accounts       AccountProvisioner
-	Admin          admin.Service
+	// LoginReady checks persistence admission without I/O. Standalone
+	// gateways may omit it. Reauth never provisions or queries PG.
+	LoginReady func() bool
+	Admin      admin.Service
 
 	Welcome  WelcomeFunc
 	Tick     TickFunc
@@ -220,6 +223,7 @@ type Server struct {
 	Registry    *session.Registry
 	validator   auth.Validator
 	accounts    AccountProvisioner
+	loginReady  func() bool
 	admin       admin.Service
 	welcome     WelcomeFunc
 	tick        TickFunc
@@ -242,6 +246,7 @@ func NewServer(deps ServerDeps) *Server {
 		Registry:    deps.Registry,
 		validator:   deps.Validator,
 		accounts:    deps.Accounts,
+		loginReady:  deps.LoginReady,
 		admin:       deps.Admin,
 		welcome:     deps.Welcome,
 		tick:        deps.Tick,
@@ -264,6 +269,9 @@ func NewServer(deps ServerDeps) *Server {
 		s.validator = auth.ValidatorFunc(func(context.Context, string) (auth.Identity, error) {
 			return auth.Identity{}, errors.New("gateway: validator not configured")
 		})
+	}
+	if s.loginReady == nil {
+		s.loginReady = func() bool { return true }
 	}
 	if s.accounts == nil {
 		s.accounts = AccountProvisionerFunc(func(context.Context, string, *string) (int64, error) {
@@ -583,6 +591,9 @@ func (s *Server) handleHello(
 	if err != nil {
 		return err
 	}
+	if !s.loginReady() {
+		return &ClientError{Code: proto.ErrorCodeRetry, Message: "login unavailable, retry"}
+	}
 	var email *string
 	if id.HasEmail {
 		email = &id.Email
@@ -618,6 +629,9 @@ func (s *Server) publishLogin(ctx context.Context, sid session.ID, accountID int
 			return err
 		}
 		defer unlock()
+		if !s.loginReady() {
+			return &ClientError{Code: proto.ErrorCodeRetry, Message: "login unavailable, retry"}
+		}
 		banned, err := checks.Banned(ctx, accountID, s.now())
 		if err != nil {
 			return &ClientError{Code: proto.ErrorCodeRetry, Message: "access check unavailable"}
@@ -628,6 +642,9 @@ func (s *Server) publishLogin(ctx context.Context, sid session.ID, accountID int
 	}
 	if !s.now().Before(id.ExpiresAt) {
 		return &ClientError{Code: proto.ErrorCodeSessionExpired, Message: "authorization expired"}
+	}
+	if !s.loginReady() {
+		return &ClientError{Code: proto.ErrorCodeRetry, Message: "login unavailable, retry"}
 	}
 	return s.Registry.AuthenticateWithAccess(sid, id.Sub, accountID, session.Access{ExpiresAt: id.ExpiresAt, Admin: id.Admin})
 }

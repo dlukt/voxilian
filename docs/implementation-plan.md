@@ -1458,7 +1458,7 @@ Exit: E2E login → WS → world against configured realm using a headless test 
   and verify the service contract (§9.9.2, §10).
 - [x] **R3** Run a compiled-server WS smoke test from a clean database
   through seeded creation, entry, actions, save, reconnect and shutdown.
-- [ ] **R4a1** Check availability at account provisioning and login
+- [x] **R4a1** Check availability at account provisioning and login
   publication, including a loss during guarded sanction checks. Retain
   reauth, frame validation, login limits and correct error precedence.
 - [ ] **R4a2** Gate character, entry, leave and gameplay handling in the
