@@ -84,12 +84,22 @@ func NewSessionReaper(registry *session.Registry, presence *PresenceRegistry, wo
 // same-account takeover. Never Registry.Remove on world-cleanup
 // failure.
 func (re *SessionReaper) Reap(sid session.ID, cause string) error {
+	return re.reap(context.Background(), sid, cause)
+}
+
+func (re *SessionReaper) reap(parent context.Context, sid session.ID, cause string) error {
+	if err := parent.Err(); err != nil {
+		return err
+	}
 	snap, ok := re.registry.Get(sid)
 	if !ok {
 		return nil
 	}
 	if snap.AccountID > 0 {
-		unlock := re.registry.LockAccount(snap.AccountID)
+		unlock, err := re.registry.LockAccountContext(parent, snap.AccountID)
+		if err != nil {
+			return err
+		}
 		defer unlock()
 		// Authoritative re-read under the guard: never trust the
 		// pre-lock snapshot.
@@ -104,6 +114,9 @@ func (re *SessionReaper) Reap(sid session.ID, cause string) error {
 		return nil
 	}
 	if snap.State != session.StateInWorld || !snap.HasCharacter || snap.CharacterID == 0 {
+		if cause == shutdownCause {
+			return errOrphanedPresence
+		}
 		// Presence without a fully-owned IN_WORLD binding cannot exist
 		// through the staged enter path (activation follows
 		// CompleteEnterWorld): a loud internal invariant. Fail closed
@@ -116,7 +129,7 @@ func (re *SessionReaper) Reap(sid session.ID, cause string) error {
 		re.registry.Remove(sid)
 		return nil
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), DisconnectCleanupTimeout)
+	ctx, cancel := context.WithTimeout(parent, DisconnectCleanupTimeout)
 	defer cancel()
 	if err := re.worldExit.ExitWorld(ctx, sid, snap.AccountID, snap.CharacterID); err != nil {
 		// World state is NOT torn down: retain the registry entry,

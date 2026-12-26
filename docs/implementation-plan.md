@@ -1416,7 +1416,7 @@ Exit: E2E login → WS → world against configured realm using a headless test 
   with no fake gateway, presence or player paths (§6–§11).
 - [x] **R2i1** Make lifecycle guard acquisition context-aware across
   account operations. Test cancellation, serialization and reclamation.
-- [ ] **R2i2** Retire all remaining sessions under the deadline. Include
+- [x] **R2i2** Retire all remaining sessions under the deadline. Include
   failed disconnects, serialize account cleanup, and retry only retained
   sessions with bounded concurrency, leaving failures observable.
 - [ ] **R2i3** Seal WebSocket upgrades and intents, join admitted work

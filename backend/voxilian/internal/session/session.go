@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
+	"slices"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -290,6 +292,16 @@ func (r *Registry) Len() int {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
 	return len(r.byID)
+}
+
+// IDs takes an independent, stable snapshot. A caller performing
+// maintenance must re-read a session under its account guard.
+func (r *Registry) IDs() []ID {
+	r.mu.RLock()
+	ids := slices.Collect(maps.Keys(r.byID))
+	r.mu.RUnlock()
+	slices.Sort(ids)
+	return ids
 }
 
 // Access contains only the mutable claims of a verified access token.
