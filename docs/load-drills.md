@@ -132,7 +132,7 @@ VOXILIAN_FAULT_DRILL=1 VOXILIAN_LOAD_CPUS=2,4 \
   go test -race -v -count=1 -timeout=4m ./internal/service -run '^TestLoadSlowPeerPG$'
 ```
 
-On 26 December 2026 each run used 24 active players plus one
+At revision `328300c` on 26 December 2026 each run used 24 active players plus one
 deliberately faulty viewer, the game limits above, three-second
 checkpoints and a dedicated durable PostgreSQL 18 database. One
 viewer decoded every live message but sent no ACK after the private
@@ -144,10 +144,10 @@ to block. Both used the default 1,024-message ACK and queue limits,
 
 | Mode | Only session drop | Detected ms | Live frames read | Queued states cleared | Rejoin ms | Tick Hz |
 |---|---|---:|---:|---:|---:|---:|
-| Classic | `ack_lag` | 2449 | 1024 | 8 | 1190 | 20.001 |
-| Classic | `write_timeout` | 5838 | 0 | 57 | 1195 | 20.009 |
-| Procedural | `ack_lag` | 2569 | 1024 | 1 | 14 | 20.015 |
-| Procedural | `write_timeout` | 5872 | 0 | 57 | 14 | 20.017 |
+| Classic | `ack_lag` | 2932 | 1024 | 6 | 1205 | 20.002 |
+| Classic | `write_timeout` | 5917 | 0 | 47 | 1170 | 20.007 |
+| Procedural | `ack_lag` | 3043 | 1024 | 1 | 13 | 20.017 |
+| Procedural | `write_timeout` | 5973 | 0 | 47 | 13 | 20.017 |
 
 Detection runs from the initial viewer checks through observation
 of the drop counter, including workload start and 40 ms polling.
@@ -165,3 +165,59 @@ clients saw movement across the fault and the replacement saw
 more than 1,024 live frames. Each run confirmed five swings,
 seven handoffs and eight bank operations. Each database reconciled
 25 characters, 19 ledger rows and 12,800 coins after shutdown.
+
+## Concurrent reconnects
+
+```sh
+VOXILIAN_RECONNECT_DRILL=1 VOXILIAN_LOAD_CPUS=2,4 \
+  go test -v -race -count=2 -timeout=5m ./internal/service -run '^TestReconnectCohortPG$'
+```
+
+At revision `328300c` on 26 December 2026 each run started 32 active
+players and 32 returning viewers in the same Saltwind area. During
+24 seconds of mixed play, three waves each disconnected all viewers
+together, waited for retirement, then logged them in again under the
+shared 16-per-second test budget. Checkpoints ran every four seconds.
+The game used the same two CPUs, 1 GiB and dedicated durable PG18
+setup as the slow-client check.
+
+Every active client had to lose the old handles and acquire 32 new
+ones. Each returning viewer had a unique position and coin quantity.
+Every replacement progressed beyond the previous ACK window before
+the next disconnect. At the end each turned to a different bearing.
+All 32 ongoing connections had to see the correct character turn.
+After shutdown the audit checked individual item identities,
+condition, location, quantity and ownership against the original
+roots and committed ledger.
+
+Each row covers one wave of 32 clients. Retirement includes socket
+closure, database retirement and removal on all surviving clients.
+Join time includes admission pacing. The slowest single login starts
+after token issuance. Traffic counts include the binary header and
+all messages read through each client's last private entry frame.
+They exclude subsequent play and network overhead. Every wave
+received 1,568 cell snapshots and either 6,272 terrain fragments
+(classic) or none (procedural). The last column counts queued states discarded
+when a socket closed. No further discards were allowed.
+
+| Mode | Run.wave | Retire ms | Join ms | Slowest login ms | Frames | Bytes | Cleared states |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| classic | 1.1 | 31 | 2411 | 1217 | 8975 | 1178793 | 0 |
+| classic | 1.2 | 25 | 2446 | 1246 | 9546 | 1198766 | 0 |
+| classic | 1.3 | 43 | 2423 | 1223 | 9458 | 1195776 | 0 |
+| procedural | 1.1 | 43 | 1665 | 28 | 2158 | 202692 | 0 |
+| procedural | 1.2 | 42 | 1029 | 26 | 2161 | 202746 | 0 |
+| procedural | 1.3 | 35 | 1034 | 30 | 2172 | 203216 | 0 |
+| classic | 2.1 | 34 | 2422 | 1229 | 9561 | 1199242 | 0 |
+| classic | 2.2 | 27 | 2434 | 1238 | 9119 | 1184071 | 0 |
+| classic | 2.3 | 35 | 2424 | 1220 | 8869 | 1175089 | 0 |
+| procedural | 2.1 | 54 | 1614 | 29 | 2163 | 202790 | 0 |
+| procedural | 2.2 | 47 | 1027 | 23 | 2161 | 202746 | 0 |
+| procedural | 2.3 | 31 | 1029 | 25 | 2160 | 202832 | 0 |
+
+The four runs covered 384 returning sessions. Each delivered 2,496
+movement inputs, 42 chat messages, eight attacks, 12 transfers and
+12 banking operations. The two classic trials measured 20.018 and 20.023 Hz.
+The two procedural trials measured 20.028 and 19.998 Hz. All four passed
+the strict tick p99 check. Each reconciled 64 characters, 30 ledger
+rows and 34,016 coins. No healthy client disconnected.

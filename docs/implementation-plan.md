@@ -1692,7 +1692,7 @@ Exit: prod compose deployable; outage/shutdown behaviors demonstrated; load gate
 - [x] **M12-T3h1** Reconnect cohorts concurrently. Check baseline
   completeness, session retirement, actor and item bindings, departure
   cleanup and continued traffic for unaffected peers.
-- [ ] **M12-T3h2** Repeat the cohort exercise in both modes. Record
+- [x] **M12-T3h2** Repeat the cohort exercise in both modes. Record
   measured login and retirement times, baseline traffic and
   reconciliation separately from uninterrupted play.
 - [ ] **M12-T3i** Run stepped classic and procedural loads and a
