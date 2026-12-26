@@ -1131,7 +1131,7 @@ func TestOutboundKickedBypassesSaturatedQueue(t *testing.T) {
 
 	lookup := &fakeLookup{desc: character.Descriptor{ID: 500, Slot: 0, Name: "Old", Revision: 3}}
 	provider := newFakeProvider()
-	exit := &recordingExit{registry: reg}
+	exit := newRecordingExit(reg)
 	h, err := NewEnterWorldHandler(EnterWorldHandlerDeps{
 		Characters: lookup,
 		Registry:   reg,

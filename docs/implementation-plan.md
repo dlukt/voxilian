@@ -60,7 +60,7 @@ independently buildable. Local commits do not imply release or deployment.
   when a second 205 is queued behind a matching write (§7.1.13).
   Verify sequence, capacity, physical order and streamed portal traces.
 
-- [ ] **V8b** Remove the lost notification from the session takeover
+- [x] **V8b** Remove the lost notification from the session takeover
   and leave fixtures. Bound waits and repeat the concurrent paths.
 
 - [ ] **V8c** Verify GitHub Actions on main through the publish gate.

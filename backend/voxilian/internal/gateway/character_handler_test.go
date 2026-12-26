@@ -172,9 +172,8 @@ func (w *recordingExit) ExitWorld(
 	characterID int64,
 ) error {
 	w.mu.Lock()
-	if w.entered != nil {
+	if w.calls == 0 {
 		close(w.entered)
-		w.entered = nil
 	}
 	if w.registry != nil {
 		if snap, ok := w.registry.GetByCharacter(characterID); ok {
@@ -198,25 +197,25 @@ func (w *recordingExit) setErr(err error) {
 	w.err = err
 }
 
-// setEntered installs the entry barrier channel (test side).
-func (w *recordingExit) setEntered(ch chan struct{}) {
-	w.mu.Lock()
-	defer w.mu.Unlock()
-	w.entered = ch
+// The same channel remains observable even when ExitWorld runs first.
+func newRecordingExit(reg *session.Registry) *recordingExit {
+	return &recordingExit{registry: reg, entered: make(chan struct{})}
 }
 
-// enteredCh returns the current entry barrier for waiting.
-func (w *recordingExit) enteredCh() chan struct{} {
-	w.mu.Lock()
-	defer w.mu.Unlock()
-	return w.entered
+func (w *recordingExit) waitEntered(t *testing.T) {
+	t.Helper()
+	select {
+	case <-w.entered:
+	case <-time.After(5 * time.Second):
+		t.Fatal("timed out waiting for ExitWorld")
+	}
 }
 
-// setBlock installs the flush gate channel (test side).
-func (w *recordingExit) setBlock(ch chan struct{}) {
+func (w *recordingExit) blockFlush(t *testing.T) {
 	w.mu.Lock()
-	defer w.mu.Unlock()
-	w.block = ch
+	w.block = make(chan struct{})
+	w.mu.Unlock()
+	t.Cleanup(w.closeBlock)
 }
 
 // closeBlock releases a blocked flush exactly once.
@@ -260,7 +259,7 @@ func newHandlerFixture(t *testing.T) *handlerFixture {
 	reg := session.NewRegistry()
 	chars := &fakeCharacters{}
 	sends := &sendRecorder{}
-	exit := &recordingExit{registry: reg}
+	exit := newRecordingExit(reg)
 	next := &recordingNext{}
 	h, err := NewCharacterHandler(chars, reg, WorldExitFunc(exit.ExitWorld), next)
 	if err != nil {
@@ -764,11 +763,16 @@ func encodeLeave(t *testing.T) []byte {
 
 func TestLeaveSuccess(t *testing.T) {
 	f := newHandlerFixture(t)
-	f.exit.setEntered(make(chan struct{}))
 	sid := f.authSession(t, 42, 910, session.StateInWorld)
 	_, _, err := callHandle(t, f.h, sid, proto.OpcodeLeaveWorld, encodeLeave(t), f.sends.send)
 	if err != nil {
 		t.Fatalf("err = %v", err)
+	}
+	// An exit can arrive before a takeover test starts waiting for it.
+	select {
+	case <-f.exit.entered:
+	default:
+		t.Fatal("lost flush notification after ExitWorld returned")
 	}
 	// WorldExit observed the pre-completion registry state.
 	f.exit.mu.Lock()
@@ -829,8 +833,7 @@ func TestLeaveFailureKeepsBinding(t *testing.T) {
 
 func TestLeaveGuarded(t *testing.T) {
 	f := newHandlerFixture(t)
-	f.exit.setEntered(make(chan struct{}))
-	f.exit.setBlock(make(chan struct{}))
+	f.exit.blockFlush(t)
 	sid := f.authSession(t, 42, 912, session.StateInWorld)
 
 	done := make(chan struct{})
@@ -838,7 +841,7 @@ func TestLeaveGuarded(t *testing.T) {
 		defer close(done)
 		_, _, _ = callHandle(t, f.h, sid, proto.OpcodeLeaveWorld, encodeLeave(t), f.sends.send)
 	}()
-	<-f.exit.enteredCh() // handler holds the account guard inside ExitWorld.
+	f.exit.waitEntered(t) // handler holds the account guard inside ExitWorld.
 
 	started := make(chan struct{})
 	acquired := make(chan struct{})
@@ -874,8 +877,7 @@ func TestLeaveGuarded(t *testing.T) {
 
 func TestDeleteVsLeaveSerialization(t *testing.T) {
 	f := newHandlerFixture(t)
-	f.exit.setEntered(make(chan struct{}))
-	f.exit.setBlock(make(chan struct{}))
+	f.exit.blockFlush(t)
 	inWorld := f.authSession(t, 7, 920, session.StateInWorld)
 	authed := f.authSession(t, 7, 0, session.StateAuthenticated)
 	f.chars.desc = character.Descriptor{ID: 920, Slot: 0, Name: "Aria", Revision: 2}
@@ -885,7 +887,7 @@ func TestDeleteVsLeaveSerialization(t *testing.T) {
 		defer close(leaveDone)
 		_, _, _ = callHandle(t, f.h, inWorld, proto.OpcodeLeaveWorld, encodeLeave(t), f.sends.send)
 	}()
-	<-f.exit.enteredCh() // leave holds the guard mid-flush.
+	f.exit.waitEntered(t) // leave holds the guard mid-flush.
 
 	deleteDone := make(chan error, 1)
 	go func() {
@@ -988,7 +990,7 @@ func TestDelegatesUnownedOpcodes(t *testing.T) {
 func TestNilNextConsumesUnowned(t *testing.T) {
 	reg := session.NewRegistry()
 	chars := &fakeCharacters{}
-	exit := &recordingExit{registry: reg}
+	exit := newRecordingExit(reg)
 	h, err := NewCharacterHandler(chars, reg, WorldExitFunc(exit.ExitWorld), nil)
 	if err != nil {
 		t.Fatal(err)

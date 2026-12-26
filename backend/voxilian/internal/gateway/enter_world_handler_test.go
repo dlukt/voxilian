@@ -289,7 +289,7 @@ func newEnterFixture(t *testing.T, reg *session.Registry) *enterFixture {
 	provider := newFakeProvider()
 	sends := &sendRecorder{}
 	next := &recordingNext{}
-	exit := &recordingExit{registry: reg}
+	exit := newRecordingExit(reg)
 	worldEnter := &fakeWorldEnter{}
 	h, err := NewEnterWorldHandler(EnterWorldHandlerDeps{
 		Characters: lookup,
@@ -829,10 +829,9 @@ func TestTakeoverFlushBlocksBaseline(t *testing.T) {
 	old := f.inWorldSession(t, 11, 500)
 	fresh := f.authSession(t, 11)
 
-	f.exit.setEntered(make(chan struct{}))
-	f.exit.setBlock(make(chan struct{}))
+	f.exit.blockFlush(t)
 	done := f.enterAsync(t, fresh, f.sends.send)
-	<-f.exit.enteredCh()
+	f.exit.waitEntered(t)
 
 	// While the flush is blocked: nothing downstream ran.
 	if n := f.provider.callCount(); n != 0 {
@@ -1000,10 +999,9 @@ func TestTakeoverOldVanishedDuringFlush(t *testing.T) {
 	old := f.inWorldSession(t, 11, 500)
 	fresh := f.authSession(t, 11)
 
-	f.exit.setEntered(make(chan struct{}))
-	f.exit.setBlock(make(chan struct{}))
+	f.exit.blockFlush(t)
 	done := f.enterAsync(t, fresh, f.sends.send)
-	<-f.exit.enteredCh()
+	f.exit.waitEntered(t)
 	f.reg.Remove(old) // old socket dies mid-flush
 	f.exit.closeBlock()
 	if err := <-done; err != nil {
@@ -1033,10 +1031,9 @@ func TestTakeoverOldVanishedDuringFlushFailure(t *testing.T) {
 	fresh := f.authSession(t, 11)
 
 	f.exit.setErr(errors.New("flush failed"))
-	f.exit.setEntered(make(chan struct{}))
-	f.exit.setBlock(make(chan struct{}))
+	f.exit.blockFlush(t)
 	done := f.enterAsync(t, fresh, f.sends.send)
-	<-f.exit.enteredCh()
+	f.exit.waitEntered(t)
 	f.reg.Remove(old) // old socket dies mid-flush, and the flush fails
 	f.exit.closeBlock()
 	err := <-done
