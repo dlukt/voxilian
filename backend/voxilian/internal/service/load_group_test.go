@@ -31,7 +31,7 @@ func TestCompiledLoadGroupPG(t *testing.T) {
 					t.Fatal("identity", i)
 				}
 				ids[a.mace], ids[a.coins] = true, true
-				if packMatches(a.client.View(), g.actors[(i+1)%len(g.actors)].amount) {
+				if packMatches(i, a.client.View(), g.actors[(i+1)%len(g.actors)].amount, g.gifts) {
 					t.Fatal("neighbor's inventory accepted", i)
 				}
 			}
@@ -44,6 +44,19 @@ func TestCompiledLoadGroupPG(t *testing.T) {
 			waitFor(t, "stationary input consumed", func() bool { return b.Stats().LastInput == 1 })
 			if b.Stats().Position.X != -46000 {
 				t.Fatal("sparring position")
+			}
+			if err := g.consent(ctx); err != nil {
+				t.Fatal(err)
+			}
+			for i := range 6 {
+				a := g.actors[2+i%2]
+				h := markedHandle(a.client.View())
+				if err := g.handoff(ctx); err != nil {
+					t.Fatal(i, err)
+				}
+				if h == 0 || a.client.View().Items[h].Item != 0 || g.gifts != i+1 {
+					t.Fatal("unretired transfer", i, h)
+				}
 			}
 			p.signal(t, syscall.SIGTERM, true)
 		})

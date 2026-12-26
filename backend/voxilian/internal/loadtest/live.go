@@ -98,7 +98,9 @@ func (s *stream) live(op uint16, d *proto.Decoder) error {
 		if v.Entities[m.From].Entity == 0 {
 			return errors.New("unbound speech")
 		}
-		if m.Channel == sim.ChatSpeech {
+		if m.Channel == sim.ChatSpeech && m.From == 1 && m.Text == "Gifts enabled." {
+			v.GiftsEnabled = true
+		} else if m.Channel == sim.ChatSpeech {
 			v.Speech++
 			if m.From == 1 {
 				v.OwnSpeech++

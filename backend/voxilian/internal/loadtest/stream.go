@@ -29,6 +29,7 @@ func (e *Rejection) Error() string {
 type Stats struct {
 	Cells, Chunks                                                int
 	Frames, Bytes, Moves, SelfMoves, Creates, Removes, Inventory uint64
+	GiftsEnabled                                                 bool
 	Reauths, Speech, OwnSpeech, Balances, Hits, Misses           uint64
 	Balance                                                      int64
 	LastInput                                                    uint32

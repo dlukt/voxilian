@@ -25,7 +25,7 @@ type loadActor struct {
 	id, mace, coins int64
 	amount          int
 	client          *loadtest.Client
-	banker          uint32 // session-local handle
+	banker, peer    uint32 // session-local handles
 	entry           time.Duration
 }
 
@@ -33,7 +33,8 @@ type loadGroup struct {
 	fixture *fixture
 	game    executable
 	actors  []loadActor
-	bankers int    // indices [2,2+bankers) use the local bank
+	gifts   int    // completed handoffs between slots 2 and 3
+	bankers int    // indices [4,4+bankers) use the local bank
 	target  uint32 // in player zero's session
 }
 
@@ -96,12 +97,19 @@ func (a *loadActor) provision(ctx context.Context, db *store.PGStore, i int) err
 	if i < 2 {
 		// Stationary unarmed sparring outside the protected square. Use
 		// a lawful target, ample health and no consumable equipment.
-		character.PosX = -47000 + int64(i)*1000
+		character.PosX = int64(loadStart(i).X)
 		character.Flags = sim.FlagPKEnabled | sim.FlagSafetyOff
 		if i == 1 {
 			character.Flags |= sim.FlagOutlaw
 		}
 		v.BaseMaxHP, v.MaxHP, v.HP = 100, 100, 100
+	}
+	if i == 2 || i == 3 {
+		pos := loadStart(i)
+		character.PosX, character.PosZ = int64(pos.X), int64(pos.Z)
+		if i == 2 {
+			character.Items[0].Hits = 199
+		}
 	}
 	character.Vitals, err = json.Marshal(v)
 	if err != nil {
@@ -172,18 +180,36 @@ func playerCount(v loadtest.View) int {
 	return n
 }
 
-func packMatches(v loadtest.View, amount int) bool {
-	var mace, coins int
+func loadStart(i int) proto.Position {
+	switch i {
+	case 0, 1:
+		return proto.Position{X: -47000 + int32(i)*1000}
+	case 2, 3:
+		return proto.Position{X: 1250 + int32(i-2)*1000, Z: 500}
+	default:
+		return proto.Position{}
+	}
+}
+
+func packMatches(i int, v loadtest.View, amount, gifts int) bool {
+	var mace, marked, coins int
 	for _, item := range v.Items {
 		if item.Slot != "pack" || item.Location != proto.InventoryLocationDirect || item.Container != 0 {
 			return false
 		}
 		switch item.Proto {
 		case 1:
-			if item.Hits != 200 || item.Qty != 1 {
+			if item.Qty != 1 {
 				return false
 			}
-			mace++
+			switch item.Hits {
+			case 200:
+				mace++
+			case 199:
+				marked++
+			default:
+				return false
+			}
 		case 2:
 			if int(item.Qty) != amount || amount == 0 {
 				return false
@@ -193,7 +219,13 @@ func packMatches(v loadtest.View, amount int) bool {
 			return false
 		}
 	}
-	return mace == 1 && (amount == 0 && coins == 0 || amount > 0 && coins == 1)
+	if i == 2 && mace != 0 || i != 2 && mace != 1 {
+		return false
+	}
+	if i == 2+gifts%2 && marked != 1 || i != 2+gifts%2 && marked != 0 {
+		return false
+	}
+	return amount == 0 && coins == 0 || amount > 0 && coins == 1
 }
 
 func sampleLoad(t *testing.T, p *binaryProcess) loadtest.Snapshot {
@@ -219,11 +251,7 @@ func (g *loadGroup) checkEntry(t *testing.T, p *binaryProcess) {
 			return playerCount(a.client.View()) == len(g.actors)
 		})
 		v := a.client.View()
-		var pos proto.Position
-		if i < 2 {
-			pos.X = -47000 + int32(i)*1000
-		}
-		if v.Position != pos || v.HP <= 0 || !packMatches(v, a.amount) {
+		if v.Position != loadStart(i) || v.HP <= 0 || !packMatches(i, v, a.amount, g.gifts) {
 			t.Fatal("incorrect initial player", i, v.Stats)
 		}
 		shop := false
@@ -231,14 +259,17 @@ func (g *loadGroup) checkEntry(t *testing.T, p *binaryProcess) {
 			if e.Kind == sim.KindNPC && e.Proto == 2022 && slices.Contains(v.Shops[h], proto.ShopListingEntry{Listing: 2201, Price: 200, Qty: 20}) {
 				shop = true
 			}
-			if i == 0 && e.Kind == sim.KindPlayer && e.Pos == (proto.Position{X: -46000}) {
+			if (i == 2 || i == 3) && e.Kind == sim.KindPlayer && e.Pos == loadStart(5-i) {
+				a.peer = h
+			}
+			if i == 0 && e.Kind == sim.KindPlayer && e.Pos == loadStart(1) {
 				g.target = h
 			}
 			if e.Kind == sim.KindNPC && e.Proto == 2011 && e.Pos == (proto.Position{X: -2000, Z: -1000}) {
 				a.banker = h
 			}
 		}
-		if !shop || a.banker == 0 || g.target == 0 {
+		if !shop || a.banker == 0 || g.target == 0 || (i == 2 || i == 3) && a.peer == 0 {
 			t.Fatal("missing local service or sparring peer", i, g.target, a.banker, shop)
 		}
 	}

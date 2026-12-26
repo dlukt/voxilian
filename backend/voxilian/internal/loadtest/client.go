@@ -161,6 +161,9 @@ func (c *Client) Move(ctx context.Context, m proto.Move) error {
 func (c *Client) Say(ctx context.Context, channel uint8, text string) error {
 	return c.send(ctx, proto.OpcodeSay, proto.Say{Channel: channel, Text: text}.Encode)
 }
+func (c *Client) Give(ctx context.Context, target, item uint32) error {
+	return c.send(ctx, proto.OpcodeGive, proto.Give{Target: target, Item: item, Qty: 1}.Encode)
+}
 func (c *Client) Attack(ctx context.Context, target uint32) error {
 	return c.send(ctx, proto.OpcodeAttack, proto.Attack{Target: target}.Encode)
 }
