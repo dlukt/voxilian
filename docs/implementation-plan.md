@@ -706,7 +706,7 @@ Exit: bestiary live with spawners, AI timers, caster mobs, loot rolls.
 
 - [x] **M7-T1a** Immutable mob profiles, authored disc limits, damage
   and HP golden vectors. Validate YAML and PG catalog round trips.
-- [ ] **M7-T1b** Owner population slots, world events, independent
+- [x] **M7-T1b** Owner population slots, world events, independent
   respawn deadlines, blocked placement and fresh identities.
 - [ ] **M7-T2a1** Staggered chase, wander and attack decisions,
   targeting, flight, regrouping and leases (§9.7.7).

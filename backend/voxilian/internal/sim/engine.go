@@ -88,6 +88,7 @@ type EngineDeps struct {
 // background ticker. The owner explicitly drives simulation with Run
 // (production) or Step (tests); both execute the SAME step core.
 type Engine struct {
+	population    *population
 	progression   Progression
 	deferredGains map[EntityID]PlayerChange
 	refresh       func(PlayerView)
@@ -226,9 +227,14 @@ func (e *Engine) RandUint64() uint64 { return e.rng.Uint64() }
 func (e *Engine) Step() {
 	tick := e.tick.Add(1)
 	e.expireGround()
+	e.stepSpawns(tick)
 	for _, item := range e.registry.residentWorklist() {
 		ent := e.registry.verifyResident(item)
 		if ent == nil {
+			continue
+		}
+		if ent.mob != nil {
+			ent.history.Append(PositionSample{Tick: tick, Position: ent.position})
 			continue
 		}
 		if len(e.deferredGains) != 0 {
@@ -496,11 +502,17 @@ func (e *Engine) SubmitMove(id EntityID, intent MoveIntent) (MoveDisposition, er
 		if rec.entity.isPlayer && rec.entity.lifeState != PlayerLifeAlive {
 			return MoveAccepted, fmt.Errorf("%w: id %d migrating life %d", ErrPlayerNotAlive, uint64(id), uint8(rec.entity.lifeState))
 		}
+		if rec.entity.mob != nil {
+			return MoveAccepted, ErrActionDenied
+		}
 		return e.submitMigrating(rec, intent)
 	}
 	ent, err := e.registry.lookup(id)
 	if err != nil {
 		return MoveAccepted, err
+	}
+	if ent.mob != nil {
+		return MoveAccepted, ErrActionDenied
 	}
 	// A locked resident player rejects before consuming the new
 	// movement InputSeq or mutating any gameplay state: sequence
@@ -620,7 +632,11 @@ func (e *Engine) AddEntity(pos world.Vec3) (EntitySnapshot, error) {
 // in Step-driven tests. Concurrent gateway callers use
 // EnqueueRemoveEntity.
 func (e *Engine) RemoveEntity(id EntityID) error {
-	if ent, err := e.registry.lookup(id); err == nil {
+	ent, _ := e.registry.lookup(id)
+	if rec := e.registry.migrations[id]; rec != nil {
+		ent = rec.entity
+	}
+	if ent != nil {
 		if ent.change != nil {
 			return ErrPlayerBusy
 		}
@@ -629,6 +645,9 @@ func (e *Engine) RemoveEntity(id EntityID) error {
 	err := e.registry.RemoveEntity(id)
 	if err == nil {
 		delete(e.walls, id)
+		if ent != nil && ent.mob != nil {
+			e.retireMob(ent)
+		}
 	}
 	return err
 }

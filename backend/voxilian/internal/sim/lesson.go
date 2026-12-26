@@ -68,20 +68,31 @@ func (a Advancement) meetsUnlock(ref AbilityRef, spec AbilityProfile) bool {
 	}
 }
 
-// An NPC's roster is frozen when this resident is installed. Other
-// shop roles cannot offer an implicit lesson by reusing a listing ID.
-func (e *Engine) AddTrainer(proto uint16, pos world.Vec3, roster []AbilityRef) (EntitySnapshot, error) {
-	if e.progression.Lookup == nil || proto == 0 || len(roster) == 0 || len(roster) > 1024 || e.collision.SolidAt(pos) {
-		return EntitySnapshot{}, ErrActionDenied
+func (e *Engine) lessonRoster(roster []AbilityRef) (map[uint16]AbilityRef, error) {
+	if e.progression.Lookup == nil || len(roster) == 0 || len(roster) > 1024 {
+		return nil, ErrActionDenied
 	}
 	m := make(map[uint16]AbilityRef, len(roster))
 	for _, ref := range roster {
 		id := ref.Listing()
 		a, ok := e.progression.Lookup(ref)
 		if !ok || a.Excluded || id == 0 || m[id].ID != 0 || a.Requisite == "" {
-			return EntitySnapshot{}, ErrActionDenied
+			return nil, ErrActionDenied
 		}
 		m[id] = ref
+	}
+	return m, nil
+}
+
+// An NPC's roster is frozen when this resident is installed. Other
+// shop roles cannot offer an implicit lesson by reusing a listing ID.
+func (e *Engine) AddTrainer(proto uint16, pos world.Vec3, roster []AbilityRef) (EntitySnapshot, error) {
+	if proto == 0 || world.ValidatePosition(pos) != nil || e.collision.SolidAt(pos) {
+		return EntitySnapshot{}, ErrActionDenied
+	}
+	m, err := e.lessonRoster(roster)
+	if err != nil {
+		return EntitySnapshot{}, err
 	}
 	s, err := e.AddEntity(pos)
 	if err != nil {
