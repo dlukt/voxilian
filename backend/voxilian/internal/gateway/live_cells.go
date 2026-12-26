@@ -182,3 +182,16 @@ func (r *FanoutRuntime) finishCoverage(snap PresenceSnapshot, retained []EntityP
 	}
 	return nil
 }
+
+// Called only for a center change, after committing the subscriptions
+// and before any movement or combat delta can reference the new cells.
+func (r *FanoutRuntime) changeCoverage(previous PresenceSnapshot, delta SubscriptionDelta, u sim.MovementUpdate) {
+	sid := previous.SessionID
+	if !previous.Streamed {
+		r.reconcileVisibleSet(sid, nil)
+		return
+	}
+	if err := r.publishCells(sid, delta.Entered, u); err != nil {
+		r.failRecipient(sid, "coverage", err)
+	}
+}

@@ -145,6 +145,8 @@ func (f *PlayerFanout) BootstrapSession(ctx context.Context, sid session.ID) err
 	return err
 }
 func (f *PlayerFanout) RemovePresence(ctx context.Context, sid session.ID, id sim.EntityID) error {
+	f.membership.Lock()
 	f.Index.Remove(id)
+	f.membership.Unlock()
 	return f.FanoutRuntime.RemovePresence(ctx, sid, id)
 }

@@ -126,11 +126,17 @@ type fanoutThrottle struct {
 // MovementSink admission never blocks. Use NewFanoutRuntime to
 // construct and Close to shut down (idempotent).
 type FanoutRuntime struct {
-	shops    atomic.Pointer[ShopCatalog]
-	presence *PresenceRegistry
-	sessions *session.Registry
-	source   EntityPresentationSource
-	stride   uint32
+	// Serialize the pump's public membership changes with synchronous
+	// object, combat and respawn callbacks. Only in-memory operations
+	// and nonblocking queue admission may run within a transition.
+	// Never take this from movement admission or hold it over a
+	// SendCritical, control submission or wait for terrain.
+	membership sync.Mutex
+	shops      atomic.Pointer[ShopCatalog]
+	presence   *PresenceRegistry
+	sessions   *session.Registry
+	source     EntityPresentationSource
+	stride     uint32
 
 	events    chan fanoutEvent
 	done      chan struct{}
@@ -523,6 +529,14 @@ func (r *FanoutRuntime) clearRelocationTick(entity sim.EntityID) {
 // handleMovement fans one authoritative MovementUpdate out (spec
 // §7.4.5). Best effort per recipient; no error propagates to sim.
 func (r *FanoutRuntime) handleMovement(u sim.MovementUpdate) {
+	r.membership.Lock()
+	defer r.membership.Unlock()
+	if index, ok := r.source.(*PresentationIndex); ok {
+		// A queued sample can outlive an object removed by the owner.
+		if _, live := index.Entity(u.EntityID); !live {
+			return
+		}
+	}
 	if r.staleAfterRelocation(u.EntityID, u.Tick) {
 		// The entity teleported after this movement
 		// was sampled (spec §9.5.1l L5): dispatching it
@@ -544,7 +558,8 @@ func (r *FanoutRuntime) handleMovement(u sim.MovementUpdate) {
 		if err != nil {
 			controlled = false
 		} else if snap.CenterCell != cell {
-			if _, err := r.presence.UpdateCenter(owner, cell); err != nil {
+			delta, err := r.presence.UpdateCenter(owner, cell)
+			if err != nil {
 				slog.Error("gateway: fanout owner center update",
 					"session", uint64(owner), "err", err)
 				return
@@ -553,7 +568,7 @@ func (r *FanoutRuntime) handleMovement(u sim.MovementUpdate) {
 			// the full visible-set reconciliation runs only on a
 			// center-cell change (spec §7.4.5).
 			if r.isReady(owner) {
-				r.reconcileVisibleSet(owner, nil)
+				r.changeCoverage(snap, delta, u)
 			}
 		}
 	}
@@ -573,7 +588,11 @@ func (r *FanoutRuntime) handleMovement(u sim.MovementUpdate) {
 	}
 	for _, sid := range current {
 		if desiredSet[sid] {
-			r.sendMove(sid, u, controlled && sid == owner)
+			if u.Remapped {
+				r.refreshViewerPosition(sid, u.EntityID, &u, controlled && sid == owner)
+			} else {
+				r.sendMove(sid, u, controlled && sid == owner)
+			}
 		}
 	}
 }
@@ -804,6 +823,8 @@ func (r *FanoutRuntime) tryCritical(sid session.ID, opcode uint16, encode func(*
 // corrupts another recipient. Best effort; no error
 // propagates to sim.
 func (r *FanoutRuntime) EmitDeath(entity sim.EntityID) {
+	r.membership.Lock()
+	defer r.membership.Unlock()
 	for _, sid := range r.readySubset(r.presence.Viewers(entity)) {
 		h, visible, err := r.presence.VisibleHandle(sid, entity)
 		if err != nil || !visible {
@@ -838,6 +859,8 @@ func (r *FanoutRuntime) EmitDeath(entity sim.EntityID) {
 // authoritative death stands, fresh reconnect owns
 // recovery). Best effort; no error propagates to sim.
 func (r *FanoutRuntime) RelocateEntity(snap sim.EntitySnapshot, tick uint32) (session.ID, bool) {
+	r.membership.Lock()
+	defer r.membership.Unlock()
 	cell, err := world.CellForPosition(snap.Position)
 	if err != nil {
 		slog.Error("gateway: death relocation invalid authoritative position",
@@ -851,11 +874,18 @@ func (r *FanoutRuntime) RelocateEntity(snap sim.EntitySnapshot, tick uint32) (se
 	// visibility, repaint a stale position, or drag the
 	// owner's center back to the pre-death cell.
 	r.setRelocationTick(snap.ID, tick)
+	if index, ok := r.source.(*PresentationIndex); ok {
+		index.relocate(snap, tick)
+	}
+	var previous PresenceSnapshot
+	var delta SubscriptionDelta
 	if controlled {
 		if osnap, serr := r.presence.Snapshot(owner); serr != nil {
 			controlled = false
 		} else if osnap.CenterCell != cell {
-			if _, uerr := r.presence.UpdateCenter(owner, cell); uerr != nil {
+			previous = osnap
+			var uerr error
+			if delta, uerr = r.presence.UpdateCenter(owner, cell); uerr != nil {
 				slog.Error("gateway: death relocation owner center update",
 					"session", uint64(owner), "err", uerr)
 				// The relocation did not happen: roll
@@ -873,6 +903,9 @@ func (r *FanoutRuntime) RelocateEntity(snap sim.EntitySnapshot, tick uint32) (se
 		Speed:                 snap.Speed,
 		Tick:                  tick,
 		LastProcessedInputSeq: snap.LastProcessedInputSeq,
+	}
+	if previous.Streamed && r.isReady(owner) {
+		r.changeCoverage(previous, delta, *dyn)
 	}
 	desired := r.readySubset(r.presence.Subscribers(cell))
 	current := r.readySubset(r.presence.Viewers(snap.ID))
@@ -894,7 +927,7 @@ func (r *FanoutRuntime) RelocateEntity(snap sim.EntitySnapshot, tick uint32) (se
 		}
 		r.refreshViewerPosition(sid, snap.ID, dyn, controlled && sid == owner)
 	}
-	if controlled && r.isReady(owner) {
+	if controlled && !previous.Streamed && r.isReady(owner) {
 		r.reconcileVisibleSet(owner, nil)
 	}
 	return owner, controlled
@@ -1052,6 +1085,8 @@ func (r *FanoutRuntime) emitCaptured(snap PresenceSnapshot, pres EntityPresentat
 // entity to every OTHER ready session subscribed to its cell (spec
 // §7.4.4). One viewer's failure closes only that viewer.
 func (r *FanoutRuntime) notifyExistingViewers(snap PresenceSnapshot) {
+	r.membership.Lock()
+	defer r.membership.Unlock()
 	ownPres, ok := r.source.Entity(snap.EntityID)
 	if !ok {
 		return
@@ -1073,6 +1108,8 @@ func (r *FanoutRuntime) notifyExistingViewers(snap PresenceSnapshot) {
 // viewers get 206 with mapping retirement, the source gets no own
 // 206. Non-ready viewers retire silently (no wire debt).
 func (r *FanoutRuntime) handleRemove(sid session.ID, entity sim.EntityID) error {
+	r.membership.Lock()
+	defer r.membership.Unlock()
 	r.clearReady(sid)
 	r.clearThrottleFor(sid, entity)
 	r.clearRelocationTick(entity)

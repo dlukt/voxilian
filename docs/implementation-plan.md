@@ -1249,7 +1249,7 @@ Exit: both `classic` (starter region) and `procedural` (seeded) playable; portal
 - [x] **M10-T4ei** Admit full 203s for newly entered cells. Preserve
   existing handles and introduce new subjects and shops once. Cover
   canonical order, departures and failure before publication (§4.6).
-- [ ] **M10-T4eii** Wire coverage changes to movement and relocation.
+- [x] **M10-T4eii** Wire coverage changes to movement and relocation.
   Order concurrent lifecycle and combat events with introductions,
   force remapped positions and test retained movement (§4.6, §7.4).
 - [ ] **M10-T4eiii** Exercise contiguous crossings, rapid remaps,

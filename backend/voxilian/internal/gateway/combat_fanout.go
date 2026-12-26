@@ -26,6 +26,8 @@ func (i *PresentationIndex) relocate(s sim.EntitySnapshot, tick uint32) {
 }
 
 func (f *PlayerFanout) OnWorldEvent(ev sim.WorldEvent) {
+	f.membership.Lock()
+	defer f.membership.Unlock()
 	if ev.Removed {
 		f.Index.Remove(ev.Entity)
 		for _, sid := range f.readySubset(f.presence.Viewers(ev.Entity)) {
@@ -45,6 +47,8 @@ func (f *PlayerFanout) OnWorldEvent(ev sim.WorldEvent) {
 }
 
 func (r *FanoutRuntime) OnCombatEvent(ev sim.CombatEvent) {
+	r.membership.Lock()
+	defer r.membership.Unlock()
 	pos, err := WirePosition(ev.Position)
 	if err != nil {
 		return

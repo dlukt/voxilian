@@ -87,6 +87,7 @@ type PresenceSnapshot struct {
 	Cells       []world.CellCoord
 	HeartbeatAt time.Time
 	OwnNetID    NetEntityID
+	Streamed    bool
 }
 
 // BaseAOICells returns the exact 49-cell Chebyshev 3-cell neighborhood
@@ -114,6 +115,7 @@ func BaseAOICells(center world.CellCoord) ([]world.CellCoord, error) {
 // the registry lock.
 type presence struct {
 	baseline    *entryBaseline
+	streamed    bool
 	vault       *vaultPresentation
 	trade       *tradePreview
 	sessionID   session.ID
@@ -153,6 +155,7 @@ func (p *presence) snapshot() PresenceSnapshot {
 		Cells:       cells,
 		HeartbeatAt: p.heartbeatAt,
 		OwnNetID:    p.forward[p.entityID],
+		Streamed:    p.streamed,
 	}
 }
 
@@ -276,6 +279,7 @@ func (r *PresenceRegistry) activate(sid session.ID, characterID int64, entity si
 	}
 	if baseline != nil {
 		p.baseline = baseline
+		p.streamed = true
 		for id, h := range baseline.handles {
 			p.forward[id] = h
 			p.reverse[h] = id

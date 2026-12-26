@@ -38,6 +38,8 @@ func (i *PresentationIndex) changeAppearance(id sim.EntityID, state sim.Appearan
 }
 
 func (r *FanoutRuntime) handleAppearance(id sim.EntityID, after sim.Appearance) {
+	r.membership.Lock()
+	defer r.membership.Unlock()
 	index, ok := r.source.(*PresentationIndex)
 	if !ok {
 		return
