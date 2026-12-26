@@ -100,7 +100,7 @@ func (e *Engine) checkTarget(a, b *entity, req TargetCheck) (TargetResolution, e
 			if !PKEligible(a.vitals.BaseMaxHP, a.durable.Flags) || !PKEligible(b.vitals.BaseMaxHP, b.durable.Flags) {
 				return out, ErrActionDenied
 			}
-			lawful := b.durable.Flags&(FlagMurderer|FlagOutlaw) == 0
+			lawful := b.durable.Flags&(FlagMurderer|FlagOutlaw) == 0 && b.condition("anonymity", e.CurrentTick()) == nil
 			if lawful && a.durable.Flags&FlagSafetyOff == 0 {
 				return out, ErrActionDenied
 			}

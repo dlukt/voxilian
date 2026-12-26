@@ -94,7 +94,7 @@ func KnownSpellEffect(effect string) bool {
 		return true
 	}
 	switch effect {
-	case "animate", "anonymity", "apparition", "artifice",
+	case "animate", "apparition", "artifice",
 		"blood_inheritance", "bond",
 		"brittle", "civility", "conciliation", "create_food", "create_weapon",
 		"crystalize_mana", "curse_weapon",

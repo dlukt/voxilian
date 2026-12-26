@@ -1024,7 +1024,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   the final contributors. Notify on cell changes and teardown.
 - [x] **M9-T14d4i** Implement Denial, repayment and save projection.
   Verify expiry, damage, death and relog semantics (§9.7.28).
-- [ ] **M9-T14d4ii** Implement Anonymity and its limited PvP effect.
+- [x] **M9-T14d4ii** Implement Anonymity and its limited PvP effect.
 - [ ] **M9-T14d4iii** Supply explicit morphable creature keys and
   implement Illusionary Form, spoken choices and weighted fallback.
 - [ ] **M9-T14d4iv** Implement Morph and restore effective HP, gear

@@ -3,9 +3,10 @@ package sim
 // Appearance stays server-side. Only the result of Project belongs
 // on a viewer's connection. In particular karma never crosses the wire.
 type Appearance struct {
-	Karma  int
-	Senses uint8
-	Hidden bool
+	Override VisualState
+	Karma    int
+	Senses   uint8
+	Hidden   bool
 }
 type VisualState struct {
 	Flags uint8
@@ -18,6 +19,10 @@ const (
 	drawDetected
 	drawEvil
 	drawGood
+	drawAnonymous
+	drawFeign
+	drawDisguise
+	drawMorph
 )
 
 func (p *entity) look(tick uint32) Appearance {
@@ -29,6 +34,9 @@ func (p *entity) look(tick uint32) Appearance {
 		return v
 	}
 	v.Hidden = p.condition("invisibility", tick) != nil || p.condition("fade", tick) != nil
+	if p.condition("anonymity", tick) != nil {
+		v.Override.Flags |= drawAnonymous
+	}
 	if p.condition("detect_invisible", tick) != nil {
 		v.Senses |= drawDetected
 	}
@@ -43,7 +51,7 @@ func (p *entity) look(tick uint32) Appearance {
 
 // Project never changes eligibility for targeting or interest management.
 func (v Appearance) Project(subject Appearance, kind uint8) VisualState {
-	var out VisualState
+	out := subject.Override
 	if subject.Hidden {
 		if v.Senses&drawDetected != 0 {
 			out.Flags |= drawDetected

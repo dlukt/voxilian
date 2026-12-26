@@ -99,6 +99,8 @@ func personalWard(key string, p int) (personalEffect, bool) {
 		return personalEffect{(20 + p) * 1000, min(75, max(10, 3*p/4)), true}, true
 	case "detect_good", "detect_evil", "detect_invisible":
 		return personalEffect{2400 * (100 + p), 0, true}, true
+	case "anonymity":
+		return personalEffect{60000 * (1 + p/10), 0, false}, true
 	case "fade":
 		return personalEffect{(120 + 5*p) * 1000, 0, false}, true
 	case "cloak":
