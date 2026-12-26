@@ -1,4 +1,4 @@
-# Voxilian Backend — Implementation Plan (v1.48)
+# Voxilian Backend — Implementation Plan (v1.49)
 
 > Source of truth for WHAT: `docs/backend-spec.md` (v0.4.4).
 > This file is the WHAT-ORDER + WHO-DOES-IT tracker.
@@ -717,10 +717,14 @@ Exit: bestiary live with spawners, AI timers, caster mobs, loot rolls.
   exclusion, release and interruption with deterministic clocks.
 - [x] **M7-T3a** Ordered TID and enchanted drops. Verify frequencies
   and quantities against seeded ensembles.
-- [ ] **M7-T3b1** PG18 mob death transaction and idempotent materialized
-  recovery. Add reversible migration and sqlc queries.
-- [ ] **M7-T3b2** Bounded death work, owner correlation, Saver registration,
-  ground visibility, respawn and assistance rewards.
+- [ ] **M7-T3b1a** Reversible PG18 mob corpse schema, operation identity,
+  materialization queries and CI migration gate.
+- [ ] **M7-T3b1b** Atomic kill, loot, independent recovery and duplicate
+  operation handling. Verify concurrent retries and rollback on PG18.
+- [ ] **M7-T3b2a** Owner admission, immutable kill intent, completion
+  checks, ground publication, respawn and assistance rewards.
+- [ ] **M7-T3b2b** Bounded death work, Saver registration and recovery
+  of in-flight or committed operations through PG18.
 - [ ] **M7-T3c1** Player melee, touch and ranged attacks against mobs.
   Verify lethals, stale targets and retargeting through the live path.
 - [ ] **M7-T3c2** Offensive spells, area effects, walls and nonlethal
