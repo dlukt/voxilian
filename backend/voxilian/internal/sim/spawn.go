@@ -19,8 +19,9 @@ type spawnSlot struct {
 }
 
 type PopulationStats struct {
-	Active, Waiting  int
-	Spawned, Blocked uint64
+	ChaseDecisions, WanderDecisions, AttackDecisions uint64
+	Active, Waiting                                  int
+	Spawned, Blocked                                 uint64
 }
 
 type population struct {
@@ -28,11 +29,14 @@ type population struct {
 	stats PopulationStats
 }
 type liveMob struct {
+	ai                      mobBrain
 	slot                    *spawnSlot
 	hp, maxHP, mana, rating int
 	home                    world.Vec3
 }
 type MobView struct {
+	Activity                          MobActivity
+	Target                            EntityID
 	Entity                            EntitySnapshot
 	Proto                             uint16
 	HP, MaxHP, Mana, Offense, Defense int
@@ -48,7 +52,7 @@ func (e *Engine) Mob(id EntityID) (MobView, error) {
 	if m == nil {
 		return MobView{}, ErrActionDenied
 	}
-	return MobView{Entity: ent.snapshot(), Proto: m.slot.profile.ID, HP: m.hp, MaxHP: m.maxHP, Mana: m.mana, Offense: m.rating, Defense: m.rating, Home: m.home}, nil
+	return MobView{Activity: m.ai.activity, Target: m.ai.target, Entity: ent.snapshot(), Proto: m.slot.profile.ID, HP: m.hp, MaxHP: m.maxHP, Mana: m.mana, Offense: m.rating, Defense: m.rating, Home: m.home}, nil
 }
 
 func (e *Engine) Population() PopulationStats {
@@ -155,7 +159,7 @@ func (e *Engine) stepSpawns(tick uint32) {
 		rating, _ := MonsterRating(s.profile.Level, s.profile.Difficulty)
 		s.occupant = ent.id
 		ent.lessons = s.lessons
-		ent.mob = &liveMob{slot: s, home: pos, hp: hp, maxHP: hp, mana: s.profile.Mana, rating: rating}
+		ent.mob = &liveMob{ai: newBrain(ent.id, tick, e.tickHz), slot: s, home: pos, hp: hp, maxHP: hp, mana: s.profile.Mana, rating: rating}
 		pop.stats.Spawned++
 		pop.stats.Waiting--
 		pop.stats.Active++

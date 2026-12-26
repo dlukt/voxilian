@@ -708,7 +708,7 @@ Exit: bestiary live with spawners, AI timers, caster mobs, loot rolls.
   and HP golden vectors. Validate YAML and PG catalog round trips.
 - [x] **M7-T1b** Owner population slots, world events, independent
   respawn deadlines, blocked placement and fresh identities.
-- [ ] **M7-T2a1** Staggered chase, wander and attack decisions,
+- [x] **M7-T2a1** Staggered chase, wander and attack decisions,
   targeting, flight, regrouping and leases (§9.7.7).
 - [ ] **M7-T2c** Bounded navigation, fine collision and handoff.
   Verify blocked pursuit and cross-cell races before enabling attacks.
