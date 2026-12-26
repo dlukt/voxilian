@@ -23,6 +23,11 @@ func (e *Engine) spellTarget(a, b *entity, s SpellProfile, power int) (TargetRes
 	if b.mob != nil && (s.Effect != "attack" && s.Effect != "drain" && s.Effect != "illusion" || !s.Harmful) {
 		return TargetResolution{}, ErrActionDenied
 	}
+	if _, ward := resistanceWard(s.Effect); ward || s.Effect == "resist_poison" {
+		if s.Harmful || b.condition(s.Effect, e.CurrentTick()) != nil {
+			return TargetResolution{}, ErrActionDenied
+		}
+	}
 	switch s.Effect {
 	case "purify", "purge":
 		negative := s.Effect == "purify"
@@ -31,10 +36,6 @@ func (e *Engine) spellTarget(a, b *entity, s SpellProfile, power int) (TargetRes
 		}
 	case "cure_poison", "cure_disease":
 		if s.Harmful || !b.needsCure(s.Effect, e.CurrentTick()) {
-			return TargetResolution{}, ErrActionDenied
-		}
-	case "resist_poison":
-		if s.Harmful || b.condition(s.Effect, e.CurrentTick()) != nil {
 			return TargetResolution{}, ErrActionDenied
 		}
 	case "mana_focus":

@@ -887,7 +887,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   Disease. Check partial reduction, immunity and original expiry.
 - [x] **M9-T14a5** Integrate Purify and Purge with the shared status
   rules for players and enemy casters. Item curses belong to T14e.
-- [ ] **M9-T14b1** Integrate seven elemental, alignment and general
+- [x] **M9-T14b1** Integrate seven elemental, alignment and general
   magic wards with the existing resistance resolver (§9.7.11).
 - [ ] **M9-T14b2** Resolve Magic Shield, Armor of Gort, Shadow Form
   and Umbrella against weapons, spells, mixed hits and undead.

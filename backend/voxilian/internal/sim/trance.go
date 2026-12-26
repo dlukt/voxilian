@@ -94,17 +94,16 @@ func (e *Engine) stepTrance(a *entity, tick uint32) {
 
 func (e *Engine) resolvePaidSpell(a, b *entity, c *pendingCast) error {
 	s := c.spell
+	if rule, ok := resistanceWard(s.Effect); ok {
+		return e.variableEnchantment(a, b, c, (rule.seconds+rule.perPower*c.power)*1000, c.power/rule.divisor+rule.bonus)
+	}
 	switch s.Effect {
 	case "purge", "purify":
 		return e.dispel(a, b, c)
 	case "cure_poison", "cure_disease":
 		return e.cure(a, b, c)
 	case "resist_poison":
-		ms, err := rollBounded(e.rng, 450000, 900000)
-		if err != nil {
-			return err
-		}
-		return e.enchant(a, b, c, ms, min(99, max(10, c.power)))
+		return e.variableEnchantment(a, b, c, 900000, min(99, max(10, c.power)))
 	case "mana_focus":
 		return e.enchant(a, b, c, 0, c.power)
 	case "forget":

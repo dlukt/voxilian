@@ -3,6 +3,9 @@ package sim
 // Executable reports whether a player cast has a live resolution path.
 // An unimplemented effect must never arm cooldowns or take payment.
 func (s SpellProfile) Executable() bool {
+	if _, ok := resistanceWard(s.Effect); ok {
+		return true
+	}
 	switch s.Effect {
 	case "purge", "purify":
 		return true
@@ -36,19 +39,19 @@ func KnownSpellEffect(effect string) bool {
 		"detect_invisible", "discordance", "disharmony", "dispel_illusion", "distill",
 		"eagle_eyes", "eavesdrop", "elusion", "enchant_weapon", "enfeeble", "evil_twin", "fade",
 		"feign_death", "final_rites", "flash", "fog", "forces_of_light", "foresight",
-		"free_action", "gaze_of_the_basilisk", "glow", "haste", "heat", "hold", "holy_resolve",
+		"free_action", "gaze_of_the_basilisk", "glow", "haste", "heat", "hold",
 		"holy_symbol", "holy_weapon", "hunt", "identify", "illusionary_form",
 		"invigorate", "invisibility", "jig", "karahols_curse", "killing_fields", "light",
 		"magic_shield", "mana_bomb", "mana_convergence",
 		"mark_of_dishonor", "martyrs_battleground", "melancholy", "mend", "mirth", "morph",
 		"mystic_touch", "night_vision", "nodeburst", "poison_fog", "portal_of_life",
 		"profane_resonance", "qorbane", "reflection", "rejuvenate",
-		"remove_curse", "rescue", "resist_acid", "resist_cold", "resist_fire", "resist_magic",
-		"resist_shock", "restorate", "reveal", "ring_of_flames",
+		"remove_curse", "rescue",
+		"restorate", "reveal", "ring_of_flames",
 		"sacred_resonance", "sandstorm", "seance", "seduce", "shadow_form", "shadow_rift",
 		"shalillebane", "shatter", "shatterlock", "shroud", "silence", "spellbane", "spider_web",
 		"spiritual_hammer", "spore_burst", "summon_cow", "super_strength", "swap", "sweep",
-		"truce", "truth", "umbrella", "unholy_resolve", "unholy_weapon", "vertigo", "warp_time",
+		"truce", "truth", "umbrella", "unholy_weapon", "vertigo", "warp_time",
 		"winds":
 		return true
 	}

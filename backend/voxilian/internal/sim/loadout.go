@@ -149,6 +149,9 @@ func (e *Engine) loadout(p *entity) (loadout, error) {
 	if result.shield {
 		result.defense = append(result.defense, shield)
 	}
+	if len(p.conditions) != 0 {
+		result.addWards(p, e.CurrentTick())
+	}
 	return result, nil
 }
 
