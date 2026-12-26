@@ -143,6 +143,20 @@ func TestTrainingGrindPG(t *testing.T) {
 			t.Fatalf("group %d advancement %+v %v", group, state, err)
 		}
 	}
+	// Replaying a full live image after all the automatic writes must
+	// preserve both the completed skill and the final practice window.
+	service.WaitGains()
+	if err := service.SaveNow(ctx); err != nil {
+		t.Fatal(err)
+	}
+	saved, err := st.LoadPlayerBootstrapRecovery(ctx, cid)
+	if err != nil || len(saved.Skills) != 1 || saved.Skills[0].Ability != 99 {
+		t.Fatal(saved, err)
+	}
+	window, err := sim.DecodeAdvancement(saved.Advancement)
+	if err != nil || window.Points != 8 || window.DueMS != 9076000 {
+		t.Fatal(window, err)
+	}
 	if pct != 99 || e.CurrentTick() != 8700 || len(rolls) != 0 {
 		t.Fatal(pct, e.CurrentTick(), len(rolls))
 	}

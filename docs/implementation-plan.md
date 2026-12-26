@@ -1326,7 +1326,7 @@ Exit: E2E login → WS → world against configured realm using a headless test 
 - [x] **R1b** Quiesce a single resident for retirement. Retain identity
   and reject stale/duplicate completions. Prove busy, recovery and
   canceled exits cannot publish or lose a newer incarnation (§9.9.1).
-- [ ] **R1c** Run periodic and operator checkpoints over the live
+- [x] **R1c** Run periodic and operator checkpoints over the live
   registrations, coalesce unchanged images and handle conflicts.
   Verify PG18 revisions, timer cancellation, stale fencing, motion,
   vitals, automatic changes and per-player independence (§8.3, §9.9.1).

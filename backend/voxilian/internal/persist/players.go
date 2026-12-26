@@ -20,6 +20,9 @@ type Players struct {
 	// Ready is wired before the first admission and must be nonblocking.
 	// Admitted work and release still complete when readiness drops.
 	Ready              func() bool
+	CheckpointFailed   func(sim.EntityID, error)
+	checkpoints        chan struct{}
+	acknowledged       map[int64]checkpointReceipt
 	TransferFailed     func(sim.Transfer, error)
 	Failed             func(sim.ChangeToken, error)
 	changes            sync.WaitGroup
@@ -42,7 +45,7 @@ func NewPlayers(st *store.PGStore, e *sim.Engine, saver *sim.Saver, capacity int
 	if st == nil || e == nil || saver == nil || capacity <= 0 {
 		return nil, errors.New("persist: missing player service dependency or capacity")
 	}
-	return &Players{store: st, transfers: st, engine: e, saver: saver, permits: make(chan struct{}, capacity), roots: make(map[int64][]sim.AggregateKey), retiring: make(map[int64]bool), servicing: make(map[sim.EntityID]bool)}, nil
+	return &Players{checkpoints: make(chan struct{}, 1), acknowledged: make(map[int64]checkpointReceipt), store: st, transfers: st, engine: e, saver: saver, permits: make(chan struct{}, capacity), roots: make(map[int64][]sim.AggregateKey), retiring: make(map[int64]bool), servicing: make(map[sim.EntityID]bool)}, nil
 }
 
 func (p *Players) available() bool { return p.Ready == nil || p.Ready() }
@@ -141,6 +144,7 @@ func (p *Players) Release(ctx context.Context, id int64) error {
 		if len(keys) == 0 {
 			delete(p.roots, id)
 			delete(p.retiring, id)
+			delete(p.acknowledged, id)
 		} else {
 			p.roots[id] = keys
 		}
@@ -152,21 +156,24 @@ func (p *Players) Release(ctx context.Context, id int64) error {
 // characterImage maps the complete, independent owner capture. No
 // live entity or wire identifiers enter a Store request.
 func characterImage(v sim.PlayerView) (store.CharacterSnapshot, error) {
+	return checkpointImage(sim.CharacterCheckpoint{Entity: v.Entity, Vitals: v.Status.DurableVitals(), Karma: v.Durable.Karma, Flags: v.Durable.Flags, Advancement: v.Durable.Advancement, Spells: v.Durable.Spells, Skills: v.Durable.Skills})
+}
+
+func checkpointImage(v sim.CharacterCheckpoint) (store.CharacterSnapshot, error) {
 	pos := v.Entity.Position
 	x, y, z, err := storePosition(pos.X, pos.Y, pos.Z)
 	if err != nil {
 		return store.CharacterSnapshot{}, err
 	}
-	vitals, err := json.Marshal(v.Status.DurableVitals())
+	vitals, err := json.Marshal(v.Vitals)
 	if err != nil {
 		return store.CharacterSnapshot{}, err
 	}
-	d := v.Durable
-	out := store.CharacterSnapshot{ID: int64(v.Entity.CharacterID), PosX: x, PosY: y, PosZ: z, Karma: d.Karma, Flags: d.Flags, Vitals: vitals, Advancement: d.Advancement}
-	for _, a := range d.Spells {
+	out := store.CharacterSnapshot{ID: int64(v.Entity.CharacterID), PosX: x, PosY: y, PosZ: z, Karma: v.Karma, Flags: v.Flags, Vitals: vitals, Advancement: v.Advancement}
+	for _, a := range v.Spells {
 		out.Spells = append(out.Spells, store.CharacterSpellSnapshot{SpellID: a.ID, Ability: a.Ability, AtrophyFlag: a.AtrophyFlag})
 	}
-	for _, a := range d.Skills {
+	for _, a := range v.Skills {
 		out.Skills = append(out.Skills, store.CharacterSkillSnapshot{SkillID: a.ID, Ability: a.Ability, AtrophyFlag: a.AtrophyFlag})
 	}
 	return out, nil

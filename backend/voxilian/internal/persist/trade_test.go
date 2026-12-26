@@ -23,6 +23,11 @@ type tradeFixture struct {
 
 func liveTraders(t *testing.T) *tradeFixture {
 	t.Helper()
+	return liveTradersWithClock(t, captureTestClock{})
+}
+
+func liveTradersWithClock(t *testing.T, clock sim.Clock) *tradeFixture {
+	t.Helper()
 	pool, q := openPG(t)
 	st, err := store.New(pool, nil)
 	if err != nil {
@@ -40,7 +45,7 @@ func liveTraders(t *testing.T) *tradeFixture {
 		t.Fatal(err)
 	}
 	g.e, err = sim.NewEngine(sim.EngineConfig{TickHz: 20}, sim.EngineDeps{
-		Clock: captureTestClock{}, RNG: &captureTestRNG{}, Collision: captureTestCollision{}, RunGate: captureTestRunGate{},
+		Clock: clock, RNG: &captureTestRNG{}, Collision: captureTestCollision{}, RunGate: captureTestRunGate{},
 		DeathRuntime: sim.DeathRuntime{NowSeconds: func() int64 { return 100 }},
 		TradeEvents:  func(ev sim.TradeEvent) { g.events <- ev },
 	})
