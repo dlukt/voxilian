@@ -1576,7 +1576,7 @@ Exit: prod compose deployable; outage/shutdown behaviors demonstrated; load gate
 - [x] **M12-T1e1** Provide isolated certificate roots and a TLS
   PostgreSQL 18 fixture outside the application Compose project.
   Test hostname verification and the owner and runtime logins.
-- [ ] **M12-T1e2** Exercise HTTPS Keycloak discovery, PKCE login,
+- [x] **M12-T1e2** Exercise HTTPS Keycloak discovery, PKCE login,
   key retrieval and refresh with one isolated realm and trust root.
 - [ ] **M12-T1e3** Rehearse the production profile with a published
   GHCR digest. Test failed setup, private diagnostics, WSS login,

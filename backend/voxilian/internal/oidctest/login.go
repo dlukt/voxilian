@@ -73,7 +73,7 @@ func (r *Realm) Login(t *testing.T, name string) Tokens {
 		}
 	}))
 	defer callback.Close()
-	browser := newBrowser(t)
+	browser := r.browser(t)
 	query := url.Values{"client_id": {ClientID}, "response_type": {"code"}, "scope": {"openid profile email offline_access"}, "redirect_uri": {callback.URL}, "state": {state}, "nonce": {nonce}, "code_challenge": {challenge}, "code_challenge_method": {"S256"}}
 	page, err := browser.Get(r.AuthURL + "?" + query.Encode())
 	if err != nil {
@@ -130,7 +130,7 @@ func (r *Realm) Refresh(t *testing.T, credential string) Tokens {
 
 func (r *Realm) token(t *testing.T, form url.Values) Tokens {
 	t.Helper()
-	res, err := newBrowser(t).PostForm(r.TokenURL, form)
+	res, err := r.browser(t).PostForm(r.TokenURL, form)
 	if err != nil {
 		t.Fatal("token endpoint unavailable")
 	}
@@ -162,7 +162,7 @@ func (r *Realm) token(t *testing.T, form url.Values) Tokens {
 }
 func (r *Realm) keys(t *testing.T) jwk.Set {
 	t.Helper()
-	res, err := newBrowser(t).Get(r.JWKSURL)
+	res, err := r.browser(t).Get(r.JWKSURL)
 	if err != nil {
 		t.Fatal("JWKS unavailable")
 	}
