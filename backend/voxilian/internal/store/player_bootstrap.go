@@ -32,6 +32,7 @@ import (
 // and are unrepresentable in the frozen sim-domain
 // shadow shape.
 type PlayerBootstrapItemSnapshot struct {
+	Revision int64
 	ID       int64
 	ProtoID  int32
 	Qty      int32
@@ -153,6 +154,7 @@ func loadPlayerBootstrapRecoveryTx(ctx context.Context, tx pgx.Tx, characterID i
 				characterID, it.ID, pgx.ErrNoRows)
 		}
 		items = append(items, PlayerBootstrapItemSnapshot{
+			Revision: it.Revision,
 			ID:       it.ID,
 			ProtoID:  it.Proto,
 			Qty:      it.Qty,

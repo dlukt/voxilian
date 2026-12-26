@@ -260,7 +260,7 @@ func (q *Queries) ListBanksByCharacter(ctx context.Context, characterID int64) (
 }
 
 const listCharacterInventoryItems = `-- name: ListCharacterInventoryItems :many
-SELECT ii.id, ii.proto, ii.qty, ii.hits, ii.enchants, il.slot
+SELECT ii.id, ii.proto, ii.qty, ii.hits, ii.enchants, ii.revision, il.slot
 FROM item_instances AS ii
 JOIN item_locations AS il ON il.item_id = ii.id
 WHERE il.kind = 0 AND il.character_id = $1
@@ -273,6 +273,7 @@ type ListCharacterInventoryItemsRow struct {
 	Qty      int32       `json:"qty"`
 	Hits     int32       `json:"hits"`
 	Enchants []byte      `json:"enchants"`
+	Revision int64       `json:"revision"`
 	Slot     pgtype.Text `json:"slot"`
 }
 
@@ -299,6 +300,7 @@ func (q *Queries) ListCharacterInventoryItems(ctx context.Context, characterID p
 			&i.Qty,
 			&i.Hits,
 			&i.Enchants,
+			&i.Revision,
 			&i.Slot,
 		); err != nil {
 			return nil, err

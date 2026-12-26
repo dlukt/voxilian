@@ -90,6 +90,11 @@ func saveItemSnapshotTx(ctx context.Context, tx pgx.Tx, snap ItemSnapshot) (int6
 		if err := q.LockItemContainmentGraph(ctx, itemContainmentLockKey); err != nil {
 			return 0, fmt.Errorf("store: save item snapshot: containment lock: %w", err)
 		}
+		// A spent stack retains its audit root, so a valid foreign key
+		// alone cannot establish that the parent is still a live item.
+		if _, err := q.GetItemLocationByItemID(ctx, *loc.ContainerItemID); err != nil {
+			return 0, fmt.Errorf("store: unavailable destination container: %w", err)
+		}
 		cycle, err := q.WouldCreateItemContainmentCycle(ctx, gen.WouldCreateItemContainmentCycleParams{
 			MovingItemID: snap.ID, DestinationContainerID: *loc.ContainerItemID,
 		})

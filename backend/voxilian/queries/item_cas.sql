@@ -13,6 +13,12 @@ SET
     revision = sqlc.arg(expected_revision)::bigint + 1
 WHERE id = sqlc.arg(id)
   AND revision = sqlc.arg(expected_revision)::bigint
+  -- A fully consumed root has no live location. Do not resurrect
+  -- it even when the caller knows the current tombstone revision.
+  AND (qty <> 0 OR EXISTS (
+      SELECT 1 FROM item_locations AS loc
+      WHERE loc.item_id = item_instances.id
+  ))
 RETURNING revision;
 
 -- name: LockItemContainmentGraph :exec
@@ -44,3 +50,31 @@ SELECT EXISTS (
     SELECT 1 FROM chain
     WHERE cycle OR current_id = sqlc.arg(moving_item_id)::bigint
 );
+
+-- Debits apply only to an exact live stack in the character's own
+-- inventory. A stale owner, count, prototype or revision fails CAS.
+-- name: CASConsumeItem :one
+UPDATE item_instances AS i
+SET qty = i.qty - sqlc.arg(amount)::integer, revision = i.revision + 1
+WHERE i.id = sqlc.arg(item_id)::bigint
+  AND i.revision = sqlc.arg(expected_revision)::bigint
+  AND i.proto = sqlc.arg(proto)::integer
+  AND i.qty = sqlc.arg(before_qty)::integer
+  AND sqlc.arg(amount)::integer BETWEEN 1 AND i.qty
+  AND EXISTS (
+      SELECT 1 FROM item_locations AS loc
+      WHERE loc.item_id = i.id AND loc.kind = 0
+        AND loc.character_id = sqlc.arg(owner_id)::bigint
+  )
+RETURNING i.qty;
+
+-- Keep the zero-quantity root to preserve existing ledger foreign keys.
+-- Caller holds the containment lock and has already advanced the root.
+-- name: RetireConsumedLocation :execrows
+DELETE FROM item_locations AS loc
+WHERE loc.item_id = sqlc.arg(item_id)::bigint
+  AND loc.kind = 0 AND loc.character_id = sqlc.arg(owner_id)::bigint
+  AND NOT EXISTS (
+      SELECT 1 FROM item_locations AS child
+      WHERE child.container_item_id = loc.item_id
+  );

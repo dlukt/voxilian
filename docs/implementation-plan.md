@@ -615,7 +615,7 @@ Exit: M59 combat/vitals/death playable against stub mobs; formulas golden-tested
 - [x] **M5-T6b** Rate-gated 105/115–119 ingress, chat audiences, private
   handles and 206/208/209/211 delivery. Test two viewers, group isolation,
   hostile text and stale handles (§6.3, §9.6).
-- [ ] **M5-T6c1** Store debits, character CAS, retirement and ledger.
+- [x] **M5-T6c1** Store debits, character CAS, retirement and ledger.
   Check stale owner, quantity, rollback and races with PG18 (§9.6.1).
 - [ ] **M5-T6c2** Typed owner capture, hold and correlated completion.
   Test admission, handoff, held gameplay, cancellation and duplicate outcomes.

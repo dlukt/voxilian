@@ -9,6 +9,47 @@ import (
 	"context"
 )
 
+const cASConsumeItem = `-- name: CASConsumeItem :one
+UPDATE item_instances AS i
+SET qty = i.qty - $1::integer, revision = i.revision + 1
+WHERE i.id = $2::bigint
+  AND i.revision = $3::bigint
+  AND i.proto = $4::integer
+  AND i.qty = $5::integer
+  AND $1::integer BETWEEN 1 AND i.qty
+  AND EXISTS (
+      SELECT 1 FROM item_locations AS loc
+      WHERE loc.item_id = i.id AND loc.kind = 0
+        AND loc.character_id = $6::bigint
+  )
+RETURNING i.qty
+`
+
+type CASConsumeItemParams struct {
+	Amount           int32 `json:"amount"`
+	ItemID           int64 `json:"item_id"`
+	ExpectedRevision int64 `json:"expected_revision"`
+	Proto            int32 `json:"proto"`
+	BeforeQty        int32 `json:"before_qty"`
+	OwnerID          int64 `json:"owner_id"`
+}
+
+// Debits apply only to an exact live stack in the character's own
+// inventory. A stale owner, count, prototype or revision fails CAS.
+func (q *Queries) CASConsumeItem(ctx context.Context, arg CASConsumeItemParams) (int32, error) {
+	row := q.db.QueryRow(ctx, cASConsumeItem,
+		arg.Amount,
+		arg.ItemID,
+		arg.ExpectedRevision,
+		arg.Proto,
+		arg.BeforeQty,
+		arg.OwnerID,
+	)
+	var qty int32
+	err := row.Scan(&qty)
+	return qty, err
+}
+
 const cASUpdateItemSnapshot = `-- name: CASUpdateItemSnapshot :one
 
 UPDATE item_instances
@@ -19,6 +60,12 @@ SET
     revision = $4::bigint + 1
 WHERE id = $5
   AND revision = $4::bigint
+  -- A fully consumed root has no live location. Do not resurrect
+  -- it even when the caller knows the current tombstone revision.
+  AND (qty <> 0 OR EXISTS (
+      SELECT 1 FROM item_locations AS loc
+      WHERE loc.item_id = item_instances.id
+  ))
 RETURNING revision
 `
 
@@ -55,6 +102,31 @@ SELECT pg_advisory_xact_lock($1)
 func (q *Queries) LockItemContainmentGraph(ctx context.Context, lockKey int64) error {
 	_, err := q.db.Exec(ctx, lockItemContainmentGraph, lockKey)
 	return err
+}
+
+const retireConsumedLocation = `-- name: RetireConsumedLocation :execrows
+DELETE FROM item_locations AS loc
+WHERE loc.item_id = $1::bigint
+  AND loc.kind = 0 AND loc.character_id = $2::bigint
+  AND NOT EXISTS (
+      SELECT 1 FROM item_locations AS child
+      WHERE child.container_item_id = loc.item_id
+  )
+`
+
+type RetireConsumedLocationParams struct {
+	ItemID  int64 `json:"item_id"`
+	OwnerID int64 `json:"owner_id"`
+}
+
+// Keep the zero-quantity root to preserve existing ledger foreign keys.
+// Caller holds the containment lock and has already advanced the root.
+func (q *Queries) RetireConsumedLocation(ctx context.Context, arg RetireConsumedLocationParams) (int64, error) {
+	result, err := q.db.Exec(ctx, retireConsumedLocation, arg.ItemID, arg.OwnerID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const wouldCreateItemContainmentCycle = `-- name: WouldCreateItemContainmentCycle :one

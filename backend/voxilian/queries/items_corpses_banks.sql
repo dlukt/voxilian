@@ -26,7 +26,7 @@ WHERE item_id = $1;
 -- authoritative enumeration order (never re-sorted
 -- downstream).
 -- name: ListCharacterInventoryItems :many
-SELECT ii.id, ii.proto, ii.qty, ii.hits, ii.enchants, il.slot
+SELECT ii.id, ii.proto, ii.qty, ii.hits, ii.enchants, ii.revision, il.slot
 FROM item_instances AS ii
 JOIN item_locations AS il ON il.item_id = ii.id
 WHERE il.kind = 0 AND il.character_id = $1
