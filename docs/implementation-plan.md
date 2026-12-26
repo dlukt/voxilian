@@ -1601,7 +1601,7 @@ Exit: prod compose deployable; outage/shutdown behaviors demonstrated; load gate
   for the actual 60-second grace window. Verify liveness, readiness,
   login and transaction denial, walking, cutoff, hold and the same
   player's recovery. Check durable state and the ledger (§10.2).
-- [ ] **M12-T2b** Deliver SIGTERM to the compiled process while the
+- [x] **M12-T2b** Deliver SIGTERM to the compiled process while the
   final save is blocked. Verify admission closure, ordered flush and
   successful exit on release. Exhaust the deadline in a second run.
   Verify failure status and restart from committed state (§9.9.2).
