@@ -646,7 +646,7 @@ Exit: M59 combat/vitals/death playable against stub mobs; formulas golden-tested
   Test unavailable work and duplicate completion.
 - [x] **M5-T7b3a** Compose generic spell and special damage after T7c1.
   Test touch, drain and illusion against authoritative victims (§9.3).
-- [ ] **M5-T7b3b** Walls, quake, blink and timed effect ownership,
+- [x] **M5-T7b3b** Walls, quake, blink and timed effect ownership,
   deterministic expiry and interruption tests (§9.3).
 - [ ] **M5-T7c2a** Death executor result and failure fencing, relocation
   and committed ground recovery. Verify PG placement.

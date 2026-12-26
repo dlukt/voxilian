@@ -69,7 +69,7 @@ func (e *Engine) stepTrance(a *entity, tick uint32) {
 		e.breakTrance(a)
 		return
 	}
-	check, err := e.checkTarget(a, b, TargetCheck{Reach: c.spell.Range, Hostile: c.spell.Harmful, Magic: true})
+	check, err := e.spellTarget(a, b, c.spell)
 	if err != nil || check.Unlawful && !c.unlawful {
 		e.breakTrance(a)
 		return
@@ -83,6 +83,12 @@ func (e *Engine) stepTrance(a *entity, tick uint32) {
 func (e *Engine) resolvePaidSpell(a, b *entity, c *pendingCast) error {
 	s := c.spell
 	switch s.Effect {
+	case "blink":
+		return e.blink(a, c)
+	case "earthquake":
+		return e.earthquake(a, c)
+	case "fire_wall", "lightning_wall", "illusion_wall":
+		return e.castWall(a, c)
 	case "heal":
 	case "attack", "drain":
 		return e.attackSpell(a, b, c)

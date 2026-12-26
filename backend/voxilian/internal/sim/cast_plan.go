@@ -193,10 +193,14 @@ func (e *Engine) BeginCast(source, target EntityID, id uint16) (CastPlan, error)
 	if ok, err := KarmaEligible(s.school(), s.Level, int(a.durable.Karma)); err != nil || !ok {
 		return plan, ErrActionDenied
 	}
-	if target == 0 && !s.Harmful {
+	if target == 0 && (!s.Harmful || s.selfCast()) {
 		target = source
 	}
-	check, err := e.CheckPlayerTarget(TargetCheck{Source: source, Target: target, Reach: s.Range, Hostile: s.Harmful, Magic: true})
+	b, err := e.combatPlayer(target)
+	if err != nil {
+		return plan, err
+	}
+	check, err := e.spellTarget(a, b, s)
 	if err != nil {
 		return plan, err
 	}
@@ -208,7 +212,7 @@ func (e *Engine) BeginCast(source, target EntityID, id uint16) (CastPlan, error)
 	if err != nil {
 		return plan, err
 	}
-	roll, err := RollSpellSuccess(e.rng, chance, gear.ringID != 0)
+	roll, err := RollSpellSuccess(e.rng, chance, s.Effect == "blink" || gear.ringID != 0)
 	if err != nil {
 		return plan, err
 	}

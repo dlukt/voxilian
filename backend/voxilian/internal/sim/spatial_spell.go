@@ -1,0 +1,154 @@
+package sim
+
+import (
+	"cmp"
+	"math"
+	"slices"
+
+	"github.com/dlukt/voxilian/internal/world"
+)
+
+func (s SpellProfile) selfCast() bool {
+	switch s.Effect {
+	case "blink", "earthquake", "fire_wall", "lightning_wall", "illusion_wall", "touch":
+		return true
+	}
+	return false
+}
+
+func (e *Engine) spellTarget(a, b *entity, s SpellProfile) (TargetResolution, error) {
+	if s.selfCast() {
+		if a != b || s.Harmful && e.collision.VolumeFlagsAt(a.position)&world.NoCombat != 0 {
+			return TargetResolution{}, ErrActionDenied
+		}
+	}
+	return e.checkTarget(a, b, TargetCheck{Reach: s.Range, Hostile: s.Harmful && !s.selfCast(), Magic: true})
+}
+
+// nearby reads only intersecting cells and returns a stable owner
+// worklist. Iterate cells in X/Z order and entities by ID within a cell.
+func (e *Engine) nearby(center world.Vec3, radius float64) []*entity {
+	cell, err := world.CellForPosition(center)
+	if err != nil {
+		return nil
+	}
+	bound := int64(math.Ceil(radius / world.CellSizeMeters))
+	var list []*entity
+	for x := max(int64(math.MinInt32), int64(cell.X)-bound); x <= min(int64(math.MaxInt32), int64(cell.X)+bound); x++ {
+		for z := max(int64(math.MinInt32), int64(cell.Z)-bound); z <= min(int64(math.MaxInt32), int64(cell.Z)+bound); z++ {
+			c := e.registry.cells[world.CellCoord{X: int32(x), Z: int32(z)}]
+			if c == nil {
+				continue
+			}
+			start := len(list)
+			for _, p := range c.entities {
+				if distanceSquared(center, p.position) <= radius*radius {
+					list = append(list, p)
+				}
+			}
+			slices.SortFunc(list[start:], func(a, b *entity) int { return cmp.Compare(a.id, b.id) })
+		}
+	}
+	return list
+}
+
+// relocate keeps identity, handoff generation and presence together.
+func (e *Engine) relocate(p *entity, dest world.Vec3) error {
+	cell, err := world.CellForPosition(dest)
+	if err != nil {
+		return err
+	}
+	if cell != p.cell {
+		tok, err := e.registry.beginHandoff(p.id, OwnerRef{Cell: p.cell, Generation: p.generation}, cell, dest)
+		if err != nil {
+			return err
+		}
+		if _, err = e.registry.commitHandoff(tok); err != nil {
+			e.registry.abortHandoff(p.id)
+			return err
+		}
+	} else {
+		p.position = dest
+	}
+	p.activeHeldDirs, p.activeRun, p.hasPending = 0, false, false
+	p.pending = MoveIntent{}
+	p.history.Reset()
+	update := e.finalize(p, e.CurrentTick(), 0, false, false)
+	if e.movement != nil {
+		e.movement.OnMovement(update)
+	}
+	return nil
+}
+
+func (e *Engine) blink(a *entity, c *pendingCast) error {
+	flags := e.collision.VolumeFlagsAt(a.position)
+	for range 16 {
+		yaw, _ := rollBounded(e.rng, 0, int(MaxYaw))
+		dist, _ := rollBounded(e.rng, 1, 8)
+		dx, dz, _ := heldDirectionVector(MoveDirForward, uint16(yaw))
+		p := a.position
+		p.X += float64(dist) * dx
+		p.Z += float64(dist) * dz
+		if e.collision.SolidAt(p) || e.collision.VolumeFlagsAt(p) != flags {
+			continue
+		}
+		if err := e.relocate(a, p); err != nil {
+			return err
+		}
+		e.combatEffect(EffectCastResolved, a.id, a, c.spell.ID, 0)
+		return nil
+	}
+	return ErrActionDenied
+}
+
+func (e *Engine) areaHit(a, b *entity, c *pendingCast, value int, sig DamageSignature) (DamageResult, error) {
+	l, err := e.loadout(b)
+	if err != nil {
+		return DamageResult{}, err
+	}
+	damage, _, err := l.mitigate(e.rng, b, value, sig)
+	if err != nil {
+		return DamageResult{}, err
+	}
+	if c.unlawful {
+		a.durable.Flags |= FlagOutlaw
+	}
+	return e.damagePlayer(a, b, damage, c.spell.ID, c.unlawful)
+}
+
+func (e *Engine) earthquake(a *entity, c *pendingCast) error {
+	severity, err := EarthquakeSeverity(c.power)
+	if err != nil {
+		return err
+	}
+	candidates := e.nearby(a.position, 20)
+	candidates = append(candidates, a)
+	for idx, b := range candidates {
+		if b == a && idx != len(candidates)-1 {
+			continue
+		}
+		if _, err := e.combatPlayer(b.id); err != nil {
+			continue
+		}
+		local := *c
+		if a != b {
+			check, err := e.checkTarget(a, b, TargetCheck{Reach: 20, Magic: true, Hostile: true})
+			if err != nil {
+				continue
+			}
+			local.unlawful = check.Unlawful
+		}
+		percent, err := EarthquakeDamagePercent(int(distanceSquared(a.position, b.position)))
+		if err != nil || percent == 0 {
+			continue
+		}
+		raw, err := RollEarthquakeDamage(e.rng, severity, percent)
+		if err != nil {
+			return err
+		}
+		if _, err := e.areaHit(a, b, &local, raw, EarthquakeSignature()); err != nil && b == a {
+			return err
+		}
+	}
+	return nil
+}

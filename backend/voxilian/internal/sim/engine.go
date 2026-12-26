@@ -85,6 +85,7 @@ type EngineDeps struct {
 // background ticker. The owner explicitly drives simulation with Run
 // (production) or Step (tests); both execute the SAME step core.
 type Engine struct {
+	walls        map[EntityID][]wallElement
 	deathRuntime DeathRuntime
 	combatEvents CombatObserver
 	spells       SpellResolver
@@ -247,6 +248,9 @@ func (e *Engine) Step() {
 			}
 		}
 		ent.history.Append(PositionSample{Tick: tick, Position: ent.position})
+	}
+	if len(e.walls) > 0 {
+		e.stepWalls(tick)
 	}
 }
 
@@ -605,7 +609,11 @@ func (e *Engine) RemoveEntity(id EntityID) error {
 		}
 		e.breakTrance(ent)
 	}
-	return e.registry.RemoveEntity(id)
+	err := e.registry.RemoveEntity(id)
+	if err == nil {
+		delete(e.walls, id)
+	}
+	return err
 }
 
 // SetPosition updates an entity's position within its cell, or returns
