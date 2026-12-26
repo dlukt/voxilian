@@ -144,6 +144,21 @@ type Ledger struct {
 	CreatedAt        pgtype.Timestamptz `json:"created_at"`
 }
 
+type MobCorpse struct {
+	ID        int64              `json:"id"`
+	Operation pgtype.UUID        `json:"operation"`
+	KillID    int64              `json:"kill_id"`
+	KillerID  int64              `json:"killer_id"`
+	MobID     int32              `json:"mob_id"`
+	PosX      int64              `json:"pos_x"`
+	PosY      int64              `json:"pos_y"`
+	PosZ      int64              `json:"pos_z"`
+	CreatedAt pgtype.Timestamptz `json:"created_at"`
+	ExpiresAt pgtype.Timestamptz `json:"expires_at"`
+	Drops     []byte             `json:"drops"`
+	ItemIds   []int64            `json:"item_ids"`
+}
+
 type MobProto struct {
 	ID         int32       `json:"id"`
 	Key        string      `json:"key"`

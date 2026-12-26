@@ -717,7 +717,7 @@ Exit: bestiary live with spawners, AI timers, caster mobs, loot rolls.
   exclusion, release and interruption with deterministic clocks.
 - [x] **M7-T3a** Ordered TID and enchanted drops. Verify frequencies
   and quantities against seeded ensembles.
-- [ ] **M7-T3b1a** Reversible PG18 mob corpse schema, operation identity,
+- [x] **M7-T3b1a** Reversible PG18 mob corpse schema, operation identity,
   materialization queries and CI migration gate.
 - [ ] **M7-T3b1b** Atomic kill, loot, independent recovery and duplicate
   operation handling. Verify concurrent retries and rollback on PG18.
