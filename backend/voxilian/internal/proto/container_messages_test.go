@@ -27,7 +27,7 @@ func TestContainerOpcodesExact(t *testing.T) {
 }
 
 // TestOpcodeCompleteness proves every §6 application opcode constant is
-// present at its exact number. Real gaps (127–199, 221+) stay absent:
+// present at its exact number. Real gaps (128–199, 222+) stay absent:
 // no placeholder constants exist to make the ranges continuous.
 func TestOpcodeCompleteness(t *testing.T) {
 	cases := []struct {
@@ -52,6 +52,7 @@ func TestOpcodeCompleteness(t *testing.T) {
 		{OpcodeCharacterDelete, 123, "CharacterDelete"},
 		{OpcodeEnterWorld, 124, "EnterWorld"},
 		{OpcodeAck, 125, "Ack"}, {OpcodeLeaveWorld, 126, "LeaveWorld"},
+		{OpcodeAdminCommand, 127, "AdminCommand"},
 		{OpcodeWelcome, 200, "Welcome"}, {OpcodeReauthOK, 201, "ReauthOK"},
 		{OpcodeError, 202, "Error"},
 		{OpcodeCellSnapshot, 203, "CellSnapshot"},
@@ -69,9 +70,10 @@ func TestOpcodeCompleteness(t *testing.T) {
 		{OpcodeChunkFragment, 218, "ChunkFragment"},
 		{OpcodeWorldReady, 219, "WorldReady"},
 		{OpcodeShopList, 220, "ShopList"},
+		{OpcodeAdminResult, 221, "AdminResult"},
 	}
-	if len(cases) != 48 {
-		t.Fatalf("opcode cases = %d, want 48", len(cases))
+	if len(cases) != 50 {
+		t.Fatalf("opcode cases = %d, want 50", len(cases))
 	}
 	for _, tc := range cases {
 		if tc.got != tc.want {

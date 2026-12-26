@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-// Fuzz targets: one per concrete message decoder (48) plus the frame
+// Fuzz targets: one per concrete message decoder (50) plus the frame
 // decoder, per the M2-T5 plan ("Go fuzz targets per decoder"). Thin
 // wrappers share fuzzPayloadDecoder; seeds reuse the T4 goldenCases
 // table. The primary fuzz property is structural safety (never panic,
@@ -259,6 +259,13 @@ func FuzzDecodeChunkFragment(f *testing.F) {
 
 func FuzzDecodeWorldReady(f *testing.F) {
 	fuzzPayloadDecoder(f, "219_world_ready.hex", fuzzDecode(DecodeWorldReady))
+}
+
+func FuzzDecodeAdminCommand(f *testing.F) {
+	fuzzPayloadDecoder(f, "127_admin_command.hex", fuzzDecode(DecodeAdminCommand))
+}
+func FuzzDecodeAdminResult(f *testing.F) {
+	fuzzPayloadDecoder(f, "221_admin_result.hex", fuzzDecode(DecodeAdminResult))
 }
 
 func FuzzDecodeShopList(f *testing.F) {

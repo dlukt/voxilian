@@ -215,6 +215,11 @@ var goldenCases = []goldenCase{
 		Encode: LeaveWorld{}.Encode, Decode: dec(DecodeLeaveWorld), Want: LeaveWorld{},
 	},
 	{
+		Filename: "127_admin_command.hex", Header: goldenHeader(OpcodeAdminCommand),
+		Encode: AdminCommand{Args: []string{"kick", "demo-1"}}.Encode,
+		Decode: dec(DecodeAdminCommand),
+		Want:   AdminCommand{Args: []string{"kick", "demo-1"}},
+	}, {
 		Filename: "200_welcome.hex", Header: goldenHeader(OpcodeWelcome),
 		Encode: Welcome{
 			ServerTimeMs: 0x0102030405060708, Chunk: 16, AOIRadius: 96,
@@ -448,6 +453,11 @@ var goldenCases = []goldenCase{
 				{Listing: 0x0D0E, Price: 0x0F101112, Qty: 0x1314},
 			},
 		},
+	}, {
+		Filename: "221_admin_result.hex", Header: goldenHeader(OpcodeAdminResult),
+		Encode: AdminResult{RequestSeq: 0x01020304, Status: 1}.Encode,
+		Decode: dec(DecodeAdminResult),
+		Want:   AdminResult{RequestSeq: 0x01020304, Status: 1},
 	},
 }
 
@@ -456,8 +466,8 @@ var goldenCases = []goldenCase{
 // and the hard-coded expected value re-encodes byte-identically.
 // Tests fail on mismatch; fixtures are never rewritten by tests.
 func TestGoldenVectors(t *testing.T) {
-	if len(goldenCases) != 48 {
-		t.Fatalf("golden cases = %d, want 48", len(goldenCases))
+	if len(goldenCases) != 50 {
+		t.Fatalf("golden cases = %d, want 50", len(goldenCases))
 	}
 	for _, c := range goldenCases {
 		t.Run(c.Filename, func(t *testing.T) {
@@ -495,7 +505,7 @@ func TestGoldenVectors(t *testing.T) {
 }
 
 // TestGoldenFixtureCoverage asserts the fixture directory holds exactly
-// the 48 real vectors, that filename opcodes match frame opcodes, that
+// the 50 real vectors, that filename opcodes match frame opcodes, that
 // every vector uses the canonical header, and that the underscore
 // harness sentinel is excluded from protocol discovery.
 func TestGoldenFixtureCoverage(t *testing.T) {
@@ -522,15 +532,15 @@ func TestGoldenFixtureCoverage(t *testing.T) {
 	if !sawSentinel {
 		t.Fatalf("harness sentinel _harness_example.hex missing")
 	}
-	if len(real) != 48 {
-		t.Fatalf("real fixtures = %d (%v), want 48", len(real), real)
+	if len(real) != 50 {
+		t.Fatalf("real fixtures = %d (%v), want 50", len(real), real)
 	}
 	wantNames := make(map[string]uint16, len(goldenCases))
 	for _, c := range goldenCases {
 		wantNames[c.Filename] = c.Header.Opcode
 	}
-	if len(wantNames) != 48 {
-		t.Fatalf("golden table names = %d, want 48 unique", len(wantNames))
+	if len(wantNames) != 50 {
+		t.Fatalf("golden table names = %d, want 50 unique", len(wantNames))
 	}
 	for _, name := range real {
 		wantOp, ok := wantNames[name]
@@ -558,23 +568,23 @@ func TestGoldenFixtureCoverage(t *testing.T) {
 			t.Fatalf("fixture %q header = %+v, want canonical test header", name, header)
 		}
 	}
-	// Opcode coverage must be exactly 100–126 and 200–220 with no gaps.
+	// Opcode coverage must be exactly 100–127 and 200–221 with no gaps.
 	covered := make(map[uint16]bool)
 	for _, c := range goldenCases {
 		covered[c.Header.Opcode] = true
 	}
-	for op := uint16(100); op <= 126; op++ {
+	for op := uint16(100); op <= 127; op++ {
 		if !covered[op] {
 			t.Fatalf("opcode %d missing fixture", op)
 		}
 	}
-	for op := uint16(200); op <= 220; op++ {
+	for op := uint16(200); op <= 221; op++ {
 		if !covered[op] {
 			t.Fatalf("opcode %d missing fixture", op)
 		}
 	}
-	if len(covered) != 48 {
-		t.Fatalf("covered opcodes = %d, want 48", len(covered))
+	if len(covered) != 50 {
+		t.Fatalf("covered opcodes = %d, want 50", len(covered))
 	}
 }
 

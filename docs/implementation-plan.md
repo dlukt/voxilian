@@ -1296,7 +1296,7 @@ Exit: E2E login → WS → world against configured realm using a headless test 
   world session with an injectable clock (§6.2, §11).
 - [x] **M11-T3a** Bind verified operator authority to each session
   and replace it atomically on same-subject reauth (§6.2.2, §11.3).
-- [ ] **M11-T3b** Implement 127 and 221 with cross-language golden
+- [x] **M11-T3b** Implement 127 and 221 with cross-language golden
   vectors and bounded decoder coverage (§6.3).
 - [ ] **M11-T3c** Define the typed operator command parser, readiness
   and development gates, and structured audit outcomes (§11.3).

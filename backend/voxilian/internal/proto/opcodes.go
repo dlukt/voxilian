@@ -9,9 +9,9 @@ package proto
 //
 //	C→S: Hello, Reauth, Move–RespawnAck (102–120),
 //	     CharacterListRequest, CharacterCreate,
-//	     CharacterDelete, EnterWorld, Ack, LeaveWorld
+//	     CharacterDelete, EnterWorld, Ack, LeaveWorld, AdminCommand
 //	S→C: Welcome, ReauthOK, Error, CellSnapshot–ShopList (203–220),
-//	     CharacterListResult, CharacterOp, WorldReady
+//	     CharacterListResult, CharacterOp, WorldReady, AdminResult
 const (
 	// C→S connect.
 	OpcodeHello  uint16 = 100
@@ -45,6 +45,7 @@ const (
 	OpcodeEnterWorld      uint16 = 124
 	OpcodeAck             uint16 = 125
 	OpcodeLeaveWorld      uint16 = 126
+	OpcodeAdminCommand    uint16 = 127
 
 	// S→C connect / character lifecycle.
 	OpcodeWelcome             uint16 = 200
@@ -68,4 +69,5 @@ const (
 	OpcodeChunkFragment       uint16 = 218
 	OpcodeWorldReady          uint16 = 219
 	OpcodeShopList            uint16 = 220
+	OpcodeAdminResult         uint16 = 221
 )

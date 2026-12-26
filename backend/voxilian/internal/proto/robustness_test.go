@@ -25,8 +25,45 @@ func encodeCanonicalPayload(t *testing.T, c goldenCase) []byte {
 	return p
 }
 
+func TestOperatorCommandBounds(t *testing.T) {
+	for _, tc := range []struct {
+		args []string
+		want error
+	}{{make([]string, 6), ErrArrayTooLong}, {[]string{strings.Repeat("x", 257)}, ErrStringTooLong}} {
+		e := NewEncoder()
+		AdminCommand{Args: tc.args}.Encode(e)
+		if !errors.Is(e.Err(), tc.want) {
+			t.Fatal(e.Err())
+		}
+	}
+	for _, tc := range []struct {
+		raw  []byte
+		want error
+	}{
+		{[]byte{6, 0}, ErrArrayTooLong},
+		{[]byte{1, 0, 2, 0, 1, 1}, ErrStringTooLong},
+		{[]byte{1, 0, 3, 0, 1, 0, 0xff}, ErrInvalidUTF8},
+		{[]byte{1, 0, 2, 0, 1, 0, 'a'}, ErrTruncated},
+	} {
+		if _, err := DecodeAdminCommand(NewDecoder(tc.raw)); !errors.Is(err, tc.want) {
+			t.Fatal(tc.raw, err)
+		}
+	}
+	// An argument may acquire fields without moving the next argument.
+	raw := []byte{2, 0, 4, 0, 1, 0, 'a', 255, 3, 0, 1, 0, 'b'}
+	got, err := DecodeAdminCommand(NewDecoder(raw))
+	if err != nil || !reflect.DeepEqual(got.Args, []string{"a", "b"}) {
+		t.Fatal(got, err)
+	}
+	m := AdminCommand{Args: []string{"x", "y", "z", "w", strings.Repeat("é", 128)}}
+	got, err = DecodeAdminCommand(NewDecoder(encodeTestPayload(t, m.Encode)))
+	if err != nil || !reflect.DeepEqual(m, got) {
+		t.Fatal(got, err)
+	}
+}
+
 func TestUnknownOpcodesPreserved(t *testing.T) {
-	for _, op := range []uint16{0, 127, 199, 221, math.MaxUint16} {
+	for _, op := range []uint16{0, 128, 199, 222, math.MaxUint16} {
 		h := Header{Opcode: op, MsgVersion: 3, Seq: 0xA1B2C3D4, Tick: math.MaxUint32}
 		payload := []byte{0x01, 0x02, 0x03}
 		frame, err := EncodeFrame(h, func(e *Encoder) error {
