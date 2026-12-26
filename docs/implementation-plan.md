@@ -1064,7 +1064,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   of Life through the existing reserved worker. Publish only once.
 - [x] **M9-T14d6iiiB** Verify the live spell against PostgreSQL,
   including repeat attempts and pending-death recovery.
-- [ ] **M9-T14d6iv** Settle a corpse claim and character image
+- [x] **M9-T14d6iv** Settle a corpse claim and character image
   together. Prove expiry, stale revisions and duplicate claim rollback.
 - [ ] **M9-T14d6v** Cast Animate through corpse settlement and test
   risen ally selection, deadlines, cleanup and neutral reversion.

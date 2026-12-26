@@ -77,3 +77,48 @@ func (e *Engine) finishPortalSpell(attempt portalAttemptState, success bool) {
 		e.finishRelease(a, attempt.cast, success)
 	}
 }
+
+// CorpseClaim is a frozen release-time predicate. It never uses an AOI
+// handle or the worker's later wall clock as a durable identity or age.
+type CorpseClaim struct {
+	ID, At      int64
+	Victim      CharacterID
+	RequireGood bool
+}
+
+func (e *Engine) beginCorpseChange(a *entity, c *pendingCast, after PlayerView) error {
+	body, ok := e.ground.objects[c.target]
+	if !ok || body.Kind != KindCorpse || e.deathRuntime.NowSeconds == nil || e.automaticChanges == nil || a.changeError() != nil || e.ground.claims[c.target] != 0 {
+		return ErrActionDenied
+	}
+	claim := CorpseClaim{ID: body.ID, Victim: body.Victim, At: e.deathRuntime.NowSeconds(), RequireGood: c.spell.Effect == "defile"}
+	if claim.At < 0 || claim.At >= body.ExpiresAt || claim.RequireGood && !body.WasGood || !claim.RequireGood && c.spell.Effect != "animate" {
+		return ErrActionDenied
+	}
+	op, err := e.nextOperation()
+	if err != nil {
+		return err
+	}
+	proposal, err := a.holdChange(after, a.stomachAnchorTick, nil)
+	if err != nil {
+		return err
+	}
+	proposal.Corpse = claim
+	e.ground.claims[c.target] = op
+	if !e.automaticChanges(proposal) {
+		delete(e.ground.claims, c.target)
+		_, _ = e.FinishPlayerChange(proposal.Token, ChangeAborted)
+		return ErrPlayerBusy
+	}
+	a.change.release = c
+	a.change.corpse = c.target
+	return nil
+}
+
+func (e *Engine) finishCorpseChange(id EntityID, outcome ChangeOutcome) {
+	delete(e.ground.claims, id)
+	// Withhold an ambiguous handle until an authoritative reload.
+	if outcome != ChangeAborted {
+		e.removeGround(id)
+	}
+}

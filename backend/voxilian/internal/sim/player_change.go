@@ -64,12 +64,14 @@ type StackDebit struct {
 }
 
 type PlayerChange struct {
+	Corpse CorpseClaim
 	Token  ChangeToken
 	After  PlayerView
 	Debits []StackDebit
 }
 
 type heldChange struct {
+	corpse        EntityID
 	clearForget   bool
 	release       *pendingCast
 	shot          *pendingShot
@@ -182,6 +184,9 @@ func (e *Engine) FinishPlayerChange(token ChangeToken, outcome ChangeOutcome) (P
 	held := ent.change
 	if held == nil || held.transfer != 0 || held.service != nil || held.token != token {
 		return PlayerView{}, ErrStaleChange
+	}
+	if held.corpse != 0 && (outcome == ChangeCommitted || outcome == ChangeAborted || outcome == ChangeUncertain) {
+		e.finishCorpseChange(held.corpse, outcome)
 	}
 	var changed bool
 	switch outcome {

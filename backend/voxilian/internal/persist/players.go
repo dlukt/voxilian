@@ -316,6 +316,17 @@ func (p *Players) consume(ctx context.Context, c sim.PlayerChange) error {
 			return nil, sim.ErrInvalidCriticalSet
 		}
 		snap.ExpectedRevision = expected[0].Revision
+		if body := c.Corpse; body.ID != 0 {
+			if len(c.Debits) != 0 {
+				return nil, sim.ErrInvalidCriticalSet
+			}
+			rev, err := p.store.CommitCorpseSpell(ctx, snap, store.CorpseClaim{ID: body.ID, VictimID: int64(body.Victim), RequireGood: body.RequireGood, AsOf: time.Unix(body.At, 0)})
+			if err != nil {
+				return nil, mapStale("commit corpse spell", err)
+			}
+			expected[0].Revision = rev
+			return expected, nil
+		}
 		if len(c.Debits) == 0 {
 			rev, err := p.store.SaveCharacterSnapshot(ctx, snap)
 			if err != nil {

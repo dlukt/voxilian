@@ -107,3 +107,45 @@ func TestCorpseSpellRechecksTarget(t *testing.T) {
 		t.Fatal("expired corpse", r)
 	}
 }
+
+func TestCorpseClaimOnlyConsumedOnConfirmation(t *testing.T) {
+	for _, outcome := range []ChangeOutcome{ChangeCommitted, ChangeAborted, ChangeUncertain} {
+		var proposal PlayerChange
+		e, a, b := spellPair(t, EngineDeps{DeathRuntime: DeathRuntime{NowSeconds: func() int64 { return 100 }}, AutomaticChanges: func(c PlayerChange) bool { proposal = c; return true }})
+		id := playerBody(t, e, 3, true)
+		p, _ := e.registry.lookup(a)
+		q, _ := e.registry.lookup(b)
+		c := &pendingCast{spell: corpseSpell("defile", 49), target: id, power: 25}
+		after := p.view()
+		after.Durable.Karma = -50
+		if err := e.beginCorpseChange(p, c, after); err != nil {
+			t.Fatal(err)
+		}
+		if proposal.Corpse.ID != 500 || proposal.Corpse.Victim != 3 || proposal.Corpse.At != 100 || !proposal.Corpse.RequireGood || p.durable.Karma == -50 || len(e.ground.objects) != 1 {
+			t.Fatal(proposal)
+		}
+		if err := e.beginCorpseChange(q, c, q.view()); err == nil {
+			t.Fatal("second simultaneous claim")
+		}
+		_, err := e.FinishPlayerChange(proposal.Token, outcome)
+		if (err != nil) != (outcome == ChangeUncertain) || len(e.ground.claims) != 0 {
+			t.Fatal(err, e.ground.claims)
+		}
+		if _, ok := e.GroundObject(id); ok != (outcome == ChangeAborted) {
+			t.Fatal(outcome, ok)
+		}
+		if (p.durable.Karma == -50) != (outcome == ChangeCommitted) || p.recoveryRequired != (outcome == ChangeUncertain) {
+			t.Fatal(p.durable.Karma, p.recoveryRequired)
+		}
+	}
+}
+
+func TestCorpseQueueRejectionReturnsClaim(t *testing.T) {
+	e, a, _ := spellPair(t, EngineDeps{DeathRuntime: DeathRuntime{NowSeconds: func() int64 { return 100 }}, AutomaticChanges: func(PlayerChange) bool { return false }})
+	id := playerBody(t, e, 3, true)
+	p, _ := e.registry.lookup(a)
+	c := &pendingCast{spell: corpseSpell("defile", 49), target: id}
+	if err := e.beginCorpseChange(p, c, p.view()); err == nil || p.change != nil || len(e.ground.claims) != 0 || len(e.ground.objects) != 1 {
+		t.Fatal(err, p.change, e.ground)
+	}
+}
