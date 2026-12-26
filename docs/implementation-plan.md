@@ -1,4 +1,4 @@
-# Voxilian Backend — Implementation Plan (v1.130)
+# Voxilian Backend — Implementation Plan (v1.131)
 
 > Source of truth for WHAT: `docs/backend-spec.md` (v0.4.67).
 > This file is the WHAT-ORDER + WHO-DOES-IT tracker.
@@ -1396,7 +1396,13 @@ Exit: E2E login → WS → world against configured realm using a headless test 
 - [x] **R2g2b** Compose the release world, presence, fanout, simulation,
   Saver, content and persistence workers. Install population and
   durable ground before ticks. Exercise real PG18 recovery in both modes.
-- [ ] **R2g3** Connect actor-specific failures, readiness and fatal worker
+- [ ] **R2g3a** Surface uncertain synchronous and automatic changes
+  exactly once. Connect bounded outcomes for player writes, transfers,
+  periodic checkpoints, operator saves, retirement and release.
+- [ ] **R2g3b** Report terminal executor outcomes once through drain.
+  Distinguish proven, aborted and unproven work for death, penalty,
+  Portal of Life and mob kills.
+- [ ] **R2g3c** Connect actor-specific failures, readiness and fatal worker
   failures to session and service supervision. Verify durable callbacks,
   bounded metrics, precise disconnects and no owner-thread I/O.
 - [ ] **R2h** Compose the authenticated game edge, admin and all gameplay
