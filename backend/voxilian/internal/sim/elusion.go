@@ -22,7 +22,7 @@ func (e *Engine) notify(id EntityID, text string) {
 
 func (e *Engine) answerSpell(a *entity, text string) bool {
 	c := a.trance
-	if c != nil && c.spell.Effect == "illusionary_form" {
+	if c != nil && c.spell.formSpell() {
 		e.steerForm(a, c, text)
 		return true
 	}

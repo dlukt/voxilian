@@ -49,8 +49,8 @@ func (e *Engine) spellTarget(a, b *entity, s SpellProfile, power int) (TargetRes
 		if s.Target != "self" || !s.Harmful || e.notice == nil {
 			return TargetResolution{}, ErrActionDenied
 		}
-	case "illusionary_form":
-		if s.Harmful || s.Target != "self" || a.condition("illusionary_form", e.CurrentTick()) != nil || e.formTotal(power, false) == 0 {
+	case "illusionary_form", "morph":
+		if s.Harmful || s.Target != "self" || a.condition("morph", e.CurrentTick()) != nil || s.Effect == "illusionary_form" && a.condition("illusionary_form", e.CurrentTick()) != nil || e.formTotal(power, s.Effect == "morph") == 0 {
 			return TargetResolution{}, ErrActionDenied
 		}
 	case "denial":

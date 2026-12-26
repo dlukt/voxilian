@@ -86,9 +86,14 @@ func (e *Engine) castForm(a *entity, c *pendingCast) error {
 	if m == nil {
 		return ErrActionDenied
 	}
+	if c.spell.Effect == "morph" {
+		return e.applyMorph(a, c, m)
+	}
 	if err := e.variableEnchantment(a, a, c, (90+2*c.power)*1000, int(m.ID)); err != nil {
 		return err
 	}
 	e.notify(a.id, "You take the form of "+m.Key+".")
 	return nil
 }
+
+func (s SpellProfile) formSpell() bool { return s.Effect == "illusionary_form" || s.Effect == "morph" }

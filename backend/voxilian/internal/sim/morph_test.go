@@ -93,3 +93,35 @@ func TestMorphCombatSuppressesGearAndChangesMelee(t *testing.T) {
 		t.Fatal(l, err)
 	}
 }
+
+func TestMorphReplacesOnlyTheDisguise(t *testing.T) {
+	s, f := formProfile("morph", 104), formProfile("illusionary_form", 77)
+	s.Duration = 3
+	f.CastMS = 0
+	e, a, b := spellPair(t, EngineDeps{}, s, f)
+	if err := e.InstallPopulation([]MobProfile{formBeast(7, "rat", 10)}); err != nil {
+		t.Fatal(err)
+	}
+	p, _ := e.registry.lookup(a)
+	q, _ := e.registry.lookup(b)
+	payNow(t, e, a, a, f.ID)
+	steps(t, e, 40)
+	startForm(t, e, a, s.ID)
+	if !e.answerSpell(p, "Rat") || p.trance != nil {
+		t.Fatal("failed steering")
+	}
+	if p.conditions["illusionary_form"] != nil || p.vitals.MaxHP != 28 {
+		t.Fatal(p.conditions, p.vitals)
+	}
+	if v := q.look(40).Project(p.look(40), KindPlayer); v != (VisualState{Flags: 128, Proto: 7, Kind: KindHostile}) {
+		t.Fatal(v)
+	}
+	steps(t, e, 40)
+	if _, err := e.BeginCast(a, a, f.ID); err == nil {
+		t.Fatal("replaced active morph")
+	}
+	steps(t, e, 20)
+	if p.vitals.MaxHP != 40 || p.morph(100) != nil || p.look(100).Override != (VisualState{}) {
+		t.Fatal(p.vitals, p.look(100))
+	}
+}

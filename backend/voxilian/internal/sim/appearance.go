@@ -34,6 +34,9 @@ func (p *entity) look(tick uint32) Appearance {
 		return v
 	}
 	v.Hidden = p.condition("invisibility", tick) != nil || p.condition("fade", tick) != nil
+	if m := p.morph(tick); m != nil {
+		v.Override = VisualState{Flags: drawMorph, Proto: m.ID, Kind: KindHostile}
+	}
 	if f := p.condition("illusionary_form", tick); f != nil {
 		v.Override = VisualState{Flags: drawDisguise, Proto: uint16(f.amount), Kind: KindHostile}
 	}

@@ -84,3 +84,31 @@ func TestViewerSpecificAppearance(t *testing.T) {
 		t.Fatal("stale cue")
 	}
 }
+
+func TestOverrideClearsOnTheOriginalHandle(t *testing.T) {
+	f := newFanoutFixture(t, 20)
+	sid := f.addSession(DefaultOutboundPolicy())
+	f.activate(sid, 1, 1, world.CellCoord{})
+	f.source.put(EntityPresentation{EntityID: 1, Kind: sim.KindPlayer})
+	f.source.put(EntityPresentation{EntityID: 8, Kind: sim.KindPlayer, Appearance: sim.Appearance{Override: sim.VisualState{Flags: 128, Proto: 1001, Kind: sim.KindHostile}}})
+	f.bootstrap(sid)
+	h, ok, err := f.presence.VisibleHandle(sid, 8)
+	if err != nil || !ok {
+		t.Fatal(err)
+	}
+	prior, _ := f.source.Entity(8)
+	f.fanout.changeVisual(sid, 8, prior.Appearance.Override, sim.VisualState{})
+	calls := callsFor(f.prods[sid], proto.OpcodeStat)
+	if len(calls) != 6 {
+		t.Fatal(calls)
+	}
+	for i, want := range []int32{128, 1001, 2, 0, 0, 0} {
+		msg, err := proto.DecodeStat(proto.NewDecoder(calls[i].payload))
+		if err != nil || msg.Entity != uint32(h) || msg.Stat.StatID != uint8(14+i%3) || msg.Stat.Value != want {
+			t.Fatal(msg, err, want)
+		}
+	}
+	if got, ok := f.presence.ResolveHandle(sid, h); !ok || got != 8 {
+		t.Fatal("lost original handle")
+	}
+}

@@ -1033,7 +1033,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   remove temporary gains from saves and death captures.
 - [x] **M9-T14d4ivB** Use the chosen template for physical combat
   and suppress incompatible gear and equipment changes.
-- [ ] **M9-T14d4ivC** Enable Morph and verify its presentation,
+- [x] **M9-T14d4ivC** Enable Morph and verify its presentation,
   equipment recovery and clearing of overrides over the wire.
 - [ ] **M9-T14d4v** Support multi-drop transfer receipts including
   ground revisions and rejection of missing receipts. Verify in PG.
