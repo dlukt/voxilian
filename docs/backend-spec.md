@@ -1,4 +1,4 @@
-# Voxilian Backend SPEC (v0.4.69)
+# Voxilian Backend SPEC (v0.4.70)
 
 > Living backend contract. See [the implementation plan](implementation-plan.md)
 > for verified work, dependencies and release gates. Requirements describe
@@ -15675,6 +15675,18 @@ a fenced attempt. Do not retry the transaction or undo the caster's
 committed charge. Re-entry recovers the actual pending-death row.
 This is the live-service response to §9.5.1k's unresolved case.
 
+At the shutdown cutoff reject new WebSocket upgrades with HTTP 503.
+Finish upgrades, frame handling and disconnect cleanup already admitted.
+Keep idle transports open for the final flush. Ignore subsequent client
+intents. No wait for another client message or close handshake may delay
+retirement. Stop the heartbeat and sweep loops. For a raw disconnect
+after the cutoff, the shutdown pass takes over §7.4.7 cleanup. Enumerate
+all remaining sessions including previously failed exits. Retry retained
+bindings under their account guards within the same process deadline.
+After retirement explicitly close and join upgraded connections and
+their writers. On deadline, interrupt transports and pending handlers,
+report failure and never treat an unfinished retirement as a save.
+
 A graceful join runs before executor cancellation. Closing admission
 rejects new reservations and direct submissions. Previously issued
 reservations can still prepare, activate or cancel. An empty queue
@@ -16045,6 +16057,7 @@ give SUB SLOT PROTO QTY
 
 ## 14. Version history
 
+- v0.4.70 — specify WebSocket admission and disconnect ownership while draining.
 - v0.4.69 — preserve the final stationary movement anchor across throttled ticks.
 - v0.4.68 — require evidence of repeat abuse before a movement sanction.
 - v0.4.67 — specify cancellation precedence for queued and writing movement on one handle.
