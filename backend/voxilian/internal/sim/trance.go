@@ -158,6 +158,8 @@ func (e *Engine) resolvePaidSpell(a, b *entity, c *pendingCast) error {
 		return e.enchant(a, b, c, spec.ms, spec.amount)
 	}
 	switch s.Effect {
+	case "create_weapon", "spiritual_hammer":
+		return e.createWeapon(a, c)
 	case "create_food":
 		return e.createFood(a, c)
 	case "seduce":

@@ -1084,7 +1084,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   expired gear through the critical direct-inventory path.
 - [x] **M9-T14e2iii** Enforce direct possession and ownership rules
   across movement, services, trades, death and Feign Death.
-- [ ] **M9-T14e2iv** Resolve Create Weapon and Spiritual Hammer,
+- [x] **M9-T14e2iv** Resolve Create Weapon and Spiritual Hammer,
   including durability, attack bonus and confirmed expiry.
 - [ ] **M9-T14e2v** Verify seeded creation, consumption and weapon
   expiry with the running owner and PostgreSQL.

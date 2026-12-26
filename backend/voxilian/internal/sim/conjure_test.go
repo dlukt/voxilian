@@ -70,3 +70,53 @@ func TestCreateFoodUnavailableOrFull(t *testing.T) {
 		t.Fatal(attempts, p.change)
 	}
 }
+
+func TestWeaponCreationBands(t *testing.T) {
+	for _, tc := range []struct {
+		draw int
+		want int32
+	}{{0, 1}, {19, 1}, {20, 2004}, {29, 2004}, {30, 2002}, {44, 2002}, {45, 2001}, {59, 2001}, {60, 2003}, {74, 2003}, {75, 2005}, {94, 2005}, {95, 2006}, {99, 2006}} {
+		if got := weaponTemplate(tc.draw); got != tc.want {
+			t.Fatal(tc, got)
+		}
+	}
+}
+func TestCreateWeaponAndSpiritualHammer(t *testing.T) {
+	for _, tc := range []struct {
+		key            string
+		id             uint16
+		proto, hits    int32
+		minutes, bonus int
+	}{{"create_weapon", 56, 1, 177, 84, 0}, {"spiritual_hammer", 100, 2010, 250, 31, 63}} {
+		var tr Transfer
+		s := restoreProfile(tc.key, tc.id)
+		s.Target = "self"
+		e, a, _ := spellPair(t, EngineDeps{AutomaticTransfers: func(r Transfer) bool { tr = r; return true }, Equipment: func(int32) (Equipment, bool) { gear, _ := testEquipment(1); gear.InitialHits = 250; return gear, true }}, s)
+		if _, err := e.BeginCast(a, a, s.ID); err == nil {
+			t.Fatal("missing server clock")
+		}
+		steps(t, e, 40)
+		e.deathRuntime.NowSeconds = func() int64 { return 100 }
+		payNow(t, e, a, a, s.ID)
+		if len(tr.Moves) != 1 {
+			t.Fatal(tr)
+		}
+		it := tr.Moves[0].Item
+		if it.ProtoID != tc.proto || it.Hits != tc.hits || it.madeUntil() != 100+int64(tc.minutes)*60 {
+			t.Fatal(it, string(it.Enchants))
+		}
+		if err := e.FinishTransfer(TransferReceipt{ID: tr.ID, Created: []int64{999}}, ChangeCommitted); err != nil {
+			t.Fatal(err)
+		}
+		equip, err := e.BeginItemAction(ItemAction{Actor: a, Kind: EquipItem, Item: 999})
+		if err != nil || e.FinishTransfer(TransferReceipt{ID: equip.ID}, ChangeCommitted) != nil {
+			t.Fatal(err)
+		}
+		p, _ := e.registry.lookup(a)
+		l, err := e.loadout(p)
+		base, _ := WeaponHitModifier(WeaponBludgeon, WeaponQualityNormal, 0)
+		if err != nil || !l.armed || l.hitMod != base+tc.bonus {
+			t.Fatal(l, err)
+		}
+	}
+}
