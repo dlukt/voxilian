@@ -106,6 +106,7 @@ type EngineDeps struct {
 // background ticker. The owner explicitly drives simulation with Run
 // (production) or Step (tests); both execute the SAME step core.
 type Engine struct {
+	hunts            []*hunt
 	lastMurderer     CharacterID
 	rifts            riftNetwork
 	rituals          map[EntityID]*ritual
@@ -352,6 +353,9 @@ func (e *Engine) Step() {
 		e.stepWalls(tick)
 	}
 	e.stepTrades()
+	if len(e.hunts) > 0 {
+		e.stepHunts()
+	}
 }
 
 // stepEntity runs one entity's movement phase and reports its

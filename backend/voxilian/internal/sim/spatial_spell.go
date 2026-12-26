@@ -45,6 +45,10 @@ func (e *Engine) spellTarget(a, b *entity, s SpellProfile, power int) (TargetRes
 	}
 	var unlawful bool
 	switch s.Effect {
+	case "hunt":
+		if s.Target != "self" || !s.Harmful || e.notice == nil {
+			return TargetResolution{}, ErrActionDenied
+		}
 	case "seance":
 		if s.Harmful || s.Target != "room" || e.murderer() == nil || e.notice == nil {
 			return TargetResolution{}, ErrActionDenied

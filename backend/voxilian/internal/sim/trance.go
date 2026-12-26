@@ -105,6 +105,10 @@ func (e *Engine) stepTrance(a *entity, tick uint32) {
 		e.breakTrance(a)
 		return
 	}
+	if c.spell.Effect == "hunt" && c.choice == nil && e.rituals[e.prismFor(a, c.spell)] == nil {
+		e.prompt(a, c, "Speak the name of the player to hunt.", nil, 10)
+		return
+	}
 	a.trance = nil
 	if c.spell.Harmful && !c.spell.selfCast() && e.bossCounter(a, b, c.spell.School) {
 		e.combatEffect(EffectInterrupted, a.id, a, c.spell.ID, 0)

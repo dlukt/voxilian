@@ -12,6 +12,7 @@ const prismReach = 8
 const prismSides = 3
 
 type ritual struct {
+	target  EntityID
 	prism   EntityID
 	claim   OpID
 	spell   SpellProfile
@@ -56,7 +57,7 @@ func (e *Engine) prismFor(p *entity, s SpellProfile) EntityID {
 			}
 			r := e.rituals[id]
 			if r != nil {
-				if r.spell.ID != s.ID || len(r.members) >= prismSides || e.ground.claims[id] != r.claim {
+				if r.target == p.id || r.spell.ID != s.ID || len(r.members) >= prismSides || e.ground.claims[id] != r.claim {
 					continue
 				}
 			} else if e.ground.claims[id] != 0 {
@@ -83,6 +84,18 @@ func (e *Engine) joinRitual(p *entity, c *pendingCast) error {
 			return err
 		}
 		r = &ritual{prism: id, claim: claim, spell: c.spell}
+	}
+	if c.spell.Effect == "hunt" {
+		if c.choice != nil {
+			target := e.namedPlayer(c.choice.answer)
+			if target == nil || target == p || r.target != 0 && r.target != target.id {
+				return ErrActionDenied
+			}
+			r.target = target.id
+		}
+		if r.target == p.id || e.quarry(r.target) == nil {
+			return ErrActionDenied
+		}
 	}
 	a, err := e.startChannel(p, c)
 	if err != nil {
@@ -117,6 +130,9 @@ func (e *Engine) leaveRitual(a *areaSpell) {
 
 func (e *Engine) ritualContact(a *areaSpell, p *entity) bool {
 	r := a.ritual
+	if r.spell.Effect == "hunt" && e.quarry(r.target) == nil {
+		return false
+	}
 	item, ok := e.ground.objects[r.prism]
 	d := distanceSquared(item.Position, p.position)
 	return ok && e.ground.claims[r.prism] == r.claim && d <= prismReach*prismReach && e.collision.VolumeFlagsAt(item.Position)&world.NoMagic == 0 && e.clearSight(p.position, item.Position, d)
@@ -155,6 +171,8 @@ func (e *Engine) stepRituals() {
 
 func (e *Engine) resolveRitual(r *ritual, players []*entity) error {
 	switch r.spell.Effect {
+	case "hunt":
+		return e.beginHunt(r.target, players)
 	case "shadow_rift":
 		return e.openRift(e.ground.objects[r.prism], players)
 	}
