@@ -10,6 +10,8 @@ func (s SpellProfile) Executable() bool {
 		return true
 	}
 	switch s.Effect {
+	case "bait", "holy_symbol":
+		return true
 	case "mana_bomb":
 		return true
 	case "heat", "sandstorm":
@@ -67,7 +69,7 @@ func KnownSpellEffect(effect string) bool {
 	}
 	switch effect {
 	case "animate", "anonymity", "apparition", "artifice",
-		"bait", "blood_inheritance", "bond", "bramble_wall",
+		"blood_inheritance", "bond", "bramble_wall",
 		"brittle", "civility", "cloak", "conciliation", "create_food", "create_weapon",
 		"crystalize_mana", "curse_weapon",
 		"defile", "denial", "detect_evil", "detect_good",
@@ -75,7 +77,7 @@ func KnownSpellEffect(effect string) bool {
 		"eavesdrop", "elusion", "enchant_weapon", "evil_twin", "fade",
 		"feign_death", "final_rites", "fog", "foresight",
 		"glow",
-		"holy_symbol", "holy_weapon", "hunt", "identify", "illusionary_form",
+		"holy_weapon", "hunt", "identify", "illusionary_form",
 		"invisibility",
 
 		"mend", "morph",

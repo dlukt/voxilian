@@ -129,6 +129,8 @@ func (e *Engine) resolvePaidSpell(a, b *entity, c *pendingCast) error {
 		return e.enchant(a, b, c, spec.ms, spec.amount)
 	}
 	switch s.Effect {
+	case "bait", "holy_symbol":
+		return e.influenceMonsters(a, c)
 	case "mana_bomb":
 		return e.manaBomb(a, c)
 	case "flash":

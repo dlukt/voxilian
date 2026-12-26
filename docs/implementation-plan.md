@@ -972,7 +972,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   Fog is a wall (T14c8). Glow is equipment (T14e).
 - [x] **M9-T14c7i** Implement Mana Bomb for learned and monster
   casts. Check effective radius, mana loss and monster suppression.
-- [ ] **M9-T14c7ii** Implement Bait and Holy Symbol with targeted
+- [x] **M9-T14c7ii** Implement Bait and Holy Symbol with targeted
   fear, stable rolls, movement and expiry.
 - [ ] **M9-T14c7iii** Add validated mana-node identities, world
   entities and durable meld bonuses without overwriting advancement.

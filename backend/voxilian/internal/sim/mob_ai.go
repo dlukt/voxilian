@@ -21,6 +21,8 @@ const (
 )
 
 type mobBrain struct {
+	fearOf                         EntityID
+	fearUntil                      uint64
 	activity                       MobActivity
 	target                         EntityID
 	chaseDue, wanderDue, attackDue uint32
@@ -124,6 +126,9 @@ func away(a, b world.Vec3) world.Vec3 {
 }
 
 func (e *Engine) combatGoal(p, b *entity) (MobActivity, world.Vec3) {
+	if e.afraidOf(p.mob, b) {
+		return MobFleeing, away(p.position, b.position)
+	}
 	m := p.mob
 	flags := m.slot.profile.Flags
 	if m.hp*4 <= m.maxHP {
