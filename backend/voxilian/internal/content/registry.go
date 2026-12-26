@@ -125,6 +125,15 @@ func equalPayload(db string, source json.RawMessage) bool {
 	return x.Decode(&a) == nil && y.Decode(&b) == nil && reflect.DeepEqual(a, b)
 }
 
+// VerifyDeployment is the read-only serve preflight. Only load registry
+// rows once the migration history matches the running binary.
+func (c *Catalog) VerifyDeployment(ctx context.Context, st *store.PGStore) error {
+	if err := st.VerifySchema(ctx); err != nil {
+		return err
+	}
+	return c.Verify(ctx, st)
+}
+
 // Verify allows old IDs to remain in the database for persisted objects.
 // Never expose anything absent from the current manifest for new grants.
 func (c *Catalog) Verify(ctx context.Context, st *store.PGStore) error {

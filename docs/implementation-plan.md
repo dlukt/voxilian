@@ -1343,7 +1343,7 @@ Exit: E2E login → WS → world against configured realm using a headless test 
   and operator saves, quiescence, logout and re-entry as one path.
 - [x] **R2a** Add explicit service configuration. Test precedence, trust
   inputs, worker IDs, bounds, admin opt-in and offline CLI behavior.
-- [ ] **R2b** Verify the exact applied schema against the embedded migration
+- [x] **R2b** Verify the exact applied schema against the embedded migration
   set without writing. Reject missing, future, gapped and rolled-back
   migrations on PG18. Check the content manifest before admission.
 - [ ] **R2c** Build the service bootstrap and rollback path using real

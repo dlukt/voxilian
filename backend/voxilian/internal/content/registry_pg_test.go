@@ -20,9 +20,6 @@ func TestRegistryRoundTripAndCreationPG(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer migrations.Close()
-	if err := migrations.Up(ctx); err != nil {
-		t.Fatal(err)
-	}
 	st, err := store.Open(ctx, pg.DSN, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -32,7 +29,13 @@ func TestRegistryRoundTripAndCreationPG(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := source.Verify(ctx, st); err == nil {
+	if err := source.VerifyDeployment(ctx, st); !errors.Is(err, store.ErrIncompatibleSchema) {
+		t.Fatal("expected a schema error before reading content", err)
+	}
+	if err := migrations.Up(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if err := source.VerifyDeployment(ctx, st); err == nil || errors.Is(err, store.ErrIncompatibleSchema) {
 		t.Fatal("empty DB accepted")
 	}
 	for range 2 {
@@ -40,7 +43,7 @@ func TestRegistryRoundTripAndCreationPG(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if err := source.Verify(ctx, st); err != nil {
+	if err := source.VerifyDeployment(ctx, st); err != nil {
 		t.Fatal(err)
 	}
 	svc, err := character.NewService(source, source.NamePolicy(), st)
@@ -67,7 +70,7 @@ func TestRegistryRoundTripAndCreationPG(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := bad.Verify(ctx, st); err == nil {
+	if err := bad.VerifyDeployment(ctx, st); err == nil {
 		t.Fatal("listing drift undetected")
 	}
 	if err := bad.Seed(ctx, st, false); !errors.Is(err, store.ErrCatalogVersionConflict) {
