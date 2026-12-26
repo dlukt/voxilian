@@ -28,7 +28,7 @@ func (p *entity) instrument() int {
 
 func (s SpellProfile) song() bool {
 	switch s.Effect {
-	case "invigorate", "restorate", "rejuvenate":
+	case "mirth", "melancholy", "invigorate", "restorate", "rejuvenate":
 		return true
 	}
 	return false
@@ -82,6 +82,7 @@ func (e *Engine) performSong(p *entity, c *pendingCast) error {
 			e.endArea(old)
 		}
 	}
+	e.welcomeListeners(p, song)
 	return nil
 }
 

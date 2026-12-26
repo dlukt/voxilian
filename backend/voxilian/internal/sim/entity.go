@@ -79,6 +79,7 @@ type entity struct {
 	killCredits   []KillCredit
 	contributors  []creditRecipient
 
+	listener   songListener
 	conditions map[string]*timedSpell
 	hold       *timedSpell
 	touch      *timedSpell

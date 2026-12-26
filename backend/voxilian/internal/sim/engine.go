@@ -304,6 +304,9 @@ func (e *Engine) Step() {
 			// below still continues at the unchanged position
 			// (spec §9.5.1f). AwaitingRespawn players keep the
 			// normal internal health/mana runtime.
+			if ent.lifeState == PlayerLifeAlive && (ent.listener.area != nil || len(e.areas.cells[ent.cell]) > 0) {
+				e.updateListener(ent)
+			}
 			e.stepPlayerVitalsRuntime(ent, tick)
 			e.stepSpellEffects(ent, tick)
 			if ent.trance != nil {

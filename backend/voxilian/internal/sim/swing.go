@@ -129,6 +129,13 @@ func (e *Engine) resolveSwing(source, target EntityID, paid *pendingShot) (Swing
 	if eagle != nil {
 		hitMod += eagle.amount
 	}
+	if !attack.weapon.Ranged || paid != nil || a.touch != nil {
+		e.updateListener(a)
+	}
+	mood := e.moodBoost(a, b)
+	if mood {
+		hitMod += 100
+	}
 	result.Offense, err = PlayerOffense(PlayerOffenseInput{Stroke: strokePower, Proficiency: profPower, Aim: a.combat.Aim, BaseMaxHP: a.vitals.BaseMaxHP, WeaponHitMod: hitMod, ExtraMods: a.battleOffense(e.CurrentTick())})
 	if err != nil {
 		return result, err
@@ -198,6 +205,13 @@ func (e *Engine) resolveSwing(source, target EntityID, paid *pendingShot) (Swing
 	}
 	if result.Raw, err = e.battleDamage(a, result.Raw); err != nil {
 		return result, err
+	}
+	if mood {
+		bonus, err := rollBounded(e.rng, 1, 5)
+		if err != nil {
+			return result, err
+		}
+		result.Raw += bonus
 	}
 	if b.mob != nil {
 		result.Damage, err = b.mob.mitigate(result.Raw, sig)

@@ -933,7 +933,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   and wire Invigorate, Restorate and Rejuvenate to timer creation.
 - [x] **M9-T14c2b2** Respect the equipped Jala necklace when
   processing damage, movement and physical attack interruptions.
-- [ ] **M9-T14c3i** Roll entry to Mirth and Melancholy and
+- [x] **M9-T14c3i** Roll entry to Mirth and Melancholy and
   resolve alignment-specific attacks from the current performance.
 - [ ] **M9-T14c3ii** Apply Mana Convergence and Warp Time to
   player casts, including ongoing trance and replacement.
