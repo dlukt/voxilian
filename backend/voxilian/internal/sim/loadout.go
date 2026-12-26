@@ -17,6 +17,7 @@ const (
 // Equipment is resolved from the immutable, verified prototype registry.
 // Instance bonuses are read from the owner's actual equipped item.
 type Equipment struct {
+	ReagentRing                  bool
 	Kind                         EquipmentKind
 	Slot                         string
 	Family                       WeaponFamily
@@ -35,6 +36,7 @@ type bonuses struct {
 	Damage int `json:"damage"`
 }
 type loadout struct {
+	ringID                                     int64
 	armed, shield                              bool
 	weapon                                     Equipment
 	hitMod, damageBonus, shieldBonus, spellMod int
@@ -54,7 +56,7 @@ func (e *Engine) loadout(p *entity) (loadout, error) {
 	seen := make(map[string]bool, len(worn))
 	var shield DefenseModifier
 	for _, item := range worn {
-		if e.equipment == nil || seen[item.Slot] || item.Qty != 1 {
+		if e.equipment == nil || seen[item.Slot] || item.Qty < 1 {
 			return loadout{}, ErrActionDenied
 		}
 		gear, ok := e.equipment(item.ProtoID)
@@ -62,6 +64,11 @@ func (e *Engine) loadout(p *entity) (loadout, error) {
 			return loadout{}, ErrActionDenied
 		}
 		seen[item.Slot] = true
+		if gear.ReagentRing && gear.Slot == "ring" {
+			result.ringID = item.ID
+		} else if item.Qty != 1 {
+			return loadout{}, ErrActionDenied
+		}
 		switch gear.Kind {
 		case EquipWeapon:
 			if result.armed {

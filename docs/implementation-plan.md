@@ -627,7 +627,7 @@ Exit: M59 combat/vitals/death playable against stub mobs; formulas golden-tested
   and owner range, sight and legality checks (§9.7.1).
 - [x] **M5-T7a2** Immutable loadout, weapon and defense resolution,
   swing cooldown, charges and deterministic roll tests (§9.1–2).
-- [ ] **M5-T7b1** Typed spell resolution, targets, failure costs, reagent
+- [x] **M5-T7b1** Typed spell resolution, targets, failure costs, reagent
   selection and owner staging. Verify cost and rejection boundaries.
 - [ ] **M5-T7b1m** Spell and substitute mappings in the verified catalog.
 - [ ] **M5-T7b2a** Atomic spell payment, committed debits, disconnect

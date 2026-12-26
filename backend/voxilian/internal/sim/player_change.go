@@ -65,6 +65,7 @@ type PlayerChange struct {
 }
 
 type heldChange struct {
+	cast          *pendingCast
 	token         ChangeToken
 	after         PlayerView
 	stomachAnchor uint32

@@ -70,6 +70,9 @@ type EntitySnapshot struct {
 // owning tasks. Only the single sim writer mutates it: no per-entity
 // lock.
 type entity struct {
+	hasCast   bool
+	lastCast  uint32
+	trance    *pendingCast
 	hasSwung  bool
 	lastSwing uint32
 	id        EntityID
