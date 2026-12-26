@@ -63,8 +63,12 @@ independently buildable. Local commits do not imply release or deployment.
 - [x] **V8b** Remove the lost notification from the session takeover
   and leave fixtures. Bound waits and repeat the concurrent paths.
 
-- [ ] **V8c** Verify GitHub Actions on main through the publish gate.
+- [x] **V8c** Verify GitHub Actions on main through the publish gate.
   Check subsequent pushes for regressions during implementation.
+  [First green run](https://github.com/dlukt/voxilian/actions/runs/51987967444)
+  verified both upgrades, build, vet, format, tests, SQL generation and
+  image publication for `0fd6363`. V7 and V8a–b have additional focused
+  race checks and a full uncached race pass on `80925ba`.
 
 ## Working directory rule (binding)
 
