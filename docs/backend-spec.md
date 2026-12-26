@@ -1,4 +1,4 @@
-# Voxilian Backend SPEC (v0.4.56)
+# Voxilian Backend SPEC (v0.4.57)
 
 > Living backend contract. See [the implementation plan](implementation-plan.md)
 > for verified work, dependencies and release gates. Requirements describe
@@ -15618,6 +15618,46 @@ Use the player's own handle as the source for private 209 replies.
   (DML on game tables only); migrations run as owner (or a dedicated migrate
   role) via the one-shot migrate container.
 
+### 11.1 Keycloak contracts (M11-T1)
+
+Version the initial realm as
+`backend/voxilian/deploy/keycloak/voxilian-realm.json`. Ship no users,
+credentials, private signing keys, SMTP secrets or environment URLs.
+This bootstraps a new realm. Reconcile existing realms explicitly
+through their operators. Never overwrite an existing identity store
+during game server startup.
+
+Use realm `voxilian`, enabled public client `voxilian-game`, and
+resource client `voxilian-server` for the access-token audience.
+The resource client cannot initiate login. Issue signed RS256 access
+tokens with a 300 s lifetime. Enable only the standard authorization
+code flow for the public client, with S256 required. Disable password
+grants, implicit, service accounts and device grants. Use the Keycloak
+native redirect `http://127.0.0.1` with an ephemeral loopback port at
+authorization time and the identical redirect for exchange. No
+wildcard or remote redirect. Use `openid profile email offline_access`
+with offline access optional. Rotate refresh credentials on use.
+
+Only an explicit `voxilian-server` client role assignment of
+`vox-admin` grants operator authority. Read it from the verified
+access token's `resource_access.voxilian-server.roles`. An ordinary
+player still needs the API audience. Neither a realm role nor a
+different client's identically named role grants authority.
+
+The headless test client imports a disposable realm with generated
+test identities and credentials. It drives the browser form only
+inside that fixture, uses a fresh verifier, state and nonce for
+each attempt and validates the callback before exchange. Verify
+the signed ID token against trusted keys, issuer, game client
+audience, time and nonce. Keep all test tokens in memory. The game
+server receives access tokens only. These tests complement the
+separate Godot browser and credential-storage checks.
+
+See the [Keycloak native redirect rules](https://www.keycloak.org/securing-apps/oidc-layers),
+[Keycloak administration guide](https://www.keycloak.org/docs/latest/server_admin/index.html),
+[OAuth for native apps](https://www.rfc-editor.org/rfc/rfc8252.html)
+and [OpenID Connect Core](https://openid.net/specs/openid-connect-core-1_0.html).
+
 ## 12. Testing
 
 - Unit: formulas (hit/damage/regen/advancement/learn-points) with golden
@@ -15697,6 +15737,7 @@ Use the player's own handle as the source for private 209 replies.
 
 ## 14. Version history
 
+- v0.4.57 — specify the Keycloak realm, loopback client and test login contract.
 - v0.4.56 — clarify live cell introductions and movement ordering for streamed worlds.
 - v0.4.55 — specify staged entry, reliable world streaming, paced terrain and catch-up.
 - v0.4.54 — pin procedural terrain v1 and its cross-engine parity checks.

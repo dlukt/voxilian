@@ -1,6 +1,6 @@
-# Voxilian Backend — Implementation Plan (v1.118)
+# Voxilian Backend — Implementation Plan (v1.119)
 
-> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.56).
+> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.57).
 > This file is the WHAT-ORDER + WHO-DOES-IT tracker.
 > If implementation discovers the spec is wrong, change the SPEC first
 > (separate commit), then implement — never silently diverge.
@@ -1273,7 +1273,15 @@ Exit: both `classic` (starter region) and `procedural` (seeded) playable; portal
 
 Exit: E2E login → WS → world against configured realm using a headless test OAuth client; admin role enforced.
 
-- [ ] **M11-T1** Realm/client config as code (realm export JSON in repo `deploy/keycloak/`): public client, PKCE S256, loopback redirect, `openid profile email offline_access`, `vox-admin` client role, token TTLs (300 s, §13.4). Spec: §11, §13.4.
+- [ ] **M11-T1a** Check in a secret-free realm import and verify the
+  client, role, audience, scopes, grant and lifetime settings. Provide
+  local import instructions (§11.1, §13.4).
+- [ ] **M11-T1b** Start a disposable Keycloak with the checked-in
+  realm plus ephemeral test principals. Verify discovery, redirect,
+  S256 enforcement and disabled direct grants (§11.1).
+- [ ] **M11-T1c** Complete a browser-style login and refresh over
+  loopback in a headless client fixture. Check state, nonce, ID token,
+  access token, role isolation and offline access (§11.1, §13.4).
 - [ ] **M11-T2** Backend JWKS validation hardening (upgrades the M3-T2 immutable startup key set, does not create the first validator): background cache + TTL, key rotation, retry/backoff, stale-key behavior, `iss/aud` pinning, pre-auth per-IP rate limits, expired/misissued → `202 error{session_expired}`. Expanded adversarial tests (none-alg, wrong iss, expired, garbage). Spec: §11.
 - [ ] **M11-T3** Admin path: `vox-admin` claim → WS admin role + `voxilian admin` CLI parity (kick/ban/save-now/spawn/give-logged). Negative tests (non-admin rejected). Spec: §10, §11.
 - [ ] **M11 exit criteria met** (headless test OAuth client: login against dev Keycloak container → enter_world → reauth → expiry → grace → disconnect; Godot handshake tracked in client plan, not here).
