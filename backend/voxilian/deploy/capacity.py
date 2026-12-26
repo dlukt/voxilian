@@ -462,6 +462,29 @@ def check_inputs(root, build):
     )
 
 
+def cpu_list(spec):
+    ids = set()
+    end = -1
+    for part in spec.split(","):
+        require(re.fullmatch(r"[0-9]{1,5}(?:-[0-9]{1,5})?", part), "CPU list")
+        first, _, last = part.partition("-")
+        lo, hi = int(first), int(last or first)
+        require(end < lo <= hi, "overlapping or reversed CPU range")
+        ids.update(range(lo, hi + 1))
+        end = hi
+    return ids
+
+
+def check_cost(cost, seconds, previous_peak):
+    for k in ("CPUSeconds", "Cores", "Seconds"):
+        require(finite(cost[k]) and cost[k] > 0, "missing participant " + k)
+    require(cost["Seconds"] >= seconds, "participant measurement too short")
+    require(math.isclose(cost["Cores"], cost["CPUSeconds"] / cost["Seconds"]), "participant CPU rate")
+    peak = cost["MemoryPeak"]
+    require(count(peak) and peak > 0 and peak >= previous_peak, "participant peak reset")
+    return peak
+
+
 def check_identity(doc, revision):
     b = doc["Build"]
     require(
@@ -496,6 +519,13 @@ def check_identity(doc, revision):
         and limits["SwapBytes"] == 0,
         "game limits",
     )
+    if doc["Version"] >= 2:
+        online = cpu_list(host["OnlineCPUs"])
+        driver = cpu_list(host["DriverCPUs"])
+        require(driver <= online and set(cpus) <= online, "offline CPU")
+        require(len(driver) == host["LogicalCPUs"], "driver affinity size")
+    else:
+        require("OnlineCPUs" not in host and "DriverCPUs" not in host, "unexpected affinity on v1")
     db = doc["Database"]
     require(
         db["Version"].startswith("18.")
@@ -507,7 +537,10 @@ def check_identity(doc, revision):
 
 def validate(doc, revision=None):
     """Distinguish a reported failed trial from damaged or contradictory data."""
-    require(doc["Version"] == 1 and doc["Scenario"] == "mixed", "unknown report format")
+    require(
+        count(doc["Version"]) and doc["Version"] in (1, 2) and doc["Scenario"] == "mixed",
+        "unknown report format",
+    )
     p, problems = doc["Plan"], doc["Problems"]
     require(isinstance(problems, list) and all(type(s) is str and s for s in problems), "problem list")
     require(
@@ -535,6 +568,7 @@ def validate(doc, revision=None):
         return problems
     expected = []
     previous_peak = 0
+    outside_peaks = {"Driver": 0, "Postgres": 0}
     for name in ("Admission", "Warmup", "Measured"):
         stage = doc[name]
         expected.extend(check_window(stage, p, name.lower()))
@@ -546,6 +580,14 @@ def validate(doc, revision=None):
         start = begin
         require(stage["Usage"]["MemoryPeak"] >= previous_peak, "peak reset")
         previous_peak = stage["Usage"]["MemoryPeak"]
+        enclosed = stage["Usage"]["Seconds"]
+        for source, peak in outside_peaks.items():
+            if doc["Version"] == 1:
+                require(source not in stage, "unexpected participant on v1")
+                continue
+            cost = stage[source]
+            outside_peaks[source] = check_cost(cost, enclosed, peak)
+            enclosed = cost["Seconds"]
     check_audit(doc, p["Players"])
     require(sorted(problems) == sorted(expected), "health gates disagree with evidence")
     return problems
@@ -565,11 +607,14 @@ def summary(doc):
     ms = "/".join("overflow" if x is None else f"{1000 * x:g}" for x in bounds)
     save = percentile(w["Histograms"][SAVE], 99)
     lag = "unbounded" if save is None else f"<={save:g}s"
+    outside = ""
+    if doc["Version"] >= 2:
+        outside = f"driver {m['Driver']['Cores']:.2f} cores PG {m['Postgres']['Cores']:.2f} cores "
     return (
         f"{prefix} {'FAIL' if doc['Problems'] else 'PASS'} {w['Seconds']:.2f}s "
         f"entry p99 {entry:.0f}ms {w['TickHz']:.3f}Hz ({ticks['Count']} steps, "
         f"{w['Counters'][OVERRUN]} >=50ms) p50/95/99 bounds {ms}ms "
-        f"saver p99 {lag} {u['Cores']:.2f} cores peak {u['MemoryPeak'] / 2**20:.1f}MiB "
+        f"saver p99 {lag} game {u['Cores']:.2f} cores peak {u['MemoryPeak'] / 2**20:.1f}MiB {outside}"
         f"entity {w['Out']['EntityBytesPerSecond'] / 1e6:.2f}MB/s "
         f"{doc['Audit']['Ledger']} ledger rows {doc['Audit']['InitialCoins']} coins"
     )

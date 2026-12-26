@@ -85,6 +85,45 @@ class CapacityTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             capacity.validate(self.sample)
 
+    def test_driver_and_postgres(self):
+        doc = self.sample
+        doc["Version"] = 2
+        with self.assertRaises((ValueError, KeyError)):
+            capacity.validate(doc)
+        doc["Host"].update(DriverCPUs="0-1,6-31", OnlineCPUs="0-31", LogicalCPUs=28, DriverProcs=28)
+        for stage in ("Admission", "Warmup", "Measured"):
+            for name in ("Driver", "Postgres"):
+                u = deepcopy(doc[stage]["Usage"])
+                doc[stage][name] = {k: u[k] for k in ("Seconds", "CPUSeconds", "Cores", "MemoryPeak")}
+        self.assertEqual(capacity.validate(doc), [])
+        self.assertIn("driver", capacity.summary(doc))
+        self.assertIn("PG", capacity.summary(doc))
+        for stage, name, value in [
+            ("Host", "DriverCPUs", "0-31"),
+            ("Host", "DriverCPUs", "0-1,6-31,0"),
+            ("Host", "DriverCPUs", "1-0,6-31"),
+            ("Host", "OnlineCPUs", "0-1,6-31"),
+            ("Host", "OnlineCPUs", "0-29"),
+            ("Admission", "Driver", {}),
+            ("Warmup", "Postgres", {}),
+            ("Measured", "Postgres", {"CPUSeconds": 0}),
+            ("Measured", "Postgres", {"Cores": 2.5}),
+            ("Measured", "Driver", {"Seconds": 0.1}),
+            ("Measured", "Driver", {"MemoryPeak": 1}),
+            ("Measured", "Driver", {"Cores": float("inf")}),
+        ]:
+            with self.subTest(stage=stage, name=name, value=value):
+                bad = deepcopy(doc)
+                if value and isinstance(value, dict):
+                    bad[stage][name].update(value)
+                else:
+                    bad[stage][name] = value
+                with self.assertRaises((ValueError, KeyError)):
+                    capacity.validate(bad)
+        doc["Version"] = 1
+        with self.assertRaises(ValueError):
+            capacity.validate(doc)
+
     def test_bad_windows(self):
         for path, value in [
             ("Plan.Players", 0),

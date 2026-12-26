@@ -14,11 +14,13 @@ import (
 
 type measuredLoad struct {
 	loadStage
+	outsideGame
 	Usage loadtest.Usage
 }
 
 func (g *loadGroup) measureLimited(t *testing.T, ctx context.Context, p *binaryProcess, cpus loadtest.CPUs, d time.Duration, seed uint64) (measuredLoad, error) {
 	t.Helper()
+	finish := g.startMeter(t, ctx)
 	pid := p.cmd.Process.Pid
 	before, err := cpus.Read(pid)
 	if err != nil {
@@ -31,6 +33,7 @@ func (g *loadGroup) measureLimited(t *testing.T, ctx context.Context, p *binaryP
 		return m, errors.Join(playErr, err)
 	}
 	m.Usage, err = loadtest.BudgetUsed(before, after)
+	m.outsideGame = finish()
 	return m, errors.Join(playErr, err)
 }
 

@@ -61,10 +61,14 @@ requires a matching private balance and the complete resulting pack.
 
 ## Isolated capacity runner
 
-Use a clean Linux checkout with Docker, a systemd user manager with
+Use a clean Linux checkout with local Docker, a systemd user manager with
 delegated cgroup v2 controllers, `taskset`, two logical CPUs on distinct
 physical cores, and Python 3.11 or later. Pick two available CPU IDs in
-ascending order. Run one trial at a time. This example uses 2 and 4.
+ascending order. Run one trial at a time. This example uses CPUs 2
+and 4 for the game. On this 32-thread host their siblings are 3 and
+5. The driver uses CPUs 0–1 and 6–31. Adjust both lists to the test
+machine. The game has its own affinity even when started by a pinned
+driver. Do not run these measurements with the race detector.
 
 ```sh
 trial=$(mktemp -d)
@@ -74,7 +78,8 @@ VOXILIAN_CAPACITY=1 VOXILIAN_LOAD_CPUS=2,4 \
   VOXILIAN_LOAD_MODE=classic VOXILIAN_LOAD_PLAYERS=16 \
   VOXILIAN_LOAD_WARMUP=10 VOXILIAN_LOAD_SECONDS=120 \
   VOXILIAN_LOAD_SNAPSHOT_SECONDS=60 \
-  go test -v -count=1 -timeout=10m ./internal/service -run '^TestCapacityPG$' \
+  taskset --cpu-list 0-1,6-31 go test -v -count=1 -timeout=10m \
+    ./internal/service -run '^TestCapacityPG$' \
   >"$trial/game.log" 2>&1 || trial_status=$?
 printf 'Trial status %s, evidence in %s\n' "$trial_status" "$trial"
 python3 -B deploy/capacity.py --revision "$revision" --check-inputs \
@@ -105,6 +110,17 @@ the test clients, signing service and Docker share the host outside
 that scope. The driver verifies all three durable write settings at
 setup. The client driver checks fresh introductions, item handles and
 private balances before comparing play and ledger counts.
+
+Version 2 records CPU usage and peak memory in bytes separately.
+`Usage` measures the game cgroup. `Driver` uses user and system
+CPU time and peak resident memory of the test process including its
+clients and signing fixture. `Postgres` measures the database
+container by its init PID and full Docker ID. Both cgroup memory
+peaks include page cache. Peak values may occur at different times.
+Each driver's sample encloses the game sample and the PostgreSQL
+sample encloses both. The machine record shows all online CPU IDs,
+the driver's allowed CPU list and its size (`LogicalCPUs`). The
+checker still accepts version 1 for historical replay.
 
 The archive uses nanoseconds for Go durations, seconds for fields
 ending in `Seconds`, and the units in the metric names. Admission

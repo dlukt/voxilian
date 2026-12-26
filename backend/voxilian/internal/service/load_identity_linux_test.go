@@ -27,6 +27,7 @@ type loadBuild struct {
 }
 
 type loadMachine struct {
+	DriverCPUs, OnlineCPUs   string
 	CPU, Kernel              string
 	LogicalCPUs, DriverProcs int
 	RAMKiB                   uint64
@@ -55,7 +56,15 @@ func loadHost(t *testing.T) loadMachine {
 	if err != nil || ram == 0 {
 		t.Fatal("missing host memory")
 	}
-	return loadMachine{CPU: field("cpuinfo", "model name"), Kernel: read("sys/kernel/osrelease"), LogicalCPUs: runtime.NumCPU(), DriverProcs: runtime.GOMAXPROCS(0), RAMKiB: ram}
+	online, err := os.ReadFile("/sys/devices/system/cpu/online")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return loadMachine{
+		CPU: field("cpuinfo", "model name"), Kernel: read("sys/kernel/osrelease"), RAMKiB: ram,
+		LogicalCPUs: runtime.NumCPU(), DriverProcs: runtime.GOMAXPROCS(0),
+		DriverCPUs: field("self/status", "Cpus_allowed_list"), OnlineCPUs: strings.TrimSpace(string(online)),
+	}
 }
 
 func loadIdentity(t *testing.T, path string) loadBuild {

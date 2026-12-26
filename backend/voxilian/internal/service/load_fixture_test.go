@@ -31,6 +31,7 @@ type loadActor struct {
 }
 
 type loadGroup struct {
+	pg              *simtest.Postgres
 	database        loadDatabase
 	fixture         *fixture
 	game            executable
@@ -63,7 +64,8 @@ func prepareWithViewers(t *testing.T, ctx context.Context, mode uint8, active, v
 	if active < 8 || active > 4096 || viewers < 0 || viewers > 64 || n > 4096 || mode > world.ModeProcedural {
 		t.Fatal("invalid group", n, mode)
 	}
-	f := fixtureOn(t, simtest.StartDurablePostgres18(t))
+	pg := simtest.StartDurablePostgres18(t)
+	f := fixtureOn(t, pg)
 	f.cfg.World.Mode = modeLabel(mode)
 	if mode == world.ModeProcedural {
 		f.cfg.World.Seed = 257
@@ -78,8 +80,8 @@ func prepareWithViewers(t *testing.T, ctx context.Context, mode uint8, active, v
 	}
 	defer db.Close()
 	g := &loadGroup{
-		database: settings,
-		fixture:  f, game: compileGame(t, f.cfg), actors: make([]loadActor, n), active: active, bankers: (active + 15) / 16,
+		pg: pg, database: settings,
+		fixture: f, game: compileGame(t, f.cfg), actors: make([]loadActor, n), active: active, bankers: (active + 15) / 16,
 		expiry: make([]time.Time, n), renewAt: make([]time.Time, n),
 	}
 	info := proto.WorldInfo{Mode: mode, Seed: f.cfg.World.Seed, Version: world.Version}

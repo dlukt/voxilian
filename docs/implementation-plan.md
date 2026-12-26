@@ -1698,7 +1698,7 @@ Exit: prod compose deployable; outage/shutdown behaviors demonstrated; load gate
 - [x] **M12-T3i1a** Measure driver and dedicated PostgreSQL CPU
   and peak memory separately from the game. Verify resource
   attribution and reject invalid or reset samples on Linux.
-- [ ] **M12-T3i1b** Include these measures in the capacity report.
+- [x] **M12-T3i1b** Include these measures in the capacity report.
   Independently check all three intervals. Test corrupted evidence
   and document the runner and format, retaining v1 replay.
 - [ ] **M12-T3i2** Run stepped classic and procedural loads on the

@@ -51,6 +51,7 @@ func capacityPlan(get func(string) string) (capacityOptions, error) {
 }
 
 type loadAdmission struct {
+	outsideGame
 	StartedUTC                      time.Time
 	ScrapeStart, ScrapeEnd, Elapsed time.Duration
 	Latency                         []time.Duration // One per login, excludes credential pacing.
@@ -117,6 +118,7 @@ func (r *capacityReport) admit(t *testing.T, ctx context.Context, g *loadGroup, 
 		}
 		return s
 	}
+	finish := g.startMeter(t, ctx)
 	a := &r.Admission
 	start := read()
 	r.Limits = start.Limits
@@ -136,6 +138,7 @@ func (r *capacityReport) admit(t *testing.T, ctx context.Context, g *loadGroup, 
 	a.ScrapeEnd = end.latency
 	var err error
 	a.Usage, err = loadtest.BudgetUsed(start, read())
+	a.outsideGame = finish()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -162,7 +165,7 @@ func TestCapacityPG(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	r := capacityReport{Version: 1, Scenario: "mixed", Phase: "setup", Plan: plan, StartedUTC: time.Now().UTC(), Problems: []string{}}
+	r := capacityReport{Version: 2, Scenario: "mixed", Phase: "setup", Plan: plan, StartedUTC: time.Now().UTC(), Problems: []string{}}
 	defer func() {
 		r.FinishedUTC = time.Now().UTC()
 		if t.Failed() {
