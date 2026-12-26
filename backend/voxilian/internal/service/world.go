@@ -44,6 +44,11 @@ func assemble(ctx context.Context, b *environment) (*worldRuntime, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
+	// No mutable rows are loaded until every subsequent data connection
+	// is bound to this database's current owner.
+	if err := b.store.ClaimWorld(ctx); err != nil {
+		return nil, err
+	}
 	limits := b.cfg.RateLimits
 	presence, err := gateway.NewWorldPresenceRegistry(gateway.RateLimitPolicy{MovePerSec: limits.MovePerSec, IntentPerSec: limits.IntentPerSec}, b.world)
 	if err != nil {

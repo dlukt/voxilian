@@ -1432,7 +1432,7 @@ Exit: E2E login → WS → world against configured realm using a headless test 
   including a connection interrupted during terrain transfer.
 - [x] **R2j1** Add the singleton world owner migration and generated lock
   and epoch queries. Test migration, downgrade and re-upgrade on PG18.
-- [ ] **R2j2** Claim the database before loading mutable state. Test
+- [x] **R2j2** Claim the database before loading mutable state. Test
   overlapping claims, reconnect after a lost connection, recovery of the
   same process and refusal of a superseded writer (§9.9.2).
 - [ ] **R2j3** Start and supervise the owner, persistence executors, key

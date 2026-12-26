@@ -109,6 +109,7 @@ type LiveCharacter struct {
 // PGStore is the concrete PostgreSQL Store. Construct via New; methods
 // satisfy Store.
 type PGStore struct {
+	world *worldClaim
 	pool  *pgxpool.Pool
 	stale *prometheus.CounterVec
 }

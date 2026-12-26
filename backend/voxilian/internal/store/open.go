@@ -26,5 +26,18 @@ func Open(ctx context.Context, dsn string, metrics prometheus.Registerer) (*PGSt
 	}
 	return st, nil
 }
-func (s *PGStore) Ping(ctx context.Context) error { return s.pool.Ping(ctx) }
-func (s *PGStore) Close()                         { s.pool.Close() }
+func (s *PGStore) Ping(ctx context.Context) error {
+	if s.world != nil {
+		if err := s.world.probe(ctx); err != nil {
+			return err
+		}
+	}
+	return s.pool.Ping(ctx)
+}
+
+func (s *PGStore) Close() {
+	s.pool.Close()
+	if s.world != nil {
+		s.world.close()
+	}
+}
