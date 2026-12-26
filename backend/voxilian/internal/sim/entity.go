@@ -103,6 +103,7 @@ type entity struct {
 	naturalCombat CombatAttributes
 	combat        CombatAttributes
 
+	moveCost       movementCost
 	activeHeldDirs uint8
 	activeRun      bool
 

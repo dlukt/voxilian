@@ -912,7 +912,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   the effective limit in private HUD updates.
 - [x] **M9-T14b6ii** Wire the mark into player and monster casts
   including karma-dependent exertion, dispel and target switching.
-- [ ] **M9-T14b6iii** Account for movement exertion and Haste
+- [x] **M9-T14b6iii** Account for movement exertion and Haste
   using authoritative speed, including handoffs and collision.
 - [ ] **M9-T14b7** Monster special attacks, including the ranged
   spear profiles, guard aggression and Revenant drain. Verify against

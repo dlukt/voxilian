@@ -450,7 +450,11 @@ func (e *Engine) stepEntity(ent *entity, tick uint32) (MovementUpdate, bool) {
 		return e.finalize(ent, tick, 0, false, false), true
 	}
 	if dest == ent.cell {
+		moved := ent.position != final
 		ent.position = final
+		if moved {
+			e.chargeMovement(ent, wireSpeed, tick)
+		}
 		if blocked {
 			// Partial progress is retained, but the entity ends the step
 			// stopped against the obstruction.
@@ -484,6 +488,7 @@ func (e *Engine) stepEntity(ent *entity, tick uint32) (MovementUpdate, bool) {
 		e.registry.abortHandoff(ent.id)
 		return e.finalize(ent, tick, 0, false, true), true
 	}
+	e.chargeMovement(ent, wireSpeed, tick)
 	return e.finalize(ent, tick, speed, blocked, false), true
 }
 
