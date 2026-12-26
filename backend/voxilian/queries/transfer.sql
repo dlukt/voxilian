@@ -13,3 +13,10 @@ ORDER BY i.id FOR UPDATE;
 -- name: ReadTransferLocations :many
 SELECT * FROM item_locations WHERE item_id = ANY(sqlc.arg(ids)::bigint[])
 ORDER BY item_id;
+
+-- name: HasTransferProtection :one
+SELECT EXISTS (
+    SELECT 1 FROM item_pk_protections
+    WHERE item_id = ANY(sqlc.arg(ids)::bigint[])
+      AND expires_at > sqlc.arg(instant)::timestamptz
+) AS protected;

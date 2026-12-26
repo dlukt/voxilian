@@ -760,7 +760,7 @@ Exit: atomic player trade + bank/vault with ledger audit; race tests green.
 
 - [x] **M8-T1a** Owner offer, counter, confirmation and cancellation.
   Verify quantity, contact, ownership, race and lifecycle gates (§9.8.2).
-- [ ] **M8-T1b** PG18 atomic exchange with audit, protected-item checks,
+- [x] **M8-T1b** PG18 atomic exchange with audit, protected-item checks,
   conflicts and whole-transaction rollback. Exercise contested roots.
 - [ ] **M8-T1c** Bounded persistence and completion through the Saver.
   Race accepts across cells and verify the recovered inventory trees.

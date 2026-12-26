@@ -26,7 +26,7 @@ func (m ItemMovement) valid(owners map[int64]CharacterSnapshot) bool {
 		return a.direct() && b.contained() && b.Slot == "pack" && a.Owner == b.Owner
 	case LedgerUnpack:
 		return a.contained() && b.pack() && a.Owner == b.Owner
-	case LedgerGift:
+	case LedgerGift, LedgerTrade:
 		return a.direct() && b.pack() && a.Owner != b.Owner
 	case LedgerEquip:
 		return a.direct() && b.direct() && a.Owner == b.Owner && a.pack() != b.pack()

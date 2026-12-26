@@ -7,7 +7,29 @@ package gen
 
 import (
 	"context"
+
+	"github.com/jackc/pgx/v5/pgtype"
 )
+
+const hasTransferProtection = `-- name: HasTransferProtection :one
+SELECT EXISTS (
+    SELECT 1 FROM item_pk_protections
+    WHERE item_id = ANY($1::bigint[])
+      AND expires_at > $2::timestamptz
+) AS protected
+`
+
+type HasTransferProtectionParams struct {
+	Ids     []int64            `json:"ids"`
+	Instant pgtype.Timestamptz `json:"instant"`
+}
+
+func (q *Queries) HasTransferProtection(ctx context.Context, arg HasTransferProtectionParams) (bool, error) {
+	row := q.db.QueryRow(ctx, hasTransferProtection, arg.Ids, arg.Instant)
+	var protected bool
+	err := row.Scan(&protected)
+	return protected, err
+}
 
 const lockTransferItems = `-- name: LockTransferItems :many
 WITH RECURSIVE objects(id) AS (

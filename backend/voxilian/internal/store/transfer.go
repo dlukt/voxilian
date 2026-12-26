@@ -22,6 +22,7 @@ const (
 	LedgerUnpack
 	LedgerGift
 	LedgerEquip
+	LedgerTrade
 )
 
 var (
@@ -55,6 +56,7 @@ type ItemMovement struct {
 	From, To             Place
 }
 type TransferRequest struct {
+	Contents   []ItemWitness
 	At         int64
 	Characters []CharacterSnapshot
 	Moves      []ItemMovement
@@ -74,10 +76,14 @@ func (s *PGStore) CommitTransfer(ctx context.Context, r TransferRequest) (Transf
 		}
 		owners[c.ID] = c
 	}
+	trade := r.Moves[0].Kind == LedgerTrade
+	if !trade && len(r.Contents) > 0 {
+		return TransferResult{}, ErrInvalidTransfer
+	}
 	var lockIDs []int64
 	seen := make(map[int64]bool)
 	for _, m := range r.Moves {
-		if m.ID <= 0 || seen[m.ID] || m.ExpectedRevision < 0 || m.ProtoID < 1 || m.ProtoID > math.MaxUint16 || m.Qty <= 0 ||
+		if (m.Kind == LedgerTrade) != trade || m.ID <= 0 || seen[m.ID] || m.ExpectedRevision < 0 || m.ProtoID < 1 || m.ProtoID > math.MaxUint16 || m.Qty <= 0 ||
 			m.Before < m.Qty || m.Before > math.MaxUint16 || !m.valid(owners) {
 			return TransferResult{}, ErrInvalidTransfer
 		}
@@ -85,6 +91,14 @@ func (s *PGStore) CommitTransfer(ctx context.Context, r TransferRequest) (Transf
 		lockIDs = append(lockIDs, m.ID)
 		if m.To.Parent != 0 {
 			lockIDs = append(lockIDs, m.To.Parent)
+		}
+	}
+	if trade {
+		if !r.validTrade() {
+			return TransferResult{}, ErrInvalidTransfer
+		}
+		for _, c := range r.Contents {
+			lockIDs = append(lockIDs, c.ID)
 		}
 	}
 	tx, err := s.pool.Begin(ctx)
@@ -128,6 +142,11 @@ func (s *PGStore) CommitTransfer(ctx context.Context, r TransferRequest) (Transf
 			if err := clearPickup(ctx, q, m.ID, owners[m.To.Owner], r.At); err != nil {
 				return TransferResult{}, err
 			}
+		}
+	}
+	if trade {
+		if err := s.verifyTrade(ctx, q, r, lockIDs); err != nil {
+			return TransferResult{}, err
 		}
 	}
 	var out TransferResult
