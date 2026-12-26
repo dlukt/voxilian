@@ -1080,7 +1080,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   path, adopting or retiring registrations. Verify PG and reload.
 - [x] **M9-T14e2i** Implement Create Food and one-time product
   release with all food ranges, island quantity and fallback.
-- [ ] **M9-T14e2ii** Define temporary equipment deadlines and retire
+- [x] **M9-T14e2ii** Define temporary equipment deadlines and retire
   expired gear through the critical direct-inventory path.
 - [ ] **M9-T14e2iii** Enforce direct possession and ownership rules
   across movement, services, trades, death and Feign Death.

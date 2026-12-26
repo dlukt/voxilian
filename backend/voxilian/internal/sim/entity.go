@@ -70,6 +70,7 @@ type EntitySnapshot struct {
 // owning tasks. Only the single sim writer mutates it: no per-entity
 // lock.
 type entity struct {
+	equipmentTimer equipmentTimer
 	weather        weatherState
 	flashUntil     uint64
 	perception     Perception

@@ -80,7 +80,7 @@ func (e *Engine) loadout(p *entity) (loadout, error) {
 		if jig != nil && jig.source != p.id && (item.Slot == "hand" || item.Slot == "offhand") {
 			continue
 		}
-		if item.Slot != "" && item.Slot != "pack" {
+		if item.Slot != "" && item.Slot != "pack" && !e.expired(item) {
 			worn = append(worn, item)
 		}
 	}
