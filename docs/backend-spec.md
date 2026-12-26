@@ -13359,7 +13359,17 @@ Keep abilities, game time, bonus rolls and target eligibility server-side.
   Optional atrophy defaults off. For each unused entry above 2 the
   enabled check draws 1–200 below points + (50 − min(50, Intellect))
   × points / 20. Lose 1 with a used school mate or 2 otherwise.
-  Mark each ability unused for the next window.
+  Mark each ability unused for the next window. Check deadlines at least
+  once per simulation second while alive, including after a reconnect.
+  Configure via YAML `atrophy` or `VOX_ATROPHY`. Commit an expired
+  window once through the same revision gate as an award.
+* Reserve potion prototypes with `school` 1–7 for forgetting that school.
+  Only 105/item may consume them. Refuse an empty operation. Forget
+  suppression uses `advancement.forget` with `until_ms` in Unix
+  milliseconds and `abilities` as a list of typed keys
+  `{id,spell}`. Persist this effect on the target before publishing.
+  Ignore expired suppression during recovery, clear it at the next
+  owner opportunity and refresh the private group on expiry.
 
 ### 9.8 Inventory and economy (M5–M8)
 

@@ -689,8 +689,13 @@ Exit: skills/HP advance by use per M59 math; trainers gate by learn points.
 - [x] **M6-T2b2** Route 114 through trainer visibility and held character
   changes. Test persistence and concurrent soft deletion on PG.
   M7 supplies the live NPC population, M9 the rosters and M10 the 220s.
-- [ ] **M6-T3** Permanent school potions, temporary Riija Forget and
-  optional atrophy with disabled default (§9.7.6).
+- [ ] **M6-T3a** Expire training windows, including idle players and
+  late recovery. Configurable atrophy defaults off. Check both schools
+  and non-stacking marker reset (§9.7.6).
+- [ ] **M6-T3b** School potion validation, atomic debit and permanent
+  ability removal, including restart behavior.
+- [ ] **M6-T3c** Temporary Riija Forget suppression, eligibility,
+  expiry, recovery and private presentation.
 - [ ] **M6 exit criteria met** (bot grinds 1→99 tracked skill on schedule curve within tolerance).
 
 ## M7 — Mobs + AI + loot
