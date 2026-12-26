@@ -1221,7 +1221,7 @@ Exit: both `classic` (starter region) and `procedural` (seeded) playable; portal
 - [x] **M10-T3b** Check every protected spawn footprint, service,
   landmark, district, gate and route in generated worlds. Verify
   collision and chunk consistency across boundaries (§4.5).
-- [ ] **M10-T3c** Regenerate fixed seed and chunk vectors in headless
+- [x] **M10-T3c** Regenerate fixed seed and chunk vectors in headless
   Godot from the shared layout files and compare with the Go
   server, including high unsigned seed bits (§4.5).
 - [ ] **M10-T4** Real baseline integration: swap M3's fake `BaselineProvider` (completed by T4a/T4b) for real cells/chunks/vendors; `world_ready` barrier + reconnect-mid-stream recovery + bandwidth-vs-low-end-budget measurement. Spec: §6.1, §6.3, §7.1.

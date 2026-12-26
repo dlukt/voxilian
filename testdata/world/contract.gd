@@ -31,10 +31,12 @@ func _init() -> void:
     check(point(portals.get_value(key, "destination")) == Vector3(-306, 0, 7), "destination")
     check_chunk(manifest)
     check_atlas(manifest)
+    var parity := preload("res://testdata/world/procedural.gd").new()
+    check(parity.verify(manifest) == 88, "procedural chunk parity")
     if failed:
         quit(1)
         return
-    print("world manifest, portal and chunk vectors passed")
+    print("world manifest, portal, chunk and 88 generated terrain vectors passed")
     quit()
 
 func point(v: Array) -> Vector3:
