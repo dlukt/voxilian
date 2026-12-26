@@ -713,7 +713,7 @@ Exit: bestiary live with spawners, AI timers, caster mobs, loot rolls.
 - [x] **M7-T2c** Bounded navigation, fine collision and handoff.
   Verify blocked pursuit and cross-cell races before enabling attacks.
 - [x] **M7-T2a2** Mob melee, armor, retaliation and §9.5 fatal attacks.
-- [ ] **M7-T2b** Mob spell selection, mana gates, trances, melee
+- [x] **M7-T2b** Mob spell selection, mana gates, trances, melee
   exclusion, release and interruption with deterministic clocks.
 - [ ] **M7-T3a** Ordered TID and enchanted drops. Verify frequencies
   and quantities against seeded ensembles.

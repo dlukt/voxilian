@@ -18,13 +18,17 @@ func (e *Engine) attackSpell(a, b *entity, c *pendingCast) error {
 	if err != nil {
 		return err
 	}
+	origin := OriginPlayer
+	if a.mob != nil {
+		origin = OriginMonster
+	}
 	focus := a.runtimeInputs.ManaFocusPower
 	bonus := 5
 	if s.Effect == "drain" {
 		bonus = 0
 	}
 	roll, err := RollAttackSpellDamage(e.rng, AttackSpellInput{
-		Min: s.Min, Max: s.Max, Power: c.power, Origin: OriginPlayer, Policy: PolicyOrdinary,
+		Min: s.Min, Max: s.Max, Power: c.power, Origin: origin, Policy: PolicyOrdinary,
 		Focus:     ManaFocusInput{Active: focus > 0, Power: focus, Bonus: bonus},
 		Signature: DamageSignature{Spell: uint32(ResistSpellAll | s.Damage)},
 	})
@@ -42,6 +46,10 @@ func (e *Engine) attackSpell(a, b *entity, c *pendingCast) error {
 	heal, err := VampiricDrainHeal(result.Applied, result.Killed, s.Max)
 	if err != nil {
 		return err
+	}
+	if a.mob != nil {
+		e.healMob(a, a.id, s.ID, heal)
+		return nil
 	}
 	_, n, err := e.PlayerGainHealthOvercap(a.id, heal)
 	if err == nil {

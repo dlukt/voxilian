@@ -30,6 +30,7 @@ type population struct {
 	stats PopulationStats
 }
 type liveMob struct {
+	manaDue                 uint32
 	path                    mobPath
 	ai                      mobBrain
 	slot                    *spawnSlot

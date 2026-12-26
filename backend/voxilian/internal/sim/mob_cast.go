@@ -1,0 +1,133 @@
+package sim
+
+import "github.com/dlukt/voxilian/internal/world"
+
+const mobSpellPower = 75
+
+func (e *Engine) stepMob(p *entity, tick uint32) {
+	m := p.mob
+	if m.hp <= 0 {
+		return
+	}
+	if m.mana < m.slot.profile.Mana && slotDue(m.manaDue, tick) {
+		m.mana++
+		m.manaDue = tick + uint32(e.tickHz)
+	}
+	// Advance AI deadlines while occupied. A release always consumes
+	// this turn, even when it coincides with the next attack deadline.
+	decision := e.decideMob(p, tick)
+	if p.trance != nil {
+		e.releaseMobCast(p, tick)
+		return
+	}
+	if decision.attack && e.tryMobCast(p, decision.target, tick) {
+		e.mobMove(p, tick, mobDecision{})
+		return
+	}
+	e.mobMove(p, tick, decision)
+	if decision.attack {
+		e.mobMelee(p, decision.target)
+	}
+}
+
+func (e *Engine) mobSpellAllowed(a, b *entity, s SpellProfile) bool {
+	if !e.canPursue(a, b) || b.change != nil || s.Range < 0 || s.Range > 96 ||
+		(e.collision.VolumeFlagsAt(a.position)|e.collision.VolumeFlagsAt(b.position))&world.NoMagic != 0 {
+		return false
+	}
+	if s.Effect == "heal" {
+		return !s.Harmful && a.mob.hp < a.mob.maxHP
+	}
+	if !s.Harmful {
+		return false
+	}
+	d2 := distanceSquared(a.position, b.position)
+	if d2 > float64(s.Range*s.Range) || !e.clearSight(a.position, b.position, d2) {
+		return false
+	}
+	switch s.Effect {
+	case "attack", "drain", "illusion":
+		return true
+	case "forget":
+		return e.canForget(b)
+	case "purge":
+		return b.touch != nil
+	}
+	return false
+}
+
+func (e *Engine) tryMobCast(a, b *entity, tick uint32) bool {
+	if e.spells == nil {
+		return false
+	}
+	m := a.mob
+	for _, candidate := range m.slot.profile.Spells {
+		s, ok := e.spells(candidate.ID)
+		if !ok || s.ID != candidate.ID || !e.mobSpellAllowed(a, b, s) {
+			continue
+		}
+		cost, err := SpellManaCost(s.Mana, mobSpellPower, 0)
+		if err != nil || cost > m.mana {
+			continue
+		}
+		ms, err := TranceDurationMs(s.CastMS, mobSpellPower)
+		if err != nil {
+			continue
+		}
+		duration, err := CastTicks(ms, e.tickHz)
+		if err != nil {
+			continue
+		}
+		r, err := rollBounded(e.rng, 1, 100)
+		if err != nil || r > candidate.Chance {
+			continue
+		}
+		if m.mana == m.slot.profile.Mana {
+			m.manaDue = tick + uint32(e.tickHz)
+		}
+		m.mana -= cost
+		m.ai.activity = MobCasting
+		a.trance = &pendingCast{spell: s, target: b.id, power: mobSpellPower, start: tick, duration: uint32(duration), success: true}
+		e.combatEffect(EffectCastStarted, a.id, a, s.ID, 0)
+		e.releaseMobCast(a, tick)
+		return true
+	}
+	return false
+}
+
+func (e *Engine) healMob(a *entity, source EntityID, spell uint16, amount int) {
+	m := a.mob
+	gained := min(m.maxHP-m.hp, max(0, amount))
+	m.hp += gained
+	e.combatEffect(EffectHeal, source, a, spell, gained)
+}
+
+func (e *Engine) releaseMobCast(a *entity, tick uint32) {
+	c := a.trance
+	if tick-c.start < c.duration {
+		return
+	}
+	a.mob.ai.activity = MobWaiting
+	b, err := e.registry.lookup(c.target)
+	s := c.spell
+	if err != nil || !e.mobSpellAllowed(a, b, s) {
+		e.breakTrance(a)
+		return
+	}
+	a.trance = nil
+	switch s.Effect {
+	case "heal":
+		var n int
+		if n, err = rollBounded(e.rng, s.Min, s.Max); err == nil {
+			e.healMob(a, a.id, s.ID, n)
+		}
+	case "purge":
+		b.touch = nil
+		e.combatEffect(EffectCastResolved, a.id, b, s.ID, 0)
+	default:
+		err = e.resolvePaidSpell(a, b, c)
+	}
+	if err != nil {
+		e.combatEffect(EffectCastFailed, a.id, a, s.ID, 0)
+	}
+}

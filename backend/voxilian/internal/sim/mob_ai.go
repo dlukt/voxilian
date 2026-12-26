@@ -196,6 +196,9 @@ func (e *Engine) decideMob(p *entity, tick uint32) mobDecision {
 		ai.attackDue = tick + uint32(e.tickHz)
 		stats.AttackDecisions++
 	}
+	if p.trance != nil {
+		return mobDecision{}
+	}
 	var enemy *entity
 	if ai.target != 0 {
 		enemy, _ = e.registry.lookup(ai.target)
