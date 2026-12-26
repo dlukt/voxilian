@@ -28,7 +28,7 @@ func (p *entity) instrument() int {
 
 func (s SpellProfile) song() bool {
 	switch s.Effect {
-	case "jig", "mana_convergence", "warp_time", "mirth", "melancholy", "invigorate", "restorate", "rejuvenate":
+	case "spellbane", "jig", "mana_convergence", "warp_time", "mirth", "melancholy", "invigorate", "restorate", "rejuvenate":
 		return true
 	}
 	return false

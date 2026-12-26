@@ -40,7 +40,7 @@ func (e *Engine) beginShot(a, b *entity, l loadout, cost int, unlawful bool) err
 		_, _ = e.FinishPlayerChange(change.Token, ChangeAborted)
 		return ErrPlayerBusy
 	}
-	e.disruptAction(a)
+	e.disruptAttack(a)
 	a.restArmed = false
 	return nil
 }

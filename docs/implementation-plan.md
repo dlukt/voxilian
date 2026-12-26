@@ -939,7 +939,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   player casts, including ongoing trance and replacement.
 - [x] **M9-T14c3iii** Integrate Jig with monster combat and
   player item actions, using temporary free hands for dancers.
-- [ ] **M9-T14c4i** Check Silence and Spellbane before payment
+- [x] **M9-T14c4i** Check Silence and Spellbane before payment
   and at release. Cover protected boundaries, song competition,
   interrupted casts, attack exceptions and maintenance.
 - [ ] **M9-T14c4ii** Check monster casting and counters under

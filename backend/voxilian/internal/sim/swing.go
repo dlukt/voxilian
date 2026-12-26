@@ -164,7 +164,7 @@ func (e *Engine) resolveSwing(source, target EntityID, paid *pendingShot) (Swing
 	if check.Unlawful {
 		a.durable.Flags |= FlagOutlaw
 	}
-	e.disruptAction(a)
+	e.disruptAttack(a)
 	a.actedSinceEntry = true
 	if err = e.PlayerStopResting(source); err != nil {
 		return result, err

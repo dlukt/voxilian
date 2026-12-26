@@ -120,6 +120,8 @@ func (e *Engine) resolvePaidSpell(a, b *entity, c *pendingCast) error {
 		return e.enchant(a, b, c, spec.ms, spec.amount)
 	}
 	switch s.Effect {
+	case "silence":
+		return e.castSilence(a, c)
 	case "mark_of_dishonor":
 		return e.markDishonor(a, b, c)
 	case "blind", "dazzle":

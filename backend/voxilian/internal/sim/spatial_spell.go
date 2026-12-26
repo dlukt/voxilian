@@ -31,8 +31,23 @@ func (s SpellProfile) targetsMob() bool {
 }
 
 func (e *Engine) spellTarget(a, b *entity, s SpellProfile, power int) (TargetResolution, error) {
-	if s.song() && !e.canPerform(a, s, power) {
+	if e.magicBlocked(a, power) || s.song() && !e.canPerform(a, s, power) {
 		return TargetResolution{}, ErrActionDenied
+	}
+	var unlawful bool
+	switch s.Effect {
+	case "silence":
+		interval, err := CastTicks(s.DrainMS, e.tickHz)
+		if s.Drain <= 0 || s.Drain > 65535 || err != nil || interval <= 0 || interval >= 1<<31 || s.Duration != 0 || !e.areaReady(a, s) {
+			return TargetResolution{}, ErrActionDenied
+		}
+		fallthrough
+	case "spellbane":
+		var err error
+		unlawful, err = e.checkHostileField(a, s)
+		if err != nil {
+			return TargetResolution{}, err
+		}
 	}
 	if b.mob != nil && !s.targetsMob() {
 		return TargetResolution{}, ErrActionDenied
@@ -90,7 +105,9 @@ func (e *Engine) spellTarget(a, b *entity, s SpellProfile, power int) (TargetRes
 			return TargetResolution{}, ErrActionDenied
 		}
 	}
-	return e.checkTarget(a, b, TargetCheck{Reach: s.Range, Hostile: s.Harmful && !s.selfCast(), Magic: true})
+	check, err := e.checkTarget(a, b, TargetCheck{Reach: s.Range, Hostile: s.Harmful && !s.selfCast(), Magic: true})
+	check.Unlawful = check.Unlawful || unlawful
+	return check, err
 }
 
 // nearby reads only intersecting cells and returns a stable owner

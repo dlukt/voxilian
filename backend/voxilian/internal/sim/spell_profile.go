@@ -10,6 +10,8 @@ func (s SpellProfile) Executable() bool {
 		return true
 	}
 	switch s.Effect {
+	case "silence":
+		return true
 	case "mark_of_dishonor":
 		return true
 	case "blind", "dazzle":
@@ -60,7 +62,7 @@ func KnownSpellEffect(effect string) bool {
 		"remove_curse", "rescue",
 		"reveal", "ring_of_flames",
 		"sacred_resonance", "sandstorm", "seance", "seduce", "shadow_rift",
-		"shalillebane", "shatter", "shatterlock", "shroud", "silence", "spellbane", "spider_web",
+		"shalillebane", "shatter", "shatterlock", "shroud", "spider_web",
 		"spiritual_hammer", "spore_burst", "summon_cow", "swap", "sweep",
 		"truce", "truth", "unholy_weapon",
 		"winds":
