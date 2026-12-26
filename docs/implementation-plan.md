@@ -1346,7 +1346,7 @@ Exit: E2E login → WS → world against configured realm using a headless test 
 - [x] **R2b** Verify the exact applied schema against the embedded migration
   set without writing. Reject missing, future, gapped and rolled-back
   migrations on PG18. Check the content manifest before admission.
-- [ ] **R2c** Build the service bootstrap and rollback path using real
+- [x] **R2c** Build the service bootstrap and rollback path using real
   catalog, world, PG, key cache, logger, readiness and system dependencies.
   Test failed validation, key fetch and resource release.
 - [ ] **R2d** Observe fixed-step work, owner ingress and stalled ticks.
