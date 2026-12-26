@@ -56,6 +56,10 @@ func (e *Engine) startPaidCast(a *entity, c *pendingCast) {
 		e.notify(a.id, "Speak a creature key to choose a form, or wait for a random form.")
 	}
 	e.combatEffect(EffectCastStarted, a.id, a, c.spell.ID, 0)
+	if c.spell.Effect == "distill" {
+		e.prompt(a, c, "Say the spell to distill within 30 seconds.", nil, 30)
+		return
+	}
 	if c.spell.Effect == "elusion" {
 		e.beginElusion(a, c)
 		return
@@ -160,6 +164,8 @@ func (e *Engine) resolvePaidSpell(a, b *entity, c *pendingCast) error {
 	switch s.Effect {
 	case "create_weapon", "spiritual_hammer":
 		return e.createWeapon(a, c)
+	case "distill":
+		return e.distill(a, c)
 	case "create_food":
 		return e.createFood(a, c)
 	case "seduce":

@@ -1090,7 +1090,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   expiry with the running owner and PostgreSQL.
 - [x] **M9-T14e3i** Bind unique potion recipes to spell keys and
   add the mana crystal as a non-vendor prototype.
-- [ ] **M9-T14e3ii** Resolve Distill via the paid speech prompt,
+- [x] **M9-T14e3ii** Resolve Distill via the paid speech prompt,
   scaled reagent debits and labelled potion issue.
 - [ ] **M9-T14e3iii** Add Crystalize Mana as a paid song with
   atomic periodic charges and strict direct ownership.

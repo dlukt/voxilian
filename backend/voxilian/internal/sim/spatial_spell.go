@@ -49,6 +49,10 @@ func (e *Engine) spellTarget(a, b *entity, s SpellProfile, power int) (TargetRes
 		if s.Target != "self" || s.Harmful || !e.weaponReady(s.Effect == "spiritual_hammer") {
 			return TargetResolution{}, ErrActionDenied
 		}
+	case "distill":
+		if s.Target != "self" || s.Harmful || e.potionRecipe == nil || e.notice == nil || e.automaticTransfers == nil {
+			return TargetResolution{}, ErrActionDenied
+		}
 	case "create_food":
 		if s.Target != "self" || s.Harmful || !e.foodReady() {
 			return TargetResolution{}, ErrActionDenied

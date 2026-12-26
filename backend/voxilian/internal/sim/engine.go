@@ -68,6 +68,7 @@ type EngineDeps struct {
 	DeathRuntime DeathRuntime
 	CombatEvents CombatObserver
 	Spells       SpellResolver
+	PotionRecipe PotionResolver
 	Equipment    EquipmentResolver
 	Clock        Clock
 	RNG          RNG
@@ -137,6 +138,7 @@ type Engine struct {
 	deathRuntime  DeathRuntime
 	combatEvents  CombatObserver
 	spells        SpellResolver
+	potionRecipe  PotionResolver
 	equipment     EquipmentResolver
 	tickHz        int
 	tickDur       time.Duration
@@ -200,6 +202,7 @@ func NewEngine(cfg EngineConfig, deps EngineDeps) (*Engine, error) {
 		deathRuntime: deps.DeathRuntime,
 		combatEvents: deps.CombatEvents,
 		spells:       deps.Spells,
+		potionRecipe: deps.PotionRecipe,
 		equipment:    deps.Equipment,
 		tickHz:       cfg.TickHz,
 		tickDur:      time.Second / time.Duration(cfg.TickHz),
