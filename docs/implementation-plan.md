@@ -1,6 +1,6 @@
-# Voxilian Backend — Implementation Plan (v1.100)
+# Voxilian Backend — Implementation Plan (v1.101)
 
-> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.41).
+> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.42).
 > This file is the WHAT-ORDER + WHO-DOES-IT tracker.
 > If implementation discovers the spec is wrong, change the SPEC first
 > (separate commit), then implement — never silently diverge.
@@ -1078,8 +1078,16 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   confirmation and keep all proposed effects private until commit.
 - [x] **M9-T14e1iii** Map spell transfers into the critical Saver
   path, adopting or retiring registrations. Verify PG and reload.
-- [ ] **M9-T14e2** Implement Create Food, Create Weapon and Spiritual
-  Hammer with expiry, equipment behavior and capacity checks.
+- [ ] **M9-T14e2i** Implement Create Food and one-time product
+  release with all food ranges, island quantity and fallback.
+- [ ] **M9-T14e2ii** Define temporary equipment deadlines and retire
+  expired gear through the critical direct-inventory path.
+- [ ] **M9-T14e2iii** Enforce direct possession and ownership rules
+  across movement, services, trades, death and Feign Death.
+- [ ] **M9-T14e2iv** Resolve Create Weapon and Spiritual Hammer,
+  including durability, attack bonus and confirmed expiry.
+- [ ] **M9-T14e2v** Verify seeded creation, consumption and weapon
+  expiry with the running owner and PostgreSQL.
 - [ ] **M9-T14e3** Implement Distill, Crystalize Mana and the live
   consumption path for created potions and crystals.
 - [ ] **M9-T14e4** Implement private equipment targeting, enchantment

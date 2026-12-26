@@ -1,4 +1,4 @@
-# Voxilian Backend SPEC (v0.4.41)
+# Voxilian Backend SPEC (v0.4.42)
 
 > Living backend contract. See [the implementation plan](implementation-plan.md)
 > for verified work, dependencies and release gates. Requirements describe
@@ -14661,6 +14661,46 @@ can accept another operation. Reconcile or fence ambiguous writes.
 Only a confirmed cast gets completion and practice, exactly once.
 Autonomous expiry or periodic debits never grant practice.
 
+#### 9.7.32 Conjured supplies (M9-T14e2)
+
+Use the supplied CreateFood, CreateWeapon, CreateSpiritualHammer,
+SpiritualHammer and ItemAttMade rules. All three are non-hostile self
+casts. Resolve only with a working transfer sink and the required
+trusted prototypes. Validate final capacity after payment. A full pack
+cannot receive an item. Release chooses one result and issues a new
+direct pack stack (§9.7.31) with no practice until acknowledged.
+
+- Create Food 63 rolls between p/2 and p inclusive. Using exclusive
+  upper thresholds 30, 40, 60, 70, 80 and 95, choose Apple 3,
+  Bread 3001, Grapes 3009, Turkey Leg 3005, Meat Pie 3002 and
+  Cheese 3008. At 95 or higher choose Inky Cap 3003 on one in
+  three and Cheese otherwise. Quantity one except five Grapes in
+  the island region. Use the same IslandAt region predicate in
+  both M10 worlds. No food timer or bonus rolls on receipt.
+- Create Weapon 56 rolls from p/3 through p. With exclusive
+  thresholds 20, 30, 45, 60, 75, 95 choose Mace 1, Short Sword
+  2004, Hammer 2002, Axe 2001, Longsword 2003, Scimitar 2005
+  or Mystic Sword 2006. Grant floor(initial hits × (p+100)/200)
+  and expire in 2p minutes.
+- Spiritual Hammer 100 creates 2010 at full hits with floor(3p/2)
+  added to the hit modifier. Retain the prototype holy signature,
+  forbid enchantment, Swap, Brittle and Shatter. Expire after
+  10+floor(p/2) minutes. Only instances created by these spells
+  carry the creation deadline.
+- Store absolute server expiry seconds under `made_until` in the
+  instance attributes. Never use a client clock or restart a timer
+  on transfer, login or handoff. At or after expiry exclude the
+  weapon from loadout immediately. Retire the entire instance
+  through ledger 22, retrying admission while busy. Do not revive
+  an expired weapon after a disconnect. Batch simultaneous expiry.
+- For bounded expiry in the persistent world, keep timed weapons
+  directly held, retaining them through real and feigned death.
+  Allow equipment toggles and whole direct handoffs through gifts
+  and trades while live, preserving deadlines. Exclude drops,
+  nested storage and vaulting of these temporary instances. A
+  trade cannot postpone expiry. A transfer committed across a
+  deadline subjects the recipient to the same guard.
+
 ### 9.8 Inventory and economy (M5–M8)
 
 * Every externally referenced object has a typed handle. Sim checks
@@ -15072,6 +15112,7 @@ Use the player's own handle as the source for private 209 replies.
 
 ## 14. Version history
 
+- v0.4.42 — specify creation probabilities and durable temporary equipment lifetimes.
 - v0.4.41 — define critical item changes and divide the remaining spell work.
 - v0.4.40 — specify spell effects on undead and corpses and progression past starting karma.
 - v0.4.39 — specify player-controlled creatures, copies, summoned allies and seduce.
