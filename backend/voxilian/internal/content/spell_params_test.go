@@ -85,3 +85,9 @@ func TestRecipeIngredients(t *testing.T) {
 		}
 	}
 }
+
+func TestUnknownSpellEffect(t *testing.T) {
+	if _, err := content.Load(manifest(t, strings.Replace(sample, "effect: heal", "effect: heall", 1))); err == nil {
+		t.Error("accepted a misspelled effect")
+	}
+}

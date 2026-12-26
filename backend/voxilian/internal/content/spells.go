@@ -32,6 +32,9 @@ func (c *Catalog) SpellProfile(id uint16) (sim.SpellProfile, bool) {
 }
 
 func (s spell) validParams() bool {
+	if !sim.KnownSpellEffect(s.Effect) {
+		return false
+	}
 	switch s.Target {
 	case "", "self", "player", "combatant", "mob", "room", "equipment", "ground", "corpse", "wall":
 	default:

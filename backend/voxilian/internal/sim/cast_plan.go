@@ -9,7 +9,7 @@ import (
 
 type ReagentCost struct{ ProtoID, Qty int32 }
 
-// SpellProfile describes an executable spell. All input except the
+// SpellProfile describes a registered spell. All input except the
 // stable ID and the target comes from a verified server-side lookup.
 type SpellProfile struct {
 	Target                        string
@@ -145,7 +145,7 @@ func (e *Engine) spellPreflight(a *entity, id uint16) (SpellProfile, int, error)
 	}
 	ability := a.spell(id)
 	s, ok := e.spells(id)
-	if ability <= 0 || !ok || s.ID != id || s.School < 1 || s.School > 6 || s.Effect == "" {
+	if ability <= 0 || !ok || s.ID != id || s.School < 1 || s.School > 6 || !s.Executable() {
 		return SpellProfile{}, 0, ErrActionDenied
 	}
 	allowed, err := BaseMaxGateAllows(a.vitals.BaseMaxHP, s.MinHP)

@@ -820,7 +820,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
 **M9-T1 scope.** Seed pipeline: file format + validator (CHECK-mirroring) + `voxilian seed` built ON the M1-T6d registry API (no direct pgx outside `store`) + idempotent version-ruled upsert. One sample school to prove it. The pipeline/registry must also carry the M3 creation metadata (new-character eligibility, initial ability values, free default spell, starter Mace/Coins protos, starter spawn/hometown, blocklist/reserved-name policy). Spec: §8.2 (new), §10 seed bullet.
 - [x] **M9-T2a** Validate and persist targeting, recurring costs, Mana
   Focus and Jala metadata. Include all reagent prototypes (§8.2.3).
-- [ ] **M9-T2b** Reject inactive effects before payment. Resolve
+- [x] **M9-T2b** Reject inactive effects before payment. Resolve
   attack-specific Mana Focus bonuses and the Swap lesson prerequisite.
 - [ ] **M9-T2c** Shal'ille school definitions and recipe checks (29).
 - [ ] **M9-T3** Qor school definitions and recipe checks (26).

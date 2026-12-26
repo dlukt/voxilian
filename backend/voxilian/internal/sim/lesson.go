@@ -112,6 +112,10 @@ func (c Progression) qualified(p *entity, ref AbilityRef, spec AbilityProfile) b
 	if !ok || spec.School < 1 || spec.School > 7 || spec.Level < 1 || spec.Level > 6 || spec.Excluded || p.vitals.BaseMaxHP < spec.MinHP {
 		return false
 	}
+	// Swap needs a Riija spell above level 3 even for a Qor peer.
+	if ref.Spell && ref.ID == 55 && levels[5] <= 3 {
+		return false
+	}
 	if spec.School == 1 || spec.School == 2 {
 		eligible, err := KarmaEligible((SpellProfile{School: spec.School}).school(), spec.Level, int(d.Karma))
 		if err != nil || !eligible || levels[3-spec.School] > 0 {

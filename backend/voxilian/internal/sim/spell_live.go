@@ -20,7 +20,9 @@ func (e *Engine) attackSpell(a, b *entity, c *pendingCast) error {
 	}
 	focus := a.runtimeInputs.ManaFocusPower
 	bonus := 5
-	if s.Effect == "drain" {
+	if s.FocusBonus != nil {
+		bonus = *s.FocusBonus
+	} else if s.Effect == "drain" {
 		bonus = 0
 	}
 	roll, err := RollAttackSpellDamage(e.rng, AttackSpellInput{
