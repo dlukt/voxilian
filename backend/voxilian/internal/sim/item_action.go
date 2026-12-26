@@ -116,6 +116,22 @@ func (e *Engine) planItemAction(r ItemAction) (itemPlan, error) {
 		p.Players = append(p.Players, peer.view())
 	}
 	v := &p.Players[0]
+	if it := v.direct(r.Item); it != nil && r.Kind != PickupItem {
+		switch r.Kind {
+		case PutItem, DropItem:
+			if it.directOnly() {
+				return itemPlan{}, ErrActionDenied
+			}
+		case GiveItem:
+			if !e.canHandOff(*it) || it.directOnly() && int32(r.Qty) != it.Qty {
+				return itemPlan{}, ErrActionDenied
+			}
+		case EquipItem:
+			if e.expired(*it) {
+				return itemPlan{}, ErrActionDenied
+			}
+		}
+	}
 	switch r.Kind {
 	case PickupItem:
 		o, ok := e.GroundObject(r.Ground)

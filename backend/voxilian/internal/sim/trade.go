@@ -91,6 +91,11 @@ func (e *Engine) tradeInRange(x *exchange) bool {
 		if err != nil || p.lifeState != PlayerLifeAlive || p.vitals.HP <= 0 || p.portalInFlight || p.recoveryRequired || p.durable == nil {
 			return false
 		}
+		for _, it := range s.Items {
+			if !e.canHandOff(it) {
+				return false
+			}
+		}
 		players[i] = p
 	}
 	return e.elapsedTicks < x.deadline && e.contact(players[0].position, players[1].position)
@@ -170,6 +175,11 @@ func (e *Engine) replaceTradeSide(x *exchange, i int, p *entity, ids []int64) er
 	side, err := offerSide(p, ids)
 	if err != nil {
 		return err
+	}
+	for _, it := range side.Items {
+		if !e.canHandOff(it) {
+			return ErrActionDenied
+		}
 	}
 	if e.tradeRevision == math.MaxUint64 {
 		return ErrPlayerBusy

@@ -39,7 +39,7 @@ func (e *Engine) lethalInput(b *entity, killer DeathKillerIdentity) ImmediateDea
 		NewbieHomePlacement: r.Home, UnderworldPlacement: r.Underworld, RuntimeInputs: b.runtimeInputs,
 	}
 	for _, i := range b.durable.Items {
-		keep := r.KeepItem != nil && r.KeepItem(i.ProtoID)
+		keep := e.keepOnDeath(i)
 		in.Items = append(in.Items, ImmediateDeathItemPolicy{ItemID: i.ID, DropOnDeath: !keep, RoomAccepts: true})
 	}
 	return in

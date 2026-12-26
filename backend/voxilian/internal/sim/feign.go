@@ -31,7 +31,7 @@ func (e *Engine) feign(p *entity, c *pendingCast) error {
 	slices.SortFunc(items, func(a, b PlayerInventoryItemState) int { return cmp.Compare(a.ID, b.ID) })
 	chance := min(10, max(1, 10-c.power/10))
 	for _, item := range items {
-		if item.ProtoID == 2009 || e.deathRuntime.KeepItem != nil && e.deathRuntime.KeepItem(item.ProtoID) {
+		if item.ProtoID == 2009 || e.keepOnDeath(item) {
 			continue
 		}
 		if item.Slot != "head" && item.Slot != "hand" {

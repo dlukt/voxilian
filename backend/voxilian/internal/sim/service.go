@@ -117,6 +117,9 @@ func (e *Engine) Quote(r ServiceRequest) (Quote, error) {
 			if err != nil {
 				return Quote{}, err
 			}
+			if tree.item.directOnly() {
+				return Quote{}, ErrActionDenied
+			}
 			q.Cost, err = e.commerce.storageFee(tree, q.Scope)
 			if err != nil {
 				return Quote{}, err
