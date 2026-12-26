@@ -1,6 +1,6 @@
-# Voxilian Backend — Implementation Plan (v1.51)
+# Voxilian Backend — Implementation Plan (v1.52)
 
-> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.6).
+> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.7).
 > This file is the WHAT-ORDER + WHO-DOES-IT tracker.
 > If implementation discovers the spec is wrong, change the SPEC first
 > (separate commit), then implement — never silently diverge.
@@ -731,7 +731,25 @@ Exit: bestiary live with spawners, AI timers, caster mobs, loot rolls.
   illusions on mobs. Exercise combat, loot and recovery end-to-end.
 - [x] **M7-T3d** Route live combat through §5.5 on cell boundaries.
   Exercise duplicate effect delivery and handoff with real combat.
-- [ ] **M7-T4** World item manipulation: `106 get`, `107 drop`, `108 put`, `109 give` (ownership transitions via item aggregate CAS, cross-cell via coordinator+opID). Stale-handle + race tests. Spec: §6.3, §8.1.
+- [ ] **M7-T4a1** Read contained items and revisions on the same PG
+  snapshots as their direct inventory and ground roots (§9.8.1).
+- [ ] **M7-T4a2** Maintain validated, detached contents in owner views and
+  remove descendants with dropped roots during player death.
+- [ ] **M7-T4a3** Load, transfer and retire all reachable registrations.
+  Publish private 211 trees and invalidate stale handles on 206.
+- [ ] **M7-T4b1** Pure inventory proposals for 106–109 and equipment use.
+  Cover ranges, PK protection, gift consent, splits, slots and cycles.
+- [ ] **M7-T4b2** Correlated holds, ground claims, admission and completion
+  with cross-cell delivery, untrusted results and recovery fences.
+- [ ] **M7-T4c** PostgreSQL item transfers, source and destination checks,
+  graph locks, split inserts, CAS and audit. Verify racing pickups.
+- [ ] **M7-T4d** Bounded persistence and registration transfer through
+  the Saver. Exercise real PG, simultaneous claims, stale CAS and rollback.
+- [ ] **M7-T4e** Wire authenticated item intents, private gift controls,
+  inventory and world presentation. Test stale handles and pickup after
+  death with real WebSockets.
+- [ ] **M7-T5** Run a repeatable, opt-in 5–15 minute smoke with
+  assertions on AI, loot and ownership. Record the observed results.
 - [ ] **M7 exit criteria met** (bounded CI smoke soak 5–15 min: spawners/AI/loot stable, no stuck mobs in metrics; 24 h soak recorded manually at launch per M12-T4).
 
 ## M8 — Trade / bank / vault

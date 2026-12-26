@@ -1,4 +1,4 @@
-# Voxilian Backend SPEC (v0.4.6)
+# Voxilian Backend SPEC (v0.4.7)
 
 > Living backend contract. See [the implementation plan](implementation-plan.md)
 > for verified work, dependencies and release gates. Requirements describe
@@ -13515,6 +13515,75 @@ OpID, check same-cell locality. Local changes need no dedupe entry.
   arithmetic. Coins, region-specific vault access and per-system bank
   balances reconcile against ledger entries, including fees. Never route
   a private banking operation via public chat.
+
+#### 9.8.1 Item actions and ownership (M7)
+
+Keep §6.3 framing. All action handles are nonzero and scoped to the
+sender's current session. A sender can name its own inventory at any
+depth, but actions on individual items require direct ownership unless
+explicitly handling a child. Resolve a world handle only through current
+visibility. Reject malformed or wrong-kind pairs before applying state.
+After admission, the owner validates living, available participants,
+ownership, exact item locations, quantity and current permissions. For
+world pickup and player transfer, require clear sight and at most
+2 metres inclusive between server positions. No implicit stack merging.
+
+* 106 on world items uses the same visible ground handle for entity and
+  item. The optional alternate source is an inventory container, with
+  the two private handles naming the immediate parent and its child.
+  Move the entire selected item to the actor's pack. An unexpired PK
+  pointer permits the victim or a PK-enabled character (§9.7.1).
+  At expiry allow ordinary pickup. Verify the protection in PG and
+  delete it in the successful pickup transaction. Corpses are separate
+  descriptive objects and never serve as handles for these drops.
+* 107 moves the selected direct stack to the ground at the acting
+  character's position. Use the existing millimetre conversion.
+* 108 moves a direct stack inside an owned item of catalog kind
+  container, with location kind 4 and slot pack. Reject self, ancestry
+  cycles, stale parents and depth above 16. A bag travels with its
+  descendants. Do not separately reparent or roll its contents.
+  A nonempty container cannot be consumed or split.
+* 109 gives a positive quantity no greater than the stack to a distinct
+  consenting player. Gifts default off at each admission. Interpret
+  exact speech commands `/gifts on` and `/gifts off` privately, with
+  a 209 confirmation only to the sender. A partial gift decrements
+  the original and inserts a fresh item and pack location. Preserve
+  hits and enchantment metadata. A whole gift keeps the durable ID.
+  Use bilateral trade when the recipient wants to review an offer.
+* 105 item use on equipment toggles its authored slot and pack.
+  Swapping an occupied slot moves the previous item to pack in the
+  same transaction. Enforce the loadout quantity and slot checks.
+  Food, potion, skill and cast intents keep their own rules.
+
+The M5 death shadow, debit and held-item policies continue to enumerate
+direct items only. Maintain a separate tree of contained items in player
+and ground views. Load the complete reachable tree and all revisions
+in the same read snapshot as its direct roots at login and startup.
+Never admit an incomplete, duplicate, cyclic or unrepresentable tree.
+Reparenting the outer container or dropping it on death transfers
+visibility and Saver registration for the subtree, with no second
+location for a child. Inventory presentation is private. Send 211 with
+location 1 and a parent handle for contents. Retire invalidated handles
+using 206. Send only confirmed changes. Newly acquired world and private
+handles are independent. Bound each private projection at 1024 items.
+
+The existing single writer coordinates local and cross-cell actions.
+Reserve each participant and any ground claim together, retaining
+private, immutable proposals. Allocate one §5.5 OpID, preserve current
+routes and use the same ID for each participant at commit. A held player
+cannot move, hand off, spend, die, leave or start another mutation.
+Use the Saver critical set in canonical order, including all participating
+character snapshots and changed existing item locations. Lock and verify
+every old placement and revision in PG, check the containment graph
+under its transaction lock and commit once. Insertions get database IDs.
+Create one ledger entry per moved stack with positive moved quantity,
+actor, item ID and optional recipient. Kinds 3–8 respectively denote
+pickup, drop, put, unpack, gift and equipment change. A split records
+the new destination ID. Complete only a matching operation. On known
+rollback release all holds with unchanged views. On stale or uncertain
+writes quarantine the affected state, remove stale handles and recover
+from PG before new use. Recovery may require disconnect and re-admission
+or world restart when ground state is uncertain.
 
 ### 9.9 Executable composition and content (M9–M12)
 
