@@ -44,12 +44,12 @@ type View struct {
 }
 
 type stream struct {
-	profile                                  Profile
-	seq                                      uint32
-	welcomed, listed, ready, status, entered bool
-	cells                                    []proto.Cell
-	retired                                  map[uint32]bool
-	state                                    View
+	profile                                            Profile
+	seq                                                uint32
+	welcomed, listed, accepted, ready, status, entered bool
+	cells                                              []proto.Cell
+	retired                                            map[uint32]bool
+	state                                              View
 }
 
 func newStream(p Profile) *stream {
@@ -122,6 +122,17 @@ func (s *stream) apply(op uint16, d *proto.Decoder) error {
 			return errors.New("wrong character binding")
 		}
 		s.listed = true
+		return nil
+	}
+	if !s.accepted {
+		if op != proto.OpcodeCharacterOp {
+			return errors.New("missing entry confirmation")
+		}
+		m, err := proto.DecodeCharacterOp(d)
+		if err != nil || m.Op != proto.CharacterOpEnterWorld || m.OK != proto.CharacterOpOK {
+			return errors.New("entry rejected")
+		}
+		s.accepted = true
 		return nil
 	}
 	switch op {

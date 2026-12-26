@@ -1629,7 +1629,7 @@ Exit: prod compose deployable; outage/shutdown behaviors demonstrated; load gate
 - [x] **M12-T3c1** Verify the load client's sequenced frames, classic
   and procedural baselines, handles, live inventory and responses.
   Test incomplete, malformed and stale updates.
-- [ ] **M12-T3c2** Run the client over loopback WebSockets against
+- [x] **M12-T3c2** Run the client over loopback WebSockets against
   the compiled application. Exercise signed login, ACKs, reauth,
   concurrent writes, cancellation, timeout and cleanup.
 - [ ] **M12-T3d1** Prepare repeatable returning player groups on

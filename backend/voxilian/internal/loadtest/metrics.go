@@ -24,6 +24,12 @@ type Snapshot struct {
 	histograms map[string]Histogram
 }
 
+func (s Snapshot) Counter(key string) (uint64, bool) {
+	v, ok := s.counters[key]
+	return v, ok
+}
+func (s Snapshot) Gauges() Gauges { return s.gauges }
+
 type Gauges struct {
 	Sessions, FanoutDepth, FanoutCapacity uint64
 }

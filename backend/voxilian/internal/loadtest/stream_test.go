@@ -37,6 +37,7 @@ func handshake(t *testing.T, mode uint8) feed {
 	f := feed{t, newStream(Profile{Name: "Wren", World: info})}
 	f.send(200, proto.Welcome{ServerTimeMs: 1, World: info, Chunk: 16, AOIRadius: 96, TickRates: []uint16{20}})
 	f.send(216, proto.CharacterList{Characters: []proto.CharacterSummary{{CharName: "Wren"}}})
+	f.send(217, proto.CharacterOp{Op: proto.CharacterOpEnterWorld, OK: proto.CharacterOpOK})
 	return f
 }
 
@@ -201,5 +202,24 @@ func TestWrongCharacterAndMoveOrder(t *testing.T) {
 	f.send(205, proto.EntityMove{Entity: 1, LastProcessedInputSeq: 39})
 	if err := f.accept(frame(t, f.seq+1, 205, proto.EntityMove{Entity: 1, LastProcessedInputSeq: 38})); err == nil {
 		t.Fatal("regressing 205")
+	}
+}
+
+func TestLoadClientEnterConfirmation(t *testing.T) {
+	for _, tc := range []struct {
+		op uint16
+		m  message
+	}{
+		{203, proto.CellSnapshot{}},
+		{217, proto.CharacterOp{Op: proto.CharacterOpEnterWorld, OK: proto.CharacterOpRejected}},
+		{217, proto.CharacterOp{Op: proto.CharacterOpCreate, OK: proto.CharacterOpOK}},
+	} {
+		p := Profile{Name: "Wren", World: proto.WorldInfo{Mode: world.ModeProcedural, Version: world.Version}}
+		f := feed{t, newStream(p)}
+		f.send(200, proto.Welcome{ServerTimeMs: 1, World: p.World, Chunk: 16, AOIRadius: 96, TickRates: []uint16{20}})
+		f.send(216, proto.CharacterList{Characters: []proto.CharacterSummary{{CharName: "Wren"}}})
+		if err := f.accept(frame(t, 3, tc.op, tc.m)); err == nil {
+			t.Fatal("missing confirmation")
+		}
 	}
 }
