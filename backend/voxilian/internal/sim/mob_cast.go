@@ -68,7 +68,7 @@ func (e *Engine) mobSpellAllowed(a, b *entity, s SpellProfile) bool {
 		return false
 	}
 	if key, _, _ := spellAilment(s.Effect, mobSpellPower); key != "" {
-		return b.condition(key, e.CurrentTick()) == nil
+		return b.condition(key, e.gameTick()) == nil
 	}
 	switch s.Effect {
 	case "mana_bomb":
@@ -79,15 +79,15 @@ func (e *Engine) mobSpellAllowed(a, b *entity, s SpellProfile) bool {
 	case "attack", "drain", "illusion":
 		return true
 	case "mark_of_dishonor":
-		return b.condition(s.Effect, e.CurrentTick()) == nil
+		return b.condition(s.Effect, e.gameTick()) == nil
 	case "blind", "dazzle":
-		return b.canBlind(s.Effect, e.CurrentTick())
+		return b.canBlind(s.Effect, e.gameTick())
 	case "hold":
-		return b.canHold(e.CurrentTick())
+		return b.canHold(e.gameTick())
 	case "forget":
 		return e.canForget(b)
 	case "purge":
-		return len(b.dispellable(false, e.CurrentTick())) != 0
+		return len(b.dispellable(false, e.gameTick())) != 0
 	}
 	return false
 }

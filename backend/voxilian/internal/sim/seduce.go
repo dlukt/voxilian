@@ -4,7 +4,7 @@ func (e *Engine) canSeduce(b *entity) bool {
 	if b.isPlayer {
 		return e.notice != nil
 	}
-	if b.mob == nil || b.bramble() || b.mob.summon != nil || b.condition("seduce", e.CurrentTick()) != nil {
+	if b.mob == nil || b.bramble() || b.mob.summon != nil || b.condition("seduce", e.gameTick()) != nil {
 		return false
 	}
 	m := b.mob.slot.profile
@@ -37,7 +37,7 @@ func (e *Engine) seduce(a, b *entity, c *pendingCast) error {
 			strength := min(2*hp, (hp/2+a.combat.Intellect+bonus)*min(100, max(25, c.power))/100)
 			switch {
 			case strength > target.mob.maxHP:
-				now := e.CurrentTick()
+				now := e.gameTick()
 				e.breakTrance(target)
 				target.mob.resetAllegiance(now)
 				e.mobMove(target, now, mobDecision{})

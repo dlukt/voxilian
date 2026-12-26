@@ -69,7 +69,7 @@ func (e *Engine) Mob(id EntityID) (MobView, error) {
 	if err != nil {
 		return MobView{}, err
 	}
-	return MobView{Held: ent.heldAt(e.CurrentTick()), Activity: m.ai.activity, Target: m.ai.target, Entity: ent.snapshot(), Proto: m.slot.profile.ID, HP: m.hp, MaxHP: m.maxHP, Mana: m.mana, Offense: ent.palsyAdjusted(stats.offense, e.CurrentTick()), Defense: stats.defense, Home: m.home}, nil
+	return MobView{Held: ent.heldAt(e.gameTick()), Activity: m.ai.activity, Target: m.ai.target, Entity: ent.snapshot(), Proto: m.slot.profile.ID, HP: m.hp, MaxHP: m.maxHP, Mana: m.mana, Offense: ent.palsyAdjusted(stats.offense, e.gameTick()), Defense: stats.defense, Home: m.home}, nil
 }
 
 func (e *Engine) Population() PopulationStats {
@@ -117,7 +117,7 @@ func (e *Engine) InstallPopulation(profiles []MobProfile) error {
 				return ErrMobProfile
 			}
 			for range disc.Count {
-				setup.slots = append(setup.slots, spawnSlot{profile: &profile, disc: disc, lessons: lessons, due: e.CurrentTick()})
+				setup.slots = append(setup.slots, spawnSlot{profile: &profile, disc: disc, lessons: lessons, due: e.gameTick()})
 			}
 		}
 	}
@@ -140,7 +140,7 @@ func (e *Engine) InstallPopulation(profiles []MobProfile) error {
 	}
 	setup.stats.Waiting = len(setup.slots)
 	e.population = setup
-	e.stepSpawns(e.CurrentTick())
+	e.stepSpawns(e.gameTick())
 	return nil
 }
 
@@ -232,7 +232,7 @@ func (e *Engine) mobEvent(p *entity, removed bool) {
 	} else if profile.Hostile() {
 		kind = KindHostile
 	}
-	e.worldEvents(WorldEvent{Appearance: p.look(e.CurrentTick()), Entity: p.id, Kind: kind, Proto: profile.ID, Tick: e.CurrentTick(), Position: p.position, Removed: removed})
+	e.worldEvents(WorldEvent{Appearance: p.look(e.gameTick()), Entity: p.id, Kind: kind, Proto: profile.ID, Tick: e.CurrentTick(), Position: p.position, Removed: removed})
 }
 func (e *Engine) retireMob(p *entity) {
 	s := p.mob.slot
@@ -243,7 +243,7 @@ func (e *Engine) retireMob(p *entity) {
 	if p.mob.summon != nil {
 		e.detachSummon(p)
 	} else {
-		s.due = e.CurrentTick() + uint32(s.disc.Respawn*e.tickHz)
+		s.due = e.gameTick() + uint32(s.disc.Respawn*e.tickHz)
 		e.population.stats.Waiting++
 	}
 	e.population.stats.Active--

@@ -81,7 +81,7 @@ func (e *Engine) damageMob(a, b *entity, damage int, spell uint16) (DamageResult
 	m.defeat = &pendingMobDefeat{request: req, source: a.id, spell: spell, applied: result.Applied}
 	m.ai.activity = MobDefeated
 	m.ai.target = 0
-	e.mobMove(b, e.CurrentTick(), mobDecision{})
+	e.mobMove(b, e.gameTick(), mobDecision{})
 	e.population.stats.Pending++
 	e.recordDefeat(b, a.id, proto.Level, true, proto.Flags&(MobNoAdvancement|MobIllusion) != 0)
 	req.Drops = slices.Clone(loot)

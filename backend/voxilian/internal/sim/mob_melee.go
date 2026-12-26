@@ -37,7 +37,7 @@ func (e *Engine) mobStrike(p, b *entity, ranged bool) {
 		}
 	}
 	e.gaze(p, b, ranged)
-	hit, err := RollHit(e.rng, p.palsyAdjusted(p.mob.rating, e.CurrentTick()), rating)
+	hit, err := RollHit(e.rng, p.palsyAdjusted(p.mob.rating, e.gameTick()), rating)
 	if err != nil {
 		return
 	}
@@ -50,7 +50,7 @@ func (e *Engine) mobStrike(p, b *entity, ranged bool) {
 	if err != nil {
 		return
 	}
-	damage, _, err := defense.mitigate(e.rng, p, b, p.palsyAdjusted(raw, e.CurrentTick()), m.Attack)
+	damage, _, err := defense.mitigate(e.rng, p, b, p.palsyAdjusted(raw, e.gameTick()), m.Attack)
 	if err == nil {
 		result, err := e.routeDamage(p, b, damageIntent{amount: damage})
 		if !ranged && err == nil && result.Applied > 0 && !result.Killed {

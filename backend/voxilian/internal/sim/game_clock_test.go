@@ -330,3 +330,40 @@ func TestGameplayClockSeance(t *testing.T) {
 		t.Fatal("expired cloak still active")
 	}
 }
+
+func TestGameplayClockMob(t *testing.T) {
+	var events []WorldEvent
+	e := mustEngine(t, 20, EngineDeps{RNG: &scriptRNG{}, Clock: newManualClock(), WorldEvents: func(ev WorldEvent) { events = append(events, ev) }})
+	e.tick.Store(math.MaxUint32 - 10)
+	m := creature(1, 1)
+	m.Flags = MobAggressive | MobImmobile
+	if err := e.InstallPopulation([]MobProfile{m}); err != nil {
+		t.Fatal(err)
+	}
+	pauseGameplay(e, 1200)
+	if err := e.RemoveEntity(events[0].Entity); err != nil {
+		t.Fatal(err)
+	}
+	if len(events) != 2 || !events[1].Removed || events[1].Tick != e.CurrentTick() {
+		t.Fatal(events)
+	}
+	steps(t, e, 59)
+	if len(events) != 2 {
+		t.Fatal("early respawn", events)
+	}
+	pauseGameplay(e, 1200)
+	e.Step()
+	if len(events) != 3 || events[2].Removed || events[2].Tick != e.CurrentTick() {
+		t.Fatal("missing or mistimed respawn", events)
+	}
+	fighter(t, e, 9, world.Vec3{X: 2}, 150, PlayerDurableState{})
+	e.Step()
+	if e.Population().AttackDecisions != 0 {
+		t.Fatal("lost stagger", e.Population())
+	}
+	pauseGameplay(e, 1000)
+	e.Step()
+	if e.Population().AttackDecisions != 1 {
+		t.Fatal("delayed AI", e.Population())
+	}
+}

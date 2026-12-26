@@ -49,7 +49,7 @@ func (m *liveMob) inLeash(pos world.Vec3) bool {
 }
 func (e *Engine) canPursue(p, b *entity) bool {
 	return b != nil && b.isPlayer && p.mob.summon.permits(b.id) && b.lifeState == PlayerLifeAlive && b.vitals.HP > 0 && b.durable != nil &&
-		!b.recoveryRequired && b.condition("feign_death", e.CurrentTick()) == nil && !e.preventsMobCombat(p) && !e.preventsMobCombat(b) && !p.blinded(e.CurrentTick()) && p.mob.inLeash(b.position) && e.mobAllowed(p.position) && e.mobAllowed(b.position)
+		!b.recoveryRequired && b.condition("feign_death", e.gameTick()) == nil && !e.preventsMobCombat(p) && !e.preventsMobCombat(b) && !p.blinded(e.gameTick()) && p.mob.inLeash(b.position) && e.mobAllowed(p.position) && e.mobAllowed(b.position)
 }
 
 func (e *Engine) chooseEnemy(p *entity) *entity {
@@ -66,7 +66,7 @@ func (e *Engine) chooseEnemy(p *entity) *entity {
 	var best *entity
 	bestScore := math.Inf(1)
 	for _, candidate := range e.nearby(p.position, sight) {
-		if m.path.ignored == candidate.id && !slotDue(m.path.retry, e.CurrentTick()) {
+		if m.path.ignored == candidate.id && !slotDue(m.path.retry, e.gameTick()) {
 			continue
 		}
 		if !e.canPursue(p, candidate) || candidate.change != nil {

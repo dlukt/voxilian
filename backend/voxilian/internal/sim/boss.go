@@ -50,7 +50,7 @@ func (e *Engine) bossControlHit(a, b *entity, action bossControl) bool {
 // a fired projectile. A countered action retains its original debit.
 func (e *Engine) bossCounter(attacker, boss *entity, school int) bool {
 	action, ok := boss.bossControl()
-	if !ok || boss.trance != nil || boss.cannotAttack(e.CurrentTick()) || !e.mobSpellAllowed(boss, attacker, action.spell) {
+	if !ok || boss.trance != nil || boss.cannotAttack(e.gameTick()) || !e.mobSpellAllowed(boss, attacker, action.spell) {
 		return false
 	}
 	if school != 2 || boss.mob.slot.profile.Flags&MobLich == 0 {

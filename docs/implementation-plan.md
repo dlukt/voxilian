@@ -1489,7 +1489,7 @@ Exit: E2E login → WS → world against configured realm using a headless test 
   the gameplay clock, including immunity and control deadlines.
 - [x] **R4c6** Preserve form, illusion and detection timers. Test
   detection, concealment and temporary transformation against pause.
-- [ ] **R4c7** Freeze mob and spawn timers and verify respawn delay
+- [x] **R4c7** Freeze mob and spawn timers and verify respawn delay
   and decision timing. Keep public creation and movement ticks current.
 - [ ] **R4c8** Finish the presentation, follower, lighting, operator and
   weather audit. Verify that only public event timestamps, history
