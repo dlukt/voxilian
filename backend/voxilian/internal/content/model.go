@@ -46,6 +46,7 @@ type spell struct {
 	Damage     string
 }
 type item struct {
+	UseSpell                     uint16 `yaml:"use_spell"`
 	Combat                       *combatModifiers
 	Bulk                         uint16
 	Range                        int
@@ -158,7 +159,7 @@ func (c *Catalog) Food(id int32) (sim.Food, bool) {
 		return sim.Food{}, false
 	}
 	row, ok := c.items[uint16(id)]
-	if !ok || row.Kind != "food" {
+	if !ok || (row.Kind != "food" && (row.Kind != "reagent" || row.Nutrition+row.Mana == 0)) {
 		return sim.Food{}, false
 	}
 	return sim.Food{Nutrition: row.Nutrition, Filling: row.Filling, Mana: row.Mana}, true
@@ -197,4 +198,13 @@ func (c *Catalog) Commerce() sim.Commerce {
 		}
 		return sim.Product{Currency: it.Kind == "currency", Version: it.Record.Version, Hits: it.Hits, Bulk: max(1, it.Bulk)}, true
 	}}
+}
+
+// ItemSpell resolves a validated recipe for a spell-bearing consumable.
+// Permanent school-forgetting potions have a separate, exclusive policy.
+func (c *Catalog) ItemSpell(proto int32) (sim.SpellProfile, bool) {
+	if proto < 1 || proto > 65535 {
+		return sim.SpellProfile{}, false
+	}
+	return c.SpellProfile(c.items[uint16(proto)].UseSpell)
 }

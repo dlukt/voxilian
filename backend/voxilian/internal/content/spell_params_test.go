@@ -80,7 +80,11 @@ func TestRecipeIngredients(t *testing.T) {
 		t.Fatal(err)
 	}
 	for id := int32(1001); id <= 1026; id++ {
-		if prod, ok := c.Commerce().Product(id); !ok || prod.Currency || prod.Version != 1 {
+		version := int32(1)
+		if id == 1022 {
+			version = 2
+		}
+		if prod, ok := c.Commerce().Product(id); !ok || prod.Currency || prod.Version != version {
 			t.Fatal(id, prod)
 		}
 	}

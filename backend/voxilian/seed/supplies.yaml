@@ -1,0 +1,91 @@
+format: 1
+items:
+  - {id: 3001, key: bread, version: 1, kind: food, bulk: 20, nutrition: 20, filling: 40}
+  - {id: 3002, key: meat_pie, version: 1, kind: food, bulk: 20, nutrition: 30, filling: 50}
+  - {id: 3003, key: inky_cap, version: 1, kind: food, bulk: 10, nutrition: 50, filling: 25}
+  - {id: 3004, key: drumstick, version: 1, kind: food, bulk: 15, nutrition: 9, filling: 30}
+  - {id: 3005, key: turkey_leg, version: 1, kind: food, bulk: 10, nutrition: 15, filling: 20}
+  - {id: 3006, key: waterskin, version: 1, kind: food, bulk: 15, nutrition: 3, filling: 6}
+  - {id: 3007, key: mug, version: 1, kind: food, bulk: 10, nutrition: 6, filling: 8}
+  - {id: 3008, key: cheese, version: 1, kind: food, bulk: 30, nutrition: 30, filling: 40}
+  - {id: 3009, key: grapes, version: 1, kind: food, bulk: 7, nutrition: 7, filling: 16}
+  - {id: 3010, key: stew, version: 1, kind: food, bulk: 20, nutrition: 15, filling: 25}
+  - {id: 3011, key: soup, version: 1, kind: food, bulk: 9, nutrition: 9, filling: 20}
+  - {id: 3012, key: pork, version: 1, kind: food, bulk: 9, nutrition: 9, filling: 20}
+  - {id: 3013, key: mint, version: 1, kind: food, bulk: 1, nutrition: 5, filling: 5}
+  - {id: 3014, key: fortune_cookie, version: 1, kind: food, bulk: 2, nutrition: 1, filling: 2}
+  - {id: 3015, key: goblet, version: 1, kind: food, bulk: 15, nutrition: 3, filling: 10}
+  - {id: 3016, key: kocatan_mug, version: 1, kind: food, bulk: 15, nutrition: 3, filling: 10}
+  - {id: 3017, key: stout_goblet, version: 1, kind: food, bulk: 15, nutrition: 3, filling: 10}
+  - {id: 3018, key: wine_goblet, version: 1, kind: food, bulk: 12, nutrition: 6, filling: 8}
+  - {id: 3019, key: spideye, version: 1, kind: food, bulk: 9, nutrition: 9, filling: 20}
+  - {id: 3020, key: chaos_food, version: 1, kind: food, bulk: 10, nutrition: 200, filling: 0}
+
+  - {id: 3051, key: arsenic, version: 1, kind: misc, bulk: 20}
+  - {id: 3052, key: fine_lute, version: 1, kind: misc, bulk: 150}
+  - {id: 3053, key: flask, version: 1, kind: misc, bulk: 25}
+  - {id: 3054, key: key, version: 1, kind: misc, bulk: 10}
+  - {id: 3055, key: lute, version: 1, kind: misc, bulk: 150}
+  - {id: 3056, key: nerudite_ore_chunk, version: 1, kind: misc, bulk: 300}
+  - {id: 3057, key: ore_chunk, version: 1, kind: misc, bulk: 600}
+  - {id: 3058, key: scepter, version: 1, kind: misc, bulk: 50}
+  - {id: 3059, key: spider_egg, version: 1, kind: misc, bulk: 30}
+
+  - {id: 4001, key: anonymity_potion, version: 1, kind: potion, bulk: 20, use_spell: 86}
+  - {id: 4002, key: bait_potion, version: 1, kind: potion, bulk: 20, use_spell: 115}
+  - {id: 4003, key: cloak_potion, version: 1, kind: potion, bulk: 20, use_spell: 152}
+  - {id: 4004, key: cure_disease_potion, version: 1, kind: potion, bulk: 20, use_spell: 40}
+  - {id: 4005, key: cure_poison_potion, version: 1, kind: potion, bulk: 20, use_spell: 37}
+  - {id: 4006, key: deflect_potion, version: 1, kind: potion, bulk: 20, use_spell: 138}
+  - {id: 4007, key: denial_potion, version: 1, kind: potion, bulk: 20, use_spell: 105}
+  - {id: 4008, key: detect_evil_potion, version: 1, kind: potion, bulk: 20, use_spell: 125}
+  - {id: 4009, key: detect_good_potion, version: 1, kind: potion, bulk: 20, use_spell: 124}
+  - {id: 4010, key: detect_invisibility_potion, version: 1, kind: potion, bulk: 20, use_spell: 123}
+  - {id: 4011, key: feign_death_potion, version: 1, kind: potion, bulk: 20, use_spell: 142}
+  - {id: 4012, key: free_action_potion, version: 1, kind: potion, bulk: 20, use_spell: 151}
+  - {id: 4013, key: haste_potion, version: 1, kind: potion, bulk: 20, use_spell: 116}
+  - {id: 4014, key: illusionary_form_potion, version: 1, kind: potion, bulk: 20}
+  - {id: 4015, key: karahols_curse_potion, version: 1, kind: potion, bulk: 20, use_spell: 66}
+  - {id: 4016, key: magic_shield_potion, version: 1, kind: potion, bulk: 20, use_spell: 12}
+  - {id: 4017, key: night_vision_potion, version: 1, kind: potion, bulk: 20, use_spell: 4}
+  - {id: 4018, key: nodeburst_potion, version: 1, kind: potion, bulk: 20, use_spell: 73}
+  - {id: 4019, key: purify_potion, version: 1, kind: potion, bulk: 20, use_spell: 72}
+  - {id: 4020, key: remove_curse_potion, version: 1, kind: potion, bulk: 20, use_spell: 31}
+  - {id: 4021, key: resist_acid_potion, version: 1, kind: potion, bulk: 20, use_spell: 149}
+  - {id: 4022, key: resist_cold_potion, version: 1, kind: potion, bulk: 20, use_spell: 36}
+  - {id: 4023, key: resist_fire_potion, version: 1, kind: potion, bulk: 20, use_spell: 29}
+  - {id: 4024, key: resist_magic_potion, version: 1, kind: potion, bulk: 20, use_spell: 54}
+  - {id: 4025, key: resist_poison_potion, version: 1, kind: potion, bulk: 20, use_spell: 130}
+  - {id: 4026, key: resist_shock_potion, version: 1, kind: potion, bulk: 20, use_spell: 28}
+  - {id: 4027, key: shadow_form_potion, version: 1, kind: potion, bulk: 20, use_spell: 76}
+  - {id: 4028, key: strength_potion, version: 1, kind: potion, bulk: 20, use_spell: 17}
+
+  - {id: 4101, key: darkness_scroll, version: 1, kind: misc, bulk: 5, use_spell: 38}
+  - {id: 4102, key: discord_scroll, version: 1, kind: misc, bulk: 5, use_spell: 43}
+  - {id: 4103, key: dispell_illusion_scroll, version: 1, kind: misc, bulk: 5, use_spell: 89}
+  - {id: 4104, key: earthquake_scroll, version: 1, kind: misc, bulk: 5, use_spell: 14}
+  - {id: 4105, key: flash_scroll, version: 1, kind: misc, bulk: 5, use_spell: 113}
+  - {id: 4106, key: heat_scroll, version: 1, kind: misc, bulk: 5, use_spell: 33}
+  - {id: 4107, key: killing_field_scroll, version: 1, kind: misc, bulk: 5, use_spell: 39}
+  - {id: 4108, key: light_scroll, version: 1, kind: misc, bulk: 5, use_spell: 30}
+  - {id: 4109, key: martyr_scroll, version: 1, kind: misc, bulk: 5, use_spell: 126}
+  - {id: 4110, key: truce_scroll, version: 1, kind: misc, bulk: 5, use_spell: 26}
+
+  - {id: 4201, key: blind_wand, version: 1, kind: misc, bulk: 5, hits: 4, use_spell: 46}
+  - {id: 4202, key: brittle_wand, version: 1, kind: misc, bulk: 5, hits: 4, use_spell: 58}
+  - {id: 4203, key: dement_wand, version: 1, kind: misc, bulk: 5, hits: 4, use_spell: 64}
+  - {id: 4204, key: enfeeble_wand, version: 1, kind: misc, bulk: 5, hits: 4, use_spell: 53}
+  - {id: 4205, key: fire_wand, version: 1, kind: misc, bulk: 20, hits: 4}
+  - {id: 4206, key: forget_wand, version: 1, kind: misc, bulk: 5, hits: 4, use_spell: 102}
+  - {id: 4207, key: heal_wand, version: 1, kind: misc, bulk: 20, hits: 5}
+  - {id: 4208, key: hold_wand, version: 1, kind: misc, bulk: 5, hits: 4, use_spell: 47}
+  - {id: 4209, key: identify_wand, version: 1, kind: misc, bulk: 5, hits: 4, use_spell: 80}
+  - {id: 4210, key: lightning_wand, version: 1, kind: misc, bulk: 5, hits: 4, use_spell: 1}
+  - {id: 4211, key: purify_wand, version: 1, kind: misc, bulk: 5, hits: 4, use_spell: 72}
+  - {id: 4212, key: seduce_wand, version: 1, kind: misc, bulk: 5, hits: 4, use_spell: 103}
+  - {id: 4213, key: slither_wand, version: 1, kind: misc, bulk: 5, hits: 4}
+  - {id: 4214, key: vampire_wand, version: 1, kind: misc, bulk: 25, hits: 10}
+  - {id: 4215, key: staff_of_jolting, version: 1, kind: misc, bulk: 40, hits: 25}
+
+  - {id: 3101, key: canvas_bag, version: 1, kind: container, bulk: 25}
+  - {id: 3102, key: satchel, version: 1, kind: container, bulk: 12}

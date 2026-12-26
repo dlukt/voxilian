@@ -161,7 +161,11 @@ func (c *Catalog) validate() error {
 		if i.School < 0 || i.School > 7 || i.School != 0 && i.Kind != "potion" {
 			return fmt.Errorf("invalid potion school %q", i.Record.Key)
 		}
-		if i.Kind == "food" && (i.Nutrition < 0 || i.Nutrition > 200 || i.Filling < 0 || i.Filling > 100 || i.Mana < 0 || i.Mana > 65535 || i.Nutrition+i.Mana == 0) {
+		if i.UseSpell != 0 && (i.School != 0 || (i.Kind != "potion" && i.Kind != "misc") || c.spells[i.UseSpell].Ability.Record.ID == 0) {
+			return fmt.Errorf("item %q: invalid spell effect", i.Record.Key)
+		}
+		edible := i.Kind == "food" || i.Kind == "reagent" && (i.Nutrition != 0 || i.Filling != 0 || i.Mana != 0)
+		if edible && (i.Nutrition < 0 || i.Nutrition > 200 || i.Filling < 0 || i.Filling > 100 || i.Mana < 0 || i.Mana > 65535 || i.Nutrition+i.Mana == 0) {
 			return fmt.Errorf("invalid food %q", i.Record.Key)
 		}
 		if i.Proficiency != 0 && c.skills[i.Proficiency].Record.ID == 0 {

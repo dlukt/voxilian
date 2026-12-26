@@ -22,7 +22,7 @@ items:
   - {id: 1019, key: ruby, version: 1, kind: reagent}
   - {id: 1020, key: sapphire, version: 1, kind: reagent}
   - {id: 1021, key: shaman_blood, version: 1, kind: reagent}
-  - {id: 1022, key: snack, version: 1, kind: reagent}
+  - {id: 1022, key: snack, version: 2, kind: reagent, bulk: 3, nutrition: 5, filling: 15}
   - {id: 1023, key: solagh, version: 1, kind: reagent}
   - {id: 1024, key: uncut_seraphym, version: 1, kind: reagent}
   - {id: 1025, key: web_moss, version: 1, kind: reagent}
