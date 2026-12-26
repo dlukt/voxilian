@@ -1,4 +1,4 @@
-# Voxilian Backend SPEC (v0.4.8)
+# Voxilian Backend SPEC (v0.4.9)
 
 > Living backend contract. See [the implementation plan](implementation-plan.md)
 > for verified work, dependencies and release gates. Requirements describe
@@ -2203,7 +2203,8 @@ injectable clock (tests never wait a real 90 s).
   binding; fixed prefix 19 bytes + slot UTF-8 bytes: 4+2+2+4+1+4+2;
   `location` 0 = directly owned by the current character with
   `container` ignored (senders emit 0), 1 = contained in another
-  inventory item named by `container`; unknown `location` values are
+  inventory item named by `container`, 2 = read-only trade preview (§9.8.2).
+  Unknown `location` values are
   reserved for additive evolution and MUST NOT be rejected by the
   codec; `slot` = authoritative item-location slot label, general
   1024-byte string cap, no numeric slot IDs; `hits` is signed to match
@@ -13608,6 +13609,57 @@ writes quarantine the affected state, remove stale handles and recover
 from PG before new use. Recovery may require disconnect and re-admission
 or world restart when ground state is uncertain.
 
+#### 9.8.2 Bilateral exchange (M8)
+
+Use the unchanged §6.3 v1 frames. Trade has one current pair per
+participant. 110 creates a pair of distinct, living players within the
+same contact rules as a gift, including across a cell boundary. Both
+must be available. Neither a gift preference nor the lawful merchant
+restriction applies to bilateral exchange. An invitation conveys no
+consent to transfer. 111 replaces all the caller's offered items.
+Only whole, distinct, directly owned stacks are selectable. A container
+includes its descendants. Cap each side at 32 items including contents
+to bound the private disclosure and rollback work. Each side may be
+empty, but no empty exchange can commit. Recheck the projected inventory
+limits on both sides. Reject a wrong source, any active PK tag, duplicate
+placement, unauthorized root or overlapping tree before committing.
+
+Use a new owner-issued revision for every offer or counter, including
+an identical replacement. Do not send durable IDs. Each participant
+gets 211 previews of the other side through temporary read-only handles
+from the same session-local allocator. Reserve inventory location 2
+for an offer preview. Container is zero for roots, a preview handle
+for nested items. Include quantity, prototype, hits and slot. The
+preview never resolves as a world, inventory, shop or vault handle.
+Retire previews with 206 on replacement and termination. Each 212
+contains the peer as `with`, and the offered roots (own private
+handles first, peer previews second). In `state`, bit 0 means the
+recipient has accepted, bit 1 the peer has accepted. All other bits
+are zero. A change to either side clears both bits.
+
+112 is empty. Bind it to the last complete offer delivered to that
+session. Associate the first 212 of each revision with its actual
+outbound sequence in the physical writer (§7.1). Require cumulative
+125 coverage of that sequence before admitting 111 or 112. Compare
+using §6 serial arithmetic. Until delivery, reject without effect.
+A later acceptance update of the same revision needs no new barrier.
+The sim independently checks that the session's acknowledged revision
+still identifies this exact pair and terms. Repeating an acceptance
+never counts for the other party. Check live positions and ownership
+again on the final acceptance. Reserve both parties together through
+§9.8.1. From this point cancellation is too late.
+
+Cancel uncommitted offers on 113, teardown, death, loss of contact,
+change to an offered tree or 120 seconds of inactivity. Revalidate
+before processing a command and at least once per simulation tick.
+Do not resurrect a canceled offer when an item returns. Commit both
+inventories, CAS and one ledger kind 9 row per transferred root
+(actor, other party, item and whole quantity) in one PG transaction.
+Install committed inventories before 213 with ok=1. Send ok=0 on
+cancellation or proven rollback. An uncertain outcome fences both
+participants. Disconnect and reload, without asserting a rollback.
+Only the two controllers receive offer updates and terminal messages.
+
 ### 9.9 Executable composition and content (M9–M12)
 
 * Versioned seed files supply catalog rows and creation metadata. Validate
@@ -13790,6 +13842,8 @@ or world restart when ground state is uncertain.
    survives it.
 
 ## 14. Version history
+
+- v0.4.9 — bind trade acceptance to acknowledged terms and define peer previews.
 
 - v0.4.8 — clarify skill registration, starter choices and automatic Disarm.
 

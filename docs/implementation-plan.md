@@ -1,6 +1,6 @@
-# Voxilian Backend — Implementation Plan (v1.54)
+# Voxilian Backend — Implementation Plan (v1.55)
 
-> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.8).
+> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.9).
 > This file is the WHAT-ORDER + WHO-DOES-IT tracker.
 > If implementation discovers the spec is wrong, change the SPEC first
 > (separate commit), then implement — never silently diverge.
@@ -758,8 +758,28 @@ Exit: bestiary live with spawners, AI timers, caster mobs, loot rolls.
 
 Exit: atomic player trade + bank/vault with ledger audit; race tests green.
 
-- [ ] **M8-T1** Trade state machine: offer/counter/accept/cancel (`110–113`, `212/213`), both-party re-confirm, single-PG-txn accept (ownership + ledger, §8.1), lawful-refusal + PK-tag rules, double-accept race test. Spec: §9, §6.3.
-- [ ] **M8-T2** Bank + vault + vendor buy: per-character per-system balances, vault `item_locations` kind=3 with region, fees to ledger, `114 buy` against `220` listings (stable listing IDs), cross-cell trade via coordinator+opID path. PG-loss-mid-trade test (unready rejects). Spec: §9, §10.
+- [ ] **M8-T1a** Owner offer, counter, confirmation and cancellation.
+  Verify quantity, contact, ownership, race and lifecycle gates (§9.8.2).
+- [ ] **M8-T1b** PG18 atomic exchange with audit, protected-item checks,
+  conflicts and whole-transaction rollback. Exercise contested roots.
+- [ ] **M8-T1c** Bounded persistence and completion through the Saver.
+  Race accepts across cells and verify the recovered inventory trees.
+- [ ] **M8-T1d** Session-local preview handles, 211/212/213 and writer
+  acknowledgement barrier. Verify replacement, wraparound and isolation.
+- [ ] **M8-T1e** Wire 110–113. Test late accepts, disconnects, cancellation
+  and a complete trade over two WebSockets with real PostgreSQL.
+- [ ] **M8-T2a** Freeze banker and vendor contracts and validate per-region
+  services, lawful refusals, integer quotes and stable listings.
+- [ ] **M8-T2b** Bank balance, deposit and withdrawal. Test per-system
+  isolation, atomic funds transfers and audit on PG18.
+- [ ] **M8-T2c** Regional vault views, fee collection and container
+  ownership. Verify rollback and concurrent access.
+- [ ] **M8-T2d** Item vendor purchase through 114 with 220 listings.
+  Verify pricing, receipts, capacity and inventory updates.
+- [ ] **M8-T3a** Trade fuzz and ledger reconciliation, including
+  interrupted trades and stale ownership.
+- [ ] **M8-T3b** PG loss during trade. Reject new work while unready,
+  resolve ambiguity and compare inventory and money after restart.
 - [ ] **M8 exit criteria met** (trade fuzz: random interleavings never duplicate/lose items or coins — ledger reconciles).
 
 ## M9 — Seed data: full M59 content port (parallelizable after M9-T1; each school/bestiary batch ≈ one session)
@@ -919,6 +939,8 @@ Exit: prod compose deployable; outage/shutdown behaviors demonstrated; load gate
 | 125 ack | M3-T5b | flow control |
 
 ## Plan history
+
+- v1.55 — split M8 delivery, acknowledgement, persistence and recovery tests.
 
 - v1.54 — separate the registered skills from live Disarm resolution.
 
