@@ -207,6 +207,9 @@ func (c *Catalog) validateMob(m mob) error {
 			return fmt.Errorf("invalid cast %d", id)
 		}
 	}
+	if (len(m.Teach) > 0 || len(m.Skills) > 0) && m.Role != "trainer" {
+		return errors.New("only trainers may have lessons")
+	}
 	for _, id := range m.Teach {
 		if c.spells[id].Ability.Record.ID == 0 {
 			return fmt.Errorf("unknown spell %d", id)

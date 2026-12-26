@@ -865,7 +865,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
 - [x] **M9-T10** Bestiary batch 2, Frogman through Princess Troop.
 - [x] **M9-T11** Bestiary batch 3, Rebel Troop through Zombie.
   Verify boss profiles, total coverage and real population admission.
-- [ ] **M9-T12a** Teachers, bankers, vaults and priests, including
+- [x] **M9-T12a** Teachers, bankers, vaults and priests, including
   complete school and skill eligibility checks.
 - [ ] **M9-T12b** Vendor inventories and prices, plus live 220 delivery
   and a purchase against the shipped catalog.

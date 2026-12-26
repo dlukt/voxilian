@@ -1,0 +1,122 @@
+format: 1
+mobs:
+  - id: 2001
+    key: saltwind_shalille_tutor
+    version: 1
+    role: trainer
+    level: 25
+    difficulty: 1
+    karma: 0
+    flags: [immobile, lawful]
+    teach: [2, 7, 21, 26, 27, 31, 37, 40, 41, 42, 44, 50, 60, 62, 72, 80, 81, 100, 110, 119, 125, 132, 133, 145, 148, 149, 154, 161, 168]
+    spawns: [{x: -12, y: 0, z: -8, radius: 0, count: 1, respawn: 60}]
+  - id: 2002
+    key: saltwind_qor_tutor
+    version: 1
+    role: trainer
+    level: 25
+    difficulty: 1
+    karma: 0
+    flags: [immobile]
+    teach: [22, 35, 38, 45, 46, 47, 49, 51, 53, 55, 59, 65, 66, 73, 85, 111, 114, 118, 124, 127, 144, 146, 152, 163, 167]
+    spawns: [{x: -12, y: 0, z: 8, radius: 0, count: 1, respawn: 60}]
+  - id: 2003
+    key: saltwind_kraanan_tutor
+    version: 1
+    role: trainer
+    level: 25
+    difficulty: 1
+    karma: 0
+    flags: [immobile, lawful]
+    teach: [4, 11, 12, 13, 17, 39, 43, 52, 54, 56, 61, 63, 68, 74, 82, 89, 116, 123, 126, 130, 134, 138, 139, 151, 153, 158, 162]
+    spawns: [{x: -6, y: 0, z: -12, radius: 0, count: 1, respawn: 60}]
+  - id: 2004
+    key: saltwind_faren_tutor
+    version: 1
+    role: trainer
+    level: 25
+    difficulty: 1
+    karma: 0
+    flags: [immobile, lawful]
+    teach: [1, 5, 14, 20, 23, 24, 25, 28, 29, 30, 33, 36, 57, 58, 67, 75, 87, 128, 136, 140, 141, 150, 156, 157, 160, 164, 165, 166]
+    spawns: [{x: -6, y: 0, z: 12, radius: 0, count: 1, respawn: 60}]
+  - id: 2005
+    key: saltwind_riija_tutor
+    version: 1
+    role: trainer
+    level: 25
+    difficulty: 1
+    karma: 0
+    flags: [immobile]
+    teach: [64, 76, 77, 84, 86, 99, 101, 102, 103, 104, 105, 106, 107, 112, 113, 115, 129, 135, 142, 143, 155, 169]
+    spawns: [{x: 0, y: 0, z: -14, radius: 0, count: 1, respawn: 60}]
+  - id: 2006
+    key: saltwind_jala_tutor
+    version: 1
+    role: trainer
+    level: 25
+    difficulty: 1
+    karma: 0
+    flags: [immobile]
+    teach: [88, 120, 122, 131, 137, 159, 170, 171, 172, 173, 174, 175, 176, 177, 179, 180, 181]
+    spawns: [{x: 0, y: 0, z: 14, radius: 0, count: 1, respawn: 60}]
+  - id: 2007
+    key: armsmaster
+    version: 1
+    role: trainer
+    level: 25
+    difficulty: 1
+    karma: 0
+    flags: [immobile, lawful]
+    skills: [401, 402, 404, 405, 406, 421, 425, 430, 450, 451, 452, 453, 454, 455, 456, 457]
+    spawns: [{x: -10, y: 0, z: 0, radius: 0, count: 1, respawn: 60}]
+  - id: 2008
+    key: dead_lich
+    version: 1
+    role: trainer
+    level: 200
+    difficulty: 9
+    karma: -100
+    flags: [immobile, undead]
+    teach: [147]
+    spawns: [{x: -497, y: 0, z: -206, radius: 0, count: 1, respawn: 60}]
+  - id: 2011
+    key: saltwind_banker
+    version: 1
+    role: banker
+    level: 25
+    difficulty: 1
+    karma: 0
+    flags: [immobile, lawful]
+    bank: mainland
+    vault: mainland
+    spawns: [{x: -2, y: 0, z: -1, radius: 0, count: 1, respawn: 60}]
+  - id: 2012
+    key: outer_isle_banker
+    version: 1
+    role: banker
+    level: 25
+    difficulty: 1
+    karma: 0
+    flags: [immobile]
+    bank: island
+    vault: island
+    spawns: [{x: 304, y: 0, z: -96, radius: 0, count: 1, respawn: 60}]
+  - id: 2013
+    key: saltwind_priest
+    version: 1
+    role: priest
+    level: 25
+    difficulty: 1
+    karma: 0
+    flags: [immobile, lawful]
+    spawns: [{x: -3, y: 0, z: 6, radius: 0, count: 1, respawn: 60}]
+  - id: 2014
+    key: outer_isle_priest
+    version: 1
+    role: priest
+    level: 25
+    difficulty: 1
+    karma: 0
+    flags: [immobile]
+    spawns: [{x: 300, y: 0, z: -100, radius: 0, count: 1, respawn: 60}]

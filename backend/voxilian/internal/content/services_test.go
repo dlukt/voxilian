@@ -1,0 +1,77 @@
+package content_test
+
+import (
+	"math/rand/v2"
+	"strings"
+	"testing"
+
+	"github.com/dlukt/voxilian/internal/content"
+	"github.com/dlukt/voxilian/internal/sim"
+	"github.com/dlukt/voxilian/internal/world"
+)
+
+func TestShippedServicePopulation(t *testing.T) {
+	c, err := content.Load("../../seed")
+	if err != nil {
+		t.Fatal(err)
+	}
+	seen := map[sim.AbilityRef]uint16{}
+	counts := map[string]int{}
+	slots := map[world.Vec3]bool{}
+	scopes := map[string]bool{}
+	var services []sim.MobProfile
+	for _, m := range c.Mobs() {
+		if m.Hostile() {
+			continue
+		}
+		services = append(services, m)
+		if m.Flags&sim.MobImmobile == 0 || len(m.Spawns) != 1 || m.Spawns[0].Count != 1 || m.Spawns[0].Radius != 0 || slots[m.Spawns[0].Center] {
+			t.Fatalf("invalid service position %d", m.ID)
+		}
+		slots[m.Spawns[0].Center] = true
+		counts[m.Role]++
+		if m.Role == "banker" && m.Vault == m.Bank {
+			scopes[m.Bank] = true
+		}
+		for _, ref := range m.Lessons {
+			info, ok := c.Ability(ref)
+			if !ok || info.Excluded || seen[ref] != 0 || m.Role != "trainer" || info.School == 7 && ref.Spell {
+				t.Errorf("invalid lesson %v with %d", ref, m.ID)
+			}
+			seen[ref] = m.ID
+		}
+	}
+	if counts["trainer"] != 8 || counts["priest"] < 1 || !scopes["mainland"] || !scopes["island"] {
+		t.Fatal(counts, scopes)
+	}
+	if len(seen) != 165 || seen[sim.AbilityRef{ID: 147, Spell: true}] != 2008 {
+		t.Fatal("lessons", len(seen))
+	}
+	for id := uint16(1); id <= 457; id++ {
+		ref := sim.AbilityRef{ID: id, Spell: id < 400}
+		a, ok := c.Ability(ref)
+		if (ok && !a.Excluded) != (seen[ref] != 0) {
+			t.Errorf("training coverage %v", ref)
+		}
+	}
+	e, err := sim.NewEngine(sim.EngineConfig{TickHz: 20}, sim.EngineDeps{
+		Clock: sim.NewSystemClock(), RNG: rand.New(rand.NewPCG(1234, 100)), Collision: openGround{},
+		RunGate:     sim.RunGateFunc(func(sim.EntityID) bool { return true }),
+		Progression: sim.Progression{Lookup: c.Ability, Available: c.Available},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = e.InstallPopulation(services); err != nil || e.Population().Active != len(services) {
+		t.Fatal(e.Population(), err)
+	}
+}
+
+func TestLessonsOnlyOnTrainers(t *testing.T) {
+	for _, roster := range []string{"teach: [2]", "skills: [421]"} {
+		src := strings.Replace(sample, "role: vendor", "role: vendor\n    "+roster, 1)
+		if _, err := content.Load(manifest(t, src)); err == nil {
+			t.Error("vendor silently accepted", roster)
+		}
+	}
+}
