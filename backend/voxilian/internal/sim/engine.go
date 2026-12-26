@@ -106,6 +106,7 @@ type EngineDeps struct {
 // background ticker. The owner explicitly drives simulation with Run
 // (production) or Step (tests); both execute the SAME step core.
 type Engine struct {
+	rifts            riftNetwork
 	rituals          map[EntityID]*ritual
 	travelSites      []world.TravelSite
 	notice           func(EntityID, string)
@@ -276,6 +277,7 @@ func (e *Engine) Step() {
 	e.elapsedTicks++
 	tick := e.tick.Add(1)
 	e.expireGround()
+	e.expireRifts()
 	e.stepAreas(tick)
 	e.stepSpawns(tick)
 	for _, item := range e.registry.residentWorklist() {
@@ -317,7 +319,8 @@ func (e *Engine) Step() {
 		if len(ent.conditions) > 0 && ent.lifeState == PlayerLifeAlive {
 			e.expireConditions(ent, tick)
 		}
-		if update, emit := e.stepEntity(ent, tick); emit && e.movement != nil {
+		prev := ent.position
+		if update, emit := e.stepEntity(ent, tick); emit && !e.crossRift(ent, prev) && e.movement != nil {
 			e.movement.OnMovement(update)
 		}
 		if ent.isPlayer && ent.lifeState == PlayerLifeAlive {

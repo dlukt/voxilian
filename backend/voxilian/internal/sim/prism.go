@@ -51,6 +51,9 @@ func (e *Engine) prismFor(p *entity, s SpellProfile) EntityID {
 			if item.Item.ProtoID != prismItem || item.Item.Qty != 1 || e.collision.VolumeFlagsAt(item.Position)&world.NoMagic != 0 || !e.mayPickUp(p, item, prismReach, at) {
 				continue
 			}
+			if s.Effect == "shadow_rift" && (!e.legalTransit(p.position) || !e.riftReady(item)) {
+				continue
+			}
 			r := e.rituals[id]
 			if r != nil {
 				if r.spell.ID != s.ID || len(r.members) >= prismSides || e.ground.claims[id] != r.claim {
@@ -151,5 +154,9 @@ func (e *Engine) stepRituals() {
 }
 
 func (e *Engine) resolveRitual(r *ritual, players []*entity) error {
+	switch r.spell.Effect {
+	case "shadow_rift":
+		return e.openRift(e.ground.objects[r.prism], players)
+	}
 	return ErrActionDenied
 }

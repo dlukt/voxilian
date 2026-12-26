@@ -19,6 +19,7 @@ const (
 	KindMobCorpse
 	KindManaNode
 	KindWall
+	KindRift
 )
 
 type WorldEvent struct {

@@ -1006,7 +1006,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   the new counts through the seed command.
 - [x] **M9-T14d2ivB** Support shared ritual admission, payment,
   contribution and cleanup without exposing unfinished effects.
-- [ ] **M9-T14d2ivC** Activate Shadow Rift, carrying the attunement
+- [x] **M9-T14d2ivC** Activate Shadow Rift, carrying the attunement
   on the same movable prism, with visible expiry and movement tests.
 - [ ] **M9-T14d3** Resolve senses, tracking, concealment, Foresight
   and communication spells, including recipient-specific presentation.
