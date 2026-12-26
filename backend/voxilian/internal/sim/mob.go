@@ -52,6 +52,8 @@ type ShopListing struct {
 	Price         uint32
 }
 type MobProfile struct {
+	Version                        int32
+	Bank, Vault                    string
 	ID                             uint16
 	Role                           string
 	Level, Difficulty, Karma, Mana int
@@ -83,7 +85,7 @@ func validDamageRange(lo, hi int) bool {
 }
 
 func (m MobProfile) Validate() error {
-	if m.ID == 0 || m.Level < 1 || m.Level > math.MaxInt16 || m.Difficulty < 1 || m.Difficulty > math.MaxInt16 || m.Mana < 0 || m.Mana > math.MaxInt32 ||
+	if !m.validService() || m.ID == 0 || m.Level < 1 || m.Level > math.MaxInt16 || m.Difficulty < 1 || m.Difficulty > math.MaxInt16 || m.Mana < 0 || m.Mana > math.MaxInt32 ||
 		!validDamageRange(m.MinDamage, m.MaxDamage) || m.Flags&(MobFast|MobSlow) == MobFast|MobSlow ||
 		m.EnchantChance < 0 || m.EnchantChance > 100 || m.EnchantStrength < 0 || m.EnchantStrength > 100 || m.EnchantChance > 0 && m.EnchantStrength == 0 {
 		return ErrMobProfile

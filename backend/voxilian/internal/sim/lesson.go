@@ -177,8 +177,7 @@ func (e *Engine) BeginLesson(in Lesson) (PlayerChange, error) {
 		return PlayerChange{}, ErrNotTrainer
 	}
 	ref, ok := teacher.lessons[in.Listing]
-	d2 := distanceSquared(p.position, teacher.position)
-	if !ok || in.Quantity != 1 || d2 > 9 || !e.clearSight(p.position, teacher.position, d2) || p.trance != nil || p.portalInFlight {
+	if !ok || in.Quantity != 1 || !e.serviceContact(p, teacher) {
 		return PlayerChange{}, ErrActionDenied
 	}
 	cfg := e.progression

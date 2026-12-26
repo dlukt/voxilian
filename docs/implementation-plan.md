@@ -768,7 +768,7 @@ Exit: atomic player trade + bank/vault with ledger audit; race tests green.
   acknowledgement barrier. Verify replacement, wraparound and isolation.
 - [x] **M8-T1e** Wire 110–113. Test late accepts, disconnects, cancellation
   and a complete trade over two WebSockets with real PostgreSQL.
-- [ ] **M8-T2a1a** Service quotes, integer arithmetic, coin allocation
+- [x] **M8-T2a1a** Service quotes, integer arithmetic, coin allocation
   and lawful refusals for all NPC services (§9.8.3).
 - [ ] **M8-T2a1b** Validate the catalog, including bulk, stable listings,
   service scopes and round-trip data for multiple bank branches.
