@@ -1,6 +1,6 @@
-# Voxilian Backend — Implementation Plan (v1.78)
+# Voxilian Backend — Implementation Plan (v1.79)
 
-> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.27).
+> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.28).
 > This file is the WHAT-ORDER + WHO-DOES-IT tracker.
 > If implementation discovers the spec is wrong, change the SPEC first
 > (separate commit), then implement — never silently diverge.
@@ -948,8 +948,16 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   and song order, expiry and creature chance adjustments.
 - [x] **M9-T14c4iv** Resolve opposing school banes on successful
   releases. Verify safety, damage, expiry and no recursion.
-- [ ] **M9-T14c5** Apply Truce, Killing Fields, Forces of Light,
-  Martyr's Battleground, Death Link and Discordance. Include Yeti.
+- [ ] **M9-T14c5i** Apply Truce, Killing Fields and Forces of Light
+  to legal actions and current occupants. Check attack outcomes.
+- [ ] **M9-T14c5ii** Apply Discordance in stable field order.
+  Include song resistance, automatic removal and Yeti spell AI.
+- [ ] **M9-T14c5iii** Capture Death Link on lethal damage and
+  grant benefits once after committed death. Cover player and mob.
+- [ ] **M9-T14c5iv** Support bounded, owned, non-respawning mobs
+  from installed profiles. Cover cleanup and reward exclusions.
+- [ ] **M9-T14c5v** Implement Martyr's Battleground, haunt chance
+  on murder, Revenant pursuit, clearing and recovery.
 - [ ] **M9-T14c6** Resolve light, darkness, weather, Heat, Sandstorm,
   Flash and associated occupant effects.
 - [ ] **M9-T14c7** Integrate Mana Bomb, Nodeburst, Bait, Holy Symbol

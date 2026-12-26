@@ -1,4 +1,4 @@
-# Voxilian Backend SPEC (v0.4.27)
+# Voxilian Backend SPEC (v0.4.28)
 
 > Living backend contract. See [the implementation plan](implementation-plan.md)
 > for verified work, dependencies and release gates. Requirements describe
@@ -14079,6 +14079,62 @@ lawful players. Include the flag in the committed payment.
   death reservation and event delivery. Feedback is damage only
   and never triggers another cast or school check.
 
+#### 9.7.20 Combat fields and death reactions (M9-T14c5)
+
+Use the strongest covering field of each kind with no stacking.
+Resolve attack modifiers for current player occupants at the
+actual swing or paid shot, including touch attacks.
+
+* Truce prevents monster combat in either direction as for Jig.
+  Duration is a random half to full (20+p) seconds in milliseconds.
+  Reject in arenas and where monster combat is already disabled.
+  In no-PK towns require a real hostile other than a Revenant.
+  A non-PK caster cannot shield another player who attacked a
+  player in the previous 15 minutes. Track that window in-session
+  for directed hostile actions and inflicted area damage.
+* Killing Fields adds 2–5 raw damage per landed attack and lasts
+  50+p seconds. Forces of Light adds 50+p offense for positive
+  karma and lasts 6 × (p/3+1) seconds.
+* Discordance requires a local room enchantment at both checks.
+  At p ≥ 60 remove one uniformly selected field. In release
+  order, remove each remaining field on d100 strictly below p,
+  halved for Jala. Apply channel cleanup. Exclude walls and
+  personal conditions. The Yeti uses its seeded 50% spell chance,
+  ordinary mana, range, silence and trance checks and power 75,
+  and cannot cast it on an empty area.
+* Death Link lasts 70+p+d30 seconds. On a real death in the
+  field capture its source and grant two independent d5 gains
+  to that player for normal HP and capped mana after persistence
+  confirms the death. Multiply both by four on player death.
+  Skip the victim, illusions and non-reward spawns. Capture at
+  the lethal position before relocation, grant once regardless
+  of later field expiry. Hold gains behind existing payment
+  barriers. Discard if that entity dies, disconnects or is fenced.
+* Martyr's Battleground lasts a random half to full (45+3p)
+  seconds in milliseconds. Use player.kod RevenantChance with
+  guild and faction modifiers absent. On unlawful player death,
+  sample the killer's field and HP. Compute 10 + 10 × killer
+  base HP / victim base HP + absolute karma difference / 20
+  + clamp(20 × remaining HP / killer base HP, 0, 20). Clamp
+  to 2–30 then add 5 per unlawful kill this life in the current
+  session including this one (cap count at 20). In the field
+  add (50+p)% of this result. On d100 strictly below the result
+  mark the killer haunted (0x100) after confirmation.
+* Create one Revenant (1050) per haunted player, targeting that
+  player only, at level 110% of base HP + 7 per counted kill,
+  difficulty clamp(base HP/12, 4, 9), opposite karma. Recreate
+  from the flag on recovery at 150% and difficulty clamp(base
+  HP/10, 4, 10). Keep §9.7.15 movement and protection rules.
+  Retry blocked placements at most once per second. Remove on
+  target loss, safe entry or leaving the leash. Killing the
+  pursuer clears the flag. Keep the existing death penalty clear.
+* Reserve configured spawn slots inside the global population
+  cap. Use spare capacity for ephemeral creatures with their own
+  identities and optional deadlines, without consuming a static
+  respawn slot. Retire on expiry, owner death or exit. No loot,
+  advancement, Death Link reward or permanent respawn for these
+  creatures. Handle their deaths on the simulation owner.
+
 ### 9.8 Inventory and economy (M5–M8)
 
 * Every externally referenced object has a typed handle. Sim checks
@@ -14490,6 +14546,7 @@ Use the player's own handle as the source for private 209 replies.
 
 ## 14. Version history
 
+- v0.4.28 — specify combat fields, discordance and committed death reactions.
 - v0.4.27 — specify area magic restrictions and school damage.
 - v0.4.26 — specify jala combat modifiers, remaining trance time and jig restrictions.
 - v0.4.25 — distinguish instrument power and safe performance replacement from interruption policies.

@@ -261,7 +261,7 @@ O/H), Gaze/Paralyze L6.
 Create Food/Weapon L1, Glow L1, Relay L1 (give vigor), Bless L2 (accuracy),
 Enchant Weapon L2, Haste L2 (run fatigue), Resist Poison L2, Super Strength
 L2, Detect Invis L3, Free Action L3 (anti-hinder), Magic Shield L3, Martyr’s
-Battleground L3 (room combat buff), Night Vision L3, Shroud L3 (gear vs
+Battleground L3 (increases Revenant chance after murder), Night Vision L3, Shroud L3 (gear vs
 magic), Deflect L4 (reflect barrier), Discordance L4, Dispel Illusion L4,
 Eagle Eyes L4, Mana Bomb L4 (AoE, O/H), Mend L4 (repair), Armor of Gort L5
 (deflect field), Hunt L5 (50+1/tick track via prism, H), Killing Fields L5
