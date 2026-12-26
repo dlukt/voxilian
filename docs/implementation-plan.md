@@ -1,4 +1,4 @@
-# Voxilian Backend — Implementation Plan (v1.94)
+# Voxilian Backend — Implementation Plan (v1.95)
 
 > Source of truth for WHAT: `docs/backend-spec.md` (v0.4.38).
 > This file is the WHAT-ORDER + WHO-DOES-IT tracker.
@@ -1029,8 +1029,12 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   expose their canonical keys to the simulation.
 - [x] **M9-T14d4iiiB** Resolve Illusionary Form, private spoken
   steering and weighted fallback (§9.7.28).
-- [ ] **M9-T14d4iv** Implement Morph and restore effective HP, gear
-  and combat on its end. Test disguise override clears over the wire.
+- [ ] **M9-T14d4ivA** Apply and reverse Morph health changes and
+  remove temporary gains from saves and death captures.
+- [ ] **M9-T14d4ivB** Use the chosen template for physical combat
+  and suppress incompatible gear and equipment changes.
+- [ ] **M9-T14d4ivC** Enable Morph and verify its presentation,
+  equipment recovery and clearing of overrides over the wire.
 - [ ] **M9-T14d4v** Support multi-drop transfer receipts including
   ground revisions and rejection of missing receipts. Verify in PG.
 - [ ] **M9-T14d4vi** Implement Feign Death with atomic drops,
