@@ -1,4 +1,4 @@
-# Voxilian Backend SPEC (v0.4.12)
+# Voxilian Backend SPEC (v0.4.13)
 
 > Living backend contract. See [the implementation plan](implementation-plan.md)
 > for verified work, dependencies and release gates. Requirements describe
@@ -4027,6 +4027,57 @@ reagents in the catalog and PG registry.
   unimplemented effects visible in catalog coverage checks. Complete
   live application by effect family before the M9 exit, with explicit
   exceptions for guildhall access and the Jala hinder matrix.
+
+#### 8.2.4 Equipment, ammunition and loot dependencies (M9-T13)
+
+Load equipment before the bestiary. Both drop tables and merchant
+listings resolve real item IDs. Include the 21 concrete weapon types
+(14 melee, seven ranged), five ammunition types, eight body armor and
+robe types, ten shields including faction variants and Torch, and the
+headgear and modifiers in §7.4 of the mechanics reference. Include
+ordinary foods, containers and the other items referenced by loot.
+Use ID 1 for the existing Mace. Reserve 2001–2099 for additional melee
+weapons, 2101–2199 for ranged weapons, 2201–2299 for ammunition,
+2301–2499 for protective equipment and 2501–2599 for accessories.
+Use 3001–3999 for supplies and 4001–4999 for enchanted consumables.
+Keep the seven Forget potions in their existing range.
+
+Use the supplied concrete script values and inherited combat values,
+including base defense, damage reduction, spell modifiers, shield
+blocking rules, weapon proficiency, family, quality and attack tags.
+Family and quality choose the roll, and explicit attack tags choose
+resistance matching independently. A practice or quest weapon with
+zero attack damage cannot be used to cause damage in normal combat.
+Use the lower initial hits endpoint as deterministic starting durability
+for vendor, starter and generated equipment. Existing instances keep
+their remaining hits. Use deterministic full-stack quantities for
+ammunition. A stack is a single item in the quiver slot. A torch does
+not supply Block. A bow cannot parry.
+
+* Store optional typed combat metadata in the item base JSON. Validate
+  ammunition compatibility, attack tags and numeric limits on load.
+  The attack opcode stays 103 with its existing target. Toggle one
+  ammunition stack between pack and quiver through item use (105).
+  Bows use arrows, crossbows use bolts. No fallback to a melee roll.
+* Use the bow's reach in meters capped at 96, its own spell modifier,
+  and its hit bonus scaled by current hits divided by initial hits,
+  capped at full durability. Use Fire (425), Bow (456), Aim and the
+  90 damage factor. Strike with ammo damage plus the weapon's signed
+  damage bonus, floored at zero before the ordinary damage formula.
+  Arrows and bolts roll 1–5. Fire, silver and Nerudite arrows roll
+  2–6. Fire adds the spell fire mask, silver rolls 5–10 versus undead,
+  and Nerudite rolls 3–8 on a 10% shatter. Apply combined damage
+  mitigation, including mixed armor rules, once.
+* A failed attempt still arms the §9.1 cooldown. Validate aim, target,
+  range, sight, current equipment and ammunition before charging.
+  An accepted shot snapshots the ammunition and reserves one unit via
+  the character and item consumption transaction. The shot pays the
+  normal swing cost. No RNG, hit, advancement or damage can escape an
+  aborted transaction. After a successful debit, recheck the target
+  and current legal range and sight on the owner. A lost target or
+  miss still spends the arrow. Use the captured profile on the final
+  shot even when the quiver row was retired. Resolve only once per
+  accepted receipt. Fence uncertain writes as in §8.3.
 
 ### 8.1 Persistence ordering and recovery (D7)
 
@@ -13992,6 +14043,8 @@ Use the player's own handle as the source for private 209 replies.
    survives it.
 
 ## 14. Version history
+
+- v0.4.13 — resolve loot dependencies and specify durable ranged attacks.
 
 - v0.4.12 — define automatic Disarm rolls, held mobs and durable item changes.
 

@@ -1,6 +1,6 @@
-# Voxilian Backend — Implementation Plan (v1.62)
+# Voxilian Backend — Implementation Plan (v1.63)
 
-> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.12).
+> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.13).
 > This file is the WHAT-ORDER + WHO-DOES-IT tracker.
 > If implementation discovers the spec is wrong, change the SPEC first
 > (separate commit), then implement — never silently diverge.
@@ -838,16 +838,24 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   Test arena and protected items, aborted changes and replay (§9.8.1).
 - [x] **M9-T8b3** Connect bounded automatic transfer delivery to PG.
   Verify inventory, floor and ledger after a live attack and reload.
+- [x] **M9-T13a** Typed equipment adapter and validation for M5-T7.
+  Validate modifiers, resistance keys, slots and immutable results.
+- [ ] **M9-T13b1** Carry equipment attack signatures, ammunition,
+  per-bow bonuses and durability through the validated registry (§8.2.4).
+- [ ] **M9-T13b2** Seed all named weapons, ammunition, armor, shields
+  and combat accessories. Verify source modifiers and live loadouts.
+- [ ] **M9-T13b3** Seed consumables, food, containers and other
+  suppliers of the loot and vendor references before M9-T9.
+- [ ] **M9-T13c1** Resolve the quiver, ammo signatures, range, wear
+  modifiers, damage rolls and melee or ranged defense differences.
+- [ ] **M9-T13c2** Admit a ranged swing using the owner debit path.
+  Handle misses, movement, exhaustion, abort and replay (§8.2.4).
+- [ ] **M9-T13c3** Exercise a real PG18 ammunition debit and last-arrow
+  retirement from a networked player. Verify reload and ledger.
 - [ ] **M9-T9** Bestiary batch 1 (protos + loot TIDs + spawner placements; alphabetical third 1/3). Spec: meridian59 §8.
 - [ ] **M9-T10** Bestiary batch 2 (third 2/3). Spec: meridian59 §8.
 - [ ] **M9-T11** Bestiary batch 3 (third 3/3) + bosses. Spec: meridian59 §8.
 - [ ] **M9-T12** NPC roles (teachers/vendors/bankers/priests + vendor proto listings for `220`). Spec: meridian59 §8.
-- [x] **M9-T13a** Typed equipment adapter and validation for M5-T7.
-  Validate modifiers, resistance keys, slots and immutable results.
-- [ ] **M9-T13b** Weapons, armor, shields and ammunition prototypes.
-  Include explicit ranged profiles (§7 of the mechanics reference).
-- [ ] **M9-T13c** Ranged ammunition costs through the M7 item transaction
-  path, bonus and range overrides and exhaustion tests.
 - [ ] **M9-T14a** Core status timers, cleansing, healing and player
   resource transfers. Check live prerequisites, cleanup and expiry.
 - [ ] **M9-T14b** Defenses, debuffs and movement or attack controls.
