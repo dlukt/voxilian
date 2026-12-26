@@ -1,4 +1,4 @@
-# Voxilian Backend SPEC (v0.4.63)
+# Voxilian Backend SPEC (v0.4.64)
 
 > Living backend contract. See [the implementation plan](implementation-plan.md)
 > for verified work, dependencies and release gates. Requirements describe
@@ -15657,6 +15657,23 @@ The production composition must use the following order.
    process failure. A new process reloads only materialized state.
    Never claim successful persistence after an unproven result.
 
+A graceful join runs before executor cancellation. Closing admission
+rejects new reservations and direct submissions. Previously issued
+reservations can still prepare, activate or cancel. An empty queue
+alone proves nothing about active I/O. Wait for these reservations,
+queued jobs, worker execution and final owner delivery. On a timeout,
+keep admission closed and allow a later join to observe completion.
+Executor cancellation retains its existing forced-shutdown behavior
+(§9.5). Never count cancellation as a successful durable commit.
+
+During quiescence the owner may retry only already frozen proposals
+and deliver their dependent results, including the awards from an
+earlier defeat. These are admitted obligations even when the off-owner
+queue was full. No new gameplay, reroll or timer advancement is
+permitted. Keep downstream workers available until their producers
+have finished. Seal the automatic character workers last. A failed
+or unresolved drain must be observable.
+
 ## 10. Config / deployment / ops
 
 - Config: env + file (`config.yaml` default, env override `VOX_*`); MUST
@@ -16004,6 +16021,7 @@ give SUB SLOT PROTO QTY
 
 ## 14. Version history
 
+- v0.4.64 — separate persistence admission, in-flight completion and quiescent retries.
 - v0.4.63 — define held owner pulses and distinguish a stalled owner from an intentional pause.
 - v0.4.62 — specify executable startup, bounded shutdown and service settings and split production integration.
 - v0.4.61 — specify live snapshot ordering and divide retirement and recovery verification.

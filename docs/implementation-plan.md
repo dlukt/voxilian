@@ -1,6 +1,6 @@
-# Voxilian Backend — Implementation Plan (v1.125)
+# Voxilian Backend — Implementation Plan (v1.126)
 
-> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.63).
+> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.64).
 > This file is the WHAT-ORDER + WHO-DOES-IT tracker.
 > If implementation discovers the spec is wrong, change the SPEC first
 > (separate commit), then implement — never silently diverge.
@@ -1355,9 +1355,16 @@ Exit: E2E login → WS → world against configured realm using a headless test 
 - [x] **R2e** Observe bounded WS session, opcode, AOI traffic, anomaly,
   queue and persistence outcomes. Prove label bounds and isolated scrapes
   with real transport and owner events (§7, §8.3, §10).
-- [ ] **R2f** Give each persistence worker an observable startup and
-  drain contract. Test admission races, saturation, failure and cancellation
-  without stranding accepted operations or dropping owner completions.
+- [ ] **R2f1** Seal death, penalty and portal admission and await
+  earlier reservations, queued work and active callbacks. Preserve
+  existing error and shutdown outcomes. Add portal startup notification.
+- [ ] **R2f2** Give mob, automatic change and automatic transfer work
+  bounded joins and terminal admission. Test concurrent submission and
+  seal, including completion after a caller timeout.
+- [ ] **R2f3** Finish earlier owner proposals during quiescence. Test
+  backpressured progression, pending penalties and dependent rewards
+  without an extra gameplay tick. Retain the recovery fence for any
+  unresolved outcome (§9.9.1, §9.9.2, §10).
 - [ ] **R2g** Compose the world and persistence services in one runtime.
   Install landmarks, content, population, registrations and durable ground.
   Wire every owner observer, automatic action and death stage. Test both
