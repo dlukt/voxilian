@@ -64,6 +64,10 @@ func (e *Engine) BeginSettlement(q Quote, b BankAccount) (Settlement, error) {
 	if q.issues() && inventorySpace(after) < 1 {
 		return Settlement{}, ErrActionDenied
 	}
+	return e.holdSettlement(ent, after, d, q, b.Balance)
+}
+
+func (e *Engine) holdSettlement(ent *entity, after PlayerView, d []StackDebit, q Quote, balance int64) (Settlement, error) {
 	change, err := ent.holdChange(after, ent.stomachAnchorTick, d)
 	if err != nil {
 		return Settlement{}, err
@@ -73,7 +77,7 @@ func (e *Engine) BeginSettlement(q Quote, b BankAccount) (Settlement, error) {
 	if e.deathRuntime.NowSeconds != nil {
 		now = e.deathRuntime.NowSeconds()
 	}
-	return Settlement{Change: change, Quote: q, Balance: b.Balance, At: now}, nil
+	return Settlement{Change: change, Quote: q, Balance: balance, At: now}, nil
 }
 
 func (q Quote) issues() bool { return q.Input.Kind == Purchase || q.Input.Kind == BankWithdraw }
