@@ -2,6 +2,26 @@ package sim
 
 import "github.com/dlukt/voxilian/internal/world"
 
+// walk deliberately has no gameplay hooks. Keep a complete history
+// even for frozen entities. Use the same tick-start worklist as a
+// normal step so crossing a cell never causes a second integration.
+func (e *Engine) walk() {
+	frame, tick := e.advanceTick(true)
+	for _, item := range e.registry.residentWorklist() {
+		p := e.registry.verifyResident(item)
+		if p == nil {
+			continue
+		}
+		if p.isPlayer {
+			if u, emit := e.stepEntity(p, tick); emit && e.movement != nil {
+				e.movement.OnMovement(u)
+			}
+		}
+		p.history.Append(PositionSample{Tick: frame, Position: p.position})
+	}
+	e.finishMovement(frame)
+}
+
 // Grace treats entrance to a transport volume as a static obstacle.
 // Compare consecutive collision samples, including across cells. This
 // also blocks underworld portals and rifts narrower than one step.

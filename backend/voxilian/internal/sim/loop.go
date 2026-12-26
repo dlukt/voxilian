@@ -27,19 +27,13 @@ func (e *Engine) observeAdmission(err error) {
 }
 
 func (e *Engine) runPulse() {
-	if e.syncPolicy() == stepHeld {
-		if e.loop != nil {
-			e.loop.OwnerPulse(0, true)
-		}
-		return
-	}
 	if e.loop == nil {
 		e.Step()
 		return
 	}
 	started := time.Now()
 	e.Step()
-	e.loop.OwnerPulse(time.Since(started), false)
+	e.loop.OwnerPulse(time.Since(started), e.observed.mode == stepHeld)
 }
 
 type quiesce struct{}

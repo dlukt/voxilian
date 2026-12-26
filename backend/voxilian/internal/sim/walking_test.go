@@ -314,3 +314,95 @@ func TestWalkingTransportVolumes(t *testing.T) {
 		})
 	}
 }
+
+func TestWalkingPhase(t *testing.T) {
+	gate := &walkingPolicy{mode: stepWalking}
+	sink := &walkingSink{}
+	e := mustEngine(t, 20, EngineDeps{RNG: &scriptRNG{}, Clock: newManualClock(), Policy: gate.read, Movement: sink})
+	const start = ^uint32(0) - 9
+	e.tick.Store(start)
+	if err := e.InstallPopulation([]MobProfile{creature(2, 70)}); err != nil {
+		t.Fatal(err)
+	}
+	population := e.Population()
+	v := testVitals()
+	v.HP = 10
+	player, err := e.AddPlayerEntity(78, world.Vec3{}, v, testRuntimeInputs())
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := entOf(t, e, player.ID)
+	forceHealthDue(t, e, p.id, start+2)
+	runtime, _, _ := e.PlayerVitalsRuntimeOf(p.id)
+	runtime.ActedSinceEntry = true
+	// A serially old sample is allowed and never used as a position.
+	if d, err := sendControl(e, p.id, MoveIntent{InputSeq: 1, SampleTick: start - 5000, HeldDirs: MoveDirRight, RunFlag: 1}); err != nil || d != MoveAccepted {
+		t.Fatal(d, err)
+	}
+	for range 1200 {
+		e.runPulse()
+	}
+	public := e.CurrentTick()
+	if public != 1190 || e.gameTick() != start || e.elapsedTicks != 0 || e.Population() != population {
+		t.Fatal(public, e.gameTick(), e.elapsedTicks, e.Population())
+	}
+	rt, _, _ := e.PlayerVitalsRuntimeOf(p.id)
+	if rt != runtime || p.vitals != v || p.moveCost != (movementCost{}) {
+		t.Fatal("gameplay advanced", rt, p.vitals, p.moveCost)
+	}
+	if p.position.X < 209.999 || p.position.X > 210.001 || len(sink.ticks) != 1200 || sink.ticks[1199] != public || len(sink.moves) != 1200 || sink.moves[1199].Tick != public {
+		t.Fatal("walking", p.snapshot(), len(sink.ticks), len(sink.moves))
+	}
+	for _, id := range []EntityID{1, p.id} {
+		samples, err := e.History(id)
+		if err != nil || len(samples) != 40 || samples[0].Tick != public-39 || samples[39].Tick != public || samples[39].Position != entOf(t, e, id).position {
+			t.Fatal(id, samples, err)
+		}
+	}
+	for _, delta := range []uint32{101, 1 << 31} {
+		if _, err := sendControl(e, p.id, MoveIntent{InputSeq: 2, SampleTick: public + delta}); err == nil {
+			t.Fatal("invalid tick", delta)
+		}
+	}
+	walkControl(t, e, p.id, 2, MoveDirLeft)
+	gate.mode = stepHeld
+	pos := p.position
+	for range 1200 {
+		e.runPulse()
+	}
+	if e.CurrentTick() != public || e.gameTick() != start || p.speed != 0 || len(sink.ticks) != 1200 || p.position != pos {
+		t.Fatal("advanced in hold", p.snapshot())
+	}
+	gate.mode = stepActive
+	e.runPulse()
+	if p.position != pos || p.lastProcessedSeq != 1 || p.vitals.HP != 10 || e.elapsedTicks != 1 || e.Population().AttackDecisions != 1 {
+		t.Fatal("catch-up or stale input", p.snapshot(), p.vitals, e.Population())
+	}
+	e.runPulse()
+	if p.vitals.HP != 11 || e.gameTick() != start+2 || e.CurrentTick() != public+2 {
+		t.Fatal("lost health deadline", p.vitals)
+	}
+}
+
+func TestWalkingDirectStepAndTradeDeadline(t *testing.T) {
+	e, a, b, events := tradePair(t)
+	tradeUpdate(t, e, TradeRequest{Action: OpenTrade, Actor: a, Target: b, Items: []int64{8}})
+	steps(t, e, 20*120-1)
+	gate := &walkingPolicy{mode: stepWalking}
+	e.policy = gate.read
+	steps(t, e, 1200)
+	if len(*events) != 1 || e.trades[a] == nil {
+		t.Fatal("canceled trade", *events)
+	}
+	gate.mode = stepHeld
+	public := e.CurrentTick()
+	e.Step()
+	if e.CurrentTick() != public {
+		t.Fatal("held owner advanced")
+	}
+	gate.mode = stepActive
+	e.Step()
+	if len(*events) != 2 || (*events)[1].Stage != TradeCanceled {
+		t.Fatal("trade was extended", *events)
+	}
+}

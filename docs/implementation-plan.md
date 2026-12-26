@@ -1511,7 +1511,7 @@ Exit: E2E login → WS → world against configured realm using a headless test 
 - [x] **R4d6** Share collision, movement and handoff with walking. Deny
   gate and rift crossings. Verify speed, charges and side effects with
   blocked paths, yaw and ownership changes.
-- [ ] **R4d7** Run the movement-only phase under grace. Keep history and
+- [x] **R4d7** Run the movement-only phase under grace. Keep history and
   AOI live without progressing gameplay. Verify hold and recovery with
   fresh input, stale samples, wrap and no catch-up (§10.2).
 - [ ] **R4e** Wire and verify the whole process under contention. Check

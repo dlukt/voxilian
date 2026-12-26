@@ -276,7 +276,10 @@ func (e *Engine) HistoryCapacity() int { return e.registry.historyCapacity }
 // dependency is genuinely wired (same seed -> same trace).
 func (e *Engine) RandUint64() uint64 { return e.rng.Uint64() }
 
-// Step executes exactly one fixed simulation step (spec
+// Step samples the current admission policy once. During a hold it
+// advances neither clock. During movement grace it only runs the
+// walking and presentation phases (§10.2). Otherwise it executes
+// exactly one fixed simulation step (spec
 // §5.2.8/§5.3.7/§5.4.3 + §9.4b.17 v0.3.31 phase order):
 //
 //  1. allocate/increment tick (0 -> 1 for the first step; u32 wrap is normal)
@@ -307,6 +310,13 @@ func (e *Engine) RandUint64() uint64 { return e.rng.Uint64() }
 // systems insert their phase BEFORE history sampling; gameplay MUST
 // NOT run after the same tick's historical sample.
 func (e *Engine) Step() {
+	switch e.syncPolicy() {
+	case stepHeld:
+		return
+	case stepWalking:
+		e.walk()
+		return
+	}
 	frame, tick := e.advanceTick(false)
 	e.expireGround()
 	e.expireRifts()
@@ -359,7 +369,7 @@ func (e *Engine) Step() {
 			e.expireConditions(ent, tick)
 		}
 		prev := ent.position
-		if update, emit := e.stepEntity(ent, tick); emit && (e.observed.mode == stepWalking || update.Remapped || !e.crossRift(ent, prev)) && e.movement != nil {
+		if update, emit := e.stepEntity(ent, tick); emit && (update.Remapped || !e.crossRift(ent, prev)) && e.movement != nil {
 			e.movement.OnMovement(update)
 		}
 		if ent.isPlayer && ent.pendingDeath != nil && ent.lifeState == PlayerLifeAlive {
@@ -396,6 +406,10 @@ func (e *Engine) Step() {
 	if len(e.hunts) > 0 {
 		e.stepHunts()
 	}
+	e.finishMovement(frame)
+}
+
+func (e *Engine) finishMovement(frame uint32) {
 	if sink, ok := e.movement.(MovementTickSink); ok {
 		sink.OnMovementTick(frame)
 	}
