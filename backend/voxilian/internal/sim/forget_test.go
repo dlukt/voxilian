@@ -53,3 +53,57 @@ func TestForgetRejectsInvalidRecovery(t *testing.T) {
 		}
 	}
 }
+
+func TestForgetCastRequiresTargetCommit(t *testing.T) {
+	for _, commit := range []bool{false, true} {
+		var sent []PlayerChange
+		var updates []PlayerView
+		cfg := testTraining(func(c PlayerChange) bool { sent = append(sent, c); return true })
+		cfg.Changed = func(v PlayerView) { updates = append(updates, v) }
+		// This fixture isolates target persistence from caster advancement.
+		cfg.Lookup = func(AbilityRef) (AbilityProfile, bool) { return AbilityProfile{}, false }
+		now := int64(1000)
+		cfg.NowMS = func() int64 { return now }
+		prof := SpellProfile{ID: 99, School: 5, Level: 2, Range: 9, Effect: "forget", Harmful: true}
+		e := mustEngine(t, 20, EngineDeps{RNG: &scriptRNG{}, Clock: newManualClock(), Collision: &fakeCollision{flags: func(world.Vec3) world.VolumeFlags { return world.KillZone }}, Progression: cfg, Spells: func(id uint16) (SpellProfile, bool) { return prof, id == 99 }})
+		caster := fighter(t, e, 1, world.Vec3{}, 40, PlayerDurableState{Spells: []PlayerAbilityState{{ID: 99, Ability: 98}}})
+		target := fighter(t, e, 2, world.Vec3{}, 40, PlayerDurableState{Advancement: []byte(`{"other":17}`), Spells: []PlayerAbilityState{{ID: 2, Ability: 90}}, Skills: []PlayerAbilityState{{ID: 2, Ability: 60}}})
+		plan, err := e.BeginCast(caster, target, 99)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err = e.FinishPlayerChange(plan.Change.Token, ChangeCommitted); err != nil {
+			t.Fatal(err)
+		}
+		steps(t, e, int(plan.TranceTicks)+1)
+		if len(sent) != 1 || sent[0].Token.EntityID != target || len(updates) != 0 {
+			t.Fatalf("held %+v events %+v", sent, updates)
+		}
+		decision := ChangeAborted
+		if commit {
+			decision = ChangeCommitted
+		}
+		result, err := e.FinishPlayerChange(sent[0].Token, decision)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !commit {
+			if len(updates) != 0 || len(result.Suppressed) != 0 {
+				t.Fatal("abort published suppression")
+			}
+			continue
+		}
+		if len(updates) != 1 || len(result.Suppressed) != 1 || result.Suppressed[0] != (AbilityRef{ID: 2, Spell: true}) || result.Durable.Spells[0].Ability != 90 {
+			t.Fatalf("stored %+v", result)
+		}
+		steps(t, e, 45)
+		if _, err := e.BeginCast(caster, target, 99); !errors.Is(err, ErrActionDenied) {
+			t.Fatal("stacking", err)
+		}
+		now += int64(787 * plan.Power)
+		e.Step()
+		if len(updates) != 2 || len(updates[1].Suppressed) != 0 {
+			t.Fatalf("expiry %+v", updates)
+		}
+	}
+}

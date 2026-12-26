@@ -79,12 +79,16 @@ func (e *Engine) stepTrance(a *entity, tick uint32) {
 		e.combatEffect(EffectCastFailed, a.id, a, c.spell.ID, 0)
 		return
 	}
-	e.train(a, practiceUse{ref: AbilityRef{ID: c.spell.ID, Spell: true}})
+	if c.spell.Effect != "forget" {
+		e.train(a, practiceUse{ref: AbilityRef{ID: c.spell.ID, Spell: true}})
+	}
 }
 
 func (e *Engine) resolvePaidSpell(a, b *entity, c *pendingCast) error {
 	s := c.spell
 	switch s.Effect {
+	case "forget":
+		return e.beginForget(a, b, c)
 	case "blink":
 		return e.blink(a, c)
 	case "earthquake":

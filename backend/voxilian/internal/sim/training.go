@@ -8,8 +8,8 @@ import (
 
 // AbilityRef keeps the stable spell and skill namespaces separate.
 type AbilityRef struct {
-	ID    uint16
-	Spell bool
+	ID    uint16 `json:"id"`
+	Spell bool   `json:"spell"`
 }
 
 type AbilityProfile struct {
@@ -207,7 +207,7 @@ func (e *Engine) train(p *entity, use practiceUse) {
 		}
 	}
 	awarded := false
-	if use.ref.ID != 0 {
+	if use.ref.ID != 0 && !p.forgotten(use.ref) {
 		rows := view.Durable.Skills
 		if use.ref.Spell {
 			rows = view.Durable.Spells

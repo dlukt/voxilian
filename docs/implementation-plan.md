@@ -696,7 +696,7 @@ Exit: skills/HP advance by use per M59 math; trainers gate by learn points.
   ability removal, including restart behavior.
 - [x] **M6-T3c1** Recover and expire temporary ability suppression.
   Gate effective skills, spells and touch attacks while preserving rows.
-- [ ] **M6-T3c2** Riija Forget execution and private presentation of
+- [x] **M6-T3c2** Riija Forget execution and private presentation of
   confirmed target changes, with no stacking or permanent loss.
 - [ ] **M6 exit criteria met** (bot grinds 1→99 tracked skill on schedule curve within tolerance).
 

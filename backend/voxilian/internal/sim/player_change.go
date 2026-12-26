@@ -67,6 +67,7 @@ type PlayerChange struct {
 }
 
 type heldChange struct {
+	forget        *forgetApplication
 	automatic     bool
 	cast          *pendingCast
 	token         ChangeToken
@@ -170,6 +171,10 @@ func (e *Engine) FinishPlayerChange(token ChangeToken, outcome ChangeOutcome) (P
 		before := ent.vitals
 		changed = !sameAbilities(ent.durable.Skills, held.after.Durable.Skills) || !sameAbilities(ent.durable.Spells, held.after.Durable.Spells)
 		ent.durable = &held.after.Durable
+		if held.forget != nil {
+			ent.forget = &held.forget.state
+			changed = true
+		}
 		ent.stomachAnchorTick = held.stomachAnchor
 		if !held.automatic {
 			ent.actedSinceEntry = true
@@ -192,6 +197,9 @@ func (e *Engine) FinishPlayerChange(token ChangeToken, outcome ChangeOutcome) (P
 	ent.change = nil
 	if changed && e.progression.Changed != nil {
 		e.progression.Changed(ent.view())
+	}
+	if outcome == ChangeCommitted && held.forget != nil {
+		e.finishForget(ent, held.forget)
 	}
 	if outcome == ChangeCommitted && held.cast != nil {
 		e.startPaidCast(ent, held.cast)

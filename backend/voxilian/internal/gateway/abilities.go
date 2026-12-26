@@ -37,7 +37,11 @@ func (r *FanoutRuntime) sendAbilities(v sim.PlayerView) error {
 				group.Stats = nil
 				count = 0
 			}
-			group.Stats = append(group.Stats, proto.StatEntry{StatID: uint8(9 + i), Value: row.ID}, proto.StatEntry{StatID: 11, Value: int32(row.Ability), Min: 1, Max: 99, CurMax: 99})
+			available := int32(99)
+			if slices.Contains(v.Suppressed, sim.AbilityRef{ID: uint16(row.ID), Spell: i == 0}) {
+				available = 0
+			}
+			group.Stats = append(group.Stats, proto.StatEntry{StatID: uint8(9 + i), Value: row.ID}, proto.StatEntry{StatID: 11, Value: int32(row.Ability), Min: 1, Max: 99, CurMax: available})
 			count++
 		}
 	}

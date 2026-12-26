@@ -17,6 +17,9 @@ func (s SpellProfile) selfCast() bool {
 }
 
 func (e *Engine) spellTarget(a, b *entity, s SpellProfile) (TargetResolution, error) {
+	if s.Effect == "forget" && (!s.Harmful || !e.canForget(b)) {
+		return TargetResolution{}, ErrActionDenied
+	}
 	if s.selfCast() {
 		if a != b || s.Harmful && e.collision.VolumeFlagsAt(a.position)&world.NoCombat != 0 {
 			return TargetResolution{}, ErrActionDenied

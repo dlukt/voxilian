@@ -22,6 +22,7 @@ func TestPrivateAbilityReplacement(t *testing.T) {
 		v.Durable.Spells = append(v.Durable.Spells, sim.PlayerAbilityState{ID: int32(i), Ability: 38})
 	}
 	v.Durable.Skills = []sim.PlayerAbilityState{{ID: 1, Ability: 9}}
+	v.Suppressed = []sim.AbilityRef{{ID: 1, Spell: true}}
 	f.fanout.OnAbilityChange(v)
 	if v.Durable.Spells[0].ID != 511 {
 		t.Fatal("mutated caller")
@@ -40,11 +41,11 @@ func TestPrivateAbilityReplacement(t *testing.T) {
 		rows := msg.Stats
 		switch i {
 		case 0:
-			if rows[0].StatID != 8 || rows[0].Value != 512 || rows[1].StatID != 9 || rows[1].Value != 1 || rows[2].StatID != 11 || rows[2].Value != 38 || rows[1021].Value != 511 {
+			if rows[0].StatID != 8 || rows[0].Value != 512 || rows[1].StatID != 9 || rows[1].Value != 1 || rows[2].StatID != 11 || rows[2].CurMax != 0 || rows[2].Value != 38 || rows[1021].Value != 511 {
 				t.Fatal(rows[:3])
 			}
 		case 1:
-			if rows[0].StatID != 10 || rows[0].Value != 1 || rows[1].Value != 9 {
+			if rows[0].StatID != 10 || rows[0].Value != 1 || rows[1].CurMax != 99 || rows[1].Value != 9 {
 				t.Fatal(rows)
 			}
 		case 2:

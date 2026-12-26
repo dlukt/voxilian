@@ -75,3 +75,76 @@ func (e *Engine) stepForget(p *entity) {
 		e.progression.Changed(p.view())
 	}
 }
+
+type forgetApplication struct {
+	state  forgetState
+	caster EntityID
+	spell  uint16
+}
+
+func (e *Engine) canForget(p *entity) bool {
+	return e.progression.enabled() && p.forget == nil && !p.portalInFlight && p.durable != nil && len(p.durable.Spells)+len(p.durable.Skills) > 0
+}
+
+func (e *Engine) beginForget(caster, target *entity, c *pendingCast) error {
+	if !e.canForget(target) {
+		return ErrActionDenied
+	}
+	jitter, err := rollBounded(e.rng, -60000, 60000)
+	if err != nil {
+		return err
+	}
+	until, ok := checkedAdd(e.progression.NowMS(), int64(60000+787*c.power+jitter))
+	if !ok || until <= 0 {
+		return ErrInvalidAdvancement
+	}
+	effect := forgetState{UntilMS: until}
+	spells, skills := target.durable.Spells, target.durable.Skills
+	for remaining := c.power; remaining > 0; remaining -= 24 {
+		spell := len(spells) > 0
+		if spell && len(skills) > 0 {
+			which, _ := rollBounded(e.rng, 1, 2)
+			spell = which == 1
+		}
+		pool := skills
+		if spell {
+			pool = spells
+		}
+		index, _ := rollBounded(e.rng, 0, len(pool)-1)
+		ref := AbilityRef{uint16(pool[index].ID), spell}
+		if !slices.Contains(effect.Abilities, ref) {
+			effect.Abilities = append(effect.Abilities, ref)
+		}
+	}
+	after := target.view()
+	var fields map[string]json.RawMessage
+	if json.Unmarshal(after.Durable.Advancement, &fields) != nil || fields == nil {
+		return ErrInvalidAdvancement
+	}
+	fields["forget"], err = json.Marshal(effect)
+	if err != nil {
+		return err
+	}
+	after.Durable.Advancement, err = json.Marshal(fields)
+	if err != nil {
+		return err
+	}
+	after.Suppressed = slices.Clone(effect.Abilities)
+	if err = e.submitGain(target, after); err != nil {
+		return err
+	}
+	target.change.forget = &forgetApplication{effect, caster.id, c.spell.ID}
+	return nil
+}
+
+// Correlated application follows the target's durable commit. A stale
+// caster can neither receive training nor interrupt the installation.
+func (e *Engine) finishForget(p *entity, app *forgetApplication) {
+	if p.trance != nil && p.forgotten(AbilityRef{ID: p.trance.spell.ID, Spell: true}) {
+		e.breakTrance(p)
+	}
+	e.combatEffect(EffectCastResolved, app.caster, p, app.spell, 0)
+	if a, err := e.combatPlayer(app.caster); err == nil {
+		e.train(a, practiceUse{ref: AbilityRef{ID: app.spell, Spell: true}})
+	}
+}
