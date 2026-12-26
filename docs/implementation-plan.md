@@ -1,6 +1,6 @@
-# Voxilian Backend — Implementation Plan (v1.136)
+# Voxilian Backend — Implementation Plan (v1.137)
 
-> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.71).
+> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.72).
 > This file is the WHAT-ORDER + WHO-DOES-IT tracker.
 > If implementation discovers the spec is wrong, change the SPEC first
 > (separate commit), then implement — never silently diverge.
@@ -1425,9 +1425,21 @@ Exit: E2E login → WS → world against configured realm using a headless test 
 - [x] **R2i4** Test the shutdown barriers over real streamed entry,
   concurrent connections and PG18 retirement. Check the durable result,
   including a connection interrupted during terrain transfer.
-- [ ] **R2j** Supervise the complete process lifecycle, private HTTP
-  listener, metrics, readiness, checkpoints, key refresh and PG monitor.
-  Verify startup order, background failures, shutdown order and timeouts.
+- [ ] **R2j1** Add the singleton world owner migration and generated lock
+  and epoch queries. Test migration, downgrade and re-upgrade on PG18.
+- [ ] **R2j2** Claim the database before loading mutable state. Test
+  overlapping claims, reconnect after a lost connection, recovery of the
+  same process and refusal of a superseded writer (§9.9.2).
+- [ ] **R2j3** Start and supervise the owner, persistence executors, key
+  refresh, availability, checkpoints and anomaly logging. Verify readiness
+  ordering, failed starts, early exits and cancellation.
+- [ ] **R2j4** Join background work, durable completions, player retirement,
+  remaining writes, upgraded connections and owner in order under one
+  deadline. Exercise success, interrupted writes and forced shutdown.
+- [ ] **R2j5** Serve the restricted private HTTP routes. Connect process
+  startup, listener errors, signal cancellation, ownership loss, bounded
+  shutdown and resource cleanup. Verify service-level success and failure
+  against real PG18, HTTP and WebSocket clients (§9.9.2, §10).
 - [ ] **R2k** Replace the Cobra serve stub, handle TERM and INT, return
   nonzero on incomplete startup or shutdown, and document an executable
   local setup. Check real invocation and secret-safe diagnostics.

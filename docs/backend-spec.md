@@ -1,4 +1,4 @@
-# Voxilian Backend SPEC (v0.4.71)
+# Voxilian Backend SPEC (v0.4.72)
 
 > Living backend contract. See [the implementation plan](implementation-plan.md)
 > for verified work, dependencies and release gates. Requirements describe
@@ -15679,6 +15679,23 @@ a fenced attempt. Do not retry the transaction or undo the caster's
 committed charge. Re-entry recovers the actual pending-death row.
 This is the live-service response to §9.5.1k's unresolved case.
 
+Acquire database ownership after the read-only startup checks and
+before loading mutable world state. Migration 0010 stores one opaque
+identifier in `world_owner`. Replace it only while holding the exclusive
+transaction advisory lock for this world. Retain the matching shared
+session lock on a dedicated connection before commit. Every physical
+game pool connection must take the same shared lock and verify that
+identifier before use. Reconnect under the same identifier after PG
+recovery. A different owner means permanent loss of authority. Refuse
+writes and exit with failure. Never reacquire a new identity within
+that process. Closing the connections releases ownership even after
+a crash. A stored identifier by itself never blocks a fresh boot.
+Use a direct PG connection or session pooling. Allow one extra session
+beyond the configured game pool. This protocol requires one writable
+primary. Stop the old process before migrations, reseeding or failover.
+See [PostgreSQL session and transaction locks](https://www.postgresql.org/docs/18/explicit-locking.html#ADVISORY-LOCKS)
+and [pgxpool connection hooks](https://pkg.go.dev/github.com/jackc/pgx/v5/pgxpool#Config).
+
 At the shutdown cutoff reject new WebSocket upgrades with HTTP 503.
 Finish upgrades, frame handling and disconnect cleanup already admitted.
 Keep idle transports open for the final flush. Ignore subsequent client
@@ -16061,6 +16078,7 @@ give SUB SLOT PROTO QTY
 
 ## 14. Version history
 
+- v0.4.72 — specify database ownership across reconnects and divide process supervision.
 - v0.4.71 — roll back provisional terrain transfers when readiness clears.
 - v0.4.70 — specify WebSocket admission and disconnect ownership while draining.
 - v0.4.69 — preserve the final stationary movement anchor across throttled ticks.
