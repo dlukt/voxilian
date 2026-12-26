@@ -670,7 +670,7 @@ Exit: M59 combat/vitals/death playable against stub mobs; formulas golden-tested
   transaction/inventory seam, damage application, hit/cast result events,
   gateway result transport, scripted-duel integration proof.
   Spec: §9.3c (frozen v0.3.27).
-- [ ] **M5 exit criteria met** (scripted duel bot via M5-T7: two M4+M5 entities fight to death, corpse and protected ground drops materialized per §9.5).
+- [x] **M5 exit criteria met** (scripted duel bot via M5-T7: two M4+M5 entities fight to death, corpse and protected ground drops materialized per §9.5).
 
 ## M6 — Progression (use-based)
 
