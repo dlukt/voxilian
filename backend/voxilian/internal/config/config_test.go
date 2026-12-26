@@ -21,7 +21,7 @@ func clearEnv(t *testing.T) {
 		"VOX_SEED_DATA_DIR", "VOX_LOG_LEVEL",
 		"VOX_OIDC_ISSUER", "VOX_OIDC_JWKS_URL", "VOX_OIDC_AUDIENCE", "VOX_OIDC_CLIENT_ID",
 		"VOX_TRUSTED_PROXIES", "VOX_DEVELOPMENT", "VOX_ALLOW_GIVE", "VOX_WORKER_ID",
-		"VOX_STARTUP_TIMEOUT_SECONDS", "VOX_SHUTDOWN_TIMEOUT_SECONDS",
+		"VOX_STARTUP_TIMEOUT_SECONDS", "VOX_SHUTDOWN_TIMEOUT_SECONDS", "VOX_DEATH_COST",
 	} {
 		t.Setenv(k, os.Getenv(k)) // snapshot first via Setenv restore chain
 		if err := os.Unsetenv(k); err != nil {

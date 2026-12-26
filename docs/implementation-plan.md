@@ -1368,7 +1368,7 @@ Exit: E2E login → WS → world against configured realm using a headless test 
 - [x] **R2g1** Report unresolved Portal of Life work to the service.
   Fence the matching victim and prevent repeat cast or late completion.
   Prove live recovery after a PG conflict without undoing caster cost.
-- [ ] **R2g2a** Validate the §9.5 death cost from YAML and environment.
+- [x] **R2g2a** Validate the §9.5 death cost from YAML and environment.
   Cover precedence and bounds before constructing the world.
 - [ ] **R2g2b** Compose the release world, presence, fanout, simulation,
   Saver, content and persistence workers. Install population and

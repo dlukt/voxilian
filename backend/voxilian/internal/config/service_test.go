@@ -15,6 +15,7 @@ func TestServeSettings(t *testing.T) {
   client_id: client
 trusted_proxies: '10.0.0.0/8, 2001:db8::/32'
 worker_id: 3
+death_cost: 75
 startup_timeout_seconds: 45
 shutdown_timeout_seconds: 15
 development: true
@@ -28,7 +29,7 @@ allow_give: true
 		t.Fatal(err)
 	}
 	a := c.AccessConfig()
-	if a.ClientID != "client" || a.Audience != "voxilian-server" || a.JWKSURL != "https://keys.example/voxilian" || a.Issuer != "https://accounts.example/realms/voxilian" || c.WorkerID != 3 || !c.Development || !c.AllowGive || c.StartupTimeoutSeconds != 45 || c.ShutdownTimeoutSeconds != 15 {
+	if a.ClientID != "client" || a.Audience != "voxilian-server" || a.JWKSURL != "https://keys.example/voxilian" || a.Issuer != "https://accounts.example/realms/voxilian" || c.WorkerID != 3 || c.DeathCost != 75 || !c.Development || !c.AllowGive || c.StartupTimeoutSeconds != 45 || c.ShutdownTimeoutSeconds != 15 {
 		t.Fatal("file values")
 	}
 	p, err := c.ProxyNetworks()
@@ -37,7 +38,7 @@ allow_give: true
 	}
 	for k, v := range map[string]string{
 		"OIDC_ISSUER": "http://127.0.0.1:8089/realms/v", "OIDC_JWKS_URL": "http://[::1]:8089/keys", "OIDC_CLIENT_ID": "other", "OIDC_AUDIENCE": "api",
-		"WORKER_ID": "1023", "STARTUP_TIMEOUT_SECONDS": "300", "SHUTDOWN_TIMEOUT_SECONDS": "1", "TRUSTED_PROXIES": "", "DEVELOPMENT": "false", "ALLOW_GIVE": "false",
+		"WORKER_ID": "1023", "DEATH_COST": "1", "STARTUP_TIMEOUT_SECONDS": "300", "SHUTDOWN_TIMEOUT_SECONDS": "1", "TRUSTED_PROXIES": "", "DEVELOPMENT": "false", "ALLOW_GIVE": "false",
 	} {
 		t.Setenv("VOX_"+k, v)
 	}
@@ -49,7 +50,7 @@ allow_give: true
 		t.Fatal(err)
 	}
 	a = c.AccessConfig()
-	if a.ClientID != "other" || a.Audience != "api" || a.JWKSURL != "http://[::1]:8089/keys" || a.Issuer != "http://127.0.0.1:8089/realms/v" || c.WorkerID != 1023 || c.Development || c.AllowGive || c.StartupTimeoutSeconds != 300 || c.ShutdownTimeoutSeconds != 1 {
+	if a.ClientID != "other" || a.Audience != "api" || a.JWKSURL != "http://[::1]:8089/keys" || a.Issuer != "http://127.0.0.1:8089/realms/v" || c.WorkerID != 1023 || c.DeathCost != 1 || c.Development || c.AllowGive || c.StartupTimeoutSeconds != 300 || c.ShutdownTimeoutSeconds != 1 {
 		t.Fatal("overrides")
 	}
 	if p, err = c.ProxyNetworks(); err != nil || len(p) != 0 {
@@ -60,7 +61,7 @@ allow_give: true
 func TestServeFailsClosed(t *testing.T) {
 	clearEnv(t)
 	c, err := Load(writeFile(t, "log_level: warn\n"))
-	if err != nil || c.WorkerID != 1 || c.OIDC.ClientID != "voxilian-game" || c.Development || c.AllowGive || c.StartupTimeoutSeconds != 60 || c.ShutdownTimeoutSeconds != 30 || c.ValidateServe() == nil {
+	if err != nil || c.WorkerID != 1 || c.DeathCost != 100 || c.OIDC.ClientID != "voxilian-game" || c.Development || c.AllowGive || c.StartupTimeoutSeconds != 60 || c.ShutdownTimeoutSeconds != 30 || c.ValidateServe() == nil {
 		t.Fatal("offline defaults", err)
 	}
 	c.OIDC.Issuer = "https://accounts.example/realm"
@@ -77,6 +78,8 @@ func TestServeFailsClosed(t *testing.T) {
 		func(c *Config) { c.AllowGive = true },
 		func(c *Config) { c.StartupTimeoutSeconds = 0 },
 		func(c *Config) { c.ShutdownTimeoutSeconds = 301 },
+		func(c *Config) { c.DeathCost = 0 },
+		func(c *Config) { c.DeathCost = 101 },
 		func(c *Config) { c.WorkerID = 0 },
 		func(c *Config) { c.WorkerID = 1024 },
 		func(c *Config) { c.RateLimits.MovePerSec = 11 },

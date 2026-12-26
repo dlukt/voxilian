@@ -19,6 +19,7 @@ type OIDCConfig struct {
 }
 
 type ServiceConfig struct {
+	DeathCost              int        `yaml:"death_cost"`
 	OIDC                   OIDCConfig `yaml:"oidc"`
 	TrustedProxies         string     `yaml:"trusted_proxies"`
 	WorkerID               int        `yaml:"worker_id"`
@@ -31,7 +32,7 @@ type ServiceConfig struct {
 func defaultService() ServiceConfig {
 	return ServiceConfig{
 		OIDC:     OIDCConfig{Audience: "voxilian-server", ClientID: "voxilian-game"},
-		WorkerID: 1, StartupTimeoutSeconds: 60, ShutdownTimeoutSeconds: 30,
+		WorkerID: 1, DeathCost: 100, StartupTimeoutSeconds: 60, ShutdownTimeoutSeconds: 30,
 	}
 }
 
@@ -53,6 +54,7 @@ func (c *ServiceConfig) applyServiceEnv() error {
 		value *int
 	}{
 		{"VOX_WORKER_ID", &c.WorkerID},
+		{"VOX_DEATH_COST", &c.DeathCost},
 		{"VOX_STARTUP_TIMEOUT_SECONDS", &c.StartupTimeoutSeconds},
 		{"VOX_SHUTDOWN_TIMEOUT_SECONDS", &c.ShutdownTimeoutSeconds},
 	} {
@@ -112,6 +114,8 @@ func (c Config) ValidateServe() error {
 		return err
 	}
 	switch {
+	case c.DeathCost < 1 || c.DeathCost > 100:
+		return fmt.Errorf("config: death_cost out of range 1..100")
 	case c.WorkerID < 1 || c.WorkerID > 1023:
 		return fmt.Errorf("config: worker_id out of range 1..1023")
 	case c.StartupTimeoutSeconds < 1 || c.StartupTimeoutSeconds > 300:
