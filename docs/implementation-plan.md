@@ -1,4 +1,4 @@
-# Voxilian Backend — Implementation Plan (v1.155)
+# Voxilian Backend — Implementation Plan (v1.156)
 
 > Source of truth for WHAT: `docs/backend-spec.md` (v0.4.81).
 > This file is the WHAT-ORDER + WHO-DOES-IT tracker.
@@ -1597,7 +1597,26 @@ Exit: prod compose deployable; outage/shutdown behaviors demonstrated; load gate
 - [ ] **M12-T1g** External evidence gate. Record the operator-confirmed
   retention and a successful external restore in §13.6. Continue the
   following drills while independent evidence is pending.
-- [ ] **M12-T2** PG-outage + shutdown drills: `/readyz` flip test, login/critical-op rejection test, 60 s movement grace test, SIGTERM sequence test (flush deadline honored), panic-bypass recovery test (CAS invariants hold). Spec: §10.
+- [ ] **M12-T2a** Disconnect a running binary from disposable PG18
+  for the actual 60-second grace window. Verify liveness, readiness,
+  login and transaction denial, walking, cutoff, hold and the same
+  player's recovery. Check durable state and the ledger (§10.2).
+- [ ] **M12-T2b** Deliver SIGTERM to the compiled process while the
+  final save is blocked. Verify admission closure, ordered flush and
+  successful exit on release. Exhaust the deadline in a second run.
+  Verify failure status and restart from committed state (§9.9.2).
+- [ ] **M12-T2c** Kill the process during a real checkpoint and after
+  a committed change. Verify restart, ownership, snapshot revisions,
+  stale-write rejection and absence of duplicate debits (§8.1).
+- [ ] **M12-T2d** Exercise process loss on both sides of trade commit.
+  Reconnect both players and reconcile identities, quantities, owners,
+  revisions and audit rows (§§8.1, 12).
+- [ ] **M12-T2e** Exercise process loss on both sides of death commit.
+  Recover the character and reconcile belongings, corpse, kill and
+  ledger state without replay (§§8.1, 9.5, 12).
+- [ ] **M12-T2f** Record repeatable outage, shutdown and crash drills
+  with timings, bounds and observed recovery results. Keep external
+  launch checks separate.
 - [ ] **M12-T3** Load harness + gates: botnet (random-walk + attack + chatter) measuring tick p99, AOI bytes, saver lag, queue saturation on min-spec-shaped budget; gate numbers recorded; sharding decision data pack. Slow-client + reconnect-storm tests. Spec: §12.
 - [ ] **M12-T4** Launch checklist: seed counts, realm export, runbook (migrate/rollback, ban/kick, snapshot-now, log triage), nightly 24 h soak result RECORDED (manual/nightly job — not an LLM blocking task), `docs/` updated, spec version bumped to v1.0-frozen.
 - [ ] **M12 exit criteria met** (all prior milestones `[x]`; bounded smoke soaks green + 24 h result recorded with zero item/coin divergence in ledger reconciliation).
