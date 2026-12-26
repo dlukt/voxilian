@@ -694,8 +694,10 @@ Exit: skills/HP advance by use per M59 math; trainers gate by learn points.
   and non-stacking marker reset (§9.7.6).
 - [x] **M6-T3b** School potion validation, atomic debit and permanent
   ability removal, including restart behavior.
-- [ ] **M6-T3c** Temporary Riija Forget suppression, eligibility,
-  expiry, recovery and private presentation.
+- [ ] **M6-T3c1** Recover and expire temporary ability suppression.
+  Gate effective skills, spells and touch attacks while preserving rows.
+- [ ] **M6-T3c2** Riija Forget execution and private presentation of
+  confirmed target changes, with no stacking or permanent loss.
 - [ ] **M6 exit criteria met** (bot grinds 1→99 tracked skill on schedule curve within tolerance).
 
 ## M7 — Mobs + AI + loot
