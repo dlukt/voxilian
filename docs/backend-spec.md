@@ -1,4 +1,4 @@
-# Voxilian Backend SPEC (v0.4.81)
+# Voxilian Backend SPEC (v0.4.82)
 
 > Living backend contract. See [the implementation plan](implementation-plan.md)
 > for verified work, dependencies and release gates. Requirements describe
@@ -16206,6 +16206,62 @@ give SUB SLOT PROTO QTY
   tests; cell-boundary handoff races; reconnect/full-resync tests;
   stale/duplicate intent tests.
 
+### 12.1 Load and capacity evidence
+
+Measure the compiled application with real binary clients, signed
+test identities and a disposable PostgreSQL 18 database. Run the
+driver only against its own loopback listener. No caller-supplied
+target, tokens or database. Keep setup, warm-up, measured play, fault
+injection and final retirement distinct. Exercise classic streaming
+and seeded procedural baselines. Include concentrated viewers,
+bounded random walks, successful attacks, public speech, acknowledged
+economic changes and periodic saves. Renew expiring access tokens
+over live connections. Never log individual tokens or database URLs.
+
+Record the revision, machine, effective application resource limits,
+mode, seed, concurrency, scenario, duration and measurement boundary.
+State which resources are outside the budget. A local comparison
+budget is provisional. External hardware and the concurrent player
+target remain unconfirmed. Keep application work separate from
+driver load and database capacity. Local loopback tests cannot
+certify a player's network or client rendering.
+
+- Use counter and histogram differences over the same interval.
+  Validate every required series and bucket. Reject resets and
+  incomplete runs. Report sample counts, sums and cumulative bucket
+  counts with nearest-rank percentile bounds. Do not interpolate a
+  precise time from coarse buckets. At 20 Hz the exact count of
+  executed steps taking at least 50 ms proves the strict p99 gate.
+  Report actual tick throughput, holds and missed cadence alongside
+  work time. Require at least 99% of expected ticks for a healthy
+  local comparison window, allowing one tick for interval alignment.
+- Count outgoing application bytes including the protocol header.
+  Separate 203–206 entity traffic, 218 terrain, 219 completion and
+  220 listings from total output. Report rates, client counts, entry
+  times and reconnect progress. Keep WebSocket and TLS overhead out
+  of these figures. Observe actual work and responses in addition
+  to attempted inputs. Report unsuccessful requests.
+- Preserve the existing queue bounds and §8.3.14 saver histogram.
+  Expose fanout queue depth, capacity and the existing cumulative
+  movement drop count through the private registry. Sampling must
+  never wait on the simulation or take a presence lock. Record
+  ingress rejections, queue depth, ACK lag, coalescing, state drops,
+  disconnect reasons, stale snapshots and failed saves. A missing
+  measurement is not a zero observation.
+- For healthy runs require sustained play, successful saves, correct
+  frame order, no unexpected disconnect, no saturation, no authority
+  loss and no item or coin discrepancy. Reconcile from durable rows
+  and confirmed operations after the drain. Keep slow-client,
+  withheld-ACK and mass-reconnect results separate. Explicitly
+  distinguish expected fault effects from failures of healthy peers.
+  Require a complete fresh baseline after reconnection.
+
+Use repeated measurements to identify the limiting stage. Recommend
+spatial sharding only when the simulation owner is the demonstrated
+constraint. Quantify any transport, storage or driver limit first.
+Keep the approval gate open until the chosen target passes in the
+intended environment. A bounded soak cannot close the 24-hour gate.
+
 ## 13. Decisions and remaining external dependencies
 
 1. **Chunk/cell constants**: DECIDED — voxel chunk **16³**, sim cell
@@ -16271,6 +16327,7 @@ give SUB SLOT PROTO QTY
 
 ## 14. Version history
 
+- v0.4.82 — specify load measurements, reconciliation, fault isolation and capacity sign-off.
 - v0.4.81 — order outbound retirement before removing the shutdown sequence allocator.
 - v0.4.80 — specify canceled reply admission during forced shutdown.
 - v0.4.79 — recheck the deployed release after acquiring world ownership.

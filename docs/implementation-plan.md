@@ -1,6 +1,6 @@
-# Voxilian Backend — Implementation Plan (v1.156)
+# Voxilian Backend — Implementation Plan (v1.157)
 
-> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.81).
+> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.82).
 > This file is the WHAT-ORDER + WHO-DOES-IT tracker.
 > If implementation discovers the spec is wrong, change the SPEC first
 > (separate commit), then implement — never silently diverge.
@@ -1617,7 +1617,37 @@ Exit: prod compose deployable; outage/shutdown behaviors demonstrated; load gate
 - [x] **M12-T2f** Record repeatable [outage, shutdown and crash drills](resilience-drills.md)
   with timings, bounds and observed recovery results. Keep external
   launch checks separate.
-- [ ] **M12-T3** Load harness + gates: botnet (random-walk + attack + chatter) measuring tick p99, AOI bytes, saver lag, queue saturation on min-spec-shaped budget; gate numbers recorded; sharding decision data pack. Slow-client + reconnect-storm tests. Spec: §12.
+- [ ] **M12-T3a** Expose the bounded fanout queue and its existing
+  movement drop counter on the private metrics surface. Test isolated
+  registries, saturation and closed-world reads (§12.1).
+- [ ] **M12-T3b** Derive interval statistics from actual metrics.
+  Test nearest-rank histogram bounds, missing data, resets, saturation,
+  tick cadence, AOI attribution and lag. Preserve the raw counters.
+- [ ] **M12-T3c** Add a loopback-only load client for signed login,
+  sequenced traffic, world entry, handles, inventory, ACKs and reauth.
+  Test real connections, malformed order, cleanup and cancellation.
+- [ ] **M12-T3d** Run a repeatable mixed workload against a compiled
+  world on isolated PG18. Check fixed-rate movement, accepted attacks,
+  chat, economic writes, checkpoint progress and controlled shutdown.
+- [ ] **M12-T3e** Reconcile item identities, locations, transfers,
+  balances and audit rows independently in PostgreSQL. Cover injection
+  of discrepancies and long-running authentication renewal.
+- [ ] **M12-T3f** Capture repeatable CPU and memory budgets, observed
+  usage, build and workload identity, warm-up, test interval and
+  machine-readable results. Test the load gates on measured values.
+- [ ] **M12-T3g** Under load, stall a client and separately withhold
+  ACKs. Verify isolation, correct disconnect accounting, released
+  resources and immediate resynchronization.
+- [ ] **M12-T3h** Reconnect cohorts concurrently. Check baseline
+  completeness, session retirement, actor and item bindings, departure
+  cleanup and continued traffic for unaffected peers.
+- [ ] **M12-T3i** Run stepped classic and procedural loads and a
+  longer bounded soak. Record raw evidence, measured limits, bottlenecks
+  and the single-owner or sharding recommendation (§12.1).
+- [ ] **M12-T3j** External capacity gate. Record the approved minimum
+  host, player target and representative network conditions. Recheck
+  the load gates on that target before launch. Keep the local results
+  and proceed with the remaining operator work meanwhile.
 - [ ] **M12-T4** Launch checklist: seed counts, realm export, runbook (migrate/rollback, ban/kick, snapshot-now, log triage), nightly 24 h soak result RECORDED (manual/nightly job — not an LLM blocking task), `docs/` updated, spec version bumped to v1.0-frozen.
 - [ ] **M12 exit criteria met** (all prior milestones `[x]`; bounded smoke soaks green + 24 h result recorded with zero item/coin divergence in ledger reconciliation).
 
