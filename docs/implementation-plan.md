@@ -795,7 +795,7 @@ Exit: atomic player trade + bank/vault with ledger audit; race tests green.
   invalidation across branches, including WebSocket tests.
 - [x] **M8-T2d** Item vendor purchase through 114 with 220 listings.
   Verify pricing, receipts, capacity and inventory updates.
-- [ ] **M8-T3a** Trade fuzz and ledger reconciliation, including
+- [x] **M8-T3a** Trade fuzz and ledger reconciliation, including
   interrupted trades and stale ownership.
 - [ ] **M8-T3b** PG loss during trade. Reject new work while unready,
   resolve ambiguity and compare inventory and money after restart.
