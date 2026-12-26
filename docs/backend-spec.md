@@ -1,4 +1,4 @@
-# Voxilian Backend SPEC (v0.4.70)
+# Voxilian Backend SPEC (v0.4.71)
 
 > Living backend contract. See [the implementation plan](implementation-plan.md)
 > for verified work, dependencies and release gates. Requirements describe
@@ -2296,7 +2296,11 @@ serialization does not change.)
   socket may retry 124. On a network-write failure of any of
   217/203/218/220/219: best-effort rollback, return the write error,
   and let the connection terminate (never a 202 over a broken write).
-  No `baseline_cancel` opcode exists.
+  No `baseline_cancel` opcode exists. Treat readiness loss during
+  provisional transfer as an operational provider failure. Check
+  readiness between frames and on every terrain pacing retry so a
+  held simulation tick cannot strand an account guard. Already live
+  terrain senders keep the §10 movement grace and exit normally.
 - T4a staging: if another same-account session is already
   `CHARACTER_SELECTED`/`IN_WORLD`, the new enter returns `202
   error{retry}` with zero mutation (no kick, no flush, no baseline).
@@ -16057,6 +16061,7 @@ give SUB SLOT PROTO QTY
 
 ## 14. Version history
 
+- v0.4.71 — roll back provisional terrain transfers when readiness clears.
 - v0.4.70 — specify WebSocket admission and disconnect ownership while draining.
 - v0.4.69 — preserve the final stationary movement anchor across throttled ticks.
 - v0.4.68 — require evidence of repeat abuse before a movement sanction.
