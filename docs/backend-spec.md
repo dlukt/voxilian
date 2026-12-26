@@ -13327,6 +13327,17 @@ Keep abilities, game time, bonus rolls and target eligibility server-side.
   MaxHP > twice base and the opponent is below MaxHP. Use strict
   less-than on the highmark roll, cap base at min(100 + Stamina, 150)
   and reset gain chance from the **new** base. Preserve active modifiers.
+* After the initial HUD and inventory, send learned abilities privately
+  using a separate 208 when there are learned rows. This group is a
+  complete replacement. First send stat 8 with Value equal to the total
+  row count. For each spell in ID order, then each skill in ID order,
+  send a pair. Stat 9 (spell) or 10 (skill) has the stable ID as Value,
+  followed by stat 11 with the learned percentage, Min 1, Max 99,
+  CurMax 99 (0 while suppressed). Unspecified fields are zero.
+  Keep pairs together, at most 511 pairs per 208. Continuations do
+  not repeat stat 8. Send a replacement on a committed ability change,
+  including count zero on removal of the final learned row. No such
+  groups are public. Existing frame layouts and versions are unchanged.
 * A school potion permanently removes that school's rows and consumes
   the potion atomically. Preserve free Blink. Riija Forget is temporary.
   Select a spell or skill at random for each started 24 power, with
