@@ -1,4 +1,4 @@
-# Voxilian Backend — Implementation Plan (v1.115)
+# Voxilian Backend — Implementation Plan (v1.116)
 
 > Source of truth for WHAT: `docs/backend-spec.md` (v0.4.55).
 > This file is the WHAT-ORDER + WHO-DOES-IT tracker.
@@ -42,6 +42,10 @@ independently buildable. Local commits do not imply release or deployment.
 - [x] **V3** Synchronize downstream failure injection during WebSocket
   teardown. Repeat the stale-session retry test and full race suite after
   the race observed while verifying M9-T12b.
+
+- [ ] **V4** Stabilize the portal WebSocket trace exposed during
+  M10-T4c. Drive the owner to the two landing ticks independently
+  of network delivery and verify the exact return position.
 
 ## Working directory rule (binding)
 
@@ -1233,10 +1237,15 @@ Exit: both `classic` (starter region) and `procedural` (seeded) playable; portal
 - [ ] **M10-T4c** Encode immutable classic terrain, pace 218 by tick and
   byte budget and send complete entry streams. Test exact accounting,
   procedural omission, cancellation and send failures (§4.6, §7.1).
-- [ ] **M10-T4d** Bind staged player and baseline to WorldSessionRuntime.
-  Reconcile changed presentations without duplicate creates or listings,
-  then activate. Verify rollback and physical ready ordering in both
-  modes through real WebSockets (§4.6, §7.3.5).
+- [ ] **M10-T4di** Reconcile a prepared epoch at cutover. Cover
+  presentation changes, newly spawned and removed entities, shop
+  delivery, visual stats and private HUD (§4.6, §7.4).
+- [ ] **M10-T4dii** Attach staged entry and terrain streaming to
+  WorldSessionRuntime. Handle abort and post-barrier cleanup without
+  leaking reservations (§4.6, §7.3.5).
+- [ ] **M10-T4diii** Verify physical ready ordering, failure and
+  catch-up with the real baseline over WebSockets in both world modes
+  (§4.6, §7.3.5).
 - [ ] **M10-T4e** Send live full-cell snapshots on coverage changes and
   reconcile departures using the same handles. Keep combat and
   movement working with entering and exiting cells (§4.6, §7.4).
