@@ -1,4 +1,4 @@
-# Voxilian Backend — Implementation Plan (v1.84)
+# Voxilian Backend — Implementation Plan (v1.85)
 
 > Source of truth for WHAT: `docs/backend-spec.md` (v0.4.33).
 > This file is the WHAT-ORDER + WHO-DOES-IT tracker.
@@ -984,7 +984,9 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
 - [x] **M9-T14c8i** Give wall elements visible identities, atomic
   replacement and complete cleanup. Resolve Ring of Flames around its
   release target, observing immunity and per-cycle suppression (§9.7.23).
-- [ ] **M9-T14c8ii** Place passive Fog, Poison Fog and movement-only
+- [ ] **M9-T14c8iiA** Map the source web immunity list to the 70
+  creature profiles. Validate the full set.
+- [ ] **M9-T14c8iiB** Place passive Fog, Poison Fog and movement-only
   Spider Web. Cover expiry, overlapping tiles, resistance and immunity.
 - [ ] **M9-T14c8iii** Place destructible Bramble Walls, with slash
   mitigation, capped HP and no AI, loot or advancement.
