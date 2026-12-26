@@ -133,6 +133,9 @@ func New(pool *pgxpool.Pool, registerer prometheus.Registerer) (*PGStore, error)
 		},
 		[]string{"aggregate"},
 	)
+	for _, aggregate := range []string{"character", "item", "bank"} {
+		stale.WithLabelValues(aggregate)
+	}
 	if err := registerer.Register(stale); err != nil {
 		return nil, fmt.Errorf("store: register stale counter: %w", err)
 	}

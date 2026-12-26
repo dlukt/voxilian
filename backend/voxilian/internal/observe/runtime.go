@@ -1,6 +1,7 @@
 package observe
 
 import (
+	"slices"
 	"strconv"
 
 	"github.com/prometheus/client_golang/prometheus"
@@ -29,6 +30,9 @@ type RuntimeMetrics struct {
 	frames, bytes, errors, anomalies, persistence *prometheus.CounterVec
 }
 
+var anomalyKinds = []string{"non_finite_candidate", "excess_displacement", "invalid_candidate"}
+var persistenceOps = []string{"checkpoint", "save_now", "retirement", "change", "transfer", "trade", "death", "penalty", "portal", "mob_kill", "release"}
+
 func newRuntimeMetrics(reg prometheus.Registerer) *RuntimeMetrics {
 	counter := func(name, help string, labels ...string) *prometheus.CounterVec {
 		v := prometheus.NewCounterVec(prometheus.CounterOpts{Name: "voxilian_" + name, Help: help}, labels)
@@ -44,6 +48,33 @@ func newRuntimeMetrics(reg prometheus.Registerer) *RuntimeMetrics {
 		persistence: counter("persistence_total", "Observed durable operation results.", "operation", "outcome"),
 	}
 	reg.MustRegister(m.sessions)
+	// A zero baseline is needed to distinguish unused values from
+	// incomplete scrapes, including during world entry.
+	for _, dir := range []string{"in", "out"} {
+		first, last := 100, 127
+		if dir == "out" {
+			first, last = 200, 221
+		}
+		for op := first; op <= last+1; op++ {
+			label := "unknown"
+			if op <= last {
+				label = strconv.Itoa(op)
+			}
+			m.frames.WithLabelValues(dir, label)
+			m.bytes.WithLabelValues(dir, label)
+		}
+	}
+	for code := 1; code <= 13; code++ {
+		m.errors.WithLabelValues(strconv.Itoa(code))
+	}
+	m.errors.WithLabelValues("unknown")
+	for _, kind := range anomalyKinds {
+		m.anomalies.WithLabelValues(kind)
+	}
+	for _, op := range persistenceOps {
+		m.persistence.WithLabelValues(op, "ok")
+		m.persistence.WithLabelValues(op, "failed")
+	}
 	return m
 }
 
@@ -80,15 +111,13 @@ func (m *RuntimeMetrics) Frame(out bool, op uint16, n int, code uint16) {
 }
 
 func (m *RuntimeMetrics) Anomaly(kind string) {
-	switch kind {
-	case "non_finite_candidate", "excess_displacement", "invalid_candidate":
+	if slices.Contains(anomalyKinds, kind) {
 		m.anomalies.WithLabelValues(kind).Inc()
 	}
 }
 
 func (m *RuntimeMetrics) Persistence(op string, ok bool) {
-	switch op {
-	case "checkpoint", "save_now", "retirement", "change", "transfer", "trade", "death", "penalty", "portal", "mob_kill", "release":
+	if slices.Contains(persistenceOps, op) {
 		outcome := "failed"
 		if ok {
 			outcome = "ok"

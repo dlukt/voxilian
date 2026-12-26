@@ -33,8 +33,36 @@ func TestRuntimeMetricsBounds(t *testing.T) {
 	if strings.Count(metrics, "voxilian_ws_frames_total{") > 52 || strings.Contains(metrics, "private-") || strings.Contains(metrics, `code="65535"`) {
 		t.Fatal("unbounded series")
 	}
-	other := get(t, New(NewReadiness()).Handler(), "/metrics").Body.String()
-	if strings.Contains(other, "voxilian_ws_frames_total{") {
-		t.Fatal("leaked registry")
+	// The same complete label sets are present before the first event,
+	// with no values leaking from the first world's registry.
+	fresh := New(NewReadiness())
+	families, err := fresh.Registry().Gather()
+	if err != nil {
+		t.Fatal(err)
 	}
+	counts := map[string]int{
+		"voxilian_ws_frames_total": 52, "voxilian_ws_frame_bytes_total": 52,
+		"voxilian_ws_errors_total": 14, "voxilian_movement_anomalies_total": 3,
+		"voxilian_persistence_total": 22,
+	}
+	for _, family := range families {
+		name := family.GetName()
+		n, ok := counts[name]
+		if !ok {
+			continue
+		}
+		if len(family.Metric) != n {
+			t.Errorf("%s exposes %d series, want %d", name, len(family.Metric), n)
+		}
+		for _, m := range family.Metric {
+			if m.Counter == nil || m.Counter.GetValue() != 0 {
+				t.Errorf("%s leaked a value", name)
+			}
+		}
+		delete(counts, name)
+	}
+	if len(counts) > 0 {
+		t.Fatalf("missing families %v", counts)
+	}
+
 }

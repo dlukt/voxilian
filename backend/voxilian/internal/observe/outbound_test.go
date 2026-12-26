@@ -290,8 +290,14 @@ func TestObserveServerExposesOutboundMetrics(t *testing.T) {
 			t.Errorf("/metrics missing %s", name)
 		}
 	}
-	// No high-cardinality labels anywhere (B71).
-	for _, banned := range []string{"session=", "account=", "character=", "entity=", "opcode=", "sub=", "ip="} {
+	// Only the two protocol counters in §12.1 may label bounded opcodes.
+	// In particular no per-opcode outbound queue series (§7.1.12).
+	for line := range strings.SplitSeq(body, "\n") {
+		if strings.Contains(line, "opcode=") && !strings.HasPrefix(line, "voxilian_ws_frames_total{") && !strings.HasPrefix(line, "voxilian_ws_frame_bytes_total{") {
+			t.Errorf("unexpected opcode label on %q", line)
+		}
+	}
+	for _, banned := range []string{"session=", "account=", "character=", "entity=", "sub=", "ip="} {
 		if strings.Contains(body, banned) {
 			t.Errorf("/metrics carries banned label %q", banned)
 		}

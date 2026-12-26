@@ -1620,7 +1620,7 @@ Exit: prod compose deployable; outage/shutdown behaviors demonstrated; load gate
 - [x] **M12-T3a** Expose the bounded fanout queue and its existing
   movement drop counter on the private metrics surface. Test isolated
   registries, saturation and closed-world reads (§12.1).
-- [ ] **M12-T3b1** Publish all bounded frame, byte, error, anomaly,
+- [x] **M12-T3b1** Publish all bounded frame, byte, error, anomaly,
   persistence and stale-CAS counters before the first event. Test
   completeness, registry isolation and label bounds.
 - [ ] **M12-T3b2** Derive interval statistics from actual metrics.

@@ -12,6 +12,27 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 )
 
+func TestStaleSeries(t *testing.T) {
+	reg := prometheus.NewRegistry()
+	if _, err := New(nil, reg); err != nil {
+		t.Fatal(err)
+	}
+	families, err := reg.Gather()
+	if err != nil || len(families) != 1 || families[0].GetName() != "voxilian_store_stale_revision_total" {
+		t.Fatal(families, err)
+	}
+	want := map[string]bool{"character": true, "item": true, "bank": true}
+	for _, m := range families[0].Metric {
+		if len(m.Label) != 1 || m.Label[0].GetName() != "aggregate" || !want[m.Label[0].GetValue()] || m.Counter == nil || m.Counter.GetValue() != 0 {
+			t.Fatal(m)
+		}
+		delete(want, m.Label[0].GetValue())
+	}
+	if len(want) != 0 {
+		t.Fatal(want)
+	}
+}
+
 // newTestStore builds a PGStore on a fresh registry per test, so metric
 // assertions stay isolated and duplicate registration never bites.
 func newTestStore(t *testing.T, pool *pgxpool.Pool) *PGStore {
