@@ -68,6 +68,7 @@ func Start(t *testing.T, realmFile string) *Realm {
 	var users []map[string]any
 	for _, name := range []string{Player, Operator} {
 		user := map[string]any{"username": name, "enabled": true, "email": name + "@example.invalid", "emailVerified": true, "firstName": "Test", "lastName": name,
+			"realmRoles":  []string{"offline_access"},
 			"credentials": []any{map[string]any{"type": "password", "value": r.credentials[name], "temporary": false}}}
 		if name == Operator {
 			user["clientRoles"] = map[string]any{Audience: []string{"vox-admin"}}

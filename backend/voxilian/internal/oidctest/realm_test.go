@@ -57,6 +57,7 @@ func TestImportedRealm(t *testing.T) {
 			}
 		})
 	}
+	t.Run("verified_login", func(t *testing.T) { verifyLogins(t, r) })
 	t.Run("direct_grant_disabled", func(t *testing.T) {
 		resp, err := client.PostForm(r.TokenURL, url.Values{"client_id": {ClientID}, "grant_type": {"password"}})
 		if err != nil {

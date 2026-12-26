@@ -27,6 +27,18 @@ skips a realm that already exists. Review and apply changes to an
 existing installation through its administration process. Restarting
 the game server does not migrate a realm.
 
+To run the disposable login checks from `backend/voxilian/`, use
+
+```sh
+go test -count=1 -v ./internal/oidctest
+```
+
+The test imports its own realm with two temporary accounts and random
+credentials. Both users receive the realm role `offline_access` so they
+can request offline refresh. Only the operator receives `vox-admin`.
+Check this [offline-access role and client scope](https://www.keycloak.org/docs/latest/server_admin/index.html#_offline-access)
+when provisioning accounts in an existing realm.
+
 ## Client settings
 
 | Setting | Value |

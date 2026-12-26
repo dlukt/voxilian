@@ -1279,7 +1279,7 @@ Exit: E2E login → WS → world against configured realm using a headless test 
 - [x] **M11-T1b** Start a disposable Keycloak with the checked-in
   realm plus ephemeral test principals. Verify discovery, redirect,
   S256 enforcement and disabled direct grants (§11.1).
-- [ ] **M11-T1c** Complete a browser-style login and refresh over
+- [x] **M11-T1c** Complete a browser-style login and refresh over
   loopback in a headless client fixture. Check state, nonce, ID token,
   access token, role isolation and offline access (§11.1, §13.4).
 - [ ] **M11-T2** Backend JWKS validation hardening (upgrades the M3-T2 immutable startup key set, does not create the first validator): background cache + TTL, key rotation, retry/backoff, stale-key behavior, `iss/aud` pinning, pre-auth per-IP rate limits, expired/misissued → `202 error{session_expired}`. Expanded adversarial tests (none-alg, wrong iss, expired, garbage). Spec: §11.
