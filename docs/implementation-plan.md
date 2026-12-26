@@ -1267,7 +1267,7 @@ Exit: both `classic` (starter region) and `procedural` (seeded) playable; portal
 - [x] **M10-T4gii** Measure complete terrain bytes and cadence over
   the transport. Verify limits against §4.6 and record reproducible
   evidence including release checks still outstanding (§12).
-- [ ] **M10 exit criteria met** (walk classic→portal→dungeon with zero session breaks, traced in test).
+- [x] **M10 exit criteria met** (walk classic→portal→dungeon with zero session breaks, traced in test).
 
 ## M11 — Keycloak integration + auth hardening (backend-only; Godot PKCE handshake lives in a separate client plan)
 
