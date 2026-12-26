@@ -104,6 +104,22 @@ func (s *TerrainStream) pace(ctx context.Context, b *terrainBudget, m proto.Chun
 	}
 }
 
+// A synchronous write can cross both reservation boundaries while it
+// waits for capacity or physical I/O. Since there is exactly one sender
+// and one outstanding fragment, conservatively count that fragment in
+// the completion tick and window too. Never refund a spent reservation.
+func (s *TerrainStream) written(b *terrainBudget, m proto.ChunkFragment) {
+	if tick := s.tick(); tick != b.tick {
+		b.tick, b.count = tick, 1
+	}
+	now := s.now()
+	size := fragmentOverhead + len(m.Bytes)
+	if !now.Before(b.until) || size > terrainBytes {
+		b.bytes = size
+		b.until = now.Add(terrainWindow * time.Duration((size+terrainBytes-1)/terrainBytes))
+	}
+}
+
 func (s *TerrainStream) sendBaseline(ctx context.Context, b *entryBaseline, sink BaselineSink) error {
 	for _, f := range b.frames {
 		if err := ctx.Err(); err != nil {
@@ -136,6 +152,7 @@ func (s *TerrainStream) sendBaseline(ctx context.Context, b *entryBaseline, sink
 			if err = sink.ChunkFragment(m); err != nil {
 				return err
 			}
+			s.written(&b.budget, m)
 		}
 	}
 	return ctx.Err()

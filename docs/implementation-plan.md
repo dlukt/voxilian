@@ -1264,7 +1264,7 @@ Exit: both `classic` (starter region) and `procedural` (seeded) playable; portal
 - [x] **M10-T4gi** Trace disconnect and re-entry during a real stream.
   Test a complete portal round trip with population, PG-backed player
   recovery and listings in both world modes (§4.6, §12).
-- [ ] **M10-T4gii** Measure complete terrain bytes and cadence over
+- [x] **M10-T4gii** Measure complete terrain bytes and cadence over
   the transport. Verify limits against §4.6 and record reproducible
   evidence including release checks still outstanding (§12).
 - [ ] **M10 exit criteria met** (walk classic→portal→dungeon with zero session breaks, traced in test).

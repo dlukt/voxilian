@@ -107,7 +107,11 @@ func (s *terrainSender) send(item *terrainCell) error {
 	if err = item.ctx.Err(); err != nil {
 		return err
 	}
-	return s.writer.SendCritical(item.ctx, s.sid, proto.OpcodeChunkFragment, proto.MessageVersion1, func(e *proto.Encoder) error { m.Encode(e); return nil })
+	if err = s.writer.SendCritical(item.ctx, s.sid, proto.OpcodeChunkFragment, proto.MessageVersion1, func(e *proto.Encoder) error { m.Encode(e); return nil }); err != nil {
+		return err
+	}
+	s.stream.written(&s.budget, m)
+	return nil
 }
 
 func (s *terrainSender) run() error {

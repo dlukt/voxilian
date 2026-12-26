@@ -323,6 +323,7 @@ func (g *streamJourney) walk(t *testing.T) {
 	}
 	eventually(t, "reintroduced merchants", func() bool { return rec.count(proto.OpcodeShopList) >= 2*shops })
 	visible := checkStreamTrace(t, rec.snapshot())
+	checkTerrainWire(t, rec.snapshot(), g.world)
 	if visible[1].Pos.X != -80000 || rec.count(proto.OpcodeCellSnapshot) != snapshots || rec.count(proto.OpcodeChunkFragment) != chunks() || rec.count(proto.OpcodeWorldReady) != 1 || rec.isClosed() {
 		t.Fatal("incomplete trace", visible[1], snapshots, rec.count(proto.OpcodeCellSnapshot), rec.count(proto.OpcodeChunkFragment))
 	}
