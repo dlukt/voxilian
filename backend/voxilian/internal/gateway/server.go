@@ -524,7 +524,7 @@ func (s *Server) handleHello(
 	if err != nil {
 		return &ClientError{Code: proto.ErrorCodeRetry, Message: "account provisioning unavailable"}
 	}
-	if err := s.Registry.Authenticate(sid, id.Sub, accountID, id.ExpiresAt); err != nil {
+	if err := s.Registry.AuthenticateWithAccess(sid, id.Sub, accountID, session.Access{ExpiresAt: id.ExpiresAt, Admin: id.Admin}); err != nil {
 		if errors.Is(err, session.ErrBadState) || errors.Is(err, session.ErrNotFound) {
 			return &ClientError{
 				Code:    proto.ErrorCodeBadState,
@@ -544,7 +544,7 @@ func (s *Server) handleHello(
 // handleReauth serves opcode 101 over an established session: decode,
 // validate the new JWT (it must be currently valid — grace never
 // extends token validity), require identical identity against the
-// existing session, update only TokenExp, replace the authorization
+// existing session, replace token expiry and role, reset the authorization
 // deadline, and reply 201. The provisioner is never consulted: reauth
 // keeps working during a PG outage. Any failure leaves identity,
 // TokenExp, and remaining grace intact.
@@ -563,7 +563,7 @@ func (s *Server) handleReauth(
 	if err != nil {
 		return err
 	}
-	if err := s.Registry.Reauthenticate(sid, id.Sub, snap.AccountID, id.ExpiresAt); err != nil {
+	if err := s.Registry.ReauthenticateWithAccess(sid, id.Sub, snap.AccountID, session.Access{ExpiresAt: id.ExpiresAt, Admin: id.Admin}); err != nil {
 		if errors.Is(err, session.ErrIdentityMismatch) ||
 			errors.Is(err, session.ErrBadState) ||
 			errors.Is(err, session.ErrNotFound) {

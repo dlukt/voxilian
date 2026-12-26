@@ -1294,7 +1294,7 @@ Exit: E2E login → WS → world against configured realm using a headless test 
 - [x] **M11-T2d** Validate real Keycloak access and ID token isolation.
   Prove WS identity, refresh, failures and grace expiry on a live
   world session with an injectable clock (§6.2, §11).
-- [ ] **M11-T3a** Bind verified operator authority to each session
+- [x] **M11-T3a** Bind verified operator authority to each session
   and replace it atomically on same-subject reauth (§6.2.2, §11.3).
 - [ ] **M11-T3b** Implement 127 and 221 with cross-language golden
   vectors and bounded decoder coverage (§6.3).

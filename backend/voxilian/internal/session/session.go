@@ -124,6 +124,7 @@ type Snapshot struct {
 	Sub           string
 	AccountID     int64
 	Authenticated bool
+	Admin         bool
 	CharacterID   int64
 	HasCharacter  bool
 	Conn          Connection
@@ -214,6 +215,7 @@ type entry struct {
 	sub           string
 	accountID     int64
 	authenticated bool
+	admin         bool
 	characterID   int64
 	hasCharacter  bool
 	conn          Connection
@@ -288,12 +290,20 @@ func (r *Registry) Len() int {
 	return len(r.byID)
 }
 
-// Authenticate performs the one lifecycle transition owned here:
-// CONNECTED → AUTHENTICATED. It atomically sets sub, accountID,
-// tokenExp, and the sub index. The sub must be non-empty. Later tasks
-// (real JWT validation, account provisioning) only change how the
-// arguments are produced, not this invariant.
+// Access contains only the mutable claims of a verified access token.
+// It belongs to one connection, never to the shared account.
+type Access struct {
+	ExpiresAt time.Time
+	Admin     bool
+}
+
+// Authenticate starts an unprivileged account session.
 func (r *Registry) Authenticate(id ID, sub string, accountID int64, tokenExp time.Time) error {
+	return r.AuthenticateWithAccess(id, sub, accountID, Access{ExpiresAt: tokenExp})
+}
+
+// AuthenticateWithAccess publishes the identity, access and sub index together.
+func (r *Registry) AuthenticateWithAccess(id ID, sub string, accountID int64, access Access) error {
 	if sub == "" {
 		return fmt.Errorf("session: authenticate with empty sub: %w", ErrBadState)
 	}
@@ -309,7 +319,7 @@ func (r *Registry) Authenticate(id ID, sub string, accountID int64, tokenExp tim
 	e.sub = sub
 	e.accountID = accountID
 	e.authenticated = true
-	e.tokenExp = tokenExp
+	e.tokenExp, e.admin = access.ExpiresAt, access.Admin
 	e.state = StateAuthenticated
 	set, ok := r.bySub[sub]
 	if !ok {
@@ -320,12 +330,17 @@ func (r *Registry) Authenticate(id ID, sub string, accountID int64, tokenExp tim
 	return nil
 }
 
-// Reauthenticate refreshes the token expiry of an established session.
+// Reauthenticate refreshes an established session with unprivileged access.
+func (r *Registry) Reauthenticate(id ID, sub string, accountID int64, tokenExp time.Time) error {
+	return r.ReauthenticateWithAccess(id, sub, accountID, Access{ExpiresAt: tokenExp})
+}
+
+// ReauthenticateWithAccess replaces both mutable claims in one critical section.
 // It MUST NOT change session identity: a result carrying a different
 // sub or accountID is rejected with ErrIdentityMismatch and the stored
 // identity and expiry are left untouched. Reauthenticating a CONNECTED
 // (never-authenticated) session is ErrBadState.
-func (r *Registry) Reauthenticate(id ID, sub string, accountID int64, tokenExp time.Time) error {
+func (r *Registry) ReauthenticateWithAccess(id ID, sub string, accountID int64, access Access) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	e, ok := r.byID[id]
@@ -338,7 +353,7 @@ func (r *Registry) Reauthenticate(id ID, sub string, accountID int64, tokenExp t
 	if e.sub != sub || e.accountID != accountID {
 		return fmt.Errorf("session: reauthenticate identity change: %w", ErrIdentityMismatch)
 	}
-	e.tokenExp = tokenExp
+	e.tokenExp, e.admin = access.ExpiresAt, access.Admin
 	return nil
 }
 
@@ -829,6 +844,7 @@ func snapshotOf(e *entry) Snapshot {
 		Sub:           e.sub,
 		AccountID:     e.accountID,
 		Authenticated: e.authenticated,
+		Admin:         e.admin,
 		CharacterID:   e.characterID,
 		HasCharacter:  e.hasCharacter,
 		Conn:          e.conn,
