@@ -124,3 +124,36 @@ func TestCrystalChannelCapacity(t *testing.T) {
 		}
 	}
 }
+
+func TestCrystalConsumeOnceAndInterrupt(t *testing.T) {
+	for _, before := range []int{9, 248, 250, 300} {
+		e, p, _ := crystalPair(t, func(Transfer) bool { return false })
+		it := reagentStack(2, ManaCrystalID, 1)
+		it.Enchants = []byte(`{"maker":1,"mana":20}`)
+		p.durable.Items = append(p.durable.Items, it)
+		p.vitals.Mana = before
+		p.trance = &pendingCast{spell: crystalSong()}
+		if _, err := e.BeginItemUse(p.id, 2, true); err == nil {
+			t.Fatal("food-only use")
+		}
+		for _, outcome := range []ChangeOutcome{ChangeAborted, ChangeCommitted} {
+			change, err := e.BeginItemUse(p.id, 2, false)
+			if err != nil || len(change.Debits) != 1 || p.trance == nil || p.vitals.Mana != before {
+				t.Fatal(err, change)
+			}
+			if _, err = e.FinishPlayerChange(change.Token, outcome); err != nil {
+				t.Fatal(err)
+			}
+			if outcome == ChangeAborted {
+				if p.trance == nil || p.vitals.Mana != before || len(p.durable.Items) != 2 {
+					t.Fatal(p.vitals, p.trance)
+				}
+			} else if p.trance != nil || p.vitals.Mana != max(before, min(250, before+20)) || len(p.durable.Items) != 1 {
+				t.Fatal(p.vitals, p.trance)
+			}
+		}
+		if _, err := e.BeginItemUse(p.id, 2, false); err == nil {
+			t.Fatal("repeat use")
+		}
+	}
+}

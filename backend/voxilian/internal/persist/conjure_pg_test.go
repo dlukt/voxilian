@@ -28,7 +28,7 @@ type magicPG struct {
 	clk  *grindClock
 }
 
-func playCasterPG(t *testing.T, spells []uint16, items []store.NewCharacterItem) *magicPG {
+func playCasterPG(t *testing.T, spells []uint16, items []store.NewCharacterItem, draws ...uint64) *magicPG {
 	t.Helper()
 	g := &magicPG{clk: &grindClock{captureTestTicker{ch: make(chan time.Time)}}}
 	g.now.Store(1000)
@@ -61,7 +61,9 @@ func playCasterPG(t *testing.T, spells []uint16, items []store.NewCharacterItem)
 		t.Fatal(err)
 	}
 	rolls := make(grindRolls, 256)
+	copy(rolls, draws)
 	g.e, err = sim.NewEngine(sim.EngineConfig{TickHz: 20}, sim.EngineDeps{
+		Notice: func(sim.EntityID, string) {}, PotionRecipe: g.c.PotionRecipe, Commerce: g.c.Commerce(),
 		Clock: g.clk, RNG: &rolls, Collision: captureTestCollision{}, RunGate: captureTestRunGate{}, Equipment: g.c.Equipment, Spells: g.c.CastProfile, Food: g.c.Food, Container: g.c.Container, DeathRuntime: sim.DeathRuntime{NowSeconds: g.now.Load}, AutomaticTransfers: func(tr sim.Transfer) bool { return g.p.SubmitTransfer(tr) }})
 	if err != nil {
 		t.Fatal(err)
@@ -172,5 +174,54 @@ func TestCreationAndRetirementPG(t *testing.T) {
 				t.Fatal(count, total, err)
 			}
 		})
+	}
+}
+
+func TestDistillRecipePG(t *testing.T) {
+	g := playCasterPG(t, []uint16{159, 116}, []store.NewCharacterItem{{ProtoID: 1019, Qty: 1, Slot: "pack"}, {ProtoID: 1022, Qty: 31, Slot: "pack"}}, 0, 80, 20)
+	if err := g.p.Cast(g.ctx, g.id, g.id, 159); err != nil {
+		t.Fatal(err)
+	}
+	audience, err := g.e.EnqueueChat(g.ctx, sim.ChatRequest{Speaker: sim.ChatViewer{Entity: g.id}, Channel: sim.ChatSpeech, Text: "Haste", Viewers: []sim.ChatViewer{{Entity: g.id}}})
+	if err != nil || len(audience) > 0 {
+		t.Fatal(audience, err)
+	}
+	g.p.WaitTransfers()
+	boot := g.reload(t)
+	if len(boot.Durable.Items) != 2 || boot.Durable.Items[0].Qty != 1 || boot.Durable.Items[1].ProtoID != 4013 {
+		t.Fatal(boot.Durable)
+	}
+	var attr struct {
+		Potency, Skill int
+		Maker          int64
+		Labelled       bool
+	}
+	if err = json.Unmarshal(boot.Durable.Items[1].Enchants, &attr); err != nil || attr.Potency != 34 || !attr.Labelled || attr.Maker != g.cid || attr.Skill != 80 {
+		t.Fatal(attr, err)
+	}
+}
+
+func TestCrystalChargesPG(t *testing.T) {
+	g := playCasterPG(t, []uint16{181}, []store.NewCharacterItem{{ProtoID: 1020, Qty: 1, Slot: "pack"}, {ProtoID: 1024, Qty: 1, Slot: "pack"}, {ProtoID: 3055, Qty: 1, Slot: "pack"}})
+	if err := g.p.Cast(g.ctx, g.id, g.id, 181); err != nil {
+		t.Fatal(err)
+	}
+	before := g.step(t, 0)
+	for n := 1; n <= 2; n++ {
+		v := g.step(t, 20)
+		if len(v.Durable.Items) != 2 || v.Durable.Items[1].ProtoID != sim.ManaCrystalID || v.Status.Vitals.Mana != before.Status.Vitals.Mana-n*2 {
+			t.Fatal(v.Durable, v.Status.Vitals, before.Status.Vitals)
+		}
+	}
+	boot := g.reload(t)
+	if len(boot.Durable.Items) != 2 || boot.Vitals.Mana != before.Status.Vitals.Mana-4 {
+		t.Fatal(boot.Durable, boot.Vitals)
+	}
+	if err := g.p.UseItem(g.ctx, g.id, boot.Durable.Items[1].ID, false); err != nil {
+		t.Fatal(err)
+	}
+	boot = g.reload(t)
+	if len(boot.Durable.Items) != 1 || boot.Durable.Items[0].ProtoID != 3055 || boot.Vitals.Mana != before.Status.Vitals.Mana {
+		t.Fatal(boot.Durable, boot.Vitals)
 	}
 }

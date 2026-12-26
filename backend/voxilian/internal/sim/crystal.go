@@ -68,3 +68,24 @@ func (e *Engine) chargeCrystal(p *entity, song *areaSpell) error {
 	e.transfers[p.change.transfer].pulse = song
 	return nil
 }
+
+func (e *Engine) useCrystal(p *entity, id int64) (PlayerChange, error) {
+	it, mana, err := p.viewCrystal()
+	if err != nil || it.ID != id {
+		return PlayerChange{}, ErrActionDenied
+	}
+	after := p.view()
+	if _, err := after.extractRoot(id); err != nil {
+		return PlayerChange{}, err
+	}
+	v, _, err := GainMana(p.vitals, min(mana, max(0, 250-p.vitals.Mana)), false)
+	if err != nil {
+		return PlayerChange{}, err
+	}
+	after.Status.Vitals = v
+	change, err := p.holdChange(after, p.stomachAnchorTick, []StackDebit{{ItemID: id, ProtoID: ManaCrystalID, Before: 1, Amount: 1}})
+	if err == nil {
+		p.change.interrupt = true
+	}
+	return change, err
+}

@@ -71,6 +71,7 @@ type PlayerChange struct {
 }
 
 type heldChange struct {
+	interrupt     bool
 	defenseLevel  int
 	corpse        EntityID
 	clearForget   bool
@@ -138,6 +139,9 @@ func (e *Engine) BeginItemUse(id EntityID, itemID int64, foodOnly bool) (PlayerC
 		return PlayerChange{}, ErrActionDenied
 	}
 	it := ent.durable.Items[idx]
+	if !foodOnly && it.ProtoID == ManaCrystalID {
+		return e.useCrystal(ent, itemID)
+	}
 	if !foodOnly && e.equipment != nil {
 		if _, ok := e.equipment(it.ProtoID); ok {
 			return PlayerChange{}, ErrEquipmentUse
@@ -227,6 +231,9 @@ func (e *Engine) FinishPlayerChange(token ChangeToken, outcome ChangeOutcome) (P
 	e.validateTrade(ent.id)
 	if changed && e.progression.Changed != nil {
 		e.progression.Changed(ent.view())
+	}
+	if held.interrupt && outcome == ChangeCommitted {
+		e.breakTrance(ent)
 	}
 	if held.defenseLevel > 0 && outcome == ChangeCommitted {
 		e.defensePractice(ent, held.defenseLevel)
