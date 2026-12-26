@@ -104,6 +104,9 @@ func (e *Engine) summonExpired(p *entity) bool {
 	if s == nil {
 		return false
 	}
+	if s.kind == operatorSummon {
+		return e.elapsedTicks >= s.ends
+	}
 	owner, err := e.registry.lookup(s.owner)
 	if err != nil || owner.lifeState != PlayerLifeAlive || owner.recoveryRequired {
 		return true

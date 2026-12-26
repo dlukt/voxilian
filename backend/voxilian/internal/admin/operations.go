@@ -7,7 +7,9 @@ import (
 
 	"github.com/dlukt/voxilian/internal/character"
 	"github.com/dlukt/voxilian/internal/session"
+	"github.com/dlukt/voxilian/internal/sim"
 	"github.com/dlukt/voxilian/internal/store"
+	"github.com/dlukt/voxilian/internal/world"
 )
 
 // Operations connects the audited service to the running game's owners.
@@ -16,6 +18,7 @@ type Operations struct {
 	Store      *store.PGStore
 	Characters *character.Service
 	Registry   *session.Registry
+	Engine     *sim.Engine
 	Now        func() time.Time
 }
 
@@ -29,6 +32,13 @@ func (o *Operations) Execute(ctx context.Context, actor Actor, c Command) Result
 		r.TargetAccount, err = o.Store.EnsureAccount(ctx, c.Subject, nil)
 		if err == nil {
 			r.Status = Success
+		}
+		return r
+	}
+	if c.Action == Spawn {
+		if o.Engine != nil {
+			_, err = o.Engine.EnqueueOperatorSpawn(ctx, c.Proto, c.destination())
+			r.Status = ownerStatus(err)
 		}
 		return r
 	}
@@ -57,8 +67,40 @@ func (o *Operations) Execute(ctx context.Context, actor Actor, c Command) Result
 		r.Status = o.changeAccess(ctx, r.TargetAccount, c)
 	case Kick:
 		r.Status = o.kick(r.TargetAccount, c.Subject)
+	case Teleport:
+		target, err := o.Characters.FindBySlot(ctx, r.TargetAccount, c.Slot)
+		if err != nil {
+			r.Status = characterStatus(err)
+			break
+		}
+		r.TargetCharacter = target.ID
+		s, ok := o.Registry.GetByCharacter(target.ID)
+		if !ok || s.AccountID != r.TargetAccount || s.State != session.StateInWorld {
+			r.Status = Conflict
+			break
+		}
+		if o.Engine != nil {
+			r.Status = ownerStatus(o.Engine.EnqueueOperatorTeleport(ctx, sim.CharacterID(target.ID), c.destination()))
+		}
 	}
 	return r
+}
+
+func (c Command) destination() world.Vec3 { return world.Vec3{X: float64(c.X), Z: float64(c.Z)} }
+
+func ownerStatus(err error) Status {
+	switch {
+	case err == nil:
+		return Success
+	case errors.Is(err, sim.ErrEntityNotFound):
+		return Missing
+	case errors.Is(err, sim.ErrPlayerBusy), errors.Is(err, sim.ErrPlayerNotAlive), errors.Is(err, sim.ErrPlayerRecoveryRequired):
+		return Conflict
+	case errors.Is(err, sim.ErrActionDenied), errors.Is(err, sim.ErrInvalidPosition):
+		return Invalid
+	default:
+		return Unavailable
+	}
 }
 
 func characterStatus(err error) Status {

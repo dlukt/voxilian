@@ -1309,7 +1309,7 @@ Exit: E2E login → WS → world against configured realm using a headless test 
 - [x] **M11-T3g** Bind create-account, create-character, grant, revoke,
   kick and ban to PG and the session registry. Verify with PG18 and
   multiple sockets, including login racing a ban (§11.3).
-- [ ] **M11-T3h** Implement live owner-only spawn and teleport with
+- [x] **M11-T3h** Implement live owner-only spawn and teleport with
   bounds, movement, population and visibility checks (§11.3).
 - [ ] **M11-T3i** Persist development-only gifts with ledger evidence,
   slot exclusion and reload checks (§8, §11.3).

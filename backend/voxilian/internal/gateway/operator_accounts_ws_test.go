@@ -182,4 +182,6 @@ func TestOperatorAccountsAndBanRace(t *testing.T) {
 		t.Fatal(h)
 	}
 	request(admin.Missing, "kick", "unknown")
+	request(admin.Missing, "teleport", "test-sub", "0", "10", "20")
+	request(admin.Conflict, "teleport", "test-sub", "1", "10", "20")
 }
