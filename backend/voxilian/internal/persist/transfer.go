@@ -3,6 +3,7 @@ package persist
 import (
 	"context"
 	"errors"
+	"slices"
 	"time"
 
 	"github.com/dlukt/voxilian/internal/sim"
@@ -60,8 +61,19 @@ func transferRequest(tr sim.Transfer) (store.TransferRequest, []sim.AggregateKey
 		if err != nil {
 			return req, nil, err
 		}
-		req.Moves = append(req.Moves, store.ItemMovement{Kind: int16(m.Kind), ID: m.Item.ID, ProtoID: m.Item.ProtoID, Before: m.Item.Qty, Qty: m.Qty, From: from, To: to})
-		keys = append(keys, deathItemKey(m.Item.ID))
+		row := store.ItemMovement{Kind: int16(m.Kind), ID: m.Item.ID, ProtoID: m.Item.ProtoID, Before: m.Item.Qty, Qty: m.Qty, From: from, To: to}
+		if m.Kind == sim.ModifyItem || m.Kind == sim.ConjureItem {
+			row.Hits, row.Enchants = m.Item.Hits, slices.Clone(m.Item.Enchants)
+		}
+		if m.Kind == sim.ConjureItem {
+			if m.Item.ID != 0 || m.Item.Qty != m.Qty {
+				return req, nil, sim.ErrInvalidCriticalSet
+			}
+			row.Before = 0
+		} else {
+			keys = append(keys, deathItemKey(m.Item.ID))
+		}
+		req.Moves = append(req.Moves, row)
 	}
 	return req, keys, nil
 }
@@ -128,23 +140,46 @@ func (p *Players) adoptTransfer(tr sim.Transfer, r sim.TransferReceipt) error {
 		after[id] = keys
 	}
 	created := r.Created
+	var fresh []sim.AggregateKey
 	for _, m := range tr.Moves {
-		if m.Qty >= m.Item.Qty {
+		if !m.CreatesInstance() {
 			continue
 		}
-		if len(created) == 0 {
+		id := int64(m.To.Owner)
+		if len(created) == 0 || created[0] <= 0 || after[id] == nil {
 			return sim.ErrStaleChange
 		}
 		key := deathItemKey(created[0])
-		if err := p.saver.Track(key, 0); err != nil {
-			return err
-		}
-		id := int64(m.To.Owner)
+		fresh = append(fresh, key)
 		after[id] = append(after[id], key)
 		created = created[1:]
 	}
-	if len(created) != 0 {
+	if len(created) != 0 || r.ID != tr.ID {
 		return sim.ErrStaleChange
+	}
+	// Validate the entire receipt before changing Saver membership.
+	// A malformed later ID must not leave the first one registered.
+	var tracked []sim.AggregateKey
+	adopted := false
+	defer func() {
+		if !adopted {
+			for _, key := range tracked {
+				_ = p.saver.Untrack(key)
+			}
+		}
+	}()
+	for _, key := range fresh {
+		if err := p.saver.Track(key, 0); err != nil {
+			return err
+		}
+		tracked = append(tracked, key)
+	}
+	for _, m := range tr.Moves {
+		if m.Kind == sim.ExpendItem && m.Qty == m.Item.Qty {
+			if err := p.retireKey(int64(m.From.Owner), deathItemKey(m.Item.ID)); err != nil {
+				return err
+			}
+		}
 	}
 	p.mu.Lock()
 	defer p.mu.Unlock()
@@ -156,6 +191,7 @@ func (p *Players) adoptTransfer(tr sim.Transfer, r sim.TransferReceipt) error {
 	for id, keys := range after {
 		p.roots[id] = keys
 	}
+	adopted = true
 	return nil
 }
 

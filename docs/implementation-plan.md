@@ -1076,7 +1076,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   ledger rows with rollback and location checks (§9.7.31).
 - [x] **M9-T14e1ii** Plan item mutations, consume generated IDs at
   confirmation and keep all proposed effects private until commit.
-- [ ] **M9-T14e1iii** Map spell transfers into the critical Saver
+- [x] **M9-T14e1iii** Map spell transfers into the critical Saver
   path, adopting or retiring registrations. Verify PG and reload.
 - [ ] **M9-T14e2** Implement Create Food, Create Weapon and Spiritual
   Hammer with expiry, equipment behavior and capacity checks.
