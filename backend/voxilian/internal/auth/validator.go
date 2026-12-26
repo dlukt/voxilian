@@ -43,6 +43,7 @@ func (systemClock) Now() time.Time { return time.Now() }
 // absent (or empty); identity is always the Keycloak sub, never email.
 type Identity struct {
 	Sub       string
+	Admin     bool // verified API client role, replaced on each successful reauth
 	Email     string
 	HasEmail  bool
 	ExpiresAt time.Time
@@ -82,6 +83,7 @@ type ValidatorConfig struct {
 // network I/O, no background refresh (M11 upgrades this layer).
 type JWKSValidator struct {
 	issuer   string
+	clientID string // empty only for the immutable M3 compatibility validator
 	audience string
 	keys     jwk.Set
 	clock    Clock
@@ -158,6 +160,15 @@ func (v *JWKSValidator) Validate(_ context.Context, accessToken string) (Identit
 	}
 	exp, _ := tok.Expiration()
 	id := Identity{Sub: sub, ExpiresAt: exp}
+	if v.clientID != "" {
+		kind, _ := tok.Field("typ")
+		client, _ := tok.Field("azp")
+		if kind != "Bearer" || client != v.clientID {
+			return Identity{}, ErrInvalidToken
+		}
+		raw, _ := tok.Field("resource_access")
+		id.Admin = operatorRole(raw, v.audience)
+	}
 	if raw, ok := tok.Field("email"); ok {
 		s, ok := raw.(string)
 		if !ok {

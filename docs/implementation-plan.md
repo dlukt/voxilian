@@ -1282,7 +1282,7 @@ Exit: E2E login → WS → world against configured realm using a headless test 
 - [x] **M11-T1c** Complete a browser-style login and refresh over
   loopback in a headless client fixture. Check state, nonce, ID token,
   access token, role isolation and offline access (§11.1, §13.4).
-- [ ] **M11-T2a** Constrain trusted endpoints and signing keys, pin
+- [x] **M11-T2a** Constrain trusted endpoints and signing keys, pin
   the Keycloak access token profile and parse scoped operator authority
   after validation (§6.2.1, §11.2).
 - [ ] **M11-T2b** Refresh immutable JWKS snapshots in the background.
