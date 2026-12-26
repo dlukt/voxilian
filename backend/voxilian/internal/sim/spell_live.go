@@ -3,6 +3,7 @@ package sim
 import "slices"
 
 type timedSpell struct {
+	next            uint32
 	spell           SpellProfile
 	source          EntityID
 	power, amount   int
@@ -109,11 +110,7 @@ func (e *Engine) applyIllusion(a, b *entity, c *pendingCast, loss, ms int) error
 
 func (e *Engine) stepSpellEffects(p *entity, tick uint32) {
 	e.stepForget(p)
-	for key, condition := range p.conditions {
-		if condition.duration != 0 && tick-condition.start >= condition.duration {
-			delete(p.conditions, key)
-		}
-	}
+	e.stepConditions(p, tick)
 	if t := p.touch; t != nil && tick-t.start >= t.duration {
 		p.touch = nil
 	}
@@ -165,6 +162,7 @@ func (e *Engine) enchant(a, b *entity, c *pendingCast, ms, amount int) error {
 			target.conditions = make(map[string]*timedSpell)
 		}
 		target.conditions[s.Effect] = &timedSpell{spell: s, source: a.id, start: now, duration: uint32(ticks), power: c.power, amount: amount}
+		e.startCondition(target, target.conditions[s.Effect])
 		e.combatEffect(EffectCastResolved, a.id, target, s.ID, amount)
 		return nil
 	})

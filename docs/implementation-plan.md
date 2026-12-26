@@ -881,7 +881,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   Focus. Check transaction, wrap, handoff and death boundaries.
 - [x] **M9-T14a4i** Carry on-hit poison and disease chances, rates
   and durations in the validated creature catalog (§9.7.10).
-- [ ] **M9-T14a4ii** Apply resolved exposures from successful hits.
+- [x] **M9-T14a4ii** Apply resolved exposures from successful hits.
   Test nonlethal poison pulses and reversible combat penalties.
 - [ ] **M9-T14a4iii** Implement Resist Poison, Cure Poison and Cure
   Disease. Check partial reduction, immunity and original expiry.

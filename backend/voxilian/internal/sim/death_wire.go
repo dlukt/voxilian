@@ -163,7 +163,7 @@ func (e *Engine) AddPlayerEntityWithRecovery(boot PlayerRecoveryBootstrap) (Enti
 	}
 	ent.contents = cloneContents(boot.Contents)
 	ent.forget = forget
-	ent.combat = boot.Combat
+	ent.naturalCombat, ent.combat = boot.Combat, boot.Combat
 	ent.pendingDeath = frozenPending
 	return ent.snapshot(), nil
 }

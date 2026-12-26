@@ -1,0 +1,103 @@
+package sim
+
+import "github.com/dlukt/voxilian/internal/world"
+
+// Rebuild from unmodified attributes. Clamping a temporary loss at one
+// and later adding the full penalty back would create permanent points.
+func (p *entity) refreshAttributes(tick uint32) {
+	if !p.isPlayer || !p.naturalCombat.valid() {
+		return
+	}
+	effective := p.naturalCombat
+	if x := p.condition("palsy", tick); x != nil {
+		effective.Might = max(1, effective.Might-x.amount)
+	}
+	if x := p.condition("dementia", tick); x != nil {
+		effective.Intellect = max(1, effective.Intellect-x.amount)
+	}
+	p.combat = effective
+}
+
+func (e *Engine) expose(a, b *entity, exposures []Exposure) {
+	for _, x := range exposures {
+		if b.condition(x.Kind, e.CurrentTick()) != nil {
+			continue
+		}
+		roll, err := rollBounded(e.rng, 1, x.OneIn)
+		if err != nil || roll != 1 {
+			continue
+		}
+		_ = e.applyExposure(a, b, x)
+	}
+}
+
+func (e *Engine) applyExposure(a, b *entity, x Exposure) error {
+	if !b.isPlayer || b.changeError() != nil || b.vitals.HP <= 0 || b.lifeState != PlayerLifeAlive || !x.valid() {
+		return ErrActionDenied
+	}
+	var id uint16
+	amount := x.Amount
+	switch x.Kind {
+	case "poison":
+		if resist := b.condition("resist_poison", e.CurrentTick()); resist != nil {
+			roll, err := RollD100(e.rng)
+			if err != nil {
+				return err
+			}
+			if roll < resist.amount {
+				return nil
+			}
+		}
+		id = 15
+	case "palsy":
+		id = 16
+		amount = min(amount, b.combat.Might-1)
+	case "dementia":
+		id = 69
+		amount = min(amount, b.combat.Intellect-1)
+	}
+	c := &pendingCast{spell: SpellProfile{ID: id, Effect: x.Kind, Duration: x.Seconds, Harmful: true}, target: b.id}
+	return e.enchant(a, b, c, 0, amount)
+}
+
+func (e *Engine) startCondition(p *entity, c *timedSpell) {
+	switch c.spell.Effect {
+	case "poison":
+		c.next = c.start + uint32(10*e.tickHz)
+		v := p.vitals
+		v.Vigor = max(1, v.Vigor-20)
+		e.commitRuntimeVitals(p, v, "poison vigor")
+	case "palsy", "dementia":
+		p.refreshAttributes(c.start)
+	}
+}
+
+// Expiry always wins over a simultaneous pulse. A protected or busy
+// player never accumulates a backlog of damage.
+func (e *Engine) stepConditions(p *entity, tick uint32) {
+	changed := false
+	for key, c := range p.conditions {
+		if c.duration != 0 && tick-c.start >= c.duration {
+			delete(p.conditions, key)
+			changed = true
+		}
+	}
+	if changed {
+		p.refreshAttributes(tick)
+	}
+	poison := p.conditions["poison"]
+	if poison == nil || !slotDue(poison.next, tick) {
+		return
+	}
+	poison.next = tick + uint32(10*e.tickHz)
+	if p.lifeState != PlayerLifeAlive || p.vitals.HP <= 1 || e.collision.VolumeFlagsAt(p.position)&(world.NoCombat|world.SafeDeath) != 0 {
+		return
+	}
+	loss := min(poison.amount/1000, p.vitals.HP-1)
+	if loss > 0 {
+		_, result, err := e.PlayerLoseHealth(p.id, loss, false)
+		if err == nil {
+			e.combatEffect(EffectHit, poison.source, p, poison.spell.ID, result.Applied)
+		}
+	}
+}

@@ -97,10 +97,11 @@ type entity struct {
 	// reserved 0 is never stored on a live entity.
 	generation uint64
 
-	yaw         uint16
-	speed       uint8
-	volumeFlags world.VolumeFlags
-	combat      CombatAttributes
+	yaw           uint16
+	speed         uint8
+	volumeFlags   world.VolumeFlags
+	naturalCombat CombatAttributes
+	combat        CombatAttributes
 
 	activeHeldDirs uint8
 	activeRun      bool

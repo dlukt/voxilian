@@ -32,6 +32,9 @@ func (e *Engine) mobMelee(p, b *entity) {
 	}
 	damage, _, err := defense.mitigate(e.rng, b, raw, m.Attack)
 	if err == nil {
-		_, _ = e.routeDamage(p, b, damageIntent{amount: damage})
+		result, err := e.routeDamage(p, b, damageIntent{amount: damage})
+		if err == nil && result.Applied > 0 && !result.Killed {
+			e.expose(p, b, m.Exposures)
+		}
 	}
 }
