@@ -1,4 +1,4 @@
-# Voxilian Backend — Implementation Plan (v1.85)
+# Voxilian Backend — Implementation Plan (v1.86)
 
 > Source of truth for WHAT: `docs/backend-spec.md` (v0.4.33).
 > This file is the WHAT-ORDER + WHO-DOES-IT tracker.
@@ -990,8 +990,10 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   Spider Web. Cover expiry, overlapping tiles, resistance and immunity.
 - [x] **M9-T14c8iii** Place destructible Bramble Walls, with slash
   mitigation, capped HP and no AI, loot or advancement.
-- [ ] **M9-T14c8iv** Resolve Sweep across multiple ground claims with
-  one transfer. Test the PG ledger, rollback and competition for loot.
+- [ ] **M9-T14c8ivA** Resolve Sweep across multiple ground claims with
+  one transfer. Test rollback and competition for loot.
+- [ ] **M9-T14c8ivB** Verify Sweep with PostgreSQL, including bag
+  contents, revisions, the movement ledger and failed transactions.
 - [ ] **M9-T14d** Movement, awareness, illusion, summons and corpse
   interactions with live target, volume and ownership checks.
 - [ ] **M9-T14e** Item creation and modification via the critical
