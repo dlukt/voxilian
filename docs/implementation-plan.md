@@ -1,6 +1,6 @@
-# Voxilian Backend — Implementation Plan (v1.159)
+# Voxilian Backend — Implementation Plan (v1.160)
 
-> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.83).
+> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.84).
 > This file is the WHAT-ORDER + WHO-DOES-IT tracker.
 > If implementation discovers the spec is wrong, change the SPEC first
 > (separate commit), then implement — never silently diverge.
@@ -1635,9 +1635,15 @@ Exit: prod compose deployable; outage/shutdown behaviors demonstrated; load gate
 - [x] **M12-T3d1** Prepare repeatable returning player groups on
   isolated PG18. Check entry and bindings with the compiled world,
   including the sparring pair, banker and concentrated walkers.
-- [ ] **M12-T3d2** Drive staggered movement, combat, chat and bank
-  actions. Verify the actual replies, fixed-rate progress, sustained
-  saves, failures, workload phases and controlled shutdown.
+- [ ] **M12-T3d2a** Add two consenting peers and transfer the
+  same identifiable mace back and forth. Require both the old
+  handle retirement and correct new item before reusing it.
+- [ ] **M12-T3d2b** Drive staggered movement, combat, chat, transfers
+  and bank actions. Record actual replies, fixed-rate progress and
+  late or missing inputs. Test bounded motion and scheduling.
+- [ ] **M12-T3d2c** Exercise distinct workload phases against the
+  compiled game. Verify delivery, saves, failure reporting and
+  controlled shutdown.
 - [ ] **M12-T3e1** Reconcile item identities, locations, transfers,
   balances and audit rows independently in PostgreSQL. Cover injection
   of discrepancies.

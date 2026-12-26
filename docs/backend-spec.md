@@ -1,4 +1,4 @@
-# Voxilian Backend SPEC (v0.4.83)
+# Voxilian Backend SPEC (v0.4.84)
 
 > Living backend contract. See [the implementation plan](implementation-plan.md)
 > for verified work, dependencies and release gates. Requirements describe
@@ -16218,6 +16218,18 @@ bounded random walks, successful attacks, public speech, acknowledged
 economic changes and periodic saves. Renew expiring access tokens
 over live connections. Never log individual tokens or database URLs.
 
+The local mixed scenario keeps an unarmed pair outside the protected
+square, with a health floor to avoid lethal sparring. Two other
+players explicitly allow gifts, then pass the same mace back and
+forth. Check the old handle disappears and the same condition and
+quantity appear on the recipient. Alternate depositing and withdrawing
+a complete coin stack on each banking character. Use distinct initial
+amounts for all players. Require the private balance and the resulting
+pack on each transaction. The remaining players share a small area
+and send staggered movement inputs at 4 Hz plus public speech. Report
+attempted and confirmed operations separately. A slow driver skips and
+reports missed input slots instead of creating catch-up bursts.
+
 Record the revision, machine, effective application resource limits,
 mode, seed, concurrency, scenario, duration and measurement boundary.
 State which resources are outside the budget. A local comparison
@@ -16330,6 +16342,7 @@ intended environment. A bounded soak cannot close the 24-hour gate.
 
 ## 14. Version history
 
+- v0.4.84 — exercise repeated two-player gifts alongside banking and concentrated movement.
 - v0.4.83 — require explicit zero samples for bounded load counters.
 - v0.4.82 — specify load measurements, reconciliation, fault isolation and capacity sign-off.
 - v0.4.81 — order outbound retirement before removing the shutdown sequence allocator.
