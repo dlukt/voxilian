@@ -1227,7 +1227,7 @@ Exit: both `classic` (starter region) and `procedural` (seeded) playable; portal
 - [x] **M10-T4a** Reserve player identity outside gameplay during the
   baseline. Test duplicate admission, activation, disconnect and
   inactive timers, combat and gate triggers (§4.6, §7.3.5).
-- [ ] **M10-T4b** Capture coherent presentation cells, assign detached
+- [x] **M10-T4b** Capture coherent presentation cells, assign detached
   handles and build real 203 and 220 messages. Commit the same handles
   atomically with Presence after the barrier (§4.6, §6.1, §7.2).
 - [ ] **M10-T4c** Encode immutable classic terrain, pace 218 by tick and

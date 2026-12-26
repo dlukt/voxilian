@@ -113,6 +113,7 @@ func BaseAOICells(center world.CellCoord) ([]world.CellCoord, error) {
 // epoch. Only the owning PresenceRegistry mutates it, always under
 // the registry lock.
 type presence struct {
+	baseline    *entryBaseline
 	vault       *vaultPresentation
 	trade       *tradePreview
 	sessionID   session.ID
@@ -238,6 +239,10 @@ func (r *PresenceRegistry) Len() int {
 // full anchored at heartbeatAt. Conflicts and malformed identity
 // leave the registry completely unchanged.
 func (r *PresenceRegistry) Activate(sid session.ID, characterID int64, entity sim.EntityID, center world.CellCoord, heartbeatAt time.Time) (PresenceSnapshot, error) {
+	return r.activate(sid, characterID, entity, center, heartbeatAt, nil)
+}
+
+func (r *PresenceRegistry) activate(sid session.ID, characterID int64, entity sim.EntityID, center world.CellCoord, heartbeatAt time.Time, baseline *entryBaseline) (PresenceSnapshot, error) {
 	if sid == 0 || characterID <= 0 || entity == sim.InvalidEntityID {
 		return PresenceSnapshot{}, ErrPresenceInvalidIdentity
 	}
@@ -269,10 +274,20 @@ func (r *PresenceRegistry) Activate(sid session.ID, characterID int64, entity si
 		move:        newTokenBucket(r.policy.MovePerSec, heartbeatAt),
 		intent:      newTokenBucket(r.policy.IntentPerSec, heartbeatAt),
 	}
+	if baseline != nil {
+		p.baseline = baseline
+		for id, h := range baseline.handles {
+			p.forward[id] = h
+			p.reverse[h] = id
+		}
+		p.next = NetEntityID(len(p.forward) + 1)
+	}
 	r.bySess[sid] = p
 	r.byChar[characterID] = p
 	r.byEntity[entity] = p
-	r.addViewer(entity, sid)
+	for id := range p.forward {
+		r.addViewer(id, sid)
+	}
 	for _, c := range cells {
 		set := r.subs[c]
 		if set == nil {
