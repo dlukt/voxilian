@@ -70,6 +70,10 @@ type EntitySnapshot struct {
 // owning tasks. Only the single sim writer mutates it: no per-entity
 // lock.
 type entity struct {
+	killTarget   EntityID
+	killCredits  []KillCredit
+	contributors []creditRecipient
+
 	touch     *timedSpell
 	illusions []timedSpell
 	hasCast   bool

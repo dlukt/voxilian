@@ -182,6 +182,7 @@ func (e *Engine) FinishPlayerChange(token ChangeToken, outcome ChangeOutcome) (P
 	if outcome == ChangeCommitted && held.cast != nil {
 		e.startPaidCast(ent, held.cast)
 	}
+	e.applyCredits(ent)
 	return ent.view(), nil
 }
 

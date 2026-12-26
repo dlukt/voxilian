@@ -682,7 +682,7 @@ Exit: skills/HP advance by use per M59 math; trainers gate by learn points.
   to owner progression. Stage gains with durable, correlated completion.
 - [x] **M6-T1c** Bounded persistence and private ability updates.
   Prove write-through and the 1–99 curve on PG.
-- [ ] **M6-T2a** Highmark HP math and eligible kill events, including
+- [x] **M6-T2a** Highmark HP math and eligible kill events, including
   assistance, caps, anti-buff rules and death failure boundaries.
 - [ ] **M6-T2b** Trainer checks, projected learn points, prior-level
   scarcity and prerequisites. Prove 114 lessons and soft-delete safety.

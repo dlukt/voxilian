@@ -449,6 +449,7 @@ func (e *Engine) PlayerAcceptImmediateDeathCompletion(completion ImmediateDeathC
 	ent.durable = &frozen
 	ent.pendingDeath = frozenPending
 	ent.lifeState = PlayerLifeAwaitingRespawn
+	e.confirmDefeat(ent)
 	e.emitDeathCompleted(DeathCompletedEvent{Snapshot: snap, Token: completion.Token, Tick: e.CurrentTick()})
 	if e.refresh != nil {
 		e.refresh(ent.view())

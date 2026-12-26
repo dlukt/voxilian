@@ -104,10 +104,13 @@ func (e *Engine) damagePlayer(a, b *entity, damage int, spell uint16, unlawful b
 		}
 	}
 	if result.Applied > 0 {
-		a.durable.Flags |= 0x10
+		a.recordFight(b.id, dealtDamage)
 		if !result.Killed {
-			b.durable.Flags |= 0x20
+			b.recordFight(a.id, tookDamage)
 		}
+	}
+	if result.Killed {
+		e.recordDefeat(b, a.id, b.vitals.BaseMaxHP, false, false)
 	}
 	e.combatEffect(effect, a.id, b, spell, result.Applied)
 	return result, nil
@@ -131,6 +134,7 @@ func (e *Engine) PlayerAttack(source, target EntityID) (AttackResult, error) {
 		defer e.train(a, practiceUse{ref: AbilityRef{ID: swing.Stroke}, proficiency: swing.Proficiency})
 	}
 	if !swing.Hit.Landed {
+		b.recordFight(a.id, evadedAttack)
 		e.combatEffect(EffectMiss, source, b, 0, 0)
 		return out, nil
 	}
