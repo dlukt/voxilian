@@ -148,6 +148,13 @@ func (e *Engine) resolvePaidSpell(a, b *entity, c *pendingCast) error {
 		return e.enchant(a, b, c, spec.ms, spec.amount)
 	}
 	switch s.Effect {
+	case "foresight":
+		return e.foresight(a, b, c)
+	case "eavesdrop":
+		local := *c
+		local.spell.DrainMS += 100 * (c.power / 10)
+		_, err := e.startChannel(a, &local)
+		return err
 	case "bait", "holy_symbol":
 		return e.influenceMonsters(a, c)
 	case "sweep":

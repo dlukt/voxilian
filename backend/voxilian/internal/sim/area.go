@@ -87,7 +87,7 @@ func (e *Engine) areaReady(p *entity, s SpellProfile) bool {
 	if len(idx.order) >= maxAreas {
 		idx.compact()
 	}
-	if len(idx.order) >= maxAreas || len(idx.sources[p.id]) >= maxCasterAreas || !s.song() && s.ritualGoal() == 0 && e.roomAt(p, s.Effect) != nil {
+	if len(idx.order) >= maxAreas || len(idx.sources[p.id]) >= maxCasterAreas || !s.song() && !s.personalChannel() && s.ritualGoal() == 0 && e.roomAt(p, s.Effect) != nil {
 		return false
 	}
 	for _, a := range idx.sources[p.id] {

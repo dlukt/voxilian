@@ -1008,7 +1008,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   contribution and cleanup without exposing unfinished effects.
 - [x] **M9-T14d2ivC** Activate Shadow Rift, carrying the attunement
   on the same movable prism, with visible expiry and movement tests.
-- [ ] **M9-T14d3i** Resolve Foresight and Eavesdrop through private
+- [x] **M9-T14d3i** Resolve Foresight and Eavesdrop through private
   notices and validated chat audiences (§9.7.27).
 - [ ] **M9-T14d3ii** Implement Detect Good, Evil and Invisible,
   Cloak, Fade and Invisibility. Compute per-observer visual cues.

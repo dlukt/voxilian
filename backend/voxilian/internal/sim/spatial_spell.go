@@ -45,6 +45,14 @@ func (e *Engine) spellTarget(a, b *entity, s SpellProfile, power int) (TargetRes
 	}
 	var unlawful bool
 	switch s.Effect {
+	case "foresight":
+		if !s.Harmful || s.Target != "player" || !b.isPlayer || e.notice == nil {
+			return TargetResolution{}, ErrActionDenied
+		}
+	case "eavesdrop":
+		if a != b || s.Harmful || s.Target != "self" || s.Drain != 1 || s.DrainMS != 500 || s.Duration != 0 || !e.areaReady(a, s) {
+			return TargetResolution{}, ErrActionDenied
+		}
 	case "sweep":
 		if a != b || s.Target != "ground" || s.Harmful || s.Range != 3 || e.automaticTransfers == nil {
 			return TargetResolution{}, ErrActionDenied

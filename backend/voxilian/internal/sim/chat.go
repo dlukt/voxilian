@@ -64,7 +64,7 @@ func (r ChatRequest) apply(e *Engine) ([]EntityID, error) {
 			}
 		} else {
 			radius := 50.0
-			if r.Channel == ChatYell {
+			if r.Channel == ChatYell || r.Channel == ChatSpeech && e.eavesdropping(listener.id) {
 				radius = 96
 			}
 			a, b := speaker.position, listener.position

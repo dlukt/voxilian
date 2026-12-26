@@ -10,6 +10,8 @@ func (s SpellProfile) Executable() bool {
 		return true
 	}
 	switch s.Effect {
+	case "eavesdrop", "foresight":
+		return true
 	case "shadow_rift":
 		return true
 	case "elusion":
@@ -92,8 +94,8 @@ func KnownSpellEffect(effect string) bool {
 		"crystalize_mana", "curse_weapon",
 		"defile", "denial", "detect_evil", "detect_good",
 		"detect_invisible", "disharmony", "dispel_illusion", "distill",
-		"eavesdrop", "enchant_weapon", "evil_twin", "fade",
-		"feign_death", "final_rites", "foresight",
+		"enchant_weapon", "evil_twin", "fade",
+		"feign_death", "final_rites",
 		"glow",
 		"holy_weapon", "hunt", "identify", "illusionary_form",
 		"invisibility",
