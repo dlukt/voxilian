@@ -1160,7 +1160,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
 - [x] **M9-T14f5i** Add durable trainer trials and contact checks.
   Prove the two temple journeys authorize their own level 3+ lessons,
   support retries and preserve unrelated advancement data (§9.7.39).
-- [ ] **M9-T14f5ii** Tie the armsmaster's three stages to confirmed
+- [x] **M9-T14f5ii** Tie the armsmaster's three stages to confirmed
   eligible kill credits, including delayed and failed commits. Verify
   unlock of the gated skill and ordered returns (§9.7.39).
 - [ ] **M9-T14f5iii** Route private trial commands and committed replies

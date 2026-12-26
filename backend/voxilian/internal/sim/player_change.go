@@ -72,6 +72,7 @@ type PlayerChange struct {
 }
 
 type heldChange struct {
+	trialCredited bool
 	interrupt     bool
 	defenseLevel  int
 	corpse        EntityID
@@ -245,6 +246,9 @@ func (e *Engine) FinishPlayerChange(token ChangeToken, outcome ChangeOutcome) (P
 	}
 	if held.interrupt && outcome == ChangeCommitted {
 		e.breakTrance(ent)
+	}
+	if held.trialCredited && outcome == ChangeCommitted {
+		e.notify(ent.id, "Hunt confirmed. Return to the armsmaster before the deadline.")
 	}
 	if held.defenseLevel > 0 && outcome == ChangeCommitted {
 		e.defensePractice(ent, held.defenseLevel)
