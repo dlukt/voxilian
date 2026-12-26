@@ -302,6 +302,9 @@ func (h *CharacterHandler) planDelete(
 	accountID int64,
 	slot uint8,
 ) (deleteResult, error) {
+	if h.Ready != nil && !h.Ready() {
+		return deleteResult{}, retryAction()
+	}
 	desc, err := h.Characters.FindBySlot(ctx, accountID, slot)
 	if err != nil {
 		switch {
@@ -316,6 +319,9 @@ func (h *CharacterHandler) planDelete(
 		default:
 			return deleteResult{}, fmt.Errorf("gateway: character delete lookup: %w", err)
 		}
+	}
+	if h.Ready != nil && !h.Ready() {
+		return deleteResult{}, retryAction()
 	}
 	if bound, ok := h.Registry.GetByCharacter(desc.ID); ok {
 		switch bound.State {
@@ -390,6 +396,9 @@ func (h *CharacterHandler) leaveLocked(
 	if cur.State != session.StateInWorld || !cur.HasCharacter {
 		return nil, fmt.Errorf("gateway: leave in %s bound=%v",
 			cur.State, cur.HasCharacter)
+	}
+	if h.Ready != nil && !h.Ready() {
+		return nil, retryAction()
 	}
 	if err := h.WorldExit.ExitWorld(ctx, sid, cur.AccountID, cur.CharacterID); err != nil {
 		return &ClientError{Code: proto.ErrorCodeRetry, Message: "leave world unavailable"}, nil

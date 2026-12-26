@@ -267,6 +267,10 @@ func (h *EnterWorldHandler) enter(
 		unlock()
 		return fmt.Errorf("gateway: enter re-read state %+v", cur)
 	}
+	if h.Ready != nil && !h.Ready() {
+		unlock()
+		return retryAction()
+	}
 	// Resolve the requested character BEFORE touching the old session:
 	// an invalid/empty slot or an unavailable lookup must never kick
 	// somebody merely because the new request itself was invalid.
@@ -285,6 +289,10 @@ func (h *EnterWorldHandler) enter(
 			return fmt.Errorf("gateway: enter lookup: %w", err)
 		}
 	}
+	if h.Ready != nil && !h.Ready() {
+		unlock()
+		return retryAction()
+	}
 	// Duplicate-login takeover (spec §6.1.2): a previous same-account
 	// world session is flushed, unbound, kicked, and retired BEFORE
 	// the new baseline can load stale PG state.
@@ -295,6 +303,10 @@ func (h *EnterWorldHandler) enter(
 		if terr := h.takeoverOld(ctx, cur.AccountID, old); terr != nil {
 			unlock()
 			return terr
+		}
+		if h.Ready != nil && !h.Ready() {
+			unlock()
+			return retryAction()
 		}
 	}
 	// Commit point: the guard now spans staging, 217, baseline,
@@ -317,6 +329,11 @@ func (h *EnterWorldHandler) enter(
 		}
 		return fmt.Errorf("gateway: prepare enter: %w", err)
 	}
+	if h.Ready != nil && !h.Ready() {
+		h.rollbackStagedEnter(ctx, sid, desc.ID)
+		unlock()
+		return retryAction()
+	}
 	if err := sendCharacterOp(send, proto.CharacterOpEnterWorld, proto.CharacterOpOK); err != nil {
 		h.rollbackStagedEnter(ctx, sid, desc.ID)
 		unlock()
@@ -331,6 +348,11 @@ func (h *EnterWorldHandler) enter(
 			return fmt.Errorf("gateway: enter baseline write: %w", err)
 		}
 		return &ClientError{Code: proto.ErrorCodeRetry, Message: "enter_world baseline unavailable"}
+	}
+	if h.Ready != nil && !h.Ready() {
+		h.rollbackStagedEnter(ctx, sid, desc.ID)
+		unlock()
+		return retryAction()
 	}
 	if err := send(proto.OpcodeWorldReady, proto.MessageVersion1,
 		func(e *proto.Encoder) error {
