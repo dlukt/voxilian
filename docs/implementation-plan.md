@@ -1,4 +1,4 @@
-# Voxilian Backend — Implementation Plan (v1.128)
+# Voxilian Backend — Implementation Plan (v1.129)
 
 > Source of truth for WHAT: `docs/backend-spec.md` (v0.4.66).
 > This file is the WHAT-ORDER + WHO-DOES-IT tracker.
@@ -46,6 +46,19 @@ independently buildable. Local commits do not imply release or deployment.
 - [x] **V4** Stabilize the portal WebSocket trace exposed during
   M10-T4c. Drive the owner to the two landing ticks independently
   of network delivery and verify the exact return position.
+
+- [x] **V5** Compare both CI migration runs with the complete checked-in
+  SQL set. Prove a stale or incomplete embedded schema fails the gate.
+
+- [ ] **V6** Make Keycloak tests account for real discovery startup
+  and response timing on hosted runners. Keep signed lifetime checks.
+
+- [ ] **V7** Verify server-side cancellation and retry when PostgreSQL
+  closes the blocked connection before the test can poll again.
+
+- [ ] **V8** Classify remaining GitHub Actions failures, reproduce and
+  fix intermittent tests, then verify all required jobs and the publish
+  gate on a new main push before resuming runtime composition.
 
 ## Working directory rule (binding)
 

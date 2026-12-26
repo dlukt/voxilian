@@ -91,11 +91,25 @@ jobs:
           cache-dependency-path: backend/voxilian/go.sum
       - run: go build -o /tmp/voxilian .
         working-directory: backend/voxilian
-      - run: cd /tmp && ./voxilian migrate up
-      - run: cd /tmp && ./voxilian migrate status
-      - run: cd /tmp && ./voxilian migrate up
-      - run: cd /tmp && ./voxilian migrate status | tee /tmp/vox-status.txt
-      - run: grep -q 'current=8 target=8 pending=0' /tmp/vox-status.txt
+      - name: Compare both upgrades with every checked-in migration
+        working-directory: backend/voxilian/migrations
+        shell: bash
+        run: |
+          set -euo pipefail
+          for file in *.sql; do
+            version=$((10#${file%%_*}))
+            printf 'version=%d state=applied path=%s\n' "$version" "$file"
+          done | sort -V > /tmp/vox-applied.txt
+          latest=$(tail -1 /tmp/vox-applied.txt | cut -d' ' -f1 | cut -d= -f2)
+          {
+            echo "current=$latest target=$latest pending=0"
+            cat /tmp/vox-applied.txt
+          } > /tmp/vox-expected.txt
+          for pass in 1 2; do
+            echo "Migration pass $pass"
+            (cd /tmp && ./voxilian migrate up && ./voxilian migrate status > vox-status.txt)
+            diff -u /tmp/vox-expected.txt /tmp/vox-status.txt
+          done
 
   # GHCR publish, gated on all validation jobs above. Trusted pushes to
   # main only — PRs build the image in `docker` without pushing.
