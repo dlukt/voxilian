@@ -56,7 +56,7 @@ func (e *Engine) disarm(a, b *entity) {
 		e.disarmPlayer(a, b, skill, mod)
 		return
 	}
-	if b.heldAt(e.CurrentTick()) {
+	if b.heldAt(e.gameTick()) {
 		return
 	}
 	seconds := max(2, min(6, (skill+mod-b.mob.slot.profile.Level/2)/10))

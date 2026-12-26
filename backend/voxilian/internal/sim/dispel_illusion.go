@@ -52,7 +52,7 @@ func (e *Engine) dispelIllusion(a *entity, c *pendingCast) error {
 }
 
 func (e *Engine) removeIllusions(p *entity, roll func() bool) {
-	tick := e.CurrentTick()
+	tick := e.gameTick()
 	for _, key := range slices.Sorted(maps.Keys(p.conditions)) {
 		t := p.condition(key, tick)
 		if t == nil || !(t.spell.School == 5 || key == "fade" || key == "invisibility") {

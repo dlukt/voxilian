@@ -34,7 +34,7 @@ func (p *entity) dispellable(negative bool, tick uint32) []dispelTarget {
 
 func (e *Engine) dispel(a, b *entity, c *pendingCast) error {
 	return e.routeEffect(a, b, func(target *entity) error {
-		now := e.CurrentTick()
+		now := e.gameTick()
 		candidates := target.dispellable(c.spell.Effect == "purify", now)
 		if len(candidates) == 0 {
 			return ErrActionDenied

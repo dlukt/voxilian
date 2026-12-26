@@ -1485,7 +1485,7 @@ Exit: E2E login → WS → world against configured realm using a headless test 
   combat spells, room effects and travel. Check grace across tick wrap.
 - [x] **R4c4** Preserve time for areas, holds, walls, summons, trances,
   nodes and transfers. Check expiry and event timestamps.
-- [ ] **R4c5** Check temporary combat conditions and their removal using
+- [x] **R4c5** Check temporary combat conditions and their removal using
   the gameplay clock, including immunity and control deadlines.
 - [ ] **R4c6** Preserve form, illusion and detection timers. Test
   detection, concealment and temporary transformation against pause.

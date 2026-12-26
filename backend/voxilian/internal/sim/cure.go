@@ -14,7 +14,7 @@ func (p *entity) needsCure(effect string, tick uint32) bool {
 // penalty without resetting the poison pulse or the expiry deadline.
 func (e *Engine) cure(a, b *entity, c *pendingCast) error {
 	return e.routeEffect(a, b, func(target *entity) error {
-		now := e.CurrentTick()
+		now := e.gameTick()
 		if !target.needsCure(c.spell.Effect, now) {
 			return ErrActionDenied
 		}

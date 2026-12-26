@@ -240,3 +240,42 @@ func TestGameplayClockControlAndTrance(t *testing.T) {
 		}
 	})
 }
+
+func TestGameplayClockPoison(t *testing.T) {
+	t.Run("cure", func(t *testing.T) {
+		e, b := exposedPlayer(t, nil, 0, Exposure{Kind: "poison", OneIn: 1, Amount: 2500, Seconds: 30})
+		s := restoreProfile("cure_poison", 37)
+		a := cureCaster(t, e, s, 41)
+		steps(t, e, 110)
+		pauseGameplay(e, 1200)
+		payNow(t, e, a, b, s.ID)
+		p := entOf(t, e, b)
+		if p.condition("poison", e.gameTick()) != nil {
+			t.Fatal("cure missed a still active condition")
+		}
+		steps(t, e, 90)
+		if p.vitals.HP != 39 {
+			t.Fatal("poison pulsed after cure", p.vitals)
+		}
+	})
+	t.Run("resist", func(t *testing.T) {
+		s := restoreProfile("resist_poison", 130)
+		e, a := casterFixture(t, 0, s)
+		payNow(t, e, a, a, s.ID)
+		p := entOf(t, e, a)
+		ward := p.condition("resist_poison", e.gameTick())
+		if ward == nil || ward.duration == 0 {
+			t.Fatal("missing ward")
+		}
+		steps(t, e, int(ward.duration)-1)
+		pauseGameplay(e, 20)
+		e.rng = &scriptRNG{vals: []uint64{0}}
+		if !e.resistsPoison(p) {
+			t.Fatal("ward stopped before its final tick")
+		}
+		e.Step()
+		if e.resistsPoison(p) {
+			t.Fatal("ward survived expiry")
+		}
+	})
+}

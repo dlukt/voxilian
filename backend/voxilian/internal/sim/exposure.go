@@ -29,7 +29,7 @@ func (p *entity) refreshAttributes(tick uint32) {
 
 func (e *Engine) expose(a, b *entity, exposures []Exposure) {
 	for _, x := range exposures {
-		if b.condition(x.Kind, e.CurrentTick()) != nil {
+		if b.condition(x.Kind, e.gameTick()) != nil {
 			continue
 		}
 		roll, err := rollBounded(e.rng, 1, x.OneIn)
@@ -41,7 +41,7 @@ func (e *Engine) expose(a, b *entity, exposures []Exposure) {
 }
 
 func (e *Engine) resistsPoison(b *entity) bool {
-	if resist := b.condition("resist_poison", e.CurrentTick()); resist != nil {
+	if resist := b.condition("resist_poison", e.gameTick()); resist != nil {
 		roll, err := RollD100(e.rng)
 		return err != nil || roll < resist.amount
 	}

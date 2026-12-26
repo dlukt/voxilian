@@ -31,6 +31,6 @@ func (e *Engine) denyWounds(a *entity, c *pendingCast) error {
 	v := a.vitals
 	v.HP += gain
 	e.commitRuntimeVitals(a, v, "denial")
-	e.reconcileHealth(a, e.CurrentTick())
+	e.reconcileHealth(a, e.gameTick())
 	return nil
 }

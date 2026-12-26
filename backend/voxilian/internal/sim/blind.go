@@ -31,7 +31,7 @@ func (e *Engine) castBlind(a, b *entity, c *pendingCast) error {
 			return err
 		}
 	}
-	seconds, err := e.counterDuration(b.condition("eagle_eyes", e.CurrentTick()), seconds, chance, 200)
+	seconds, err := e.counterDuration(b.condition("eagle_eyes", e.gameTick()), seconds, chance, 200)
 	if err != nil {
 		return err
 	}
