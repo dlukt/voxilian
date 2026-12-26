@@ -46,7 +46,7 @@ func (m *liveMob) inLeash(pos world.Vec3) bool {
 	return distanceSquared(m.slot.disc.Center, pos) <= radius*radius
 }
 func (e *Engine) canPursue(p, b *entity) bool {
-	return b != nil && b.isPlayer && b.lifeState == PlayerLifeAlive && b.vitals.HP > 0 && b.durable != nil &&
+	return b != nil && b.isPlayer && p.mob.summon.permits(b.id) && b.lifeState == PlayerLifeAlive && b.vitals.HP > 0 && b.durable != nil &&
 		!b.recoveryRequired && !e.preventsMobCombat(p) && !e.preventsMobCombat(b) && !p.blinded(e.CurrentTick()) && p.mob.inLeash(b.position) && e.mobAllowed(p.position) && e.mobAllowed(b.position)
 }
 

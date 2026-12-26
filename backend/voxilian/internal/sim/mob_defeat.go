@@ -44,7 +44,7 @@ func (e *Engine) damageMob(a, b *entity, damage int, spell uint16) (DamageResult
 		return result, nil
 	}
 	var permit MobPermit
-	if result.Killed {
+	if result.Killed && m.summon == nil {
 		if e.mobKills == nil || e.deathRuntime.NowSeconds == nil {
 			return DamageResult{}, ErrPlayerBusy
 		}
@@ -63,6 +63,14 @@ func (e *Engine) damageMob(a, b *entity, damage int, spell uint16) (DamageResult
 	if !result.Killed {
 		e.retaliate(b, a)
 		e.combatEffect(EffectHit, a.id, b, spell, result.Applied)
+		return result, nil
+	}
+	if m.summon != nil {
+		e.combatEffect(EffectLethal, a.id, b, spell, result.Applied)
+		if err := e.RemoveEntity(b.id); err != nil {
+			return DamageResult{}, err
+		}
+		e.population.stats.Defeats++
 		return result, nil
 	}
 	e.endAreas(b.id)

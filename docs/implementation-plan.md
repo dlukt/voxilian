@@ -954,7 +954,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   Include song resistance, automatic removal and Yeti spell AI.
 - [x] **M9-T14c5iii** Capture Death Link on lethal damage and
   grant benefits once after committed death. Cover player and mob.
-- [ ] **M9-T14c5iv** Support bounded, owned, non-respawning mobs
+- [x] **M9-T14c5iv** Support bounded, owned, non-respawning mobs
   from installed profiles. Cover cleanup and reward exclusions.
 - [ ] **M9-T14c5v** Implement Martyr's Battleground, haunt chance
   on murder, Revenant pursuit, clearing and recovery.

@@ -70,6 +70,7 @@ type EntitySnapshot struct {
 // owning tasks. Only the single sim writer mutates it: no per-entity
 // lock.
 type entity struct {
+	followers      []EntityID
 	acceptsGifts   bool
 	mob            *liveMob
 	forget         *forgetState

@@ -66,6 +66,7 @@ func (e *Engine) PlayerQuiesceForDeath(id EntityID) error {
 	ent.listener = songListener{}
 	ent.linkReward = linkGains{}
 	e.endAreas(id)
+	e.dismissSummons(ent)
 	ent.refreshAttributes(e.CurrentTick())
 	ent.activeHeldDirs = 0
 	ent.activeRun = false

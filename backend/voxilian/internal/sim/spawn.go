@@ -28,10 +28,13 @@ type PopulationStats struct {
 }
 
 type population struct {
-	slots []spawnSlot
-	stats PopulationStats
+	profiles  map[uint16]*MobProfile
+	temporary int
+	slots     []spawnSlot
+	stats     PopulationStats
 }
 type liveMob struct {
+	summon                  *summons
 	rearming                bool
 	spearDue                uint32
 	defeat                  *pendingMobDefeat
@@ -86,12 +89,13 @@ func (e *Engine) InstallPopulation(profiles []MobProfile) error {
 	}
 	rows := slices.Clone(profiles)
 	slices.SortFunc(rows, func(a, b MobProfile) int { return cmp.Compare(a.ID, b.ID) })
-	setup := new(population)
+	setup := &population{profiles: make(map[uint16]*MobProfile, len(rows))}
 	for i, m := range rows {
 		if m.Validate() != nil || i > 0 && rows[i-1].ID == m.ID {
 			return ErrMobProfile
 		}
 		profile := m.clone()
+		setup.profiles[profile.ID] = &profile
 		var lessons map[uint16]AbilityRef
 		if m.Role == "trainer" {
 			var err error
@@ -157,23 +161,32 @@ func (e *Engine) stepSpawns(tick uint32) {
 			pop.stats.Blocked++
 			continue
 		}
-		snap, err := e.AddEntity(pos)
-		if err != nil {
+		if _, err := e.activateMob(s, pos, tick, nil); err != nil {
 			s.due = tick + uint32(e.tickHz)
 			pop.stats.Blocked++
 			continue
 		}
-		ent, _ := e.registry.lookup(snap.ID)
-		hp, _ := RollMobHealth(e.rng, s.profile.Level)
-		rating, _ := MonsterRating(s.profile.Level, s.profile.Difficulty)
-		s.occupant = ent.id
-		ent.lessons = s.lessons
-		ent.mob = &liveMob{ai: newBrain(ent.id, tick, e.tickHz), slot: s, home: pos, hp: hp, maxHP: hp, mana: s.profile.Mana, rating: rating}
-		pop.stats.Spawned++
 		pop.stats.Waiting--
-		pop.stats.Active++
-		e.mobEvent(ent, false)
 	}
+}
+func (e *Engine) activateMob(s *spawnSlot, pos world.Vec3, tick uint32, binding *summons) (*entity, error) {
+	snap, err := e.AddEntity(pos)
+	if err != nil {
+		return nil, err
+	}
+	ent, _ := e.registry.lookup(snap.ID)
+	hp, _ := RollMobHealth(e.rng, s.profile.Level)
+	rating, _ := MonsterRating(s.profile.Level, s.profile.Difficulty)
+	s.occupant = ent.id
+	ent.lessons = s.lessons
+	ent.mob = &liveMob{ai: newBrain(ent.id, tick, e.tickHz), slot: s, home: pos, hp: hp, maxHP: hp, mana: s.profile.Mana, rating: rating, summon: binding}
+	if binding != nil {
+		ent.mob.ai.target = binding.target
+	}
+	e.population.stats.Spawned++
+	e.population.stats.Active++
+	e.mobEvent(ent, false)
+	return ent, nil
 }
 func (e *Engine) mobEvent(p *entity, removed bool) {
 	if e.worldEvents == nil {
@@ -192,8 +205,12 @@ func (e *Engine) retireMob(p *entity) {
 		return
 	}
 	s.occupant = 0
-	s.due = e.CurrentTick() + uint32(s.disc.Respawn*e.tickHz)
-	e.population.stats.Waiting++
+	if p.mob.summon != nil {
+		e.detachSummon(p)
+	} else {
+		s.due = e.CurrentTick() + uint32(s.disc.Respawn*e.tickHz)
+		e.population.stats.Waiting++
+	}
 	e.population.stats.Active--
 	e.mobEvent(p, true)
 }

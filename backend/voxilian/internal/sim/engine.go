@@ -271,6 +271,10 @@ func (e *Engine) Step() {
 			continue
 		}
 		if ent.mob != nil {
+			if e.summonExpired(ent) {
+				_ = e.RemoveEntity(ent.id)
+				continue
+			}
 			e.stepMob(ent, tick)
 			ent.history.Append(PositionSample{Tick: tick, Position: ent.position})
 			continue
@@ -704,6 +708,9 @@ func (e *Engine) RemoveEntity(id EntityID) error {
 	err := e.registry.RemoveEntity(id)
 	if err == nil {
 		e.cancelTrade(id)
+		if ent != nil {
+			e.dismissSummons(ent)
+		}
 		delete(e.walls, id)
 		e.endAreas(id)
 		if ent != nil && ent.mob != nil {
