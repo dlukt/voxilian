@@ -14,10 +14,24 @@ func (e *Engine) roomLight(p *entity) int {
 }
 
 func (e *Engine) personalLight(p *entity) int {
+	level := 0
 	if ward := p.condition("night_vision", e.CurrentTick()); ward != nil {
-		return ward.amount
+		level = ward.amount
 	}
-	return 0
+	if p.durable == nil || p.morph(e.CurrentTick()) != nil {
+		return level
+	}
+	if jig := e.jigAt(p); jig != nil && jig.source != p.id {
+		return level
+	}
+	for _, it := range p.durable.Items {
+		if it.Slot == "hand" && it.Hits > 0 && !e.expired(it) {
+			if glow, ok := e.gearEffect(it, "glow"); ok {
+				return max(level, glow.Power)
+			}
+		}
+	}
+	return level
 }
 
 func (e *Engine) defenderLoadout(attacker, defender *entity) (loadout, error) {

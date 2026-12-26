@@ -33,6 +33,7 @@ type CastPlan struct {
 	TranceTicks uint32
 }
 type pendingCast struct {
+	glow            int
 	item            int64
 	equipment       *equipmentTarget
 	defiled         CharacterID

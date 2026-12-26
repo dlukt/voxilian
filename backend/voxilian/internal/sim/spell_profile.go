@@ -10,6 +10,8 @@ func (s SpellProfile) Executable() bool {
 		return true
 	}
 	switch s.Effect {
+	case "glow":
+		return true
 	case "mend":
 		return true
 	case "distill":
@@ -134,7 +136,6 @@ func KnownSpellEffect(effect string) bool {
 		"disharmony",
 		"enchant_weapon",
 
-		"glow",
 		"holy_weapon", "identify",
 
 		"profane_resonance",

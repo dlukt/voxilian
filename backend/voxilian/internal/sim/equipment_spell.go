@@ -9,6 +9,7 @@ import (
 // Rebuilt at release. The validated target never aliases the owner's
 // inventory, and unrecognized instance keys survive an edit exactly.
 type equipmentTarget struct {
+	now     int64
 	item    PlayerInventoryItemState
 	gear    Equipment
 	attrs   map[string]json.RawMessage
@@ -29,7 +30,7 @@ func (e *Engine) equipmentTarget(a *entity, c *pendingCast) (*equipmentTarget, e
 	if !ok || gear.Kind < EquipWeapon || gear.Kind > EquipShield || it.Slot != "pack" && it.Slot != gear.Slot {
 		return nil, ErrActionDenied
 	}
-	t := &equipmentTarget{item: *it, gear: gear, maximum: gear.InitialHits}
+	t := &equipmentTarget{now: e.equipmentNow(), item: *it, gear: gear, maximum: gear.InitialHits}
 	if json.Unmarshal(it.Enchants, &t.attrs) != nil || t.attrs == nil {
 		return nil, ErrActionDenied
 	}
@@ -38,7 +39,25 @@ func (e *Engine) equipmentTarget(a *entity, c *pendingCast) (*equipmentTarget, e
 			return nil, ErrActionDenied
 		}
 	}
+	if t.now >= 0 {
+		for _, key := range [...]string{"glow"} {
+			if _, ok := activeAttribute(t.attrs[key], t.now); !ok {
+				delete(t.attrs, key)
+			}
+		}
+	}
 	switch c.spell.Effect {
+	case "glow":
+		if !t.enchantable() || t.gear.Kind != EquipWeapon || it.Hits <= 0 {
+			return nil, ErrActionDenied
+		}
+		if c.glow == 0 {
+			upper := 20 + c.power/3
+			c.glow, _ = rollBounded(e.rng, upper/2, upper)
+		}
+		if old, ok := activeAttribute(t.attrs["glow"], t.now); ok && old.Power >= c.glow {
+			return nil, ErrActionDenied
+		}
 	case "mend":
 		if !t.canMend() {
 			return nil, ErrActionDenied
@@ -67,6 +86,10 @@ func (t *equipmentTarget) canMend() bool {
 func (e *Engine) castEquipment(a *entity, c *pendingCast) error {
 	t := c.equipment
 	switch c.spell.Effect {
+	case "glow":
+		if err := t.setEffect("glow", itemEffect{Power: c.glow}, e.enchantmentSeconds(c.power)); err != nil {
+			return err
+		}
 	case "mend":
 		t.item.Hits = int32(int64(t.maximum) * int64(min(95, 75+c.power/5)) / 100)
 		t.attrs["max_hits"], _ = json.Marshal(t.item.Hits)

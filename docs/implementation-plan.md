@@ -1101,7 +1101,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   Test session, generation and namespace isolation.
 - [x] **M9-T14e4ii** Add direct equipment targeting through persistence
   and owner revalidation. Implement Mend with per-instance maximum hits.
-- [ ] **M9-T14e4iii** Implement timed item attributes and Glow at the
+- [x] **M9-T14e4iii** Implement timed item attributes and Glow at the
   equipment and lighting boundaries.
 - [ ] **M9-T14e4iv** Resolve Enchant, Holy and Unholy Weapon in melee
   and ranged damage signatures without altering shared templates.
