@@ -1,4 +1,4 @@
-# Voxilian Backend SPEC (v0.4.11)
+# Voxilian Backend SPEC (v0.4.12)
 
 > Living backend contract. See [the implementation plan](implementation-plan.md)
 > for verified work, dependencies and release gates. Requirements describe
@@ -3955,12 +3955,27 @@ authorizes a live action. Existing Blink and starter equipment metadata
 remain independent of which skills the player buys.
 
 Disarm is an automatic on-hit skill. It does not change the 105 payload.
-After a damaging swing against a surviving, eligible target, validate
-the attacker's weapon or Brawling prerequisite, skill and target again.
-Use the supplied `disarm.kod` thresholds and weapon modifiers. Move
-unwielded weapons atomically through the item path. A dropped weapon
-on a non-arena roll follows the ground rules. Mob hits use a timed hold
-instead. No second strike or repeat roll on completion or recovery.
+Resolve Disarm (406) at most once on positive applied damage from an
+accepted swing. Touch attacks have the same prerequisites as unarmed
+attacks. Unarmed requires Brawling (450) at least 40 and uses Brawling
+minus 100 as the modifier. A bow uses −90 and other weapons use the sum
+of their family and quality Disarm modifiers. For skill S, agility A
+and modifier M, roll a uniform integer 1–100 strictly below
+`(((100-A)*S/100)+A+1+M)/10`, truncating divisions toward zero. A
+success charges 10,000 exertion. A mob with no existing Hold loses
+movement, attacks and casting for `clamp((S+M-level/2)/10,2,6)`
+seconds. Do not refresh an existing Hold. Ordinary mana and other
+expiry timers continue running.
+
+For a surviving player wielding a weapon, roll 1–100 strictly below
+`(S+1+M)/10` to drop it. Keep arena and death-protected weapons in the
+pack even on a passing roll. Use one server-authorized Drop or Equip
+operation on the victim, and charge 40,000 more exertion on admission.
+Use the normal transfer receipt to publish inventory and ground changes.
+Reject the secondary effect without leaving a hold if the bounded
+worker cannot accept it. The swing and initial cost stand, including
+if the later database write aborts. Never accept a client-supplied
+target item, reroll or replay damage during transfer recovery.
 
 #### 8.2.3 Player spell catalog (M9-T2–T7)
 
@@ -13977,6 +13992,8 @@ Use the player's own handle as the source for private 209 replies.
    survives it.
 
 ## 14. Version history
+
+- v0.4.12 — define automatic Disarm rolls, held mobs and durable item changes.
 
 - v0.4.11 — clarify the six registered spell schools, costs, drains and eligibility.
 

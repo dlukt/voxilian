@@ -1,6 +1,6 @@
-# Voxilian Backend — Implementation Plan (v1.61)
+# Voxilian Backend — Implementation Plan (v1.62)
 
-> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.11).
+> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.12).
 > This file is the WHAT-ORDER + WHO-DOES-IT tracker.
 > If implementation discovers the spec is wrong, change the SPEC first
 > (separate commit), then implement — never silently diverge.
@@ -832,8 +832,12 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   hinder matrix is phase 2 per §1.
 - [x] **M9-T8a** Weaponcraft and utility catalog, creation eligibility,
   levels, costs, prerequisites and special definitions (§8.2.2).
-- [ ] **M9-T8b** Integrate automatic Disarm, including mob holds,
-  equipment changes and confirmed ground drops (§8.2.2 and §9.8.1).
+- [ ] **M9-T8b1** Disarm rolls, exertion and timed mob holds. Cover
+  unarmed, touch, weapon modifiers and expiry across tick wrap (§8.2.2).
+- [ ] **M9-T8b2** Player unwield and ground drops via owner transfers.
+  Test arena and protected items, aborted changes and replay (§9.8.1).
+- [ ] **M9-T8b3** Connect bounded automatic transfer delivery to PG.
+  Verify inventory, floor and ledger after a live attack and reload.
 - [ ] **M9-T9** Bestiary batch 1 (protos + loot TIDs + spawner placements; alphabetical third 1/3). Spec: meridian59 §8.
 - [ ] **M9-T10** Bestiary batch 2 (third 2/3). Spec: meridian59 §8.
 - [ ] **M9-T11** Bestiary batch 3 (third 3/3) + bosses. Spec: meridian59 §8.
