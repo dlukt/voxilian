@@ -1111,7 +1111,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   Test arbitrary metadata survival and practice eligibility.
 - [x] **M9-T14e4vii** Expose private inspection, verify direct targeting
   against real seed and PostgreSQL and check post-reload effects.
-- [ ] **M9-T14e5i** Force release of worn cursed items and apply
+- [x] **M9-T14e5i** Force release of worn cursed items and apply
   Brittle to a legal target's eligible weapon.
 - [ ] **M9-T14e5ii** Derive selection prices, sample direct roots
   and implement Shatter with exclusions and partial stack debits.

@@ -10,6 +10,8 @@ func (s SpellProfile) Executable() bool {
 		return true
 	}
 	switch s.Effect {
+	case "remove_curse", "brittle":
+		return true
 	case "identify", "reveal", "shroud", "artifice":
 		return true
 	case "curse_weapon":
@@ -134,10 +136,9 @@ func KnownSpellEffect(effect string) bool {
 		return true
 	}
 	switch effect {
-	case "blood_inheritance", "bond", "brittle", "civility",
-		"conciliation", "disharmony", "profane_resonance", "remove_curse",
-		"sacred_resonance", "shatter", "shatterlock", "swap",
-		"truth":
+	case "blood_inheritance", "bond", "civility", "conciliation",
+		"disharmony", "profane_resonance", "sacred_resonance", "shatter",
+		"shatterlock", "swap", "truth":
 		return true
 	}
 	return false
