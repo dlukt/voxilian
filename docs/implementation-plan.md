@@ -725,7 +725,7 @@ Exit: bestiary live with spawners, AI timers, caster mobs, loot rolls.
   checks, ground publication, respawn and assistance rewards.
 - [x] **M7-T3b2b** Bounded death work, Saver registration and recovery
   of in-flight or committed operations through PG18.
-- [ ] **M7-T3c1** Player melee, touch and ranged attacks against mobs.
+- [x] **M7-T3c1** Player melee, touch and ranged attacks against mobs.
   Verify lethals, stale targets and retargeting through the live path.
 - [ ] **M7-T3c2** Offensive spells, area effects, walls and nonlethal
   illusions on mobs. Exercise combat, loot and recovery end-to-end.

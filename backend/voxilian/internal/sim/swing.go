@@ -65,7 +65,7 @@ func (e *Engine) prepareSwing(source, target EntityID) (SwingResult, error) {
 		return result, ErrCombatCooldown
 	}
 	a.hasSwung, a.lastSwing = true, now
-	b, err := e.combatPlayer(target)
+	b, err := e.combatTarget(target)
 	if err != nil {
 		return result, err
 	}
@@ -91,9 +91,12 @@ func (e *Engine) prepareSwing(source, target EntityID) (SwingResult, error) {
 	if err != nil {
 		return result, err
 	}
-	defense, err := e.loadout(b)
-	if err != nil {
-		return result, err
+	var defense loadout
+	if b.mob == nil {
+		defense, err = e.loadout(b)
+		if err != nil {
+			return result, err
+		}
 	}
 	result.Stroke, result.Proficiency = s.ability, s.proficiency
 	result.Unlawful = check.Unlawful
@@ -101,7 +104,11 @@ func (e *Engine) prepareSwing(source, target EntityID) (SwingResult, error) {
 	if err != nil {
 		return result, err
 	}
-	result.Defense, err = defense.defenseRating(b, a.touch != nil || !attack.weapon.Ranged)
+	if b.mob != nil {
+		result.Defense = b.mob.rating
+	} else {
+		result.Defense, err = defense.defenseRating(b, a.touch != nil || !attack.weapon.Ranged)
+	}
 	if err != nil {
 		return result, err
 	}
@@ -125,7 +132,15 @@ func (e *Engine) prepareSwing(source, target EntityID) (SwingResult, error) {
 	}
 	sig := DamageSignature{Weapon: uint32(s.tag)}
 	if a.touch != nil {
-		result.Raw, err = a.touch.touchDamage(e.rng, int(b.durable.Karma), false)
+		var karma int
+		var undead bool
+		if b.mob != nil {
+			karma = b.mob.slot.profile.Karma
+			undead = b.mob.slot.profile.Flags&MobUndead != 0
+		} else {
+			karma = int(b.durable.Karma)
+		}
+		result.Raw, err = a.touch.touchDamage(e.rng, karma, undead)
 		sig.Spell = uint32(ResistSpellAll | a.touch.spell.Damage)
 	} else {
 		result.Raw, err = e.rollWeapon(attack, a, s)
@@ -133,6 +148,10 @@ func (e *Engine) prepareSwing(source, target EntityID) (SwingResult, error) {
 	if err != nil {
 		return result, err
 	}
-	result.Damage, result.Block, err = defense.mitigate(e.rng, b, result.Raw, sig)
+	if b.mob != nil {
+		result.Damage, err = b.mob.mitigate(result.Raw, sig)
+	} else {
+		result.Damage, result.Block, err = defense.mitigate(e.rng, b, result.Raw, sig)
+	}
 	return result, err
 }

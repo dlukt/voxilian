@@ -68,7 +68,7 @@ func (e *Engine) CheckPlayerTarget(req TargetCheck) (TargetResolution, error) {
 	if err != nil {
 		return TargetResolution{}, err
 	}
-	b, err := e.combatPlayer(req.Target)
+	b, err := e.combatTarget(req.Target)
 	if err != nil {
 		return TargetResolution{}, err
 	}
@@ -88,7 +88,11 @@ func (e *Engine) checkTarget(a, b *entity, req TargetCheck) (TargetResolution, e
 	if req.Magic && (f|g)&world.NoMagic != 0 {
 		return out, ErrActionDenied
 	}
-	if req.Hostile {
+	if b.mob != nil {
+		if !req.Hostile || (f|g)&(world.NoCombat|world.NoMobCombat) != 0 {
+			return out, ErrActionDenied
+		}
+	} else if req.Hostile {
 		if (f|g)&(world.NoCombat|world.NoPK) != 0 {
 			return out, ErrActionDenied
 		}
@@ -110,4 +114,27 @@ func (e *Engine) checkTarget(a, b *entity, req TargetCheck) (TargetResolution, e
 	out.ClearSight = clear
 	out.DistanceSquared = d2
 	return out, nil
+}
+
+// combatTarget permits only live, attackable monsters in addition to
+// active players. Equipment, durable flags and PK policy are player-only.
+func (e *Engine) combatTarget(id EntityID) (*entity, error) {
+	b, err := e.registry.lookup(id)
+	if err != nil {
+		return nil, err
+	}
+	if b.mob == nil {
+		return e.combatPlayer(id)
+	}
+	if b.mob.hp <= 0 || !b.mob.slot.profile.Hostile() {
+		return nil, ErrActionDenied
+	}
+	return b, nil
+}
+func (m *liveMob) mitigate(damage int, sig DamageSignature) (int, error) {
+	n, err := ApplyResistance(damage, ResolveResistance(m.slot.profile.Resists, sig))
+	if err != nil {
+		return 0, err
+	}
+	return max(1, n), nil
 }

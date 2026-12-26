@@ -131,20 +131,32 @@ func (e *Engine) PlayerAttack(source, target EntityID) (AttackResult, error) {
 	if err != nil {
 		return AttackResult{}, err
 	}
-	b, err := e.combatPlayer(target)
+	b, err := e.combatTarget(target)
 	if err != nil {
 		return AttackResult{}, err
 	}
 	out := AttackResult{SwingResult: swing}
 	if swing.Proficiency != 0 {
-		defer e.train(a, practiceUse{ref: AbilityRef{ID: swing.Stroke}, proficiency: swing.Proficiency})
+		use := practiceUse{ref: AbilityRef{ID: swing.Stroke}, proficiency: swing.Proficiency}
+		if b.mob != nil {
+			use.targetLevel = b.mob.slot.profile.Level
+		}
+		defer e.train(a, use)
 	}
 	if !swing.Hit.Landed {
-		b.recordFight(a.id, evadedAttack)
+		if b.mob != nil {
+			e.retaliate(b, a)
+		} else {
+			b.recordFight(a.id, evadedAttack)
+		}
 		e.combatEffect(EffectMiss, source, b, 0, 0)
 		return out, nil
 	}
-	out.DamageResult, err = e.damagePlayer(a, b, swing.Damage, 0, swing.Unlawful)
+	if b.mob != nil {
+		out.DamageResult, err = e.damageMob(a, b, swing.Damage, 0)
+	} else {
+		out.DamageResult, err = e.damagePlayer(a, b, swing.Damage, 0, swing.Unlawful)
+	}
 	return out, err
 }
 
