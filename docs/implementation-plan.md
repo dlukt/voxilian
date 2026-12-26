@@ -1425,7 +1425,7 @@ Exit: E2E login → WS → world against configured realm using a headless test 
 - [x] **R2i4** Test the shutdown barriers over real streamed entry,
   concurrent connections and PG18 retirement. Check the durable result,
   including a connection interrupted during terrain transfer.
-- [ ] **R2j1** Add the singleton world owner migration and generated lock
+- [x] **R2j1** Add the singleton world owner migration and generated lock
   and epoch queries. Test migration, downgrade and re-upgrade on PG18.
 - [ ] **R2j2** Claim the database before loading mutable state. Test
   overlapping claims, reconnect after a lost connection, recovery of the

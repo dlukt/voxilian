@@ -10,8 +10,10 @@ import (
 	"github.com/dlukt/voxilian/migrations"
 )
 
+const latestMigration = 10
+
 // TestMigratorEmbeddedSources proves the binary embeds exactly migrations
-// 1-9 with the expected filenames (no SQL contents asserted here).
+// 1–10 with the expected filenames (no SQL contents asserted here).
 func TestMigratorEmbeddedSources(t *testing.T) {
 	entries, err := migrations.FS.ReadDir(".")
 	if err != nil {
@@ -27,6 +29,7 @@ func TestMigratorEmbeddedSources(t *testing.T) {
 		"0007_mob_corpses.sql":           false,
 		"0008_service_ledger.sql":        false,
 		"0009_corpse_spells.sql":         false,
+		"0010_world_owner.sql":           false,
 	}
 	for _, e := range entries {
 		if _, ok := want[e.Name()]; !ok {
@@ -67,7 +70,7 @@ func TestMigratorFreshStatus(t *testing.T) {
 	if err != nil {
 		t.Fatalf("status: %v", err)
 	}
-	if rep.Current != 0 || rep.Target != 9 || rep.Pending() != 9 || len(rep.Entries) != 9 {
+	if rep.Current != 0 || rep.Target != latestMigration || rep.Pending() != latestMigration || len(rep.Entries) != latestMigration {
 		t.Fatalf("fresh report = %+v", rep)
 	}
 }
@@ -83,7 +86,7 @@ func TestMigratorUpDownUp(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if rep.Current != 9 || rep.Target != 9 || rep.Pending() != 0 {
+	if rep.Current != latestMigration || rep.Target != latestMigration || rep.Pending() != 0 {
 		t.Fatalf("after up = %+v", rep)
 	}
 	for _, tbl := range []string{"accounts", "characters", "spell_protos", "item_instances", "banks", "ledger", "kills", "bans", "mutes", "mob_corpses", "pending_deaths", "item_pk_protections"} {
@@ -101,7 +104,7 @@ func TestMigratorUpDownUp(t *testing.T) {
 		t.Fatalf("second up: %v", err)
 	}
 	rep, _ = m.Status(ctx)
-	if rep.Current != 9 || rep.Pending() != 0 {
+	if rep.Current != latestMigration || rep.Pending() != 0 {
 		t.Fatalf("after second up = %+v", rep)
 	}
 
@@ -113,20 +116,29 @@ func TestMigratorUpDownUp(t *testing.T) {
 			t.Fatal(got, err)
 		}
 	}
-	downCorpses := func() {
+	downOwnerAndCorpses := func() {
 		t.Helper()
+		if !tablePresent(t, m.db, "world_owner") {
+			t.Fatal("missing world owner")
+		}
+		if err := m.Down(ctx); err != nil {
+			t.Fatal(err)
+		}
+		if tablePresent(t, m.db, "world_owner") {
+			t.Fatal("world owner survived down")
+		}
 		checkCorpseColumns(2)
 		if err := m.Down(ctx); err != nil {
 			t.Fatal(err)
 		}
 		checkCorpseColumns(0)
 	}
-	downCorpses()
+	downOwnerAndCorpses()
 	if err := m.Down(ctx); err != nil {
 		t.Fatal(err)
 	}
 	rep, _ = m.Status(ctx)
-	if rep.Current != 7 || rep.Pending() != 2 {
+	if rep.Current != 7 || rep.Pending() != latestMigration-7 {
 		t.Fatalf("after rollback of service audit = %+v", rep)
 	}
 	if _, err := m.db.ExecContext(ctx, `WITH a AS (
@@ -153,7 +165,7 @@ func TestMigratorUpDownUp(t *testing.T) {
 	if _, err := m.db.ExecContext(ctx, `UPDATE ledger SET listing=0`); err == nil {
 		t.Fatal("zero listing accepted")
 	}
-	downCorpses()
+	downOwnerAndCorpses()
 	if err := m.Down(ctx); err != nil {
 		t.Fatal(err)
 	}
@@ -162,7 +174,7 @@ func TestMigratorUpDownUp(t *testing.T) {
 		t.Fatalf("down: %v", err)
 	}
 	rep, _ = m.Status(ctx)
-	if rep.Current != 6 || rep.Pending() != 3 {
+	if rep.Current != 6 || rep.Pending() != latestMigration-6 {
 		t.Fatalf("after down = %+v", rep)
 	}
 	if tablePresent(t, m.db, "mob_corpses") {
@@ -177,7 +189,7 @@ func TestMigratorUpDownUp(t *testing.T) {
 		t.Fatalf("re-up: %v", err)
 	}
 	rep, _ = m.Status(ctx)
-	if rep.Current != 9 || rep.Pending() != 0 {
+	if rep.Current != latestMigration || rep.Pending() != 0 {
 		t.Fatalf("after re-up = %+v", rep)
 	}
 }
@@ -204,7 +216,34 @@ func TestMigratorNoWorkingDirectory(t *testing.T) {
 		t.Fatalf("up outside repo: %v", err)
 	}
 	rep, err := m.Status(ctx)
-	if err != nil || rep.Current != 9 || len(rep.Entries) != 9 {
+	if err != nil || rep.Current != latestMigration || len(rep.Entries) != latestMigration {
 		t.Fatalf("report = %+v, err = %v", rep, err)
+	}
+}
+
+func TestWorldOwnerMigration(t *testing.T) {
+	m := openTestMigrator(t)
+	if err := m.Up(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	var first, second string
+	claim := func(dest *string) {
+		if err := m.db.QueryRowContext(t.Context(), "INSERT INTO world_owner DEFAULT VALUES ON CONFLICT(singleton) DO UPDATE SET epoch=excluded.epoch RETURNING epoch").Scan(dest); err != nil {
+			t.Fatal(err)
+		}
+	}
+	claim(&first)
+	if _, err := m.db.ExecContext(t.Context(), "INSERT INTO world_owner(singleton) VALUES(false)"); err == nil {
+		t.Fatal("second key accepted")
+	}
+	if _, err := m.db.ExecContext(t.Context(), "INSERT INTO world_owner DEFAULT VALUES"); err == nil {
+		t.Fatal("duplicate accepted")
+	}
+	if _, err := m.db.ExecContext(t.Context(), "UPDATE world_owner SET epoch=NULL"); err == nil {
+		t.Fatal("missing epoch accepted")
+	}
+	claim(&second)
+	if first == second || first == "" || second == "" {
+		t.Fatal("empty or reused ownership identity")
 	}
 }

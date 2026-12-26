@@ -224,3 +224,8 @@ type SpellProto struct {
 	Params   []byte `json:"params"`
 	Version  int32  `json:"version"`
 }
+
+type WorldOwner struct {
+	Singleton bool        `json:"singleton"`
+	Epoch     pgtype.UUID `json:"epoch"`
+}
