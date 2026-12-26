@@ -1,121 +1,136 @@
 package sim
 
 import (
-	"strings"
-	"testing"
-
+	"errors"
 	"github.com/dlukt/voxilian/internal/world"
+	"testing"
 )
 
-func TestHuntNamedPrismAndLiveMovement(t *testing.T) {
-	s := prismProfile()
-	s.ID, s.School, s.Effect, s.Harmful = 134, 3, "hunt", true
-	notices := map[EntityID][]string{}
-	e, a, b := spellPair(t, EngineDeps{Notice: func(id EntityID, text string) { notices[id] = append(notices[id], text) }}, s)
-	d := fighter(t, e, 3, world.Vec3{}, 40, PlayerDurableState{Spells: []PlayerAbilityState{{ID: 134, Ability: 80}}})
-	q := fighter(t, e, 4, world.Vec3{}, 40, PlayerDurableState{Spells: []PlayerAbilityState{{ID: 134, Ability: 80}}})
-	target, _ := e.registry.lookup(q)
-	target.name, target.spokenName = "Lyra", "lyra"
-	if err := e.InstallGround([]GroundObject{prismObject(555, world.Vec3{X: 1})}); err != nil {
+func TestHuntWeaponsAndProtection(t *testing.T) {
+	for _, tc := range []struct {
+		name     string
+		flags    world.VolumeFlags
+		role     string
+		distance float64
+		ok       bool
+	}{
+		{"newbie", world.NoPK, "hostile", 2, true},
+		{"npc", 0, "vendor", 1, false},
+		{"mob protection", world.NoMobCombat, "hostile", 1, false},
+		{"safe", world.NoCombat, "hostile", 1, false},
+		{"far", 0, "hostile", 2.01, false},
+		{"empty quiver", 0, "hostile", 10, false},
+		{"touch", 0, "hostile", 1, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			gear := func(id int32) (Equipment, bool) {
+				x, ok := testEquipment(id)
+				if tc.name == "empty quiver" {
+					x, ok = rangedEquipment(10)
+					x.Range = 10
+				}
+				return x, ok
+			}
+			e := mustEngine(t, 20, EngineDeps{RNG: &scriptRNG{vals: []uint64{0, 0, 4}}, Clock: newManualClock(), Equipment: gear, Collision: &fakeCollision{flags: func(p world.Vec3) world.VolumeFlags {
+				if p.X == 0 {
+					return tc.flags
+				}
+				return 0
+			}}})
+			m := creature(1, tc.distance)
+			m.Role = tc.role
+			m.Flags = MobUndead
+			m.Resists = []ResistanceEntry{{Tag: ResistWeaponBludgeon, Value: 50}}
+			if err := e.InstallPopulation([]MobProfile{m}); err != nil {
+				t.Fatal(err)
+			}
+			id := fighter(t, e, 5, world.Vec3{}, 20, PlayerDurableState{Items: []PlayerInventoryItemState{gearItem(1, "hand")}, Skills: []PlayerAbilityState{{ID: 421, Ability: 50}, {ID: 452, Ability: 79}}, Spells: []PlayerAbilityState{{ID: 23, Ability: 95}}})
+			if tc.name == "touch" {
+				a, _ := e.registry.lookup(id)
+				a.touch = &timedSpell{spell: SpellProfile{ID: 23, Effect: "touch", Min: 9, Max: 9, Damage: ResistSpellHoly}, duration: 100, power: 99}
+			}
+			r, err := e.PlayerAttack(id, 1)
+			if (err == nil) != tc.ok {
+				t.Fatal(r, err)
+			}
+			v, _ := e.PlayerView(id)
+			b, _ := e.Mob(1)
+			if v.Durable.Flags&(FlagOutlaw|FlagMurderer) != 0 || !v.Status.Safety {
+				t.Fatal("pvp flags", v)
+			}
+			if !tc.ok {
+				if b.HP != 36 || v.Status.Vitals.Exertion != 0 {
+					t.Fatal(b, v)
+				}
+				return
+			}
+			if r.Applied <= 0 || r.Defense != 360 || r.Unlawful || b.Target != id || b.HP != 36-r.Applied {
+				t.Fatal(r, b)
+			}
+			switch tc.name {
+			case "newbie":
+				if r.Raw != 10 || r.Applied != 5 {
+					t.Fatal(r)
+				}
+			case "touch":
+				if r.Raw < 18 || r.Applied != r.Raw {
+					t.Fatal(r)
+				}
+			}
+		})
+	}
+}
+func TestHuntFatalRetargetAndStale(t *testing.T) {
+	var req MobDefeat
+	e := mustEngine(t, 20, EngineDeps{Clock: newManualClock(), RNG: &scriptRNG{}, MobKills: func() (MobPermit, bool) {
+		return MobPermit{Operation: [16]byte{1}, Submit: func(d MobDefeat) { req = d }}, true
+	}, DeathRuntime: DeathRuntime{NowSeconds: func() int64 { return 100 }}})
+	m := creature(2, 1)
+	m.Level = 2
+	m.Flags = MobSwitch
+	if err := e.InstallPopulation([]MobProfile{m}); err != nil {
 		t.Fatal(err)
 	}
-	payNow(t, e, a, a, s.ID)
-	if len(notices[a]) != 1 || e.channel(a) != nil {
-		t.Fatal(notices)
+	a := fighter(t, e, 1, world.Vec3{}, 20, PlayerDurableState{})
+	b := fighter(t, e, 2, world.Vec3{}, 20, PlayerDurableState{})
+	if r, err := e.PlayerAttack(a, 1); err != nil || r.Killed {
+		t.Fatal(r, err)
 	}
-	req := ChatRequest{Speaker: ChatViewer{Entity: a}, Channel: ChatSpeech, Text: "LYRA", Viewers: []ChatViewer{{Entity: b}, {Entity: q}}}
-	if got, err := req.apply(e); err != nil || len(got) != 0 {
-		t.Fatal(err, got)
+	if r, err := e.PlayerAttack(b, 1); err != nil || !r.Killed || req.Killer != 2 {
+		t.Fatal(r, err, req)
 	}
-	if _, err := e.BeginCast(q, q, s.ID); err == nil {
-		t.Fatal("quarry joined")
-	}
-	payNow(t, e, b, b, s.ID)
-	payNow(t, e, d, d, s.ID)
-	r := e.rituals[5]
-	if r == nil || len(r.members) != 3 {
-		t.Fatal(r)
-	}
-	r.charge = 5000
-	e.Step()
-	if len(e.rituals) != 0 || len(notices[q]) != 1 {
-		t.Fatal(notices)
-	}
-	check := func(id EntityID, pos string) {
-		t.Helper()
-		lines := notices[id]
-		if len(lines) == 0 || !strings.Contains(lines[len(lines)-1], pos) {
-			t.Fatal(id, lines, pos)
-		}
-	}
-	for _, id := range []EntityID{a, b, d} {
-		check(id, "cell (0, 0)")
-	}
-	if err := e.RemoveEntity(d); err != nil {
+	steps(t, e, 20)
+	if _, err := e.PlayerAttack(a, 1); !errors.Is(err, ErrActionDenied) {
 		t.Fatal(err)
 	}
-	if err := e.relocate(target, world.Vec3{X: 34}); err != nil {
+	if err := e.FinishMobDefeat(req.Token, []GroundObject{{Kind: KindMobCorpse, ID: 9, ExpiresAt: 280, Position: req.Position, Mob: 2}}); err != nil {
 		t.Fatal(err)
 	}
-	e.Step()
-	check(a, "cell (1, 0)")
-	check(b, "cell (1, 0)")
-	check(d, "cell (0, 0)")
-	n := len(notices[b])
-	steps(t, e, 5)
-	if len(notices[b]) != n {
-		t.Fatal("repeated stationary location")
+	steps(t, e, 60)
+	if _, err := e.PlayerAttack(b, 1); err == nil {
+		t.Fatal("hit stale mob")
 	}
-	if err := e.RemoveEntity(q); err != nil {
-		t.Fatal(err)
+	if v, err := e.Mob(5); err != nil || v.HP != 2 {
+		t.Fatal(v, err)
 	}
-	e.Step()
-	check(a, "ended")
-	check(b, "ended")
 }
 
-func TestHuntDelayAndTimeout(t *testing.T) {
-	s := prismProfile()
-	s.ID, s.School, s.Effect, s.Harmful, s.CastMS = 134, 3, "hunt", true, 10000
-	var log []string
-	e, a, b := spellPair(t, EngineDeps{Notice: func(id EntityID, text string) { log = append(log, text) }}, s)
-	p, _ := e.registry.lookup(a)
-	p.name, p.spokenName = "Eir", "eir"
-	if err := e.InstallGround([]GroundObject{prismObject(555, world.Vec3{})}); err != nil {
-		t.Fatal(err)
-	}
-	plan, err := e.BeginCast(a, a, s.ID)
-	if err != nil || plan.TranceTicks < 1 {
-		t.Fatal(plan, err)
-	}
-	if _, err = e.FinishPlayerChange(plan.Change.Token, ChangeCommitted); err != nil {
-		t.Fatal(err)
-	}
-	steps(t, e, int(plan.TranceTicks)-1)
-	if len(log) != 0 {
-		t.Fatal(log)
-	}
+func TestHuntInterruptsAndSwitches(t *testing.T) {
+	var events []CombatEvent
+	e, id := mobCaster(t, &events, &scriptRNG{}, 100, 2000)
+	other := fighter(t, e, 5, world.Vec3{X: 1}, 20, PlayerDurableState{})
+	m, _ := e.registry.lookup(1)
+	m.mob.slot.profile.Flags |= MobSwitch
 	e.Step()
-	if len(log) != 1 || p.trance == nil || p.trance.choice == nil {
-		t.Fatal(log)
+	before, _ := e.Mob(1)
+	if before.Activity != MobCasting || before.Target != id {
+		t.Fatal(before)
 	}
-	steps(t, e, 200)
-	if p.trance != nil || e.channel(a) != nil || len(log) != 2 {
-		t.Fatal(log)
+	if hit, err := e.PlayerAttack(other, 1); err != nil || hit.Applied != 1 {
+		t.Fatal(hit, err)
 	}
-	if err = e.joinRitual(p, &pendingCast{spell: s, choice: &spokenChoice{answer: "Eir"}}); err == nil {
-		t.Fatal("self hunt")
-	}
-	q, _ := e.registry.lookup(b)
-	q.name, q.spokenName = "Abel", "abel"
-	if err = e.joinRitual(p, &pendingCast{spell: s, choice: &spokenChoice{answer: "Abel"}}); err != nil {
-		t.Fatal(err)
-	}
-	if err = e.RemoveEntity(b); err != nil {
-		t.Fatal(err)
-	}
-	e.Step()
-	if e.channel(a) != nil || len(e.ground.claims) != 0 {
-		t.Fatal("departed target retained a claim")
+	after, _ := e.Mob(1)
+	if after.Mana != before.Mana || after.Target != other || len(events) != 3 || events[1].Effect != EffectInterrupted {
+		t.Fatal(after, events)
 	}
 }

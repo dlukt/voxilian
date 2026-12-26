@@ -1,88 +1,121 @@
 package sim
 
 import (
-	"github.com/dlukt/voxilian/internal/world"
+	"strings"
 	"testing"
+
+	"github.com/dlukt/voxilian/internal/world"
 )
 
-func TestHuntSpellDamageAndRefund(t *testing.T) {
-	for _, effect := range []string{"attack", "drain", "illusion", "earthquake", "fire_wall", "lightning_wall", "illusion_wall"} {
-		t.Run(effect, func(t *testing.T) {
-			s := SpellProfile{ID: 33, School: 1, Level: 1, Range: 10, Min: 12, Max: 12, Harmful: true, Effect: effect, Damage: ResistSpellFire}
-			e, a := casterFixture(t, 3, s)
-			m := creature(1, 0)
-			m.Flags = MobImmobile
-			m.Spawns[0].Center.Z = -2
-			m.Resists = []ResistanceEntry{{IsSpell: true, Tag: ResistSpellFire, Value: 50}}
-			npc := creature(2, 0)
-			npc.Role = "priest"
-			npc.Spawns[0].Center.Z = -2
-			if err := e.InstallPopulation([]MobProfile{m, npc}); err != nil {
-				t.Fatal(err)
-			}
-			b, _ := e.Mob(2)
-			target := EntityID(2)
-			if s.selfCast() {
-				target = 0
-			}
-			if effect == "illusion" {
-				p, _ := e.registry.lookup(2)
-				p.mob.hp = 2
-				b.HP = 2
-			}
-			v := payNow(t, e, a, target, 33)
-			e.Step()
-			after, _ := e.Mob(2)
-			n, _ := e.Mob(3)
-			if n.HP != n.MaxHP || after.HP >= b.HP || after.HP < 1 || v.Durable.Flags&(FlagOutlaw|FlagMurderer) != 0 {
-				t.Fatal(after, n, v.Durable.Flags)
-			}
-			switch effect {
-			case "attack", "drain":
-				if b.HP-after.HP != 4 || effect == "drain" && v.Status.Vitals.HP != 42 {
-					t.Fatal(after, v.Status)
-				}
-			case "illusion":
-				if after.HP != 1 {
-					t.Fatal(after)
-				}
-				if err := e.SetPosition(a, world.Vec3{X: 10}); err != nil {
-					t.Fatal(err)
-				}
-				steps(t, e, 1028)
-				if got, _ := e.Mob(2); got.HP != 1 {
-					t.Fatal("early refund")
-				}
-				e.Step()
-				if got, _ := e.Mob(2); got.HP != 2 {
-					t.Fatal("missing refund", got)
-				}
-			}
-		})
+func TestHuntNamedPrismAndLiveMovement(t *testing.T) {
+	s := prismProfile()
+	s.ID, s.School, s.Effect, s.Harmful = 134, 3, "hunt", true
+	notices := map[EntityID][]string{}
+	e, a, b := spellPair(t, EngineDeps{Notice: func(id EntityID, text string) { notices[id] = append(notices[id], text) }}, s)
+	d := fighter(t, e, 3, world.Vec3{}, 40, PlayerDurableState{Spells: []PlayerAbilityState{{ID: 134, Ability: 80}}})
+	q := fighter(t, e, 4, world.Vec3{}, 40, PlayerDurableState{Spells: []PlayerAbilityState{{ID: 134, Ability: 80}}})
+	target, _ := e.registry.lookup(q)
+	target.name, target.spokenName = "Lyra", "lyra"
+	if err := e.InstallGround([]GroundObject{prismObject(555, world.Vec3{X: 1})}); err != nil {
+		t.Fatal(err)
 	}
+	payNow(t, e, a, a, s.ID)
+	if len(notices[a]) != 1 || e.channel(a) != nil {
+		t.Fatal(notices)
+	}
+	req := ChatRequest{Speaker: ChatViewer{Entity: a}, Channel: ChatSpeech, Text: "LYRA", Viewers: []ChatViewer{{Entity: b}, {Entity: q}}}
+	if got, err := req.apply(e); err != nil || len(got) != 0 {
+		t.Fatal(err, got)
+	}
+	if _, err := e.BeginCast(q, q, s.ID); err == nil {
+		t.Fatal("quarry joined")
+	}
+	payNow(t, e, b, b, s.ID)
+	payNow(t, e, d, d, s.ID)
+	r := e.rituals[5]
+	if r == nil || len(r.members) != 3 {
+		t.Fatal(r)
+	}
+	r.charge = 5000
+	e.Step()
+	if len(e.rituals) != 0 || len(notices[q]) != 1 {
+		t.Fatal(notices)
+	}
+	check := func(id EntityID, pos string) {
+		t.Helper()
+		lines := notices[id]
+		if len(lines) == 0 || !strings.Contains(lines[len(lines)-1], pos) {
+			t.Fatal(id, lines, pos)
+		}
+	}
+	for _, id := range []EntityID{a, b, d} {
+		check(id, "cell (0, 0)")
+	}
+	if err := e.RemoveEntity(d); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.relocate(target, world.Vec3{X: 34}); err != nil {
+		t.Fatal(err)
+	}
+	e.Step()
+	check(a, "cell (1, 0)")
+	check(b, "cell (1, 0)")
+	check(d, "cell (0, 0)")
+	n := len(notices[b])
+	steps(t, e, 5)
+	if len(notices[b]) != n {
+		t.Fatal("repeated stationary location")
+	}
+	if err := e.RemoveEntity(q); err != nil {
+		t.Fatal(err)
+	}
+	e.Step()
+	check(a, "ended")
+	check(b, "ended")
 }
-func TestHuntPaidSpellNeverHitsReplacement(t *testing.T) {
-	s := SpellProfile{ID: 33, School: 1, Level: 1, Range: 10, Min: 12, Max: 12, Mana: 5, CastMS: 2000, Harmful: true, Effect: "attack"}
-	e, a := casterFixture(t, 0, s)
-	var events []CombatEvent
-	e.combatEvents = func(ev CombatEvent) { events = append(events, ev) }
-	m := creature(1, 1)
-	m.Spawns[0].Respawn = 1
-	if err := e.InstallPopulation([]MobProfile{m}); err != nil {
+
+func TestHuntDelayAndTimeout(t *testing.T) {
+	s := prismProfile()
+	s.ID, s.School, s.Effect, s.Harmful, s.CastMS = 134, 3, "hunt", true, 10000
+	var log []string
+	e, a, b := spellPair(t, EngineDeps{Notice: func(id EntityID, text string) { log = append(log, text) }}, s)
+	p, _ := e.registry.lookup(a)
+	p.name, p.spokenName = "Eir", "eir"
+	if err := e.InstallGround([]GroundObject{prismObject(555, world.Vec3{})}); err != nil {
 		t.Fatal(err)
 	}
-	c, err := e.BeginCast(a, 2, s.ID)
-	if err != nil {
+	plan, err := e.BeginCast(a, a, s.ID)
+	if err != nil || plan.TranceTicks < 1 {
+		t.Fatal(plan, err)
+	}
+	if _, err = e.FinishPlayerChange(plan.Change.Token, ChangeCommitted); err != nil {
 		t.Fatal(err)
 	}
-	if _, err = e.FinishPlayerChange(c.Change.Token, ChangeCommitted); err != nil {
+	steps(t, e, int(plan.TranceTicks)-1)
+	if len(log) != 0 {
+		t.Fatal(log)
+	}
+	e.Step()
+	if len(log) != 1 || p.trance == nil || p.trance.choice == nil {
+		t.Fatal(log)
+	}
+	steps(t, e, 200)
+	if p.trance != nil || e.channel(a) != nil || len(log) != 2 {
+		t.Fatal(log)
+	}
+	if err = e.joinRitual(p, &pendingCast{spell: s, choice: &spokenChoice{answer: "Eir"}}); err == nil {
+		t.Fatal("self hunt")
+	}
+	q, _ := e.registry.lookup(b)
+	q.name, q.spokenName = "Abel", "abel"
+	if err = e.joinRitual(p, &pendingCast{spell: s, choice: &spokenChoice{answer: "Abel"}}); err != nil {
 		t.Fatal(err)
 	}
-	if err = e.RemoveEntity(2); err != nil {
+	if err = e.RemoveEntity(b); err != nil {
 		t.Fatal(err)
 	}
-	steps(t, e, int(c.TranceTicks))
-	if got, err := e.Mob(3); err != nil || got.HP != got.MaxHP || len(events) != 2 || events[1].Effect != EffectInterrupted {
-		t.Fatal(got, events, err)
+	e.Step()
+	if e.channel(a) != nil || len(e.ground.claims) != 0 {
+		t.Fatal("departed target retained a claim")
 	}
 }
