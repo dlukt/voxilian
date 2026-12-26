@@ -617,7 +617,7 @@ func TestRuntimeExitDownstreamFailureIntact(t *testing.T) {
 	if err := rt.CommitEnter(context.Background(), 1); err != nil {
 		t.Fatal(err)
 	}
-	downstream.err = errors.New("flush unavailable")
+	downstream.setErr(errors.New("flush unavailable"))
 	if err := rt.ExitWorld(ctx, 1, 11, 101); err == nil {
 		t.Fatalf("failing ExitWorld returned nil")
 	}

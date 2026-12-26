@@ -975,7 +975,7 @@ func TestLifecycleReaperPropertyModel(t *testing.T) {
 				}
 			case 5:
 				m.flushDown = true
-				m.downstream.err = errors.New("flush down")
+				m.downstream.setErr(errors.New("flush down"))
 			case 6:
 				m.flushDown = false
 				m.downstream.setErr(nil)

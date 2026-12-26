@@ -418,7 +418,7 @@ func TestLifecycleLeaveRuntimeFailureRetry(t *testing.T) {
 	if err := f.enter(t, sid); err != nil {
 		t.Fatalf("enter: %v", err)
 	}
-	f.downstream.err = errors.New("flush unavailable")
+	f.downstream.setErr(errors.New("flush unavailable"))
 	leave, err := proto.EncodeFrame(proto.Header{Opcode: proto.OpcodeLeaveWorld, MsgVersion: 1},
 		func(e *proto.Encoder) error { proto.LeaveWorld{}.Encode(e); return nil })
 	if err != nil {
@@ -487,7 +487,7 @@ func TestLifecycleTakeoverFlushFailure(t *testing.T) {
 		t.Fatalf("old enter: %v", err)
 	}
 	oldSnap, _ := f.presence.Snapshot(old)
-	f.downstream.err = errors.New("flush unavailable")
+	f.downstream.setErr(errors.New("flush unavailable"))
 	fresh := f.authSession(t, 11)
 	err := f.enter(t, fresh)
 	cerr, ok := err.(*ClientError)

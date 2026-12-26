@@ -39,7 +39,7 @@ independently buildable. Local commits do not imply release or deployment.
   during M9-T13b3. Test a delayed transaction and two corpses at the
   same position. Use committed identity and proven recovery data (§9.5).
 
-- [ ] **V3** Synchronize downstream failure injection during WebSocket
+- [x] **V3** Synchronize downstream failure injection during WebSocket
   teardown. Repeat the stale-session retry test and full race suite after
   the race observed while verifying M9-T12b.
 

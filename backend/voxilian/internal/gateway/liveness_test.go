@@ -563,7 +563,7 @@ func TestRawDisconnectCleanupSucceeds(t *testing.T) {
 func TestRawDisconnectFlushFailureRetains(t *testing.T) {
 	f := newReaperFixture(t)
 	sid, client := f.enterWorldDirect(t, 11, 500, 1)
-	f.downstream.err = errors.New("flush unavailable")
+	f.downstream.setErr(errors.New("flush unavailable"))
 	if err := client.CloseNow(); err != nil {
 		t.Fatal(err)
 	}
@@ -591,12 +591,12 @@ func TestRawDisconnectFlushFailureRetains(t *testing.T) {
 func TestRawDisconnectRetryRetainedSweep(t *testing.T) {
 	f := newReaperFixture(t)
 	_, client := f.enterWorldDirect(t, 11, 500, 1)
-	f.downstream.err = errors.New("flush unavailable")
+	f.downstream.setErr(errors.New("flush unavailable"))
 	if err := client.CloseNow(); err != nil {
 		t.Fatal(err)
 	}
 	eventually(t, "failed cleanup attempted", func() bool { return f.downstream.callCount() == 1 })
-	f.downstream.err = nil
+	f.downstream.setErr(nil)
 	f.clk.set(worldRuntimeBase.Add(31 * time.Second))
 	f.liveness.Sweep()
 	eventually(t, "stale session reaped on retry", func() bool { return f.reg.Len() == 0 })
@@ -659,7 +659,7 @@ func TestStaleSweepSortedProcessing(t *testing.T) {
 func TestStaleCleanupRetry(t *testing.T) {
 	f := newReaperFixture(t)
 	sid, _ := f.enterWorldDirect(t, 11, 500, 1)
-	f.downstream.err = errors.New("flush unavailable")
+	f.downstream.setErr(errors.New("flush unavailable"))
 	f.clk.set(worldRuntimeBase.Add(PresenceHeartbeatTimeout + time.Second))
 	f.liveness.Sweep()
 	// The sweep's CloseNow also unblocks the connection teardown into
@@ -671,7 +671,7 @@ func TestStaleCleanupRetry(t *testing.T) {
 	if f.presence.Len() != 1 {
 		t.Fatalf("failed sweep disturbed presence")
 	}
-	f.downstream.err = nil
+	f.downstream.setErr(nil)
 	f.liveness.Sweep()
 	eventually(t, "second sweep cleaned", func() bool { return f.reg.Len() == 0 })
 	if f.presence.Len() != 0 {
