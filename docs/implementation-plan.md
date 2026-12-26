@@ -1215,7 +1215,7 @@ Exit: both `classic` (starter region) and `procedural` (seeded) playable; portal
   the correct district. Test the live AOI swap across the gate
   without changing the session or local player handle. Trace the
   streamed 203 and 218 cutover in M10-T4 (§4.4, §7.2.6).
-- [ ] **M10-T3a** Compile procedural v1 through the world source,
+- [x] **M10-T3a** Compile procedural v1 through the world source,
   including the protected encounter list. Check the descriptor,
   whole-map equality, seed sensitivity and strict data (§4.5).
 - [ ] **M10-T3b** Check every protected spawn footprint, service,

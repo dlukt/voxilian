@@ -66,9 +66,15 @@ type atlas struct {
 // LoadClassic builds and validates the whole map off the owner.
 // A startup failure never returns a partially usable source.
 func LoadClassic(manifest, dir string) (WorldSource, error) {
-	return loadWorld(manifest, dir, Info{Mode: ModeClassic, Version: Version})
+	return Load(manifest, dir, Info{Mode: ModeClassic, Version: Version})
 }
-func loadWorld(manifest, dir string, info Info) (WorldSource, error) {
+
+// Load constructs the exact descriptor sent in welcome. Both modes use
+// a single backing store for collision, terrain and region queries.
+func Load(manifest, dir string, info Info) (WorldSource, error) {
+	if info.Version != Version || info.Mode > ModeProcedural || info.Mode == ModeClassic && info.Seed != 0 {
+		return nil, fmt.Errorf("%w: unsupported descriptor %+v", ErrInvalidWorld, info)
+	}
 	if err := ValidateManifest(manifest); err != nil {
 		return nil, err
 	}
@@ -104,6 +110,11 @@ func loadWorld(manifest, dir string, info Info) (WorldSource, error) {
 	}
 	if err := w.installLandmarks(&spec); err != nil {
 		return nil, err
+	}
+	if info.Mode == ModeProcedural {
+		if err := w.grow(dir); err != nil {
+			return nil, err
+		}
 	}
 	return w, nil
 }

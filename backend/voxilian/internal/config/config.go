@@ -355,6 +355,9 @@ func (c Config) Validate() error {
 	if c.World.Mode != "classic" && c.World.Mode != "procedural" {
 		return fmt.Errorf("config: world.mode must be classic or procedural")
 	}
+	if c.World.Mode == "classic" && c.World.Seed != 0 {
+		return fmt.Errorf("config: world.seed must be zero in classic mode")
+	}
 	if strings.TrimSpace(c.WorldConstantsPath) == "" {
 		return fmt.Errorf("config: world_constants_path must not be empty")
 	}

@@ -39,7 +39,7 @@ func TestWorldOptions(t *testing.T) {
 }
 
 func TestWorldInvalid(t *testing.T) {
-	for _, bad := range []string{"mode: 0", "seed: -1", "seed: 1.0", "seed: 1e2", "seed: 0x20", "seed: 18446744073709551616", "seed: true", "seed: null", "mode: null", "version: 1", "mode: mixed", "mode: ''", "mode: Classic", "mode: [classic]"} {
+	for _, bad := range []string{"mode: 0", "seed: 1", "seed: -1", "seed: 1.0", "seed: 1e2", "seed: 0x20", "seed: 18446744073709551616", "seed: true", "seed: null", "mode: null", "version: 1", "mode: mixed", "mode: ''", "mode: Classic", "mode: [classic]"} {
 		clearEnv(t)
 		if _, err := Load(writeFile(t, "world: {"+bad+"}\n")); err == nil {
 			t.Error(bad)
