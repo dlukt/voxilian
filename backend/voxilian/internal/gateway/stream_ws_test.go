@@ -19,7 +19,13 @@ func serveStreamingWS(t *testing.T, live *PlayerFanout, clk *gwTestClock, chars 
 	t.Helper()
 	reg, presence, engine := live.sessions, live.presence, live.Engine
 	ingress := &ingressRecorder{inner: engine}
-	rt, err := NewStreamingWorldRuntime(live, loader, time.Now, &recordingDownstream{})
+	var rt *WorldSessionRuntime
+	var err error
+	if players, ok := loader.(PlayerLifetime); ok {
+		rt, err = NewPersistentWorldRuntime(live, players, time.Now)
+	} else {
+		rt, err = NewStreamingWorldRuntime(live, loader, time.Now, &recordingDownstream{})
+	}
 	if err != nil {
 		t.Fatal(err)
 	}

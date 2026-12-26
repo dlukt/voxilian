@@ -58,6 +58,8 @@ func (g *streamInterruption) Handle(ctx context.Context, sid session.ID, h proto
 
 type streamJourney struct {
 	*wsFanoutEnv
+	dsn                string
+	store              *store.PGStore
 	live               *PlayerFanout
 	saver              *sim.Saver
 	account, character int64
@@ -159,7 +161,7 @@ func newStreamJourneyWithCheckpoint(t *testing.T, info world.Info, subject strin
 	}
 	cancel, done := runSimOwner(t, eng)
 	t.Cleanup(func() { stopSimOwner(t, cancel, done) })
-	g := &streamJourney{live: live, saver: saver, account: account, character: id, world: w, pace: make(chan chan struct{}), gate: &streamInterruption{opcode: proto.OpcodeChunkFragment, reached: make(chan struct{}), release: make(chan struct{})}}
+	g := &streamJourney{dsn: db.DSN, store: st, live: live, saver: saver, account: account, character: id, world: w, pace: make(chan chan struct{}), gate: &streamInterruption{opcode: proto.OpcodeChunkFragment, reached: make(chan struct{}), release: make(chan struct{})}}
 	if info.Mode == world.ModeProcedural {
 		g.gate.opcode = proto.OpcodeCellSnapshot
 	}
@@ -169,7 +171,11 @@ func newStreamJourneyWithCheckpoint(t *testing.T, info world.Info, subject strin
 		edge.Admin.Execute = ops.Execute
 	}
 	g.wsFanoutEnv = serveStreamingWS(t, live, clk, chars, players, edge, func(r *WorldSessionRuntime, next *EnterWorldHandler) MessageHandler {
-		g.gate.next = next
+		characters, err := NewCharacterHandler(chars, fan.sessions, r, next)
+		if err != nil {
+			t.Fatal(err)
+		}
+		g.gate.next = characters
 		stream := r.stream.terrain
 		stream.now = func() time.Time {
 			return worldRuntimeBase.Add(time.Duration(eng.CurrentTick()) * 50 * time.Millisecond)

@@ -91,6 +91,7 @@ type WorldSessionRuntime struct {
 	spawn      SpawnResolver
 	now        NowFunc
 	downstream WorldExit
+	players    PlayerLifetime
 
 	// bootstrap is the optional T5c4 reconnect player-bootstrap
 	// loader (spec §9.5.1l L10/L11). Nil selects the legacy
@@ -352,12 +353,10 @@ func (r *WorldSessionRuntime) CommitEnter(ctx context.Context, sid session.ID) e
 }
 
 // ExitWorld implements WorldExit for a healthy active presence
-// (spec §7.3.6/§7.4.6): verify the sid/character match, run the
-// existing downstream quiesce/flush seam FIRST, then remove the sim
-// entity, then remove fanout visibility, then deactivate Presence.
-// Downstream failure stops with everything intact (retry-safe);
-// pre-mutation sim-remove failure skips fanout entirely
-// (retry-safe). Reliable fanout-removal failure after real sim
+// (spec §7.3.6/§7.4.6). Verify the sid/character match, flush and
+// retire the exact entity, then remove visibility and deactivate
+// Presence. A failed flush leaves the session bound for retry.
+// Reliable fanout-removal failure after real sim
 // removal falls back to closing/resyncing every indexed viewer with
 // mapping retirement while local teardown continues — never
 // resurrecting the entity or leaving stale addressable handles.
@@ -369,11 +368,17 @@ func (r *WorldSessionRuntime) ExitWorld(ctx context.Context, sid session.ID, acc
 	if snap.CharacterID != characterID {
 		return fmt.Errorf("gateway: exit character mismatch session %d", uint64(sid))
 	}
-	if err := r.downstream.ExitWorld(ctx, sid, accountID, characterID); err != nil {
-		return err
-	}
-	if err := r.sim.EnqueueRemoveEntity(ctx, snap.EntityID); err != nil {
-		return fmt.Errorf("gateway: exit remove entity: %w", err)
+	if r.players != nil {
+		if err := r.players.RetirePlayer(ctx, characterID, snap.EntityID); err != nil {
+			return err
+		}
+	} else {
+		if err := r.downstream.ExitWorld(ctx, sid, accountID, characterID); err != nil {
+			return err
+		}
+		if err := r.sim.EnqueueRemoveEntity(ctx, snap.EntityID); err != nil {
+			return fmt.Errorf("gateway: exit remove entity: %w", err)
+		}
 	}
 	if err := r.fanout.RemovePresence(ctx, sid, snap.EntityID); err != nil {
 		r.removePresenceFallback(sid, snap.EntityID)

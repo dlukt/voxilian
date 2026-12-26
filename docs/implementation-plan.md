@@ -1333,7 +1333,7 @@ Exit: E2E login → WS → world against configured realm using a headless test 
 - [x] **R1d** Implement the persistent retirement adapter. Prove
   flush-before-removal, retry after transient failure, and materialized
   recovery after a conflicting writer (§9.9.1, PG18).
-- [ ] **R1e** Bind durable retirement to streaming entry, leave,
+- [x] **R1e** Bind durable retirement to streaming entry, leave,
   takeover and disconnect. Test re-entry through actual WS with
   position, vitals, item and revision checks (§7.3, §9.9.1).
 - [ ] **R1f** Exercise save-now on the authenticated operator route.

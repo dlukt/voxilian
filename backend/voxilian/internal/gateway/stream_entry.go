@@ -15,18 +15,36 @@ type entryStream struct {
 	terrain *TerrainStream
 }
 
+// PlayerLifetime owns the same registrations from load through final
+// retirement. Release follows removal of local visibility.
+type PlayerLifetime interface {
+	PlayerBootstrapLoader
+	RetirePlayer(ctx context.Context, character int64, entity sim.EntityID) error
+	Release(ctx context.Context, character int64) error
+}
+
+// NewPersistentWorldRuntime couples each streamed entry to its durable
+// exit. RetirePlayer includes simulation removal after the write.
+func NewPersistentWorldRuntime(live *PlayerFanout, players PlayerLifetime, now NowFunc) (*WorldSessionRuntime, error) {
+	return newStreamingWorldRuntime(live, players, now, nil, players)
+}
+
 // NewStreamingWorldRuntime binds loader, owner, fanout and terrain to
 // one world. Use the same runtime for Baseline, WorldEnter and WorldExit.
 // The authoritative spawn comes from recovery, including new characters.
 func NewStreamingWorldRuntime(live *PlayerFanout, loader PlayerBootstrapLoader, now NowFunc, downstream WorldExit) (*WorldSessionRuntime, error) {
-	if live == nil || live.Engine == nil || live.FanoutRuntime == nil || live.Index == nil || live.source != live.Index || loader == nil || now == nil || downstream == nil {
+	return newStreamingWorldRuntime(live, loader, now, downstream, nil)
+}
+
+func newStreamingWorldRuntime(live *PlayerFanout, loader PlayerBootstrapLoader, now NowFunc, downstream WorldExit, players PlayerLifetime) (*WorldSessionRuntime, error) {
+	if live == nil || live.Engine == nil || live.FanoutRuntime == nil || live.Index == nil || live.source != live.Index || loader == nil || now == nil || (downstream == nil && players == nil) {
 		return nil, errors.New("gateway: incomplete streaming world")
 	}
 	terrain, err := NewTerrainStream(live.presence.source, live.Engine.CurrentTick)
 	if err != nil {
 		return nil, err
 	}
-	return &WorldSessionRuntime{sim: live.Engine, presence: live.presence, sessions: live.sessions, fanout: live, now: now, downstream: downstream, bootstrap: loader, stream: &entryStream{live, terrain}, pending: make(map[session.ID]*pendingEntry)}, nil
+	return &WorldSessionRuntime{sim: live.Engine, presence: live.presence, sessions: live.sessions, fanout: live, now: now, downstream: downstream, players: players, bootstrap: loader, stream: &entryStream{live, terrain}, pending: make(map[session.ID]*pendingEntry)}, nil
 }
 
 func (r *WorldSessionRuntime) stageStreamed(ctx context.Context, b sim.PlayerRecoveryBootstrap) (sim.EntitySnapshot, *entryBaseline, error) {
