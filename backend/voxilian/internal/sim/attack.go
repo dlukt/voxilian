@@ -144,6 +144,9 @@ func (e *Engine) PlayerAttack(source, target EntityID) (AttackResult, error) {
 		defer e.train(a, use)
 	}
 	out.DamageResult, err = e.routeDamage(a, b, damageIntent{amount: swing.Damage, miss: !swing.Hit.Landed, unlawful: swing.Unlawful})
+	if err == nil && out.Applied > 0 && !out.Killed {
+		e.disarm(a, b)
+	}
 	return out, err
 }
 

@@ -79,6 +79,7 @@ type entity struct {
 	killCredits   []KillCredit
 	contributors  []creditRecipient
 
+	hold      *timedSpell
 	touch     *timedSpell
 	illusions []timedSpell
 	hasCast   bool

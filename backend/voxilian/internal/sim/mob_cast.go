@@ -14,6 +14,10 @@ func (e *Engine) stepMob(p *entity, tick uint32) {
 		m.mana++
 		m.manaDue = tick + uint32(e.tickHz)
 	}
+	if p.heldAt(tick) {
+		return
+	}
+	p.hold = nil
 	// Advance AI deadlines while occupied. A release always consumes
 	// this turn, even when it coincides with the next attack deadline.
 	decision := e.decideMob(p, tick)

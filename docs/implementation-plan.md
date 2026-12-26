@@ -832,7 +832,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   hinder matrix is phase 2 per §1.
 - [x] **M9-T8a** Weaponcraft and utility catalog, creation eligibility,
   levels, costs, prerequisites and special definitions (§8.2.2).
-- [ ] **M9-T8b1** Disarm rolls, exertion and timed mob holds. Cover
+- [x] **M9-T8b1** Disarm rolls, exertion and timed mob holds. Cover
   unarmed, touch, weapon modifiers and expiry across tick wrap (§8.2.2).
 - [ ] **M9-T8b2** Player unwield and ground drops via owner transfers.
   Test arena and protected items, aborted changes and replay (§9.8.1).
