@@ -50,6 +50,8 @@ func (p Place) location() ItemLocationSnapshot {
 }
 
 type ItemMovement struct {
+	Hits                 int32
+	Enchants             []byte
 	Kind                 int16
 	ID, ExpectedRevision int64
 	ProtoID, Before, Qty int32
@@ -81,16 +83,25 @@ func (s *PGStore) CommitTransfer(ctx context.Context, r TransferRequest) (Transf
 		return TransferResult{}, ErrInvalidTransfer
 	}
 	var lockIDs []int64
-	seen := make(map[int64]bool)
-	for _, m := range r.Moves {
-		if (m.Kind == LedgerTrade) != trade || m.ID <= 0 || seen[m.ID] || m.ExpectedRevision < 0 || m.ProtoID < 1 || m.ProtoID > math.MaxUint16 || m.Qty <= 0 ||
-			m.Before < m.Qty || m.Before > math.MaxUint16 || !m.valid(owners) {
-			return TransferResult{}, ErrInvalidTransfer
+	magic := r.Moves[0].spellMovement()
+	if magic {
+		var err error
+		lockIDs, err = r.spellLocks(owners)
+		if err != nil {
+			return TransferResult{}, err
 		}
-		seen[m.ID] = true
-		lockIDs = append(lockIDs, m.ID)
-		if m.To.Parent != 0 {
-			lockIDs = append(lockIDs, m.To.Parent)
+	} else {
+		seen := make(map[int64]bool)
+		for _, m := range r.Moves {
+			if (m.Kind == LedgerTrade) != trade || m.ID <= 0 || seen[m.ID] || m.ExpectedRevision < 0 || m.ProtoID < 1 || m.ProtoID > math.MaxUint16 || m.Qty <= 0 ||
+				m.Before < m.Qty || m.Before > math.MaxUint16 || !m.valid(owners) {
+				return TransferResult{}, ErrInvalidTransfer
+			}
+			seen[m.ID] = true
+			lockIDs = append(lockIDs, m.ID)
+			if m.To.Parent != 0 {
+				lockIDs = append(lockIDs, m.To.Parent)
+			}
 		}
 	}
 	if trade {
@@ -120,13 +131,21 @@ func (s *PGStore) CommitTransfer(ctx context.Context, r TransferRequest) (Transf
 	if err != nil {
 		return TransferResult{}, err
 	}
+	if magic {
+		if err := r.checkSpellRoots(ctx, q, lockIDs, data); err != nil {
+			return TransferResult{}, err
+		}
+	}
 	for _, m := range r.Moves {
+		if m.Kind == LedgerConjure {
+			continue
+		}
 		item := data.items[m.ID]
 		if item.Proto != m.ProtoID || item.Revision != m.ExpectedRevision || item.Qty != m.Before || !data.located(m.ID, m.From) {
 			s.recordStale("item")
 			return TransferResult{}, staleRevision("transfer item", m.ID, m.ExpectedRevision)
 		}
-		if m.Before > m.Qty {
+		if !magic && m.Before > m.Qty {
 			children, err := loadContents(ctx, q, []int64{m.ID})
 			if err != nil {
 				return TransferResult{}, err
@@ -151,7 +170,12 @@ func (s *PGStore) CommitTransfer(ctx context.Context, r TransferRequest) (Transf
 	}
 	var out TransferResult
 	for _, m := range r.Moves {
-		id, err := applyItemMove(ctx, tx, q, m, data.items[m.ID])
+		var id int64
+		if magic && m.Kind != LedgerSwap {
+			id, err = applySpellItem(ctx, q, m, r.Characters[0].ID)
+		} else {
+			id, err = applyItemMove(ctx, tx, q, m, data.items[m.ID])
+		}
 		if err != nil {
 			return TransferResult{}, fmt.Errorf("store: move item %d: %w", m.ID, err)
 		}

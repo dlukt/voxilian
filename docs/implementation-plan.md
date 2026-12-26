@@ -1072,7 +1072,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   Preserve fractional progress and exercise higher school gates.
 - [x] **M9-T14d6vii** Cast Defile through corpse settlement. Check
   mana, alignment, recent victims and failure paths.
-- [ ] **M9-T14e1i** Implement PostgreSQL spell item operations and
+- [x] **M9-T14e1i** Implement PostgreSQL spell item operations and
   ledger rows with rollback and location checks (§9.7.31).
 - [ ] **M9-T14e1ii** Plan item mutations, consume generated IDs at
   confirmation and keep all proposed effects private until commit.
