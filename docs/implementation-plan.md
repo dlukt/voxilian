@@ -1,6 +1,6 @@
-# Voxilian Backend — Implementation Plan (v1.103)
+# Voxilian Backend — Implementation Plan (v1.104)
 
-> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.44).
+> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.45).
 > This file is the WHAT-ORDER + WHO-DOES-IT tracker.
 > If implementation discovers the spec is wrong, change the SPEC first
 > (separate commit), then implement — never silently diverge.
@@ -1111,8 +1111,14 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   Test arbitrary metadata survival and practice eligibility.
 - [x] **M9-T14e4vii** Expose private inspection, verify direct targeting
   against real seed and PostgreSQL and check post-reload effects.
-- [ ] **M9-T14e5** Implement Remove Curse, Brittle, Shatter and Swap.
-  Verify two-party changes and protected items.
+- [ ] **M9-T14e5i** Force release of worn cursed items and apply
+  Brittle to a legal target's eligible weapon.
+- [ ] **M9-T14e5ii** Derive selection prices, sample direct roots
+  and implement Shatter with exclusions and partial stack debits.
+- [ ] **M9-T14e5iii** Apply reciprocal Swap with ownership and
+  protection checks after sampling. Verify denial and rollback.
+- [ ] **M9-T14e5iv** Exercise the two-party effects through PostgreSQL
+  and verify ledger and registrations after recovery.
 - [ ] **M9-T14e6** Resolve Bond and Blood Inheritance through group
   rituals. Test retention and ownership transitions.
 - [ ] **M9-T14e7** Complete spell-bearing item dispatch including

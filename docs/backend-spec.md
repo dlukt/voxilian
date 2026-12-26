@@ -1,4 +1,4 @@
-# Voxilian Backend SPEC (v0.4.44)
+# Voxilian Backend SPEC (v0.4.45)
 
 > Living backend contract. See [the implementation plan](implementation-plan.md)
 > for verified work, dependencies and release gates. Requirements describe
@@ -14805,6 +14805,55 @@ and ItemAttMisdirection behavior. Resolve v1 targeting as follows.
   Never expose internal IDs, absolute timestamps or raw JSON. Keep
   inspection commands out of public chat and leave 211 unchanged.
 
+#### 9.7.35 Magic on another inventory (M9-T14e5)
+
+Use the supplied RemoveCurse, Brittle, Shatter, Swap, GetRandomItem,
+IsCursedByItems and RemoveCurseAllItems rules. All targets are live
+players. Use 104 with a visible player handle. Use the same target
+and payment checks at admission as other player magic and revalidate
+eligibility at release. The three hostile effects require a distinct
+legal victim and forbid arena use at either endpoint. Equipment and
+inventory contents are server facts. Do not send a list of the
+other player's possessions. Hold both affected players through the
+one committed transfer (§9.7.31), with the caster first. Publish
+changes and grant practice only on success.
+
+* Remove Curse 31 is helpful and permits self. Require at least one
+  worn cursed item. Force all such items into the current owner's
+  pack under ledger 8, bypassing only the unuse lock. The supplied
+  method calls UnuseItem. The curse remains on the weapon, so
+  equipping it again before expiry will bind it again.
+* Brittle 58 requires an eligible wielded weapon. Subtract
+  10 + a roll from 1 to max(1,floor(p/2)), leaving at least one
+  hit without raising a broken weapon. Use ledger 21. Preserve all
+  attributes including the maximum.
+* For Shatter and Swap sample direct roots in stable item ID order,
+  uniformly with replacement. Include protected items in the draws.
+  Compare values using the lowest per-unit merchant price, rounded
+  down with a floor of one. Use one per coin and max(10,bulk) per
+  unlisted unit. For gear with durability apply the ratio of
+  instance maximum × remaining hits to the prototype maximum squared
+  in whole percent, bounded to 0..100. Use a minimum of 10 coins up
+  to the original value. Multiply by quantity for stacks. These are
+  selection weights only. No purchase, sell or credit operation occurs.
+* Shatter 57 draws 1 + a roll from 0 to floor(p/33). Ignore protected
+  samples. Keep the highest value, first on ties. For a stack, let
+  m = clamp(p−29,20,70). Draw a percentage from floor(m/2) to m+30
+  and expend floor(qty × percentage / 100), at least one. Retire a
+  singleton. Use ledger 22. Respect the worn curse lock.
+* Swap 55 samples the caster once. Keep the most valuable of
+  1+floor(p/25) victim samples, first on ties. Check protection
+  **after** selection. Exchange both whole roots into the opposite
+  packs under ledger 23, keeping identity, attributes and deadlines.
+  Check final inventory limits for both. Never split or reroll.
+* Shroud, Hunter Sword, Spiritual Hammer, Unique Weapon and Black
+  Dagger prevent all three hostile item effects. No Shatter or Swap
+  of containers, mana crystals, Soldier Shield, reagent rings,
+  expired creations or held quest objects flagged for retention.
+  Helmets resist Shatter. Forget potions resist Swap. A worn curse
+  forbids surrender. No eligible selection or failed persistence
+  leaves the paid cast spent and items unchanged.
+
 ### 9.8 Inventory and economy (M5–M8)
 
 * Every externally referenced object has a typed handle. Sim checks
@@ -15216,6 +15265,7 @@ Use the player's own handle as the source for private 209 replies.
 
 ## 14. Version history
 
+- v0.4.45 — specify curse release and hostile inventory spell settlement.
 - v0.4.44 — specify private equipment targeting and durable item enchantments.
 - v0.4.43 — specify distillation recipes and durable mana crystal charges.
 - v0.4.42 — specify creation probabilities and durable temporary equipment lifetimes.
