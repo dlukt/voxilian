@@ -1273,7 +1273,7 @@ Exit: both `classic` (starter region) and `procedural` (seeded) playable; portal
 
 Exit: E2E login → WS → world against configured realm using a headless test OAuth client; admin role enforced.
 
-- [ ] **M11-T1a** Check in a secret-free realm import and verify the
+- [x] **M11-T1a** Check in a secret-free realm import and verify the
   client, role, audience, scopes, grant and lifetime settings. Provide
   local import instructions (§11.1, §13.4).
 - [ ] **M11-T1b** Start a disposable Keycloak with the checked-in
