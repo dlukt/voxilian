@@ -65,6 +65,12 @@ func (e *Engine) perceive(p *entity) Perception {
 	}
 	level := min(255, e.roomLight(p)+e.personalLight(p))
 	out := Perception{LightDelta: int16(level - neutralLight)}
+	if f, _, _ := e.weatherAt(p, "sandstorm"); f != nil {
+		out.Effects |= visualSand
+	}
+	if f, _, _ := e.weatherAt(p, "heat"); f != nil {
+		out.Effects |= visualHeat
+	}
 	if e.roomAt(p, "winds") != nil {
 		out.Effects |= visualWind
 	}

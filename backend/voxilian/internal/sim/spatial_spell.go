@@ -53,7 +53,7 @@ func (e *Engine) spellTarget(a, b *entity, s SpellProfile, power int) (TargetRes
 			return TargetResolution{}, ErrActionDenied
 		}
 		fallthrough
-	case "flash", "spellbane", "qorbane", "shalillebane":
+	case "heat", "sandstorm", "flash", "spellbane", "qorbane", "shalillebane":
 		var err error
 		unlawful, err = e.checkHostileField(a, s)
 		if err != nil {
@@ -212,6 +212,9 @@ func (e *Engine) areaHit(a, b *entity, c *pendingCast, value int, sig DamageSign
 	damage, _, err := l.mitigate(e.rng, a, b, value, sig)
 	if err != nil {
 		return DamageResult{}, err
+	}
+	if c.spell.Effect == "sandstorm" {
+		damage = min(damage, b.vitals.HP-1)
 	}
 	if c.unlawful {
 		a.durable.Flags |= FlagOutlaw

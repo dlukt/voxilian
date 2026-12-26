@@ -8,6 +8,10 @@ type fieldDuration struct{ low, high, unit int }
 
 func (s SpellProfile) finiteField(p int) fieldDuration {
 	switch s.Effect {
+	case "heat":
+		return fixedSeconds(300)
+	case "sandstorm":
+		return fixedSeconds(80 + p)
 	case "winds":
 		return fieldDuration{60000, 60000 + p*1000, 1}
 	case "death_link":
@@ -42,10 +46,14 @@ func (e *Engine) castField(p *entity, c *pendingCast, duration fieldDuration) er
 		}
 		ms = n * duration.unit
 	}
-	if _, err := e.startArea(p, c, ms); err != nil {
+	f, err := e.startArea(p, c, ms)
+	if err != nil {
 		return err
 	}
 	e.combatEffect(EffectCastResolved, p.id, p, c.spell.ID, c.power)
+	if c.spell.Effect == "heat" || c.spell.Effect == "sandstorm" {
+		e.startWeather(f)
+	}
 	return nil
 }
 

@@ -307,6 +307,9 @@ func (e *Engine) Step() {
 		if update, emit := e.stepEntity(ent, tick); emit && e.movement != nil {
 			e.movement.OnMovement(update)
 		}
+		if ent.isPlayer && ent.lifeState == PlayerLifeAlive {
+			e.stepWeather(ent)
+		}
 		if ent.isPlayer && ent.lifeState != PlayerLifeDeathPersisting && ent.lifeState != PlayerLifeDeathPenaltyPersisting {
 			// A DeathPersisting player has no armed deadlines
 			// (begin canceled them) and MUST remain quiescent:

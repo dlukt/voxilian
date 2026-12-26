@@ -67,6 +67,8 @@ func (e *Engine) mobSpellAllowed(a, b *entity, s SpellProfile) bool {
 		return b.condition(key, e.CurrentTick()) == nil
 	}
 	switch s.Effect {
+	case "sandstorm":
+		return s.Target == "room" && s.Drain == 0 && e.areaReady(a, s)
 	case "attack", "drain", "illusion":
 		return true
 	case "mark_of_dishonor":
