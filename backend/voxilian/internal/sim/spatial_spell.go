@@ -42,6 +42,10 @@ func (e *Engine) spellTarget(a, b *entity, s SpellProfile, power int) (TargetRes
 	}
 	var unlawful bool
 	switch s.Effect {
+	case "sweep":
+		if a != b || s.Target != "ground" || s.Harmful || s.Range != 3 || e.automaticTransfers == nil {
+			return TargetResolution{}, ErrActionDenied
+		}
 	case "bramble_wall":
 		if !s.Harmful || s.Target != "wall" || !e.canGrow(a.id) {
 			return TargetResolution{}, ErrActionDenied

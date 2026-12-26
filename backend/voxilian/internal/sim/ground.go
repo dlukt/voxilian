@@ -49,6 +49,7 @@ type groundKey struct {
 	id   int64
 }
 type groundState struct {
+	cells      map[world.CellCoord]map[EntityID]struct{}
 	claims     map[EntityID]OpID
 	objects    map[EntityID]GroundObject
 	byKey      map[groundKey]EntityID
@@ -56,7 +57,7 @@ type groundState struct {
 }
 
 func newGroundState() groundState {
-	return groundState{claims: make(map[EntityID]OpID), objects: make(map[EntityID]GroundObject), byKey: make(map[groundKey]EntityID)}
+	return groundState{cells: make(map[world.CellCoord]map[EntityID]struct{}), claims: make(map[EntityID]OpID), objects: make(map[EntityID]GroundObject), byKey: make(map[groundKey]EntityID)}
 }
 func (o GroundObject) clone() GroundObject {
 	o.Contents = cloneContents(o.Contents)
@@ -100,6 +101,11 @@ func (e *Engine) removeGround(id EntityID) {
 	o, ok := e.ground.objects[id]
 	if !ok {
 		return
+	}
+	cell, _ := world.CellForPosition(o.Position)
+	delete(e.ground.cells[cell], id)
+	if len(e.ground.cells[cell]) == 0 {
+		delete(e.ground.cells, cell)
 	}
 	delete(e.ground.byKey, groundKey{o.Kind, o.ID})
 	delete(e.ground.objects, id)
@@ -146,6 +152,11 @@ func (e *Engine) InstallGround(objects []GroundObject) error {
 		id := e.registry.nextEntityID
 		e.registry.nextEntityID++
 		e.ground.objects[id], e.ground.byKey[key] = o, id
+		cell, _ := world.CellForPosition(o.Position)
+		if e.ground.cells[cell] == nil {
+			e.ground.cells[cell] = make(map[EntityID]struct{})
+		}
+		e.ground.cells[cell][id] = struct{}{}
 		if o.ExpiresAt > 0 && (e.ground.nextExpiry == 0 || o.ExpiresAt < e.ground.nextExpiry) {
 			e.ground.nextExpiry = o.ExpiresAt
 		}

@@ -134,6 +134,8 @@ func (e *Engine) resolvePaidSpell(a, b *entity, c *pendingCast) error {
 	switch s.Effect {
 	case "bait", "holy_symbol":
 		return e.influenceMonsters(a, c)
+	case "sweep":
+		return e.sweep(a, c)
 	case "nodeburst":
 		return e.nodeburst(a, c)
 	case "mana_bomb":

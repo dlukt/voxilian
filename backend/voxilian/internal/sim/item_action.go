@@ -44,7 +44,7 @@ type itemPlan struct {
 	Players []PlayerView
 	Moves   []ItemMove
 	At      int64
-	pickup  EntityID
+	pickups []EntityID
 	drop    *GroundObject
 }
 
@@ -118,13 +118,10 @@ func (e *Engine) planItemAction(r ItemAction) (itemPlan, error) {
 	switch r.Kind {
 	case PickupItem:
 		o, ok := e.GroundObject(r.Ground)
-		if !ok || o.Kind != KindGroundItem || !e.contact(actor.position, o.Position) ||
-			o.ProtectedUntil > p.At && o.Victim != owner && !PKEligible(actor.vitals.BaseMaxHP, actor.durable.Flags) {
+		if !ok || !e.mayPickUp(actor, o, 2, p.At) {
 			return itemPlan{}, ErrActionDenied
 		}
-		p.pickup = r.Ground
-		v.addPack(parcel{item: o.Item, contents: o.Contents})
-		p.move(r.Kind, o.Item, ItemPlace{Position: o.Position}, packPlace(owner), o.Item.Qty)
+		p.pickup(r.Ground, o)
 	case DropItem:
 		bag, err := v.extractRoot(r.Item)
 		if err != nil {

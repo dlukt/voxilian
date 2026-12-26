@@ -21,9 +21,10 @@ type TransferReceipt struct {
 	GroundRevision int64
 }
 type pendingTransfer struct {
-	trade  *exchange
-	plan   itemPlan
-	routes []CrossCellOp
+	release *pendingCast
+	trade   *exchange
+	plan    itemPlan
+	routes  []CrossCellOp
 }
 
 func cloneView(v PlayerView) PlayerView {
@@ -76,11 +77,16 @@ func (e *Engine) holdTransfer(p itemPlan) (Transfer, error) {
 		participants = append(participants, ent)
 		pending.routes = append(pending.routes, CrossCellOp{ID: id, Target: ent.id, TargetOwner: OwnerRef{Cell: ent.cell, Generation: ent.generation}})
 	}
-	if p.pickup != 0 {
-		if e.ground.claims[p.pickup] != 0 {
+	for i, root := range p.pickups {
+		if e.ground.claims[root] != 0 {
 			return Transfer{}, ErrPlayerBusy
 		}
-		e.ground.claims[p.pickup] = id
+		if e.ground.objects[root].Kind != KindGroundItem || slices.Contains(p.pickups[:i], root) {
+			return Transfer{}, ErrActionDenied
+		}
+	}
+	for _, root := range p.pickups {
+		e.ground.claims[root] = id
 	}
 	if e.transfers == nil {
 		e.transfers = make(map[OpID]*pendingTransfer)
@@ -145,11 +151,13 @@ func (e *Engine) applyTransfer(t *pendingTransfer, r TransferReceipt) error {
 			return err
 		}
 	}
-	if p.pickup != 0 {
-		if e.ground.claims[p.pickup] != r.ID {
+	for _, root := range p.pickups {
+		if e.ground.claims[root] != r.ID || e.ground.objects[root].Kind != KindGroundItem {
 			return ErrStaleChange
 		}
-		e.removeGround(p.pickup)
+	}
+	for _, root := range p.pickups {
+		e.removeGround(root)
 	}
 	// Route preconditions were checked for both participants. Handoffs
 	// cannot run during this synchronous owner turn.
@@ -180,7 +188,7 @@ func (e *Engine) FinishTransfer(r TransferReceipt, outcome ChangeOutcome) error 
 		outcome = ChangeUncertain
 	}
 	delete(e.transfers, r.ID)
-	if id := t.plan.pickup; id != 0 {
+	for _, id := range t.plan.pickups {
 		delete(e.ground.claims, id)
 		if outcome == ChangeUncertain {
 			e.removeGround(id)
@@ -202,6 +210,9 @@ func (e *Engine) FinishTransfer(r TransferReceipt, outcome ChangeOutcome) error 
 			e.validateTrade(ent.id)
 			if outcome == ChangeCommitted && e.refresh != nil {
 				e.refresh(ent.view())
+			}
+			if t.release != nil {
+				e.finishRelease(ent, t.release, outcome == ChangeCommitted)
 			}
 			e.applyCredits(ent)
 		}
