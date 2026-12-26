@@ -22,6 +22,39 @@ func (r *FanoutRuntime) privateFrame(sid session.ID, opcode uint16, encode func(
 // before allocating any handles. Even maximum-size slots fit 60 entries
 // per frame (12 + 2 + 60*(2+19+1024) < 64 KiB).
 func (r *FanoutRuntime) SendInventory(owner sim.EntityID, items []sim.PlayerInventoryItemState) error {
+	return r.sendInventory(owner, items, nil)
+}
+
+// syncInventory receives a complete committed view. Walk parents first
+// so a child in a later 211 never references a future handle.
+func (r *FanoutRuntime) syncInventory(view sim.PlayerView) error {
+	owner := view.Entity.ID
+	items := view.Durable.Items
+	var parents map[int64]int64
+	if len(view.Contents) > 0 {
+		if err := sim.ValidateInventory(items, view.Contents); err != nil {
+			return err
+		}
+		children := make(map[int64][]sim.PlayerInventoryItemState)
+		parents = make(map[int64]int64, len(view.Contents))
+		for _, c := range view.Contents {
+			parents[c.Item.ID] = c.ParentID
+			children[c.ParentID] = append(children[c.ParentID], c.Item)
+		}
+		items = append(make([]sim.PlayerInventoryItemState, 0, len(items)+len(view.Contents)), items...)
+		for i := 0; i < len(items); i++ {
+			items = append(items, children[items[i].ID]...)
+		}
+	}
+	for _, gone := range r.presence.removedInventory(owner, items) {
+		if err := r.RemoveInventory(owner, gone); err != nil {
+			return err
+		}
+	}
+	return r.sendInventory(owner, items, parents)
+}
+
+func (r *FanoutRuntime) sendInventory(owner sim.EntityID, items []sim.PlayerInventoryItemState, parents map[int64]int64) error {
 	for _, it := range items {
 		if it.ID <= 0 || it.ProtoID < 1 || it.ProtoID > math.MaxUint16 || it.Qty < 1 || it.Qty > math.MaxUint16 ||
 			len(it.Slot) > proto.MaxStringBytes || !utf8.ValidString(it.Slot) {
@@ -38,7 +71,16 @@ func (r *FanoutRuntime) SendInventory(owner sim.EntityID, items []sim.PlayerInve
 				return err
 			}
 			sid = current
-			batch.Items = append(batch.Items, proto.InventoryEntry{Item: uint32(h), Proto: uint16(it.ProtoID), Qty: uint16(it.Qty), Hits: it.Hits, Slot: it.Slot})
+			row := proto.InventoryEntry{Item: uint32(h), Proto: uint16(it.ProtoID), Qty: uint16(it.Qty), Hits: it.Hits, Slot: it.Slot}
+			if parent := parents[it.ID]; parent != 0 {
+				_, handle, err := r.presence.inventoryHandle(owner, parent, false)
+				if err != nil {
+					return err
+				}
+				row.Container = uint32(handle)
+				row.Location = proto.InventoryLocationContainer
+			}
+			batch.Items = append(batch.Items, row)
 		}
 		if err := r.privateFrame(sid, proto.OpcodeInventoryDelta, batch.Encode); err != nil {
 			return err

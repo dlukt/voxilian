@@ -121,7 +121,7 @@ func (f *PlayerFanout) BootstrapSession(ctx context.Context, sid session.ID) err
 	}
 	if err = f.FanoutRuntime.BootstrapSession(ctx, sid); err == nil {
 		if err = f.SendStatus(id, v.Status); err == nil {
-			err = f.SendInventory(id, v.Durable.Items)
+			err = f.syncInventory(v)
 			if err == nil && len(v.Durable.Spells)+len(v.Durable.Skills) > 0 {
 				err = f.sendAbilities(v)
 			}

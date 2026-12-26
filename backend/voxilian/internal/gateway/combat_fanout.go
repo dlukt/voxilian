@@ -87,12 +87,7 @@ func (f *PlayerFanout) OnPlayerRefresh(view sim.PlayerView) {
 	if !ok || !f.isReady(sid) {
 		return
 	}
-	for _, gone := range f.presence.removedInventory(id, view.Durable.Items) {
-		if err := f.RemoveInventory(id, gone); err != nil {
-			return
-		}
-	}
-	if err := f.SendInventory(id, view.Durable.Items); err != nil {
+	if err := f.syncInventory(view); err != nil {
 		f.failRecipient(sid, "inventory refresh", err)
 		return
 	}
