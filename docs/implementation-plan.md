@@ -1,6 +1,6 @@
-# Voxilian Backend — Implementation Plan (v1.161)
+# Voxilian Backend — Implementation Plan (v1.162)
 
-> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.85).
+> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.86).
 > This file is the WHAT-ORDER + WHO-DOES-IT tracker.
 > If implementation discovers the spec is wrong, change the SPEC first
 > (separate commit), then implement — never silently diverge.
@@ -1660,9 +1660,15 @@ Exit: prod compose deployable; outage/shutdown behaviors demonstrated; load gate
 - [x] **M12-T3f2** Test the health gates on measured and altered
   windows. Distinguish missing observations, input or delivery
   failures, server saturation and incomplete reconciliation.
-- [ ] **M12-T3f3** Capture build, machine, entry, workload and
+- [ ] **M12-T3f3a** Run the isolated group fixture on dedicated
+  PostgreSQL 18 with durable commits. Inspect the active configuration
+  and refuse to measure a database with durability disabled.
+- [ ] **M12-T3f3b** Capture build, machine, entry, workload and
   usage evidence in a reproducible opt-in runner. Publish raw
   machine-readable reports for both passing and failing loads.
+- [ ] **M12-T3f3c** Validate and summarize exported evidence. Test
+  bad revisions, incomplete windows and altered counters. Keep the
+  raw measurements for independent review.
 - [ ] **M12-T3g** Under load, stall a client and separately withhold
   ACKs. Verify isolation, correct disconnect accounting, released
   resources and immediate resynchronization.

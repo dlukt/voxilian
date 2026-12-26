@@ -1,4 +1,4 @@
-# Voxilian Backend SPEC (v0.4.85)
+# Voxilian Backend SPEC (v0.4.86)
 
 > Living backend contract. See [the implementation plan](implementation-plan.md)
 > for verified work, dependencies and release gates. Requirements describe
@@ -16242,7 +16242,11 @@ mode, seed, concurrency, scenario, duration and measurement boundary.
 State which resources are outside the budget. A local comparison
 budget is provisional. External hardware and the concurrent player
 target remain unconfirmed. Keep application work separate from
-driver load and database capacity. Local loopback tests cannot
+driver load and database capacity. Use a dedicated test database
+for the capacity comparison. Record PostgreSQL version and verify
+`fsync`, `synchronous_commit` and `full_page_writes` are on before
+admission. Short functional tests on a faster disposable fixture
+do not establish a performance baseline. Local loopback tests cannot
 certify a player's network or client rendering.
 
 - Use counter and histogram differences over the same interval.
@@ -16349,6 +16353,7 @@ intended environment. A bounded soak cannot close the 24-hour gate.
 
 ## 14. Version history
 
+- v0.4.86 — require durable database writes for local capacity evidence.
 - v0.4.85 — preserve the live authentication budget during local load tests.
 - v0.4.84 — exercise repeated two-player gifts alongside banking and concentrated movement.
 - v0.4.83 — require explicit zero samples for bounded load counters.
