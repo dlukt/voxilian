@@ -61,6 +61,7 @@ func (e *Engine) PlayerQuiesceForDeath(id EntityID) error {
 	if err != nil {
 		return err
 	}
+	ent.vitals = ent.status().DurableVitals()
 	ent.touch, ent.hold, ent.conditions, ent.illusions = nil, nil, nil, nil
 	ent.moveCost = movementCost{}
 	ent.rescueDue = 0

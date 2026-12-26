@@ -341,15 +341,7 @@ func (e *Engine) PlayerBeginImmediateDeathCapture(id EntityID) (DeathAttemptToke
 	if ent.durable == nil {
 		return DeathAttemptToken{}, ImmediateDeathBaseCapture{}, fmt.Errorf("%w: id %d", ErrPlayerDurableStateMissing, uint64(id))
 	}
-	base := ImmediateDeathBaseCapture{
-		DeathPosition: ent.position,
-		Vitals:        ent.vitals,
-		Durable:       freezePlayerDurableState(*ent.durable),
-		ItemKeys:      make([]int, len(ent.durable.Items)),
-	}
-	for i := range ent.durable.Items {
-		base.ItemKeys[i] = i
-	}
+	base := snapshotDeathBase(ent, DeathAttemptToken{})
 	tok, err := e.PlayerBeginDeathPersistence(id)
 	if err != nil {
 		return DeathAttemptToken{}, ImmediateDeathBaseCapture{}, err

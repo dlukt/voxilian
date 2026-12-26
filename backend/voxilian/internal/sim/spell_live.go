@@ -3,6 +3,7 @@ package sim
 import "slices"
 
 type timedSpell struct {
+	form            *MobProfile
 	next            uint32
 	spell           SpellProfile
 	source          EntityID

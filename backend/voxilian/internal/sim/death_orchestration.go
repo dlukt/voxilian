@@ -182,7 +182,7 @@ func snapshotDeathBase(ent *entity, token DeathAttemptToken) ImmediateDeathBaseC
 	base := ImmediateDeathBaseCapture{
 		Token:         token,
 		DeathPosition: ent.position,
-		Vitals:        ent.vitals,
+		Vitals:        ent.status().DurableVitals(),
 		Durable:       freezePlayerDurableState(*ent.durable),
 		ItemKeys:      make([]int, len(ent.durable.Items)),
 	}

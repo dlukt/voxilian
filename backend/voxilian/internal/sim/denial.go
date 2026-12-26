@@ -10,7 +10,7 @@ func repayHealth(v PlayerVitals, debt int) PlayerVitals {
 // DurableVitals removes temporary effects from a detached snapshot.
 // Reconciliation and the owner's HUD continue to use live Vitals.
 func (s PlayerStatus) DurableVitals() PlayerVitals {
-	return repayHealth(s.Vitals, s.healthDebt)
+	return repayHealth(restoreMorph(s.Vitals, s.morphHP), s.healthDebt)
 }
 
 func (e *Engine) denyWounds(a *entity, c *pendingCast) error {
