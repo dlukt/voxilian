@@ -1,4 +1,4 @@
-# Voxilian Backend SPEC (v0.4.1)
+# Voxilian Backend SPEC (v0.4.2)
 
 > Living backend contract. See [the implementation plan](implementation-plan.md)
 > for verified work, dependencies and release gates. Requirements describe
@@ -13133,7 +13133,8 @@ Player operations with item costs have three stages.
    to 1–99 and base HP to 100 + Stamina (150 maximum). Advancement and
    learning use write-through. Trainers validate current proximity, roster,
    prior level, budget, prerequisites, duplicate and live-character status.
-   Atrophy defaults off. Forget removes only the resolved abilities.
+   Atrophy defaults off. Distinguish temporary suppression from permanent
+   school removal (§9.7.6).
 4. Spawn only validated prototypes, within configured volumes and caps.
    Seed RNG once per simulation. Order simultaneous actions by owner
    worklist and stable ID. A mob has one target, bounded path work and
@@ -13266,6 +13267,75 @@ Deduplicate by kind and durable ID. Validate the complete projection
 before exposing a handle. Keep the protection owner and expiration
 server-side. At expiry hide the corpse and preserve the separate
 dropped items. No gameplay operation can infer a PG ID from a handle.
+
+#### 9.7.6 Advancement and training (M6)
+
+Resolve the following ambiguities in the mechanics digest using the
+supplied `player.kod` (AdvancementCheck, PlayerCanLearn, SwingWeapon),
+`skill.kod` and `spell.kod` (ImproveAbility), `system.kod`
+(vlLevelPoints), and `forget.kod` (CastSpell). Use integer truncation.
+Keep abilities, game time, bonus rolls and target eligibility server-side.
+
+* The first improvement gate draws 1–100 inclusive and succeeds on
+  **≤** chance. Add Intellect's truncated percentage of the base chance,
+  then faction, then the percentage flag bonus. The second draws **0–100
+  inclusive** and succeeds on **<** chance. Use the actual skill row
+  for a skill. Floor the difficulty-adjusted chance at 5, add school
+  cast or swing bonus, apply the soft cap, floor at 1, scale by the
+  advancement rate and percentage flag, then divide by 20 in hard
+  training areas. Apply the final [1 + requisite / 10, 99] clamp.
+  Default rate is 100%, bonuses zero. No improvement in safe death or
+  non-lethal arenas. Ignore unsupported, unlearned and maxed abilities.
+* Each resolved cast increments its school's count. Reset on a gain in
+  that school. Count legal weapon attempts including misses, resetting
+  on proficiency change. At multiples of 75 roll 1–60 stroke or 61–100
+  proficiency, adding completed groups of 75 to the second chance.
+  Reset swings on gain. Check successful active skill uses and the
+  applicable defense on an eligible kill. Do not count payment,
+  interrupted casts, cooldown denials or repeated kill notifications.
+* Use the existing advancement JSON object. Preserve unknown members.
+  `adv_points` and `gain_chance` default to zero. `adv_timer_due` is an
+  absolute Unix millisecond deadline, absent while inactive. Sample the
+  first 900000–1320000 ms window on the first award, never extend it on
+  use or login. Store `school_casts` by decimal school key,
+  `weapon_swings` and `weapon_prof` as counts and stable ID. A gain costs
+  1, a new spell 2 and a new skill 4. Never exceed 10 per window.
+  Expire before using a stale window. At expiry reset points, deadline
+  and atrophy markers. Normal death retains the §9.5 reset rules.
+  A non-award counter change joins the next snapshot. Commit awards
+  through a held player change. The owner never waits on the database
+  and only a confirmed change can expose new powers or HP.
+* Charge each school once at its highest level, levels 0–6 costing
+  0,1,2,4,6,8,10. Exclude free Blink and administrative abilities.
+  Compare the projected total against the previous level's three best
+  percentages. Use 297 at level 1. Need is
+  `max(75, 7*points + 185 - Intellect*14/5)`. If there are only one
+  or two available abilities at the previous level, scale need by
+  one or two thirds respectively. Use the catalog count, independent
+  of how many the student knows. Same-level purchases after qualifying
+  still require the roster, karma, prerequisites and a live character.
+  Initial ability is `clamp(random(req/2,req)/2,1,25)`.
+* Trainer role NPCs expose lessons using 220 and 114. Their listing is
+  the spell ID, or 32768 + skill ID, both with IDs 1–32767. Quantity
+  must be 1. Lessons are free in the starter region. Check visibility,
+  distance ≤3 m, clear sight, the NPC's exact roster and any required
+  unlocks again on the owner. Trainer lists use a separate vendor
+  identity from item merchants. Reuse 202/13 for ineligible lessons.
+* Only award HP for eligible opponents actually damaged. Apply §6.5 of
+  the digest with these details. Near-level +1 requires a monster kill,
+  killing blow and damage taken. Halve and suppress the roll when
+  MaxHP > twice base and the opponent is below MaxHP. Use strict
+  less-than on the highmark roll, cap base at min(100 + Stamina, 150)
+  and reset gain chance from the **new** base. Preserve active modifiers.
+* A school potion permanently removes that school's rows and consumes
+  the potion atomically. Preserve free Blink. Riija Forget is temporary.
+  Select a spell or skill at random for each started 24 power, with
+  replacement. Suppress these abilities for 60000 + 787 × power +
+  random(−60000,60000) ms. Do not delete learned rows. No stacking.
+  Optional atrophy defaults off. For each unused entry above 2 the
+  enabled check draws 1–200 below points + (50 − min(50, Intellect))
+  × points / 20. Lose 1 with a used school mate or 2 otherwise.
+  Mark each ability unused for the next window.
 
 ### 9.8 Inventory and economy (M5–M8)
 

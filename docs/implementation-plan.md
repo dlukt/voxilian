@@ -1,6 +1,6 @@
-# Voxilian Backend — Implementation Plan (v1.45)
+# Voxilian Backend — Implementation Plan (v1.46)
 
-> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.1).
+> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.2).
 > This file is the WHAT-ORDER + WHO-DOES-IT tracker.
 > If implementation discovers the spec is wrong, change the SPEC first
 > (separate commit), then implement — never silently diverge.
@@ -676,9 +676,19 @@ Exit: M59 combat/vitals/death playable against stub mobs; formulas golden-tested
 
 Exit: skills/HP advance by use per M59 math; trainers gate by learn points.
 
-- [ ] **M6-T1** Ability improvement: success formula, two-gate +1%, 10 pts/15–22 min window, 75-swing checks, softcaps, write-through milestones. Golden vectors. Spec: §9, meridian59 §6.
-- [ ] **M6-T2** HP advancement + learn points: highmark roll, Stam effects, newbie bonus, anti-buff halving; learn-points gate (16+Int, top-3 rule) at trainer NPCs; soft-delete-safe. Tests incl. boundary rolls. Spec: §9.
-- [ ] **M6-T3** Forget/atrophy hooks: forget potions + Forget spell wiring (atrophy stays disabled per spec — config flag `atrophy=false`, code path present but off). Spec: §9.
+- [ ] **M6-T1a** Gate math, 75-swing checks, caps, window and counter
+  persistence, injected-roll golden vectors (§9.7.6).
+- [ ] **M6-T1b** Resolve catalog profiles and link successful actions
+  to owner progression. Stage gains with durable, correlated completion.
+- [ ] **M6-T1c** Bounded persistence and private ability updates.
+  Prove write-through and the 1–99 curve on PG.
+- [ ] **M6-T2a** Highmark HP math and eligible kill events, including
+  assistance, caps, anti-buff rules and death failure boundaries.
+- [ ] **M6-T2b** Trainer checks, projected learn points, prior-level
+  scarcity and prerequisites. Prove 114 lessons and soft-delete safety.
+  M7 supplies the live NPC population, M9 the rosters.
+- [ ] **M6-T3** Permanent school potions, temporary Riija Forget and
+  optional atrophy with disabled default (§9.7.6).
 - [ ] **M6 exit criteria met** (bot grinds 1→99 tracked skill on schedule curve within tolerance).
 
 ## M7 — Mobs + AI + loot
