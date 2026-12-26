@@ -1,4 +1,4 @@
-# Voxilian Backend SPEC (v0.4.23)
+# Voxilian Backend SPEC (v0.4.24)
 
 > Living backend contract. See [the implementation plan](implementation-plan.md)
 > for verified work, dependencies and release gates. Requirements describe
@@ -13974,6 +13974,36 @@ no reagent, mana or inventory debit and no separate trance.
   Disharmony keep their catalog metadata without the §1 excluded
   hinder matrix.
 
+#### 9.7.17 Sustained channels and restorative songs (M9-T14c2)
+
+* One sustained room channel per caster. Charge initial mana and
+  reagents through the normal player transaction. Start the field on
+  successful release. Each full drain interval, before vitals
+  deadlines, spend the configured recurring mana once on the owner
+  through the ordinary mana mutation and dirty snapshot path. If
+  fewer than one payment remains, end at the next deadline without
+  overdrawing. Do not retry a missed interval as multiple payments.
+  If a player write is still pending at a payment boundary, suspend
+  the effect until the charge can run. Never edit a held image.
+* End on damage, movement input, attack, starting rest, another paid
+  cast, entry into NoMagic, dispel or loss of the source. Stop
+  voluntary performance by starting rest or moving. Broadcast one
+  interruption when ending a live channel. A failed payment cannot
+  start a channel. Disruption does not refund any prior charge.
+* A song requires a carried lute (3055) or fine lute (3052) directly
+  in the pack. Check before payment, at release and during service.
+  The equipped Jala necklace (2522) keeps a performance active through
+  damage, movement or physical attacks. The area stays anchored and
+  ends when its performer leaves it. A song's volume is
+  max(1, power × drain × 1000 / drain_ms). Only a strictly louder
+  performance can replace the songs covering a new center. Where
+  performances overlap, use the loudest and then the oldest.
+* At health, mana and rest timer creation or rearm, sample the local
+  Restorate, Rejuvenate or Invigorate power respectively. Fall back
+  to the resolved player runtime input when no matching song is
+  active. Existing deadlines never restart merely because a song
+  starts, ends, or changes occupants. Keep §9.4's original formulas.
+
 ### 9.8 Inventory and economy (M5–M8)
 
 * Every externally referenced object has a typed handle. Sim checks
@@ -14385,6 +14415,7 @@ Use the player's own handle as the source for private 209 replies.
 
 ## 14. Version history
 
+- v0.4.24 — specify sustained spell payments and jala performance and regeneration rules.
 - v0.4.23 — partition remaining room spells and specify bounded seamless area membership.
 - v0.4.22 — specify guard aggression, ranged creature attacks, innate boss control and counters.
 - v0.4.21 — correct dishonor against the supplied scripts and define haste and movement costs.
