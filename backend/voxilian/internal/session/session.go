@@ -231,7 +231,7 @@ type entry struct {
 
 // accountGuard is one ref-counted per-account lifecycle mutex.
 type accountGuard struct {
-	mu   sync.Mutex
+	held chan struct{}
 	refs int
 }
 
@@ -811,18 +811,27 @@ func (r *Registry) FlowState(id ID) (FlowSnapshot, error) {
 // enter_world, leave_world, forced takeover, and character deletion
 // through this guard.
 func (r *Registry) LockAccount(accountID int64) (unlock func()) {
+	unlock, _ = r.LockAccountContext(context.Background(), accountID)
+	return unlock
+}
+
+// LockAccountContext includes queueing for an account in the caller's
+// deadline. Cancellation after acquisition never releases a held guard.
+// The holder must finish or roll back and explicitly unlock.
+func (r *Registry) LockAccountContext(ctx context.Context, accountID int64) (func(), error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	r.guardMu.Lock()
-	g, ok := r.guards[accountID]
-	if !ok {
-		g = &accountGuard{}
+	g := r.guards[accountID]
+	if g == nil {
+		g = &accountGuard{held: make(chan struct{}, 1)}
 		r.guards[accountID] = g
 	}
 	g.refs++
 	r.guardMu.Unlock()
 
-	g.mu.Lock()
-	return func() {
-		g.mu.Unlock()
+	release := func() {
 		r.guardMu.Lock()
 		g.refs--
 		if g.refs == 0 {
@@ -830,6 +839,21 @@ func (r *Registry) LockAccount(accountID int64) (unlock func()) {
 		}
 		r.guardMu.Unlock()
 	}
+	select {
+	case <-ctx.Done():
+		release()
+		return nil, ctx.Err()
+	case g.held <- struct{}{}:
+	}
+	unlock := func() {
+		<-g.held
+		release()
+	}
+	if err := ctx.Err(); err != nil {
+		unlock()
+		return nil, err
+	}
+	return unlock, nil
 }
 
 // GuardCount reports the number of live keyed guards. It exists for

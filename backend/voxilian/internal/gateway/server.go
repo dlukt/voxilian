@@ -584,7 +584,10 @@ func (s *Server) handleHello(
 // Never wait for the welcome write under the account guard.
 func (s *Server) publishLogin(ctx context.Context, sid session.ID, accountID int64, id auth.Identity) error {
 	if checks, ok := s.accounts.(LoginSanctions); ok {
-		unlock := s.Registry.LockAccount(accountID)
+		unlock, err := s.Registry.LockAccountContext(ctx, accountID)
+		if err != nil {
+			return err
+		}
 		defer unlock()
 		banned, err := checks.Banned(ctx, accountID, s.now())
 		if err != nil {

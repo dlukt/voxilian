@@ -270,7 +270,10 @@ func (h *CharacterHandler) delete(
 	if err != nil {
 		return err
 	}
-	unlock := h.Registry.LockAccount(snap.AccountID)
+	unlock, err := h.Registry.LockAccountContext(ctx, snap.AccountID)
+	if err != nil {
+		return err
+	}
 	res, derr := h.planDelete(ctx, snap.AccountID, req.Slot)
 	unlock()
 	if derr != nil {
@@ -350,7 +353,10 @@ func (h *CharacterHandler) leave(
 	if err != nil {
 		return err
 	}
-	unlock := h.Registry.LockAccount(snap.AccountID)
+	unlock, err := h.Registry.LockAccountContext(ctx, snap.AccountID)
+	if err != nil {
+		return err
+	}
 	cerr, derr := h.leaveLocked(ctx, sid)
 	unlock()
 	if derr != nil {

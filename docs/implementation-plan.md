@@ -1414,7 +1414,7 @@ Exit: E2E login → WS → world against configured realm using a headless test 
 - [x] **R2h2** Compose the authenticated game edge, admin and all gameplay
   handlers. Exercise the real chain and the streamed, durable lifecycle
   with no fake gateway, presence or player paths (§6–§11).
-- [ ] **R2i1** Make lifecycle guard acquisition context-aware across
+- [x] **R2i1** Make lifecycle guard acquisition context-aware across
   account operations. Test cancellation, serialization and reclamation.
 - [ ] **R2i2** Retire all remaining sessions under the deadline. Include
   failed disconnects, serialize account cleanup, and retry only retained

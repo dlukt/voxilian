@@ -59,11 +59,11 @@ func (o *Operations) Execute(ctx context.Context, actor Actor, c Command) Result
 	if err != nil {
 		return r
 	}
-	unlock := o.Registry.LockAccount(r.TargetAccount)
-	defer unlock()
-	if ctx.Err() != nil {
+	unlock, err := o.Registry.LockAccountContext(ctx, r.TargetAccount)
+	if err != nil {
 		return r
 	}
+	defer unlock()
 	switch c.Action {
 	case CreateCharacter:
 		r.TargetCharacter, err = o.Characters.Create(ctx, r.TargetAccount, character.CreateRequest{

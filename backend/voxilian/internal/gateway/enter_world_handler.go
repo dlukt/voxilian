@@ -251,7 +251,10 @@ func (h *EnterWorldHandler) enter(
 	if !ok {
 		return fmt.Errorf("gateway: enter for vanished session %d", uint64(sid))
 	}
-	unlock := h.Registry.LockAccount(snap.AccountID)
+	unlock, err := h.Registry.LockAccountContext(ctx, snap.AccountID)
+	if err != nil {
+		return err
+	}
 	// Re-read under guard: never trust the pre-lock snapshot for
 	// state, binding, or account identity.
 	cur, ok := h.Registry.Get(sid)
