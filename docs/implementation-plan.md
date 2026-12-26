@@ -1,6 +1,6 @@
-# Voxilian Backend — Implementation Plan (v1.83)
+# Voxilian Backend — Implementation Plan (v1.84)
 
-> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.32).
+> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.33).
 > This file is the WHAT-ORDER + WHO-DOES-IT tracker.
 > If implementation discovers the spec is wrong, change the SPEC first
 > (separate commit), then implement — never silently diverge.
@@ -981,8 +981,15 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
 - [x] **M9-T14c7v** Implement Nodeburst with once-per-day state,
   node removal and vital gains in a correlated release transaction.
   Seance, Final Rites and Dispel Illusion belong to T14d.
-- [ ] **M9-T14c8** Resolve the remaining walls, hazards, Ring
-  of Flames and Sweep. Audit removal, interruption and double hits.
+- [ ] **M9-T14c8i** Give wall elements visible identities, atomic
+  replacement and complete cleanup. Resolve Ring of Flames around its
+  release target, observing immunity and per-cycle suppression (§9.7.23).
+- [ ] **M9-T14c8ii** Place passive Fog, Poison Fog and movement-only
+  Spider Web. Cover expiry, overlapping tiles, resistance and immunity.
+- [ ] **M9-T14c8iii** Place destructible Bramble Walls, with slash
+  mitigation, capped HP and no AI, loot or advancement.
+- [ ] **M9-T14c8iv** Resolve Sweep across multiple ground claims with
+  one transfer. Test the PG ledger, rollback and competition for loot.
 - [ ] **M9-T14d** Movement, awareness, illusion, summons and corpse
   interactions with live target, volume and ownership checks.
 - [ ] **M9-T14e** Item creation and modification via the critical

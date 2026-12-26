@@ -1,4 +1,4 @@
-# Voxilian Backend SPEC (v0.4.32)
+# Voxilian Backend SPEC (v0.4.33)
 
 > Living backend contract. See [the implementation plan](implementation-plan.md)
 > for verified work, dependencies and release gates. Requirements describe
@@ -13431,7 +13431,7 @@ never resubmit the same kill as a fresh operation.
 
 #### 9.7.4 Spatial spell choices
 
-Blink, touch, walls and earthquake use the caster as the initial
+Blink, touch, line walls and earthquake use the caster as the initial
 target. Blink always succeeds on the payment roll. Choose a walkable
 point within 8 m in the same gameplay volume, including across a cell
 edge. Bound candidate tests to 16. Leave the player in place on failure.
@@ -13454,7 +13454,8 @@ formation per caster is active. Only due elements reroll intervals.
 #### 9.7.5 Ground visibility and handles
 
 Entity kinds on 203 and 204 are player 1, hostile 2, NPC 3, ground
-item 4, player corpse 5, monster corpse 6 and mana node 7. A node
+item 4, player corpse 5, monster corpse 6, mana node 7 and wall
+element 8. Wall elements use the spell namespace (§9.7.23). A node
 uses the node ID namespace (§9.7.22). Player and player corpse
 use prototype zero. NPCs, hostiles and monster corpses use the mob
 namespace. A ground item uses the item
@@ -14236,6 +14237,64 @@ ticks. These values carry no authority and are never saved.
   Failed, interrupted and repeated completions cannot consume
   two nodes. Preserve unknown advancement fields.
 
+#### 9.7.23 Additional wall formations and Sweep (M9-T14c8)
+
+The existing fire, lightning and illusion lines retain §9.7.4.
+Publish each placed point (including fillers) as a transient kind 8
+object with its own non-reusable handle and the spell ID. Use the same
+AOI lifecycle as ground drops. Reject solid, out-of-world, obscured
+and NoMagic positions, and NoCombat for harmful elements. Prepare
+the complete formation before replacing an older one. An obstructed
+cast with no valid points leaves the old formation alone. Retire
+each point exactly once on expiry, destruction, replacement, caster
+death or departure. Only brambles accept attacks. Ordinary Fog is
+visual cover, with no blindness or change to server collision.
+
+Use the supplied wall scripts and a 1 m voxel footprint for the
+following new formations. Orient lines to the caster and square
+formations to the world axes. Center a 3×3 square two metres forward
+for Fog, Poison Fog and Spider Web. For Ring of Flames require a
+hostile combatant in range and clear sight at release, then place the
+eight adjacent points around its current position. Leave the center
+empty. Test at most one new point per target per formation at once
+using half-open squares [−0.5, 0.5) on both horizontal axes, vertical
+difference ≤1 m. Apply §9.7.4 safety and sight from each point.
+Each active point has its own affected set and §9.3b.12 cycle. Round
+lifetimes to ticks after applying the following inclusive rolls, where
+p is spell power.
+
+- Ring uses active fire with maximum damage clamp(p/5,1,20) and
+  normal fire lifetime. Keep the §9.3b.12 fire line cap unchanged.
+- Fog lifetime is clamp(750 × random(b−15,b+15),22500,150000) ms
+  with b = clamp(p+20,15,95). Fog has no active cycle.
+- Web and poison use b = clamp(4p/3+20,20,130). Roll b±20 seconds,
+  clamped to 20..150 for webs and 30..200 for poison. Poison players
+  for 180 s at loss rate 5000 on d100 < min(90,50+p/2), subject to
+  resist poison. A live poison can refresh on a further 1-in-30 roll.
+  Keep a single pulse schedule.
+- Spider Web affects actual horizontal movement only. Hold for an
+  inclusive random h−2..h seconds with h = min(5,3+p/33). Multiply
+  whole seconds by 3/2 for monsters, truncating. Honor the supplied
+  Web exclusion list as a creature trait. Bind movement only. Discard
+  held direction and stop motion without interrupting combat or
+  extending an active web.
+- Bramble Wall is a five-point line one metre forward. Set HP to
+  clamp(p/2,10,50). Use the usual ±20 s jitter and 30..200 s clamp
+  with base clamp(3p+45,45,270). Deal 0..min(5,p/15) slash damage.
+  Zero is a miss. Brambles are stationary and grant no rewards.
+
+Sweep takes no manual target. Resolve at the caster's feet within
+the catalog reach of 3 m and clear sight. Choose up to clamp(p/6,2,15)
+eligible ground roots without replacement using the injected RNG
+over stable handle order. Apply normal ownership, protection, bag
+and capacity checks to every root. Exclude corpses, claimed objects
+and all statics. An empty release collects nothing. Use one operation
+to reserve every selected root and commit all moves, ledger entries
+and revisions together. Keep the paid cast distinct from item movement.
+Emit success and practice only on proven completion. Abort releases
+all claims, and uncertainty fences the affected player and hides
+unverified roots until recovery.
+
 ### 9.8 Inventory and economy (M5–M8)
 
 * Every externally referenced object has a typed handle. Sim checks
@@ -14647,6 +14706,7 @@ Use the player's own handle as the source for private 209 replies.
 
 ## 14. Version history
 
+- v0.4.33 — specify visible spell walls, overlapping hazards and atomic sweep pickups.
 - v0.4.32 — cross-reference mana nodes in the wire and world handle tables.
 - v0.4.31 — specify area control, mana node melding and nodeburst release.
 - v0.4.30 — keep light and visual effect ids separate from the ability group.
