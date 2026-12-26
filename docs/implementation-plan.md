@@ -1411,7 +1411,7 @@ Exit: E2E login → WS → world against configured realm using a headless test 
 - [x] **R2h1** Preserve a stationary 205 suppressed by the tick stride.
   Verify final input acknowledgement, owner and observer anchors,
   retirement, replacement and tick wrap without exceeding the cap.
-- [ ] **R2h2** Compose the authenticated game edge, admin and all gameplay
+- [x] **R2h2** Compose the authenticated game edge, admin and all gameplay
   handlers. Exercise the real chain and the streamed, durable lifecycle
   with no fake gateway, presence or player paths (§6–§11).
 - [ ] **R2i** Supervise WS upgrades, active intents and disconnect work.
