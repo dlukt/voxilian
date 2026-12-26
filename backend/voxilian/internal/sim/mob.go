@@ -38,6 +38,7 @@ const (
 	MobRock
 	MobLich
 	MobLupoggKing
+	MobUnsilenceable
 )
 
 // Exposure describes a possible condition following a landed contact.

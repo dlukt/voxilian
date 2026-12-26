@@ -4,6 +4,9 @@ import "github.com/dlukt/voxilian/internal/world"
 
 func (e *Engine) hostileFieldAllowed(p *entity) bool {
 	flags := e.collision.VolumeFlagsAt(p.position)
+	if p.mob != nil {
+		return flags&(world.NoCombat|world.NoMobCombat) == 0
+	}
 	return flags&(world.NoPK|world.NoCombat) == 0 && (flags&(world.KillZone|world.Arena) != 0 || PKEligible(p.vitals.BaseMaxHP, p.durable.Flags))
 }
 
@@ -25,7 +28,14 @@ func (e *Engine) magicBlocked(p *entity, power int) bool {
 	if len(e.areas.cells[p.cell]) == 0 || !e.hostileFieldAllowed(p) {
 		return false
 	}
-	return e.roomAt(p, "silence") != nil || e.songPower(p, "spellbane", 0) > power
+	bane := e.songPower(p, "spellbane", 0)
+	if bane > power {
+		return true
+	}
+	if p.mob != nil && p.mob.slot.profile.Flags&MobUnsilenceable != 0 {
+		return false
+	}
+	return bane != 0 && p.mob != nil || e.roomAt(p, "silence") != nil
 }
 
 func (e *Engine) castSilence(a *entity, c *pendingCast) error {

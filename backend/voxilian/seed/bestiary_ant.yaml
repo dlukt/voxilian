@@ -251,13 +251,13 @@ mobs:
 
   - id: 1011
     key: dark_angel
-    version: 1
+    version: 2
     role: hostile
     level: 200
     difficulty: 9
     karma: -100
     attack: magic+fire
-    flags: [aggressive, switch, regroup, optimal_range, fast]
+    flags: [aggressive, switch, regroup, optimal_range, fast, unsilenceable]
     mana: 20
     spells: {38: 10, 43: 10, 46: 20, 47: 10, 53: 10, 102: 20}
     resists: {cold: 50, fire: 50, shock: 50, nerudite: 75, magic: -5}

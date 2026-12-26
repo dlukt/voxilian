@@ -942,7 +942,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
 - [x] **M9-T14c4i** Check Silence and Spellbane before payment
   and at release. Cover protected boundaries, song competition,
   interrupted casts, attack exceptions and maintenance.
-- [ ] **M9-T14c4ii** Check monster casting and counters under
+- [x] **M9-T14c4ii** Check monster casting and counters under
   Silence and Spellbane. Seed innate immunity for two species.
 - [ ] **M9-T14c4iii** Implement Antimagic Aura with equipment
   and song order, expiry and creature chance adjustments.

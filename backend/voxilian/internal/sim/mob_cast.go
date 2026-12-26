@@ -45,7 +45,7 @@ func (e *Engine) stepMob(p *entity, tick uint32) {
 }
 
 func (e *Engine) mobSpellAllowed(a, b *entity, s SpellProfile) bool {
-	if !e.canPursue(a, b) || b.change != nil || s.Range < 0 || s.Range > 96 ||
+	if !e.canPursue(a, b) || e.magicBlocked(a, mobSpellPower) || b.change != nil || s.Range < 0 || s.Range > 96 ||
 		(e.collision.VolumeFlagsAt(a.position)|e.collision.VolumeFlagsAt(b.position))&world.NoMagic != 0 {
 		return false
 	}

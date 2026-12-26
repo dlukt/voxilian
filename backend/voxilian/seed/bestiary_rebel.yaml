@@ -401,13 +401,13 @@ mobs:
 
   - id: 1065
     key: xeochicatl
-    version: 1
+    version: 2
     role: hostile
     level: 150
     difficulty: 8
     karma: 0
     attack: magic
-    flags: [aggressive, switch, regroup, incorporeal]
+    flags: [aggressive, switch, regroup, incorporeal, unsilenceable]
     mana: 20
     spawns: [{x: -451, y: 0, z: 79, radius: 8, count: 1, respawn: 120}]
 

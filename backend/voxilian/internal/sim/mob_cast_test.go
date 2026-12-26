@@ -140,3 +140,50 @@ type castWard struct{}
 
 func (castWard) SolidAt(world.Vec3) bool                    { return false }
 func (castWard) VolumeFlagsAt(world.Vec3) world.VolumeFlags { return world.NoMagic }
+
+func TestMonsterMagicRestrictions(t *testing.T) {
+	for _, s := range []SpellProfile{silenceProfile(), spellbaneProfile()} {
+		t.Run(s.Effect, func(t *testing.T) {
+			var events []CombatEvent
+			e, id := mobCaster(t, &events, &scriptRNG{}, 100, 2000)
+			e.Step()
+			m, _ := e.registry.lookup(1)
+			p, _ := e.registry.lookup(id)
+			p.durable.Items = []PlayerInventoryItemState{reagentStack(1, 3055, 1)}
+			if m.trance == nil {
+				t.Fatal("cast did not start")
+			}
+			c := &pendingCast{spell: s, power: 1}
+			field, err := e.startChannel(p, c)
+			if err != nil {
+				t.Fatal(err)
+			}
+			spell := m.trance.spell
+			if e.mobSpellAllowed(m, p, spell) {
+				t.Fatal("weak field failed to stop silenciable creature")
+			}
+			events = nil
+			steps(t, e, 30)
+			if len(events) != 1 || events[0].Effect != EffectInterrupted || m.trance != nil || m.mob.mana != 7 {
+				t.Fatal(events, m.mob.mana)
+			}
+			m.mob.slot.profile.Flags |= MobUnsilenceable
+			if !e.mobSpellAllowed(m, p, spell) {
+				t.Fatal("immune")
+			}
+			field.power = 76
+			if e.mobSpellAllowed(m, p, spell) != (s.ID == 163) {
+				t.Fatal("strict power rule")
+			}
+			m.mob.slot.profile.Flags &^= MobUnsilenceable
+			m.mob.slot.profile.Flags |= MobLich
+			if e.bossCounter(p, m, 2) || e.tryBossControl(m, p) {
+				t.Fatal("silenced boss")
+			}
+			e.endArea(field)
+			if !e.mobSpellAllowed(m, p, spell) {
+				t.Fatal("expired field")
+			}
+		})
+	}
+}

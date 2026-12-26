@@ -263,3 +263,11 @@ func TestMalformedExposures(t *testing.T) {
 		}
 	}
 }
+
+func TestInnateSilenceResistance(t *testing.T) {
+	for id, m := range bestiaryBatch(t, 1001, 1070) {
+		if (m.Flags&sim.MobUnsilenceable != 0) != (id == 1011 || id == 1065) {
+			t.Fatalf("profile %d", id)
+		}
+	}
+}
