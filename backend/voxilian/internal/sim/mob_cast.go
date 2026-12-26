@@ -49,6 +49,10 @@ func (e *Engine) mobSpellAllowed(a, b *entity, s SpellProfile) bool {
 		(e.collision.VolumeFlagsAt(a.position)|e.collision.VolumeFlagsAt(b.position))&world.NoMagic != 0 {
 		return false
 	}
+	if s.Effect == "discordance" {
+		d2 := distanceSquared(a.position, b.position)
+		return d2 <= float64(s.Range*s.Range) && e.clearSight(a.position, b.position, d2) && e.canDisrupt(a, s)
+	}
 	if s.Effect == "heal" {
 		return !s.Harmful && a.mob.hp < a.mob.maxHP
 	}

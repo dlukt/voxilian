@@ -950,7 +950,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   releases. Verify safety, damage, expiry and no recursion.
 - [x] **M9-T14c5i** Apply Truce, Killing Fields and Forces of Light
   to legal actions and current occupants. Check attack outcomes.
-- [ ] **M9-T14c5ii** Apply Discordance in stable field order.
+- [x] **M9-T14c5ii** Apply Discordance in stable field order.
   Include song resistance, automatic removal and Yeti spell AI.
 - [ ] **M9-T14c5iii** Capture Death Link on lethal damage and
   grant benefits once after committed death. Cover player and mob.

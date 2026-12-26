@@ -39,6 +39,10 @@ func (e *Engine) spellTarget(a, b *entity, s SpellProfile, power int) (TargetRes
 	}
 	var unlawful bool
 	switch s.Effect {
+	case "discordance":
+		if !e.canDisrupt(a, s) {
+			return TargetResolution{}, ErrActionDenied
+		}
 	case "truce":
 		if !e.canTruce(a, s) {
 			return TargetResolution{}, ErrActionDenied
