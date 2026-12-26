@@ -74,6 +74,7 @@ type entity struct {
 	weather        weatherState
 	flashUntil     uint64
 	perception     Perception
+	recheckLight   bool
 	appearance     Appearance
 	followers      []EntityID
 	acceptsGifts   bool

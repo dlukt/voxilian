@@ -235,8 +235,11 @@ func (e *Engine) FinishTransfer(r TransferReceipt, outcome ChangeOutcome) error 
 	for _, op := range t.routes {
 		if ent, err := e.registry.lookup(op.Target); err == nil {
 			e.validateTrade(ent.id)
-			if outcome == ChangeCommitted && e.refresh != nil {
-				e.refresh(ent.view())
+			if outcome == ChangeCommitted {
+				e.refreshPerception(ent)
+				if e.refresh != nil {
+					e.refresh(ent.view())
+				}
 			}
 			if outcome == ChangeCommitted && t.activate != nil {
 				e.startPaidCast(ent, t.activate)

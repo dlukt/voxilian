@@ -52,6 +52,52 @@ func TestWeaponGlowAdmissionAndDeadline(t *testing.T) {
 		t.Fatal("expired glow")
 	}
 }
+func TestGlowOwnerFollowsCommittedEquipment(t *testing.T) {
+	now := int64(100)
+	obs := &seeingObserver{changes: make(map[EntityID][]Perception)}
+	e, p, other := gearFixture(t, EngineDeps{Vitals: obs, DeathRuntime: DeathRuntime{NowSeconds: func() int64 { return now }}}, equipmentSpell("glow", 153))
+	p.durable.Items[0].Slot = "pack"
+	p.durable.Items[0].Enchants = []byte(`{"glow":{"until":500,"power":35}}`)
+	toggle := func(outcome ChangeOutcome) {
+		t.Helper()
+		tr, err := e.BeginItemAction(ItemAction{Kind: EquipItem, Actor: p.id, Item: 1})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err = e.FinishTransfer(TransferReceipt{ID: tr.ID}, outcome); err != nil {
+			t.Fatal(err)
+		}
+	}
+	toggle(ChangeAborted)
+	if len(obs.changes[p.id]) > 0 {
+		t.Fatal("uncommitted light")
+	}
+	toggle(ChangeCommitted)
+	if got := p.view().Status.Perception.LightDelta; got != 35 {
+		t.Fatal("equipped", got)
+	}
+	m := formBeast(7, "rat", 1)
+	if err := e.applyMorph(p, &pendingCast{spell: formProfile("morph", 104), power: 99}, &m); err != nil {
+		t.Fatal(err)
+	}
+	e.Step()
+	e.endCondition(p, "morph", e.CurrentTick())
+	e.Step()
+	toggle(ChangeCommitted)
+	toggle(ChangeCommitted)
+	now = 500
+	e.Step()
+	got := obs.changes[p.id]
+	if len(obs.changes[other]) != 0 || len(got) != 6 {
+		t.Fatal(obs.changes)
+	}
+	for i, want := range []int16{35, 0, 35, 0, 35, 0} {
+		if got[i].LightDelta != want {
+			t.Fatal(obs.changes)
+		}
+	}
+}
+
 func TestGlowOnlyWorkingEnchantableWeapons(t *testing.T) {
 	for _, proto := range []int32{1, 2, 3, 2008, 2010, 2012, 2013} {
 		e, p, _ := gearFixture(t, EngineDeps{AutomaticTransfers: func(Transfer) bool { return false }, Equipment: func(id int32) (Equipment, bool) {

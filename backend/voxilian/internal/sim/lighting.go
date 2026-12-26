@@ -101,9 +101,16 @@ func (e *Engine) perceive(p *entity) Perception {
 }
 func (e *Engine) updatePerception(p *entity) {
 	e.updateAppearance(p)
-	if p.flashUntil <= e.elapsedTicks && p.perception == (Perception{}) && len(e.areas.cells[p.cell]) == 0 && len(p.conditions) == 0 {
+	if !p.recheckLight && p.flashUntil <= e.elapsedTicks && p.perception == (Perception{}) && len(e.areas.cells[p.cell]) == 0 && len(p.conditions) == 0 {
 		return
 	}
+	e.refreshPerception(p)
+}
+
+// An equipment commit can introduce light on an otherwise idle player.
+// A form or death can temporarily hide it until the last condition ends.
+func (e *Engine) refreshPerception(p *entity) {
+	p.recheckLight = p.lifeState != PlayerLifeAlive || p.morph(e.CurrentTick()) != nil
 	next := e.perceive(p)
 	if prev := p.perception; next != prev {
 		p.perception = next

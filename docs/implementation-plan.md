@@ -1155,7 +1155,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   with its real profile, initial payment, valid target and resolution.
 - [x] **M9-T14f3** Exercise the remaining context-dependent learned
   spells and verify the full 143/150 live coverage partition.
-- [ ] **M9-T14f4** Verify representative learned casts from all six
+- [x] **M9-T14f4** Verify representative learned casts from all six
   schools through WebSocket, applied effects and PG18 payments.
 - [ ] **M9-T14f5** Check that every required lesson unlock is
   obtainable through an authoritative path. Document and address
