@@ -215,6 +215,7 @@ type ServerDeps struct {
 // with NewServer; tests instantiate it directly over httptest (no
 // cmd/serve wiring in T2).
 type Server struct {
+	drain       *serverDrain
 	authLimiter *authLimiter
 	Registry    *session.Registry
 	validator   auth.Validator
@@ -236,6 +237,7 @@ type Server struct {
 // case.
 func NewServer(deps ServerDeps) *Server {
 	s := &Server{
+		drain:       newServerDrain(),
 		authLimiter: newAuthLimiter(deps.TrustedProxies),
 		Registry:    deps.Registry,
 		validator:   deps.Validator,
@@ -330,8 +332,14 @@ type connAuth struct {
 // configured an IN_WORLD session gets flush-first world cleanup before
 // registry removal; otherwise removal is direct as before.
 func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	if !s.drain.admit(true) {
+		http.Error(w, "server draining", http.StatusServiceUnavailable)
+		return
+	}
+	defer s.drain.sockets.Done()
 	conn, err := websocket.Accept(w, r, nil)
 	if err != nil {
+		s.drain.work.Done()
 		slog.Warn("gateway: websocket accept failed", "err", err)
 		return
 	}
@@ -352,15 +360,27 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		Policy:   s.outbound,
 		Observer: s.observer,
 	})
+	ctx, cancel := context.WithCancel(r.Context())
+	aborted := make(chan struct{})
+	stopAbort := context.AfterFunc(s.drain.transport, func() {
+		cancel()
+		_ = wsConn.CloseNow()
+		close(aborted)
+	})
 	defer func() {
-		_ = wsConn.Close("closing")
+		if stopAbort() {
+			_ = wsConn.Close("closing")
+		} else {
+			<-aborted
+		}
+		cancel()
+		<-out.q.pumpDone
 	}()
 	// Bounded-memory transport rule (spec v0.3.8 §6): the application
 	// frame ceiling is exactly 64 KiB. Oversized messages are terminated
 	// by the transport with status 1009 and never parsed.
 	conn.SetReadLimit(proto.MaxFrameSize)
 
-	ctx := r.Context()
 	sid := s.Registry.Create(out)
 	now := s.now()
 	ca := &connAuth{allowVerification: s.authLimiter.connection(r, now), operators: newTokenBucket(4, now)}
@@ -378,8 +398,14 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		if stopPing != nil {
 			stopPing()
 		}
-		s.teardownSession(sid)
+		if s.liveness == nil {
+			s.teardownSession(sid)
+		} else if s.drain.admit(false) {
+			defer s.drain.work.Done()
+			s.teardownSession(sid)
+		}
 	}()
+	s.drain.work.Done()
 
 	for {
 		msgType, data, err := conn.Read(ctx)
@@ -394,19 +420,22 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			}
 			return
 		}
-		if msgType != websocket.MessageBinary {
+		if !s.drain.admit(false) {
+			// Do not process a late frame or close an idle socket before the
+			// supervisor has finished retiring the world.
+			<-ctx.Done()
+			return
+		}
+		if msgType == websocket.MessageBinary {
+			err = s.handleBinary(ctx, ca, sid, data)
+		} else {
 			if s.traffic != nil {
 				s.traffic.Frame(false, 0, len(data), 0)
 			}
-			// Text (or any non-binary) application message: protocol
-			// error on the first offense, session continues.
-			if err := s.sendError(ctx, sid,
-				proto.ErrorCodeProtocol, "text websocket messages are not supported"); err != nil {
-				return
-			}
-			continue
+			err = s.sendError(ctx, sid, proto.ErrorCodeProtocol, "text websocket messages are not supported")
 		}
-		if err := s.handleBinary(ctx, ca, sid, data); err != nil {
+		s.drain.work.Done()
+		if err != nil {
 			return
 		}
 	}
@@ -766,6 +795,10 @@ func (s *Server) terminateAuthDeadline(sid session.ID) {
 // superseded generation, changed TokenExp, vanished session, or an
 // early fire — return without effect.
 func (s *Server) onDeadline(ca *connAuth, sid session.ID, gen uint64, dl time.Time) {
+	if !s.drain.admit(false) {
+		return
+	}
+	defer s.drain.work.Done()
 	ca.mu.Lock()
 	stale := ca.done || gen != ca.gen || !dl.Equal(ca.deadline)
 	ca.mu.Unlock()

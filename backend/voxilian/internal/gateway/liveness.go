@@ -173,18 +173,11 @@ func ProdTickerFactory(period time.Duration) Ticker {
 	return &prodTicker{t: time.NewTicker(period)}
 }
 
-// pingLoop is one registered per-connection heartbeat ping loop
-// (spec §7.4.7, v0.3.24). shutdown is idempotent: the stop channel
-// closes exactly once no matter how the connection-local stop and
-// the global Close race; done closes when the goroutine exits.
+// A loop owns both its ticker and any outstanding wait for a Pong.
+// Concurrent local and server shutdown are safe on a CancelFunc.
 type pingLoop struct {
-	stop     chan struct{}
+	shutdown context.CancelFunc
 	done     chan struct{}
-	stopOnce sync.Once
-}
-
-func (p *pingLoop) shutdown() {
-	p.stopOnce.Do(func() { close(p.stop) })
 }
 
 // TransportLiveness composes PresenceRegistry, SessionReaper, NowFunc,
@@ -268,6 +261,7 @@ func (l *TransportLiveness) Close() {
 	l.mu.Lock()
 	if l.closed {
 		l.mu.Unlock()
+		l.wg.Wait()
 		return
 	}
 	l.closed = true
@@ -314,6 +308,12 @@ func (l *TransportLiveness) sweepLoop(stop <-chan struct{}) {
 func (l *TransportLiveness) Sweep() []session.ID {
 	var orphans []session.ID
 	for _, sid := range l.presence.StaleSessions(l.now()) {
+		l.mu.Lock()
+		stopped := l.closed
+		l.mu.Unlock()
+		if stopped {
+			break
+		}
 		snap, ok := l.registry.Get(sid)
 		if !ok {
 			orphans = append(orphans, sid)
@@ -360,7 +360,8 @@ func (l *TransportLiveness) StartPinger(sid session.ID, p Pinger) (stop func()) 
 		old.shutdown()
 		delete(l.pingers, sid)
 	}
-	loop := &pingLoop{stop: make(chan struct{}), done: make(chan struct{})}
+	ctx, stopLoop := context.WithCancel(context.Background())
+	loop := &pingLoop{shutdown: stopLoop, done: make(chan struct{})}
 	l.pingers[sid] = loop
 	ticker := l.newTicker(HeartbeatPingInterval)
 	l.wg.Add(1)
@@ -377,10 +378,10 @@ func (l *TransportLiveness) StartPinger(sid session.ID, p Pinger) (stop func()) 
 		}()
 		for {
 			select {
-			case <-loop.stop:
+			case <-ctx.Done():
 				return
 			case <-ticker.Fire():
-				l.pingOnce(sid, p)
+				l.pingOnce(ctx, sid, p)
 			}
 		}
 	}()
@@ -391,14 +392,21 @@ func (l *TransportLiveness) StartPinger(sid session.ID, p Pinger) (stop func()) 
 	})
 }
 
-func (l *TransportLiveness) pingOnce(sid session.ID, p Pinger) {
+func (l *TransportLiveness) pingOnce(parent context.Context, sid session.ID, p Pinger) {
+	if parent.Err() != nil {
+		return
+	}
 	if _, err := l.presence.Snapshot(sid); err != nil {
 		// No active Presence: skip the ping entirely.
 		return
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), HeartbeatPingTimeout)
+	ctx, cancel := context.WithTimeout(parent, HeartbeatPingTimeout)
 	defer cancel()
-	if err := p.Ping(ctx); err != nil {
+	err := p.Ping(ctx)
+	if parent.Err() != nil {
+		return
+	}
+	if err != nil {
 		// No heartbeat touch; the reaper owns authoritative world
 		// cleanup after the read loop unblocks.
 		if snap, ok := l.registry.Get(sid); ok && snap.Conn != nil {

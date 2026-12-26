@@ -1419,7 +1419,7 @@ Exit: E2E login → WS → world against configured realm using a headless test 
 - [x] **R2i2** Retire all remaining sessions under the deadline. Include
   failed disconnects, serialize account cleanup, and retry only retained
   sessions with bounded concurrency, leaving failures observable.
-- [ ] **R2i3** Seal WebSocket upgrades and intents, join admitted work
+- [x] **R2i3** Seal WebSocket upgrades and intents, join admitted work
   and liveness, and separately close and join upgraded connections.
   Verify paused requests, late disconnects and timeouts (§7.4, §10).
 - [ ] **R2i4** Test the shutdown barriers over real streamed entry,
