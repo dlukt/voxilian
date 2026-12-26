@@ -36,6 +36,7 @@ type bonuses struct {
 	Damage int `json:"damage"`
 }
 type loadout struct {
+	weaponItem                                 PlayerInventoryItemState
 	ringID                                     int64
 	armed, shield                              bool
 	weapon                                     Equipment
@@ -71,6 +72,7 @@ func (e *Engine) loadout(p *entity) (loadout, error) {
 		}
 		switch gear.Kind {
 		case EquipWeapon:
+			result.weaponItem = item
 			if result.armed {
 				return loadout{}, ErrActionDenied
 			}

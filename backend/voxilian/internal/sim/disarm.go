@@ -1,5 +1,7 @@
 package sim
 
+import "github.com/dlukt/voxilian/internal/world"
+
 const (
 	disarmSkill    = 406
 	holdSpell      = 47
@@ -40,7 +42,7 @@ func (p *entity) heldAt(tick uint32) bool {
 
 func (e *Engine) disarm(a, b *entity) {
 	skill := a.skill(disarmSkill)
-	if skill == 0 || b.mob == nil {
+	if skill == 0 {
 		return
 	}
 	gear, err := e.loadout(a)
@@ -54,6 +56,10 @@ func (e *Engine) disarm(a, b *entity) {
 	if _, err = e.PlayerApplyExertion(a.id, disarmExertion, false); err != nil {
 		return
 	}
+	if b.mob == nil {
+		e.disarmPlayer(a, b, skill, mod)
+		return
+	}
 	if b.heldAt(e.CurrentTick()) {
 		return
 	}
@@ -64,4 +70,32 @@ func (e *Engine) disarm(a, b *entity) {
 		e.combatEffect(EffectCastResolved, a.id, target, holdSpell, 0)
 		return nil
 	})
+}
+
+func (e *Engine) disarmPlayer(a, b *entity, skill, modifier int) {
+	if e.automaticTransfers == nil {
+		return
+	}
+	gear, err := e.loadout(b)
+	if err != nil || !gear.armed {
+		return
+	}
+	kind := EquipItem
+	if disarmRoll(e.rng, skill, 0, modifier) && e.collision.VolumeFlagsAt(b.position)&world.Arena == 0 {
+		keep := e.deathRuntime.KeepItem
+		if keep == nil || !keep(gear.weaponItem.ProtoID) {
+			kind = DropItem
+		}
+	}
+	// The transfer takes its own victim route and claim. It never needs
+	// to replay the attack or retain a pointer into either loadout.
+	tr, err := e.BeginItemAction(ItemAction{Kind: kind, Actor: b.id, Item: gear.weaponItem.ID})
+	if err != nil {
+		return
+	}
+	if !e.automaticTransfers(tr) {
+		_ = e.FinishTransfer(TransferReceipt{ID: tr.ID}, ChangeAborted)
+		return
+	}
+	_, _ = e.PlayerApplyExertion(a.id, 4*disarmExertion, false)
 }
