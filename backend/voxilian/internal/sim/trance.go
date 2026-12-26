@@ -106,6 +106,8 @@ func (e *Engine) resolvePaidSpell(a, b *entity, c *pendingCast) error {
 		return e.enchant(a, b, c, spec.ms, spec.amount)
 	}
 	switch s.Effect {
+	case "hold":
+		return e.castHold(a, b, c)
 	case "purge", "purify":
 		return e.dispel(a, b, c)
 	case "cure_poison", "cure_disease":

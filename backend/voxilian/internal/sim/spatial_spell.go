@@ -19,8 +19,19 @@ func (s SpellProfile) selfCast() bool {
 	return false
 }
 
+func (s SpellProfile) targetsMob() bool {
+	if !s.Harmful || s.Target == "player" {
+		return false
+	}
+	switch s.Effect {
+	case "attack", "drain", "illusion", "enfeeble", "hold":
+		return true
+	}
+	return false
+}
+
 func (e *Engine) spellTarget(a, b *entity, s SpellProfile, power int) (TargetResolution, error) {
-	if b.mob != nil && (s.Effect != "attack" && s.Effect != "drain" && s.Effect != "illusion" && s.Effect != "enfeeble" || !s.Harmful) {
+	if b.mob != nil && !s.targetsMob() {
 		return TargetResolution{}, ErrActionDenied
 	}
 	if key, _, _ := spellAilment(s.Effect, power); key != "" {
@@ -34,6 +45,10 @@ func (e *Engine) spellTarget(a, b *entity, s SpellProfile, power int) (TargetRes
 		}
 	}
 	switch s.Effect {
+	case "hold":
+		if !s.Harmful || !b.canHold(e.CurrentTick()) {
+			return TargetResolution{}, ErrActionDenied
+		}
 	case "purify", "purge":
 		negative := s.Effect == "purify"
 		if negative != (a == b) || negative == s.Harmful || len(b.dispellable(negative, e.CurrentTick())) == 0 {

@@ -39,3 +39,57 @@ func (e *Engine) applyHold(p *entity, source EntityID, ticks uint32, replace boo
 	e.combatEffect(EffectCastResolved, source, p, holdSpell, 0)
 	return true
 }
+
+func (p *entity) revenant() bool {
+	return p.mob != nil && p.mob.slot.profile.Flags&MobRevenant != 0
+}
+
+func (p *entity) canHold(now uint32) bool { return !p.revenant() && !p.heldAt(now) }
+
+// counterDuration operates in the spell's own time unit. Blind and
+// Dazzle round whole seconds, while Free Action shortens milliseconds.
+func (e *Engine) counterDuration(ward *timedSpell, value, chance, divisor int) (int, error) {
+	if ward == nil {
+		return value, nil
+	}
+	r, err := rollBounded(e.rng, 0, 100)
+	if err != nil || r <= ward.amount*chance/100 {
+		return 0, err
+	}
+	return value - value*ward.amount/divisor, nil
+}
+
+func (e *Engine) castHold(a, b *entity, c *pendingCast) error {
+	ms := c.spell.Duration * 1000
+	if ms == 0 {
+		limit := 2000 + 40*c.power
+		var err error
+		ms, err = rollBounded(e.rng, limit/2, limit)
+		if err != nil {
+			return err
+		}
+	}
+	return e.tryHold(a, b, ms, 0)
+}
+
+func (e *Engine) tryHold(a, b *entity, ms, floor int) error {
+	return e.routeEffect(a, b, func(target *entity) error {
+		now := e.CurrentTick()
+		if !target.canHold(now) {
+			return ErrActionDenied
+		}
+		duration, err := e.counterDuration(target.condition("free_action", now), ms, 15, 150)
+		if err != nil {
+			return err
+		}
+		if duration == 0 {
+			e.combatEffect(EffectCastResolved, a.id, target, holdSpell, 0)
+			return nil
+		}
+		ticks, err := CastTicks(max(floor, duration), e.tickHz)
+		if err != nil || ticks >= 1<<31 || !e.applyHold(target, a.id, uint32(ticks), false) {
+			return ErrInvalidCastTiming
+		}
+		return nil
+	})
+}

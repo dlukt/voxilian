@@ -901,7 +901,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   shared ailment, recovery and creature attack rules.
 - [x] **M9-T14b5i** Introduce the explicit Revenant trait and
   Free Action and Eagle Eyes wards including ranged bonuses.
-- [ ] **M9-T14b5ii** Apply directed Hold, including Free Action,
+- [x] **M9-T14b5ii** Apply directed Hold, including Free Action,
   target exclusions and enemy spell selection.
 - [ ] **M9-T14b5iii** Enforce Blind and Dazzle against player
   attacks, magic and creature AI. Test Eagle Eyes.
