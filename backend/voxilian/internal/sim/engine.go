@@ -44,6 +44,7 @@ type EngineConfig struct {
 // Movement, Anomaly, Vitals, and Death MAY be nil, which selects an
 // internal no-op (output observers must never stall the sim owner).
 type EngineDeps struct {
+	Equipment EquipmentResolver
 	Clock     Clock
 	RNG       RNG
 	Collision CollisionWorld
@@ -81,6 +82,7 @@ type EngineDeps struct {
 // background ticker. The owner explicitly drives simulation with Run
 // (production) or Step (tests); both execute the SAME step core.
 type Engine struct {
+	equipment EquipmentResolver
 	tickHz    int
 	tickDur   time.Duration
 	dt        float64
@@ -124,6 +126,7 @@ func NewEngine(cfg EngineConfig, deps EngineDeps) (*Engine, error) {
 		return nil, fmt.Errorf("%w: nil run gate", ErrInvalidConfig)
 	}
 	return &Engine{
+		equipment: deps.Equipment,
 		tickHz:    cfg.TickHz,
 		tickDur:   time.Second / time.Duration(cfg.TickHz),
 		dt:        1.0 / float64(cfg.TickHz),

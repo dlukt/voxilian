@@ -1,0 +1,157 @@
+package sim
+
+import (
+	"cmp"
+	"encoding/json"
+	"slices"
+)
+
+type EquipmentKind uint8
+
+const (
+	EquipWeapon EquipmentKind = iota + 1
+	EquipArmor
+	EquipShield
+)
+
+// Equipment is resolved from the immutable, verified prototype registry.
+// Instance bonuses are read from the owner's actual equipped item.
+type Equipment struct {
+	Kind                         EquipmentKind
+	Slot                         string
+	Family                       WeaponFamily
+	Quality                      WeaponQuality
+	Proficiency                  uint16
+	Ranged                       bool
+	Range                        int
+	Defense, Reduction, SpellMod int
+	AlwaysReduce                 bool
+	Resists                      []ResistanceEntry
+}
+type EquipmentResolver func(protoID int32) (Equipment, bool)
+
+type bonuses struct {
+	Hit    int `json:"hit"`
+	Damage int `json:"damage"`
+}
+type loadout struct {
+	armed, shield                              bool
+	weapon                                     Equipment
+	hitMod, damageBonus, shieldBonus, spellMod int
+	defense                                    []DefenseModifier
+	resists                                    []ResistanceEntry
+}
+
+func (e *Engine) loadout(p *entity) (loadout, error) {
+	var result loadout
+	var worn []PlayerInventoryItemState
+	for _, item := range p.durable.Items {
+		if item.Slot != "" && item.Slot != "pack" {
+			worn = append(worn, item)
+		}
+	}
+	slices.SortFunc(worn, func(a, b PlayerInventoryItemState) int { return cmp.Compare(a.ID, b.ID) })
+	seen := make(map[string]bool, len(worn))
+	var shield DefenseModifier
+	for _, item := range worn {
+		if e.equipment == nil || seen[item.Slot] || item.Qty != 1 {
+			return loadout{}, ErrActionDenied
+		}
+		gear, ok := e.equipment(item.ProtoID)
+		if !ok || gear.Slot != item.Slot || gear.Reduction < 0 {
+			return loadout{}, ErrActionDenied
+		}
+		seen[item.Slot] = true
+		switch gear.Kind {
+		case EquipWeapon:
+			if result.armed {
+				return loadout{}, ErrActionDenied
+			}
+			var enchant bonuses
+			if err := json.Unmarshal(item.Enchants, &enchant); err != nil {
+				return loadout{}, ErrActionDenied
+			}
+			hit, err := WeaponHitModifier(gear.Family, gear.Quality, enchant.Hit)
+			if err != nil {
+				return loadout{}, err
+			}
+			family, _ := WeaponFamilyStatsOf(gear.Family)
+			quality, _ := WeaponQualityModsOf(gear.Quality)
+			if gear.Range == 0 {
+				gear.Range = family.Range + quality.RangeMod
+			}
+			if gear.Range < 1 || gear.Range > 96 {
+				return loadout{}, ErrActionDenied
+			}
+			result.armed = true
+			result.weapon = gear
+			result.hitMod = hit
+			result.damageBonus = enchant.Damage
+			result.spellMod += family.SpellMod + quality.SpellMod
+		case EquipArmor:
+			result.defense = append(result.defense, DefenseModifier{DefensePower: gear.Defense, DamageReduce: gear.Reduction})
+		case EquipShield:
+			if result.shield {
+				return loadout{}, ErrActionDenied
+			}
+			result.shield = true
+			result.shieldBonus = gear.Defense
+			shield = DefenseModifier{DamageReduce: gear.Reduction, RequiresBlock: !gear.AlwaysReduce}
+		default:
+			return loadout{}, ErrActionDenied
+		}
+		result.resists = append(result.resists, gear.Resists...)
+		result.spellMod += gear.SpellMod
+	}
+	if result.shield {
+		result.defense = append(result.defense, shield)
+	}
+	return result, nil
+}
+
+func (l loadout) defenseRating(p *entity, canParry bool) (int, error) {
+	cap := DefenseCapability{HasWeapon: l.armed, ParryCostOK: true, AttackCanParry: canParry, HasShield: l.shield, BlockCostOK: true, AttackCanBlock: true, DodgeCostOK: true, AttackCanDodge: true}
+	parry, err := ResolveParryComponent(p.skill(402), cap)
+	if err != nil {
+		return 0, err
+	}
+	block, err := ResolveBlockComponent(p.skill(404), l.shieldBonus, cap)
+	if err != nil {
+		return 0, err
+	}
+	dodge, err := ResolveDodgeComponent(p.skill(401), cap)
+	if err != nil {
+		return 0, err
+	}
+	mods, err := ResolveDefensePowerModifier(l.defense)
+	if err != nil {
+		return 0, err
+	}
+	return PlayerDefense(PlayerDefenseInput{Parry: parry, Block: block, Dodge: dodge, Agility: p.combat.Agility, BaseMaxHP: p.vitals.BaseMaxHP, ExtraMods: mods})
+}
+
+func (p *entity) victim() VictimSnapshot {
+	return VictimSnapshot{HP: p.vitals.HP, BaseMaxHP: p.vitals.BaseMaxHP, Outlaw: p.durable.Flags&FlagOutlaw != 0, Murderer: p.durable.Flags&FlagMurderer != 0}
+}
+
+func (l loadout) mitigate(rng RNG, p *entity, damage int, sig DamageSignature) (int, BlockOutcome, error) {
+	var block BlockOutcome
+	if sig.Weapon != 0 && l.shield {
+		roll, err := RollBlock(rng, p.skill(404), p.combat.Agility, l.shieldBonus)
+		if err != nil {
+			return 0, block, err
+		}
+		block = roll
+	}
+	class := ClassifyDamageClass(sig.Weapon, sig.Spell)
+	after, err := ApplyDefenseModifiers(rng, damage, class, l.defense, block.Succeeded)
+	if err != nil {
+		return 0, block, err
+	}
+	resisted, err := ApplyResistance(after.FinalDamage, ResolveResistance(l.resists, sig))
+	if err != nil {
+		return 0, block, err
+	}
+	final, err := ApplyPlayerDamageCaps(resisted, p.victim(), false)
+	return final, block, err
+}

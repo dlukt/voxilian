@@ -70,10 +70,12 @@ type EntitySnapshot struct {
 // owning tasks. Only the single sim writer mutates it: no per-entity
 // lock.
 type entity struct {
-	id       EntityID
-	position world.Vec3
-	cell     world.CellCoord
-	history  *positionHistory
+	hasSwung  bool
+	lastSwing uint32
+	id        EntityID
+	position  world.Vec3
+	cell      world.CellCoord
+	history   *positionHistory
 
 	// generation is the ownership epoch generation (spec §5.4.1):
 	// reserved 0 is never stored on a live entity.

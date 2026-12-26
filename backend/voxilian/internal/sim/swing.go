@@ -1,0 +1,116 @@
+package sim
+
+import "errors"
+
+var ErrCombatCooldown = errors.New("sim: combat cooldown")
+
+type SwingResult struct {
+	Stroke, Proficiency uint16
+	Offense, Defense    int
+	Hit                 HitResolution
+	Block               BlockOutcome
+	Raw, Damage         int
+	Unlawful            bool
+}
+
+type stroke struct {
+	ability, proficiency      uint16
+	factor, attr, reach, cost int
+	tag                       ResistanceTag
+}
+
+func (l loadout) stroke(attacker *entity) stroke {
+	if !l.armed {
+		return stroke{430, 450, 100, attacker.combat.Might, 2, 5000, ResistWeaponUnarmed | ResistWeaponPunch}
+	}
+	w := l.weapon
+	if w.Ranged {
+		return stroke{425, w.Proficiency, 90, attacker.combat.Aim, w.Range, StandardSwingExertionCost, ResistWeaponPierce | ResistWeaponNonMagic}
+	}
+	tag := [...]ResistanceTag{ResistWeaponBludgeon, ResistWeaponThrust, ResistWeaponSlash}[w.Family] | ResistWeaponNonMagic
+	if w.Quality == WeaponQualityNerudite {
+		tag |= ResistWeaponNerudite
+	}
+	return stroke{421, w.Proficiency, 80, attacker.combat.Might, w.Range, StandardSwingExertionCost, tag}
+}
+
+func (e *Engine) rollWeapon(l loadout, a *entity, s stroke) (int, error) {
+	var base int
+	var err error
+	if l.armed {
+		base, err = RollWeaponBase(e.rng, l.weapon.Family, l.weapon.Quality)
+	} else {
+		base, err = rollBounded(e.rng, 1, 4)
+	}
+	if err != nil {
+		return 0, err
+	}
+	return RawWeaponDamage(RawDamageInput{WeaponBaseDamage: base, DamageBonus: l.damageBonus, DamageFactor: s.factor, Proficiency: a.skill(s.proficiency), MaxProfDamage: 5, Attr: s.attr})
+}
+
+// prepareSwing performs the attempt and pays its cost. Damage is
+// consumed immediately by the caller in the same owner turn.
+func (e *Engine) prepareSwing(source, target EntityID) (SwingResult, error) {
+	var result SwingResult
+	a, err := e.combatPlayer(source)
+	if err != nil {
+		return result, err
+	}
+	now := e.CurrentTick()
+	ready, err := SwingReady(a.hasSwung, a.lastSwing, now, e.tickHz)
+	if err != nil {
+		return result, err
+	}
+	if !ready {
+		return result, ErrCombatCooldown
+	}
+	a.hasSwung, a.lastSwing = true, now
+	b, err := e.combatPlayer(target)
+	if err != nil {
+		return result, err
+	}
+	attack, err := e.loadout(a)
+	if err != nil {
+		return result, err
+	}
+	s := attack.stroke(a)
+	check, err := e.checkTarget(a, b, TargetCheck{Reach: s.reach, Hostile: true})
+	if err != nil {
+		return result, err
+	}
+	defense, err := e.loadout(b)
+	if err != nil {
+		return result, err
+	}
+	result.Stroke, result.Proficiency = s.ability, s.proficiency
+	result.Unlawful = check.Unlawful
+	result.Offense, err = PlayerOffense(PlayerOffenseInput{Stroke: a.skill(s.ability), Proficiency: a.skill(s.proficiency), Aim: a.combat.Aim, BaseMaxHP: a.vitals.BaseMaxHP, WeaponHitMod: attack.hitMod})
+	if err != nil {
+		return result, err
+	}
+	result.Defense, err = defense.defenseRating(b, !attack.weapon.Ranged)
+	if err != nil {
+		return result, err
+	}
+	// All three default strokes skip the HasVigor gate.
+	if _, err = e.PlayerApplyExertion(source, int64(s.cost), false); err != nil {
+		return result, err
+	}
+	if check.Unlawful {
+		a.durable.Flags |= FlagOutlaw
+	}
+	a.actedSinceEntry = true
+	if err = e.PlayerStopResting(source); err != nil {
+		return result, err
+	}
+	result.Hit, err = RollHit(e.rng, result.Offense, result.Defense)
+	if err != nil || !result.Hit.Landed {
+		return result, err
+	}
+	result.Raw, err = e.rollWeapon(attack, a, s)
+	if err != nil {
+		return result, err
+	}
+	result.Damage, result.Block, err = defense.mitigate(e.rng, b, result.Raw, DamageSignature{Weapon: uint32(s.tag)})
+	return result, err
+}

@@ -625,7 +625,7 @@ Exit: M59 combat/vitals/death playable against stub mobs; formulas golden-tested
   the assembled WS path with PG including reconnect (§9.6, §9.9).
 - [x] **M5-T7a1** All six attributes on recovery, volume assignments
   and owner range, sight and legality checks (§9.7.1).
-- [ ] **M5-T7a2** Immutable loadout, weapon and defense resolution,
+- [x] **M5-T7a2** Immutable loadout, weapon and defense resolution,
   swing cooldown, charges and deterministic roll tests (§9.1–2).
 - [ ] **M5-T7b1** Typed spell resolution, targets, failure costs, reagent
   selection and owner staging. Verify cost and rejection boundaries.
