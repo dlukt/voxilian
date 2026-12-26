@@ -151,13 +151,29 @@ func characterImage(v sim.PlayerView) (store.CharacterSnapshot, error) {
 // UseItem reserves bounded capacity before taking an owner hold. Once
 // admitted, a client disconnect can no longer abandon the completion.
 func (p *Players) UseItem(ctx context.Context, id sim.EntityID, item int64, foodOnly bool) error {
+	return p.change(ctx, func() (sim.PlayerChange, error) {
+		return p.engine.EnqueueBeginItemUse(ctx, id, item, foodOnly)
+	})
+}
+
+// Cast reserves scarce capacity before the owner can freeze live state.
+// A successful admission survives cancellation until its correlated
+// completion has been delivered.
+func (p *Players) Cast(ctx context.Context, id, target sim.EntityID, spell uint16) error {
+	return p.change(ctx, func() (sim.PlayerChange, error) {
+		plan, err := p.engine.EnqueueBeginCast(ctx, id, target, spell)
+		return plan.Change, err
+	})
+}
+
+func (p *Players) change(ctx context.Context, begin func() (sim.PlayerChange, error)) error {
 	select {
 	case p.permits <- struct{}{}:
 		defer func() { <-p.permits }()
 	default:
 		return sim.ErrPlayerBusy
 	}
-	c, err := p.engine.EnqueueBeginItemUse(ctx, id, item, foodOnly)
+	c, err := begin()
 	if err != nil {
 		return err
 	}
@@ -176,7 +192,7 @@ func (p *Players) UseItem(ctx context.Context, id sim.EntityID, item int64, food
 		return errors.Join(err, finishErr)
 	}
 	if err != nil {
-		return fmt.Errorf("persist: item use: %w", err)
+		return fmt.Errorf("persist: player change: %w", err)
 	}
 	if p.Publish != nil {
 		return p.Publish(view, c.Debits)
@@ -206,7 +222,18 @@ func (p *Players) consume(ctx context.Context, c sim.PlayerChange) error {
 		keys = append(keys, deathItemKey(d.ItemID))
 	}
 	_, err = p.saver.WriteCriticalSet(ctx, keys, func(ctx context.Context, expected []sim.AggregateRevision) ([]sim.AggregateRevision, error) {
+		if len(expected) != len(keys) || expected[0].Key != keys[0] {
+			return nil, sim.ErrInvalidCriticalSet
+		}
 		snap.ExpectedRevision = expected[0].Revision
+		if len(c.Debits) == 0 {
+			rev, err := p.store.SaveCharacterSnapshot(ctx, snap)
+			if err != nil {
+				return nil, mapStale("pay spell", err)
+			}
+			expected[0].Revision = rev
+			return expected, nil
+		}
 		debits := make([]store.ItemDebit, len(c.Debits))
 		for i, d := range c.Debits {
 			if expected[i+1].Key != keys[i+1] {
