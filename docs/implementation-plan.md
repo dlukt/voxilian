@@ -1,6 +1,6 @@
-# Voxilian Backend — Implementation Plan (v1.86)
+# Voxilian Backend — Implementation Plan (v1.87)
 
-> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.33).
+> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.34).
 > This file is the WHAT-ORDER + WHO-DOES-IT tracker.
 > If implementation discovers the spec is wrong, change the SPEC first
 > (separate commit), then implement — never silently diverge.
@@ -994,8 +994,18 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   one transfer. Test rollback and competition for loot.
 - [x] **M9-T14c8ivB** Verify Sweep with PostgreSQL, including bag
   contents, revisions, the movement ledger and failed transactions.
-- [ ] **M9-T14d** Movement, awareness, illusion, summons and corpse
-  interactions with live target, volume and ownership checks.
+- [ ] **M9-T14d1** Complete Mystic Touch and Spore Burst, including
+  transfer caps and the single moving-target cloud (§9.7.24).
+- [ ] **M9-T14d2** Resolve Rescue, Elusion and Shadow Rift with
+  validated world destinations, anti-escape rules and interruption.
+- [ ] **M9-T14d3** Resolve senses, tracking, concealment, Foresight
+  and communication spells, including recipient-specific presentation.
+- [ ] **M9-T14d4** Resolve denial, disguises, Feign Death and Dispel
+  Illusion with reversible stats, presentation and timer teardown.
+- [ ] **M9-T14d5** Resolve Reflection, Apparition, Evil Twin, Seduce
+  and Summon Cow using the transient creature lifecycle.
+- [ ] **M9-T14d6** Connect Animate, Defile, Final Rites and Portal of
+  Life to verified corpses, pending deaths and durable outcomes.
 - [ ] **M9-T14e** Item creation and modification via the critical
   transaction path. Confirm quantities, revisions and ledger effects.
 - [ ] **M9-T14f** Audit spell coverage, validate all live school

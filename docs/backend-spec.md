@@ -1,4 +1,4 @@
-# Voxilian Backend SPEC (v0.4.33)
+# Voxilian Backend SPEC (v0.4.34)
 
 > Living backend contract. See [the implementation plan](implementation-plan.md)
 > for verified work, dependencies and release gates. Requirements describe
@@ -14295,6 +14295,32 @@ Emit success and practice only on proven completion. Abort releases
 all claims, and uncertainty fences the affected player and hides
 unverified roots until recovery.
 
+#### 9.7.24 Mystic Touch and Spore Burst (M9-T14d1)
+
+Complete the direct transfer and cloud families using the supplied
+MysticTouch, SporeBurst and ActiveSporeCloud scripts. For Mystic Touch
+require another live player, caster mana > base cost + 5 before
+charging and target mana below min(75, 3×MaxMana/2). On release take
+clamp(p/2,10,55) percent of remaining mana, at least one, keeping
+at least the base mana cost in reserve. Limit the debit to the gain
+the recipient can use. Apply both sides as one owner action, allow
+overcap and reconcile both mana timers. Retain the normal cast charge.
+
+Spore Burst is a stationary cloud centered on the caster at release.
+Use one active center with inclusive radius r = clamp(p/30,1,3) m,
+a passive visual footprint of unobstructed integer offsets inside
+the disc, and an exact lifetime clamp(2p,30,200) seconds. Require an
+active center. Use §9.7.23 cleanup, safety and sight. Each periodic
+cycle only clears suppression. Apply the normal Hold including Free
+Action for 5+r seconds on actual movement through the cloud. Never
+charge a second spell cost. Web-specific immunity does not apply.
+
+For the M9 coverage gate, §8.2.3 excludes Shatter Lock (139) with
+guildhall access, plus the six Jala school counters. Test all seven
+as recognized but ineligible before payment. Resolve every other
+catalog ID, including multi-caster spells through their stated
+Voxilian rules.
+
 ### 9.8 Inventory and economy (M5–M8)
 
 * Every externally referenced object has a typed handle. Sim checks
@@ -14706,6 +14732,7 @@ Use the player's own handle as the source for private 209 replies.
 
 ## 14. Version history
 
+- v0.4.34 — distinguish movement clouds, mana transfers and the seven deferred catalog entries.
 - v0.4.33 — specify visible spell walls, overlapping hazards and atomic sweep pickups.
 - v0.4.32 — cross-reference mana nodes in the wire and world handle tables.
 - v0.4.31 — specify area control, mana node melding and nodeburst release.
