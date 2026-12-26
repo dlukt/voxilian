@@ -10,12 +10,16 @@ import (
 	"github.com/lestrrat-go/jwx/v4/jwt"
 )
 
-// The signed lifetime is fixed. Keycloak computes expires_in later,
-// while preparing the response. Bound that second by issuance and
-// receipt on the same host, including across a second boundary.
-func validLifetime(iat, exp, received time.Time, remaining int) bool {
-	return exp.Sub(iat) == 5*time.Minute && remaining > 0 && remaining <= 300 &&
-		exp.Unix()-int64(remaining) <= received.Unix()
+// Keycloak 26.8.3 samples time separately for iat, exp and expires_in.
+// All three samples must fall in order within this local exchange.
+// Check the actual configured lifetime independently in the realm test.
+func validLifetime(requested, iat, exp, received time.Time, remaining int) bool {
+	if requested.IsZero() || remaining <= 0 || remaining > 300 || !received.Before(exp) {
+		return false
+	}
+	base := exp.Unix() - 300
+	reply := exp.Unix() - int64(remaining)
+	return requested.Unix() <= iat.Unix() && iat.Unix() <= base && base <= reply && reply <= received.Unix()
 }
 
 func TestRemainingLifetime(t *testing.T) {
@@ -26,11 +30,25 @@ func TestRemainingLifetime(t *testing.T) {
 	}{
 		{400, 100, 300, true}, {400, 101, 299, true}, {400, 102, 300, true},
 		{400, 100, 299, false}, {400, 103, 296, false}, {400, 101, 301, false},
-		{400, 400, 0, false}, {399, 101, 299, false}, {401, 101, 300, false},
+		{400, 400, 0, false}, {399, 101, 299, false}, {401, 101, 300, true},
+		{401, 100, 300, false}, {402, 102, 300, true}, {402, 103, 299, true},
+		{402, 102, 299, false}, {400, 400, 300, false},
 	} {
-		if valid := validLifetime(time.Unix(100, 0), time.Unix(tc.expires, 0), time.Unix(tc.received, 0), tc.remaining); valid != tc.valid {
+		if valid := validLifetime(time.Unix(100, 999999000), time.Unix(100, 0), time.Unix(tc.expires, 0), time.Unix(tc.received, 999999999), tc.remaining); valid != tc.valid {
 			t.Errorf("wrong lifetime check %+v", tc)
 		}
+	}
+}
+
+func TestLifetimeMustBelongToExchange(t *testing.T) {
+	iat, exp, received := time.Unix(100, 0), time.Unix(400, 0), time.Unix(103, 0)
+	for _, start := range []time.Time{{}, time.Unix(101, 0)} {
+		if validLifetime(start, iat, exp, received, 299) {
+			t.Error("accepted a missing or late request")
+		}
+	}
+	if validLifetime(iat, iat, exp, received, -1) {
+		t.Error("negative remaining time")
 	}
 }
 
@@ -45,15 +63,18 @@ func verifyLogins(t *testing.T, r *Realm) {
 		if tokens.AccessToken == "" || tokens.RefreshToken == "" || tokens.TokenType != "Bearer" {
 			t.Fatal("missing token or incorrect type")
 		}
-		access, err := jwt.Parse([]byte(tokens.AccessToken), jwt.WithKeySet(r.keys(t)), jwt.WithIssuer(r.Issuer), jwt.WithAudience(Audience), jwt.WithRequiredClaim("sub"), jwt.WithRequiredClaim("exp"), jwt.WithClaimValue("azp", ClientID))
+		access, err := jwt.Parse([]byte(tokens.AccessToken), jwt.WithKeySet(r.keys(t)), jwt.WithIssuer(r.Issuer), jwt.WithAudience(Audience), jwt.WithRequiredClaim("sub"), jwt.WithRequiredClaim("iat"), jwt.WithRequiredClaim("exp"), jwt.WithClaimValue("azp", ClientID))
 		if err != nil {
 			t.Fatal("invalid access token")
 		}
 		sub, _ := access.Subject()
 		iat, _ := access.IssuedAt()
 		exp, _ := access.Expiration()
-		if sub == "" || !validLifetime(iat, exp, tokens.received, tokens.ExpiresIn) {
-			t.Fatal("access claims")
+		if sub == "" {
+			t.Fatal("missing subject")
+		}
+		if !validLifetime(tokens.requested, iat, exp, tokens.received, tokens.ExpiresIn) {
+			t.Fatalf("access timing: issue offset %ds, signed interval %ds, remaining %ds, exchange spans %ds", iat.Unix()-tokens.requested.Unix(), exp.Unix()-iat.Unix(), tokens.ExpiresIn, tokens.received.Unix()-tokens.requested.Unix())
 		}
 		raw, _ := access.Field("resource_access")
 		resources, _ := raw.(map[string]any)

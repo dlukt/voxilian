@@ -59,6 +59,9 @@ func TestKeycloakRealmContract(t *testing.T) {
 	game := clients["voxilian-game"]
 	check(game, map[string]any{"publicClient": true, "standardFlowEnabled": true, "redirectUris": []any{"http://127.0.0.1"}, "webOrigins": []any{}, "optionalClientScopes": []any{"offline_access"}})
 	check(game["attributes"].(map[string]any), map[string]any{"pkce.code.challenge.method": "S256", "oauth2.device.authorization.grant.enabled": "false", "oidc.ciba.grant.enabled": "false"})
+	if _, ok := game["attributes"].(map[string]any)["access.token.lifespan"]; ok {
+		t.Fatal("game must inherit the realm access token lifetime")
+	}
 	for _, scope := range []string{"basic", "profile", "email", "roles"} {
 		if !slices.Contains(game["defaultClientScopes"].([]any), any(scope)) {
 			t.Errorf("missing scope %s", scope)

@@ -100,10 +100,13 @@ independently buildable. Local commits do not imply release or deployment.
   landings and zero dropped events in both worlds. Forty repetitions
   per world across one and two CPUs and the full race suite passed.
 
-- [ ] **V14** Fix the intermittent [offline refresh assertion](https://github.com/dlukt/voxilian/actions/runs/52016441260).
+- [x] **V14** Fix the intermittent [offline refresh assertion](https://github.com/dlukt/voxilian/actions/runs/52016441260).
   Bound all three issuer clock readings by the request and receipt.
   Test second boundaries, inconsistent times and repeated real
   refreshes. Keep the 300 s realm setting and token validation.
+  A local 26.8.3 refresh reproduced a 301 s signed interval with
+  300 s remaining. Issuance preceded the expiration calculation by
+  one clock second. The previous assertion rejected this valid pair.
 
 ## Working directory rule (binding)
 
