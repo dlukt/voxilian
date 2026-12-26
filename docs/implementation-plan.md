@@ -1,4 +1,4 @@
-# Voxilian Backend — Implementation Plan (v1.138)
+# Voxilian Backend — Implementation Plan (v1.139)
 
 > Source of truth for WHAT: `docs/backend-spec.md` (v0.4.72).
 > This file is the WHAT-ORDER + WHO-DOES-IT tracker.
@@ -1445,9 +1445,15 @@ Exit: E2E login → WS → world against configured realm using a headless test 
   startup, listener errors, signal cancellation, ownership loss, bounded
   shutdown and resource cleanup. Verify service-level success and failure
   against real PG18, HTTP and WebSocket clients (§9.9.2, §10).
-- [ ] **R2k** Replace the Cobra serve stub, handle TERM and INT, return
-  nonzero on incomplete startup or shutdown, and document an executable
-  local setup. Check real invocation and secret-safe diagnostics.
+- [ ] **R2k1** Keep configuration values, database connection details and
+  remote errors out of command diagnostics and structured logs. Verify
+  negative paths with secret markers (§9.9.2, §10).
+- [ ] **R2k2** Replace the Cobra serve stub. Handle TERM and INT, return
+  nonzero on incomplete startup or shutdown, and exercise the compiled
+  command with the real config loader and diagnostics.
+- [ ] **R2k3** Make the local development profile executable including
+  migration, seed and Keycloak. Keep loopback-only development identity,
+  document CLI and Compose startup, and verify an isolated stack.
 - [ ] **R2 complete** Rebuild, regenerate, run race and integration checks
   and verify the service contract (§9.9.2, §10).
 - [ ] **R3** Run a compiled-server WS smoke test from a clean database
