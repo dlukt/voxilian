@@ -23,7 +23,7 @@ type loadActor struct {
 	sub             string
 	profile         loadtest.Profile
 	id, mace, coins int64
-	amount          int
+	amount, bankOps int
 	client          *loadtest.Client
 	banker, peer    uint32 // session-local handles
 	entry           time.Duration

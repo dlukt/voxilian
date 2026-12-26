@@ -1638,7 +1638,7 @@ Exit: prod compose deployable; outage/shutdown behaviors demonstrated; load gate
 - [x] **M12-T3d2a** Add two consenting peers and transfer the
   same identifiable mace back and forth. Require both the old
   handle retirement and correct new item before reusing it.
-- [ ] **M12-T3d2b** Drive staggered movement, combat, chat, transfers
+- [x] **M12-T3d2b** Drive staggered movement, combat, chat, transfers
   and bank actions. Record actual replies, fixed-rate progress and
   late or missing inputs. Test bounded motion and scheduling.
 - [ ] **M12-T3d2c** Exercise distinct workload phases against the

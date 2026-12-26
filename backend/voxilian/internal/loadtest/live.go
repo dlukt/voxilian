@@ -40,6 +40,12 @@ func (s *stream) live(op uint16, d *proto.Decoder) error {
 				return errors.New("regressing input frontier")
 			}
 			v.SelfMoves++
+			if m.LastProcessedInputSeq != v.LastInput {
+				v.InputEchoes++
+			}
+			if m.Pos != v.Position {
+				v.Steps++
+			}
 			v.LastInput = m.LastProcessedInputSeq
 			v.Position = m.Pos
 		}
