@@ -45,13 +45,23 @@ func serviceError(err error) error {
 }
 
 func lockService(ctx context.Context, q *gen.Queries, o ServiceOrder, flags int32) error {
+	return lockServiceTree(ctx, q, o, flags, nil)
+}
+func lockServiceTree(ctx context.Context, q *gen.Queries, o ServiceOrder, flags int32, tree *VaultTree) error {
 	if o.CharacterID <= 0 || o.Version <= 0 || o.Coins <= 0 || o.Cost < 0 || o.Qty < 0 || o.Qty > math.MaxUint16 {
 		return ErrInvalidService
 	}
 	if o.Kind != LedgerPurchase && (o.Scope != "mainland" && o.Scope != "island" || o.Listing != 0 || o.Lots != 0 || o.Hits != 0) {
 		return ErrInvalidService
 	}
-	prods, err := q.LockServiceProducts(ctx, []int32{o.Coins, o.Proto})
+	ids := []int32{o.Coins, o.Proto}
+	if tree != nil {
+		ids = append(ids, tree.Root.ProtoID)
+		for _, c := range tree.Contents {
+			ids = append(ids, c.Item.ProtoID)
+		}
+	}
+	prods, err := q.LockServiceProducts(ctx, ids)
 	if err != nil {
 		return err
 	}
@@ -107,6 +117,9 @@ func lockService(ctx context.Context, q *gen.Queries, o ServiceOrder, flags int3
 		}
 	case LedgerVaultStore, LedgerVaultRetrieve, ServiceVaultList:
 		if npc.Role != "banker" || npc.Vault != o.Scope || o.Qty != 0 || o.Proto != 0 || o.ProductVersion != 0 || o.ItemID < 0 || (o.Kind == ServiceVaultList) != (o.ItemID == 0) {
+			return ErrInvalidService
+		}
+		if tree != nil && !tree.validFee(o, prods) {
 			return ErrInvalidService
 		}
 		if o.Kind == ServiceVaultList && o.Cost != 0 {

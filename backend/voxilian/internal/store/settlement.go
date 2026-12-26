@@ -36,11 +36,18 @@ func (o ServiceOrder) audit(ctx context.Context, q *gen.Queries, kind int16, ite
 // Lock the character, catalog, all affected items in ID order, then
 // the containment graph. Extra item IDs are for the vault tree. Every
 // subsequent step must use this transaction, including audit appends.
-func (s *PGStore) beginSettlement(ctx context.Context, tx pgx.Tx, r SettlementRequest, extra []int64) (lockedItemData, error) {
+func (s *PGStore) beginSettlement(ctx context.Context, tx pgx.Tx, r SettlementRequest, tree *VaultTree) (lockedItemData, error) {
 	var empty lockedItemData
 	c, o := r.Character, r.Order
 	if c.ID <= 0 || c.ID != o.CharacterID || c.ExpectedRevision < 0 || r.At < 0 || len(r.Debits) > 1024 {
 		return empty, ErrInvalidService
+	}
+	var extra []int64
+	if tree != nil {
+		extra = append(extra, tree.Root.ID)
+		for _, c := range tree.Contents {
+			extra = append(extra, c.Item.ID)
+		}
 	}
 	var cost, last int64
 	ids := make([]int64, 0, len(r.Debits)+len(extra))
@@ -63,7 +70,7 @@ func (s *PGStore) beginSettlement(ctx context.Context, tx pgx.Tx, r SettlementRe
 		return empty, err
 	}
 	q := gen.New(tx)
-	if err := lockService(ctx, q, o, c.Flags); err != nil {
+	if err := lockServiceTree(ctx, q, o, c.Flags, tree); err != nil {
 		return empty, err
 	}
 	locked := append(ids, extra...)

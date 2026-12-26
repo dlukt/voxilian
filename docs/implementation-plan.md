@@ -787,7 +787,7 @@ Exit: atomic player trade + bank/vault with ledger audit; race tests green.
 - [x] **M8-T2c1** Scoped vault snapshots and tree verification in PG18.
 - [x] **M8-T2c2a** Stage vault trees and fees on the owner. Enforce
   capacity, region and isolation of the prepared image.
-- [ ] **M8-T2c2b** Commit a whole tree and its payment in PostgreSQL.
+- [x] **M8-T2c2b** Commit a whole tree and its payment in PostgreSQL.
   Check descendants, fees, protection, rollback and contended retrieval.
 - [ ] **M8-T2c2c** Reconcile vault registrations and revisions, including
   stale handles, refused moves and restart.
