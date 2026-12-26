@@ -1,4 +1,4 @@
-# Voxilian Backend SPEC (v0.4.53)
+# Voxilian Backend SPEC (v0.4.54)
 
 > Living backend contract. See [the implementation plan](implementation-plan.md)
 > for verified work, dependencies and release gates. Requirements describe
@@ -292,6 +292,54 @@ unknown fields, inconsistent geometry and files over 1 MiB.
   crossing updates cell coverage without another handshake or 219.
   Test the authoritative trace here and the emitted stream in M10-T4.
   Client display and fade timing remain client-side tests.
+
+### 4.5 Procedural terrain v1 (M10-T3)
+
+Load the same authored atlas in either mode. A procedural descriptor
+sets mode 1, the requested unsigned 64-bit seed and version 1. Reject
+unknown modes or versions and nonzero classic seeds. Clients bundle
+the matching layout and generator data with the build. No procedural
+chunks travel over the network.
+
+* In procedural mode read `seed/world/growth.toml`, with a [growth]
+  section, integer version 1 and a list of protected surface encounter
+  discs [x,z,radius] in `encounters`. Require unique integer triples
+  inside the atlas with radius 0..64. Verify the list against the
+  actual catalog. Never generate in a tile touching the closed
+  bounding square of a disc.
+* Partition each surface chunk into four aligned 8×8 tiles. Only
+  generate if all 64 columns have grass floor, air above it and zero
+  volume flags at Y = 0, with no portal or landmark. Interior cells,
+  roads, structures, protected volumes and all other tiles stay
+  authored. Each feature leaves the tile perimeter open. This keeps
+  every pre-existing path across a tile connected for every seed.
+* All hash operations use unsigned 32-bit words. Mix a word by
+  twice applying `x = ((x xor (x >> 16)) * 0x045d9f3b) mod 2^32`,
+  then return `x xor (x >> 16)`. With low and high seed words L and H,
+  use `base = mix(mix(L xor 0x9e3779b9) xor H)` and
+  `draw(x,z,s) = mix(mix(base xor s xor x) xor z)`. Use two's
+  complement for negative coordinates. No global RNG or generation
+  order dependency. Signed 64-bit clients can mask each product.
+* Use `draw(cx,cz,0x243f6a88) & 3` on 32 m cells to select the
+  region's accent floor (moss, soil, gravel or sand in order).
+  Use `r = draw(x,z,0)` at the tile's minimum XZ corner in metres. The center is at local
+  `(3 + bit3(r), 3 + bit4(r))` with bit zero least significant.
+  Paint a 5×5 accent floor centered there, omitting four corners.
+  Set h = 4 + bits 5..6 of r. Use the low three bits for features.
+  Offsets below are relative to that center. All Y ranges are
+  half-open in absolute metres.
+
+| Value | Feature |
+|---|---|
+| 0..2 | Open ground |
+| 3..4 | One timber trunk [0,h), 5×5 leaves [h−2,h) around the trunk with four corners omitted, then 3×3 leaves [h,h+2) |
+| 5 | A 3×3 slate base [0,1), one limestone pillar [1,h) and a copper cap [h,h+1) |
+| 6 | A 3×3 stone block [0,2), topped by a 2×2 block at offsets 0..1 in XZ [2,h−1) |
+| 7 | A 3×3 spring of water [−1,1) |
+
+Compare full material arrays, including signed cell boundaries, zero
+seed and seeds with bit 63 set. Require every spawn, service and
+portal route in §4.2–4.4 to remain viable.
 
 ## 5. Sim loop & tick rates (ported from M59, adapted)
 
@@ -15579,6 +15627,7 @@ Use the player's own handle as the source for private 209 replies.
 
 ## 14. Version history
 
+- v0.4.54 — pin procedural terrain v1 and its cross-engine parity checks.
 - v0.4.53 — specify the Western Vaults, continuous gate traversal and district visibility.
 - v0.4.52 — specify atomic Underworld exits and recovery through the live atlas.
 - v0.4.51 — specify the shared atlas, authored terrain layers and settlement checks.
