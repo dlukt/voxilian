@@ -1623,7 +1623,7 @@ Exit: prod compose deployable; outage/shutdown behaviors demonstrated; load gate
 - [x] **M12-T3b1** Publish all bounded frame, byte, error, anomaly,
   persistence and stale-CAS counters before the first event. Test
   completeness, registry isolation and label bounds.
-- [ ] **M12-T3b2** Derive interval statistics from actual metrics.
+- [x] **M12-T3b2** Derive interval statistics from actual metrics.
   Test nearest-rank histogram bounds, missing data, resets, saturation,
   tick cadence, AOI attribution and lag. Preserve the raw counters.
 - [ ] **M12-T3c** Add a loopback-only load client for signed login,
