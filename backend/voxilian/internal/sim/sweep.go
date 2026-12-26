@@ -62,7 +62,13 @@ func (e *Engine) beginSpellTransfer(a *entity, c *pendingCast, p itemPlan) error
 	if e.automaticTransfers == nil {
 		return ErrPlayerBusy
 	}
+	if len(p.Players) == 0 || p.Players[0].Entity.ID != a.id {
+		return ErrActionDenied
+	}
 	for _, v := range p.Players {
+		if v.Status.Vitals.Validate() != nil {
+			return ErrActionDenied
+		}
 		if err := ValidateInventory(v.Durable.Items, v.Contents); err != nil {
 			return err
 		}

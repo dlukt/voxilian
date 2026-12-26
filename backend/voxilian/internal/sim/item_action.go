@@ -41,11 +41,12 @@ type ItemMove struct {
 }
 
 type itemPlan struct {
-	Players []PlayerView
-	Moves   []ItemMove
-	At      int64
-	pickups []EntityID
-	drops   []GroundObject
+	container func(int32) bool
+	Players   []PlayerView
+	Moves     []ItemMove
+	At        int64
+	pickups   []EntityID
+	drops     []GroundObject
 }
 
 type giftPreference struct {

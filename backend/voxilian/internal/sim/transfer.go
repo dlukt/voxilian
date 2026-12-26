@@ -7,7 +7,7 @@ import (
 )
 
 // Transfer is a detached record of an admitted operation. Database IDs
-// for split stacks are the only missing item identities. The owner keeps
+// for split stacks and spell products are the only missing item identities. The owner keeps
 // its own proposal and never installs a worker-provided player image.
 type Transfer struct {
 	ID      OpID
@@ -18,7 +18,7 @@ type Transfer struct {
 
 type TransferReceipt struct {
 	ID              OpID
-	Created         []int64 // order of split movements
+	Created         []int64 // order of instance-creating movements
 	GroundRevisions map[int64]int64
 }
 type pendingTransfer struct {
@@ -102,10 +102,10 @@ func (e *Engine) holdTransfer(p itemPlan) (Transfer, error) {
 
 func (p *itemPlan) acceptCreated(ids []int64) bool {
 	for _, m := range p.Moves {
-		if m.Qty >= m.Item.Qty {
+		if !m.CreatesInstance() {
 			continue
 		}
-		if len(ids) == 0 || ids[0] <= 0 {
+		if len(ids) == 0 || ids[0] <= 0 || slices.ContainsFunc(p.Moves, func(move ItemMove) bool { return move.Item.ID == ids[0] }) {
 			return false
 		}
 		found := false
@@ -138,6 +138,9 @@ func (e *Engine) applyTransfer(t *pendingTransfer, r TransferReceipt) error {
 		ent, err := e.registry.lookup(op.Target)
 		if err != nil || ent.change == nil || ent.change.transfer != op.ID || ent.cell != op.TargetOwner.Cell ||
 			ent.generation != op.TargetOwner.Generation || ent.recentOps.contains(op.ID) {
+			return ErrStaleChange
+		}
+		if p.Players[i].Status.Vitals.Validate() != nil {
 			return ErrStaleChange
 		}
 		if err := ValidateInventory(p.Players[i].Durable.Items, p.Players[i].Contents); err != nil {
@@ -174,6 +177,16 @@ func (e *Engine) applyTransfer(t *pendingTransfer, r TransferReceipt) error {
 			v := &p.Players[i]
 			ent.durable = &v.Durable
 			ent.contents = v.Contents
+			if p.Moves[0].Kind >= ConjureItem && ent.vitals != v.Status.Vitals {
+				before := ent.vitals
+				e.commitRuntimeVitals(ent, v.Status.Vitals, "item spell")
+				if ent.vitals.Mana != before.Mana || ent.vitals.MaxMana != before.MaxMana {
+					e.reconcileMana(ent, e.CurrentTick())
+				}
+				if ent.vitals.HP != before.HP || ent.vitals.MaxHP != before.MaxHP {
+					e.reconcileHealth(ent, e.CurrentTick())
+				}
+			}
 			ent.potionWarning = 0
 			ent.actedSinceEntry = true
 			return nil

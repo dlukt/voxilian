@@ -1074,7 +1074,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   mana, alignment, recent victims and failure paths.
 - [x] **M9-T14e1i** Implement PostgreSQL spell item operations and
   ledger rows with rollback and location checks (§9.7.31).
-- [ ] **M9-T14e1ii** Plan item mutations, consume generated IDs at
+- [x] **M9-T14e1ii** Plan item mutations, consume generated IDs at
   confirmation and keep all proposed effects private until commit.
 - [ ] **M9-T14e1iii** Map spell transfers into the critical Saver
   path, adopting or retiring registrations. Verify PG and reload.
