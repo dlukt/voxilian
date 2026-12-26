@@ -1117,7 +1117,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   and implement Shatter with exclusions and partial stack debits.
 - [x] **M9-T14e5iii** Apply reciprocal Swap with ownership and
   protection checks after sampling. Verify denial and rollback.
-- [ ] **M9-T14e5iv** Exercise the two-party effects through PostgreSQL
+- [x] **M9-T14e5iv** Exercise the two-party effects through PostgreSQL
   and verify ledger and registrations after recovery.
 - [ ] **M9-T14e6** Resolve Bond and Blood Inheritance through group
   rituals. Test retention and ownership transitions.
