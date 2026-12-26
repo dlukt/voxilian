@@ -62,6 +62,9 @@ func bestiaryBatch(t *testing.T, first, last uint16) map[uint16]sim.MobProfile {
 
 func TestBestiaryAntToFlytrap(t *testing.T) {
 	b := bestiaryBatch(t, 1001, 1023)
+	if b[1003].Flags&sim.MobChiefSpear == 0 {
+		t.Fatal("missing Chieftain spear")
+	}
 	ant := b[1001]
 	if ant.Level != 40 || ant.Karma != -10 || ant.Difficulty != 4 || ant.Flags != sim.MobAggressive|sim.MobSlow|sim.MobWizardKiller || ant.LootTID != "wimpy_medium" || ant.Attack.Weapon != uint32(sim.ResistWeaponBite) {
 		t.Fatal(ant)
@@ -81,6 +84,9 @@ func TestBestiaryAntToFlytrap(t *testing.T) {
 
 func TestBestiaryFrogmanToPrincessTroop(t *testing.T) {
 	b := bestiaryBatch(t, 1024, 1046)
+	if b[1032].Flags&sim.MobIceSpear == 0 || b[1038].Flags&sim.MobRock == 0 {
+		t.Fatal("missing missile")
+	}
 	if b[1031].Flags&sim.MobGuard == 0 {
 		t.Fatal("missing guard aggression")
 	}

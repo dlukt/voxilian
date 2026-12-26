@@ -14,6 +14,9 @@ func (e *Engine) stepMob(p *entity, tick uint32) {
 	if m.hp <= 0 {
 		return
 	}
+	if m.rearming && slotDue(m.spearDue, tick) {
+		m.rearming = false
+	}
 	e.expireConditions(p, tick)
 	e.stepIllusions(p, tick)
 	if m.mana < m.slot.profile.Mana && slotDue(m.manaDue, tick) {
@@ -31,7 +34,7 @@ func (e *Engine) stepMob(p *entity, tick uint32) {
 		e.releaseMobCast(p, tick)
 		return
 	}
-	if decision.attack && e.tryMobCast(p, decision.target, tick) {
+	if decision.attack && (e.tryMobMissile(p, decision.target, tick) || e.tryMobCast(p, decision.target, tick)) {
 		e.mobMove(p, tick, mobDecision{})
 		return
 	}

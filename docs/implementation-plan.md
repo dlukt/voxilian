@@ -916,7 +916,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   using authoritative speed, including handoffs and collision.
 - [x] **M9-T14b7i** Integrate Guard aggression and Revenant
   vigor drain with live and seeded creature checks.
-- [ ] **M9-T14b7ii** Implement Chieftain and Iceperson spear
+- [x] **M9-T14b7ii** Implement Chieftain and Iceperson spear
   attacks and Mollusk rocks with range, sight and cooldown tests.
 - [ ] **M9-T14b7iii** Replace approximate Lich and Lupogg King
   control spell weights with their innate attack profiles.

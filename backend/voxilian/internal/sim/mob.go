@@ -33,6 +33,9 @@ const (
 	MobIncorporeal
 	MobRevenant
 	MobGuard
+	MobChiefSpear
+	MobIceSpear
+	MobRock
 )
 
 // Exposure describes a possible condition following a landed contact.
@@ -111,7 +114,12 @@ func validDamageRange(lo, hi int) bool {
 	return lo == 0 && hi == 0 || lo > 0 && hi >= lo && hi <= math.MaxUint16
 }
 
+const mobMissiles = MobChiefSpear | MobIceSpear | MobRock
+
 func (m MobProfile) Validate() error {
+	if missiles := m.Flags & mobMissiles; missiles != 0 && (missiles&(missiles-1) != 0 || !m.Hostile()) {
+		return ErrMobProfile
+	}
 	if !m.validService() || m.ID == 0 || m.Level < 1 || m.Level > math.MaxInt16 || m.Difficulty < 1 || m.Difficulty > math.MaxInt16 || m.Mana < 0 || m.Mana > math.MaxInt32 ||
 		!validDamageRange(m.MinDamage, m.MaxDamage) || m.Flags&(MobFast|MobSlow) == MobFast|MobSlow ||
 		m.EnchantChance < 0 || m.EnchantChance > 100 || m.EnchantStrength < 0 || m.EnchantStrength > 100 || m.EnchantChance > 0 && m.EnchantStrength == 0 {

@@ -194,13 +194,13 @@ mobs:
 
   - id: 1032
     key: iceperson
-    version: 1
+    version: 2
     role: hostile
     level: 90
     difficulty: 8
     karma: 75
     attack: pierce+cold
-    flags: [flee, regroup, wizard_killer, karma_aggro, slow]
+    flags: [flee, regroup, wizard_killer, karma_aggro, slow, ice_spear]
     resists: {cold: 99, pierce: 40, thrust: 30, shock: 20, spell: 20, slash: 20, bludgeon: -10, acid: -10, quake: -20, fire: -30}
     loot_tid: ice_person
     enchant_chance: 4
@@ -358,12 +358,13 @@ mobs:
 
   - id: 1038
     key: mollusk_monster
-    version: 1
+    version: 2
     role: hostile
     level: 150
     difficulty: 7
     karma: 90
     attack: bludgeon
+    flags: [rock]
     resists: {magic: -10, bludgeon: 30, quake: 50}
     loot_tid: tough
     enchant_chance: 2

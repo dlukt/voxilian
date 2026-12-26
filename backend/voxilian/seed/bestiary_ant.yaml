@@ -52,13 +52,13 @@ mobs:
 
   - id: 1003
     key: avar_chieftain
-    version: 1
+    version: 2
     role: hostile
     level: 135
     difficulty: 9
     karma: 80
     attack: pierce
-    flags: [aggressive, wizard_killer, optimal_range, fast]
+    flags: [aggressive, wizard_killer, optimal_range, fast, chief_spear]
     resists: {fire: 40, shock: 20, acid: -15, cold: -20, slash: 10, nerudite: -15}
     loot_tid: avar_chief
     enchant_chance: 4

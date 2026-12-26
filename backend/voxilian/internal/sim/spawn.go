@@ -32,6 +32,8 @@ type population struct {
 	stats PopulationStats
 }
 type liveMob struct {
+	rearming                bool
+	spearDue                uint32
 	defeat                  *pendingMobDefeat
 	manaDue                 uint32
 	path                    mobPath
