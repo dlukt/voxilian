@@ -1626,7 +1626,7 @@ Exit: prod compose deployable; outage/shutdown behaviors demonstrated; load gate
 - [x] **M12-T3b2** Derive interval statistics from actual metrics.
   Test nearest-rank histogram bounds, missing data, resets, saturation,
   tick cadence, AOI attribution and lag. Preserve the raw counters.
-- [ ] **M12-T3c1** Verify the load client's sequenced frames, classic
+- [x] **M12-T3c1** Verify the load client's sequenced frames, classic
   and procedural baselines, handles, live inventory and responses.
   Test incomplete, malformed and stale updates.
 - [ ] **M12-T3c2** Run the client over loopback WebSockets against
