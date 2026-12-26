@@ -1,4 +1,4 @@
-# Voxilian Backend — Implementation Plan (v1.137)
+# Voxilian Backend — Implementation Plan (v1.138)
 
 > Source of truth for WHAT: `docs/backend-spec.md` (v0.4.72).
 > This file is the WHAT-ORDER + WHO-DOES-IT tracker.
@@ -69,6 +69,11 @@ independently buildable. Local commits do not imply release or deployment.
   verified both upgrades, build, vet, format, tests, SQL generation and
   image publication for `0fd6363`. V7 and V8a–b have additional focused
   race checks and a full uncached race pass on `80925ba`.
+
+- [ ] **V9** Reproduce the two-player movement timeout on
+  [GitHub](https://github.com/dlukt/voxilian/actions/runs/51992247387).
+  Synchronize simulated ticks with actual input admission. Check
+  movement, visibility crossings and slow-client isolation under delay.
 
 ## Working directory rule (binding)
 
