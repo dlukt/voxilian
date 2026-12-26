@@ -123,6 +123,7 @@ type fanoutThrottle struct {
 // MovementSink admission never blocks. Use NewFanoutRuntime to
 // construct and Close to shut down (idempotent).
 type FanoutRuntime struct {
+	shops    atomic.Pointer[ShopCatalog]
 	presence *PresenceRegistry
 	sessions *session.Registry
 	source   EntityPresentationSource
@@ -687,6 +688,7 @@ func (r *FanoutRuntime) emitCreate(sid session.ID, entity sim.EntityID, u *sim.M
 		return
 	}
 	r.deleteThrottle(fanoutThrottleKey{sid: sid, entity: entity})
+	_ = r.emitShop(sid, pres, h)
 }
 
 // removeViewerDestroy emits 206 with the OLD handle then retires the
@@ -1028,7 +1030,7 @@ func (r *FanoutRuntime) emitCreateBoot(sid session.ID, snap PresenceSnapshot, en
 		return err
 	}
 	r.deleteThrottle(fanoutThrottleKey{sid: sid, entity: entity})
-	return nil
+	return r.emitShop(sid, pres, h)
 }
 
 // notifyExistingViewers exposes a freshly bootstrapped controlled

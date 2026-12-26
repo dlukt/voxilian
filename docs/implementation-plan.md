@@ -793,7 +793,7 @@ Exit: atomic player trade + bank/vault with ledger audit; race tests green.
   stale handles, refused moves and restart.
 - [x] **M8-T2c3** Private vault commands, parent-first projection and
   invalidation across branches, including WebSocket tests.
-- [ ] **M8-T2d** Item vendor purchase through 114 with 220 listings.
+- [x] **M8-T2d** Item vendor purchase through 114 with 220 listings.
   Verify pricing, receipts, capacity and inventory updates.
 - [ ] **M8-T3a** Trade fuzz and ledger reconciliation, including
   interrupted trades and stale ownership.
