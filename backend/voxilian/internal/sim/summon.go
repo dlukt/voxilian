@@ -94,6 +94,10 @@ func (e *Engine) summonExpired(p *entity) bool {
 	if s.ends != 0 && e.elapsedTicks >= s.ends || err != nil || owner.lifeState != PlayerLifeAlive || owner.recoveryRequired {
 		return true
 	}
+	if _, fixed := p.controller(e.CurrentTick()); fixed != 0 {
+		b, err := e.registry.lookup(fixed)
+		return err != nil || b.recoveryRequired || b.lifeState != PlayerLifeAlive || b.mob != nil && b.mob.hp <= 0 || b.isPlayer && b.vitals.HP <= 0 || !p.mob.inLeash(b.position) || !p.mob.inLeash(owner.position)
+	}
 	return s.kind == revenantPursuit && (owner.durable.Flags&deathPenaltyFlagHaunted == 0 || !p.mob.inLeash(owner.position) || !e.hauntAllowed(owner))
 }
 func (s *summons) permits(id EntityID) bool {

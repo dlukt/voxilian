@@ -1045,7 +1045,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   refunds and retirement of affected walls and summons.
 - [x] **M9-T14d5i** Bound local summoning and resolve Summon Cow
   through prism settlement (§9.7.29).
-- [ ] **M9-T14d5ii** Implement controlled movement and combat.
+- [x] **M9-T14d5ii** Implement controlled movement and combat.
   Verify player safety, owner attribution and monster targets.
 - [ ] **M9-T14d5iii** Mirror combat and release Reflection and Evil
   Twin. Verify mana deadlines, targeting and cleanup.

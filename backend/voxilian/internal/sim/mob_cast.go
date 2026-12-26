@@ -27,6 +27,9 @@ func (e *Engine) stepMob(p *entity, tick uint32) {
 		return
 	}
 	p.hold = nil
+	if e.stepAlly(p, tick) {
+		return
+	}
 	// Advance AI deadlines while occupied. A release always consumes
 	// this turn, even when it coincides with the next attack deadline.
 	decision := e.decideMob(p, tick)

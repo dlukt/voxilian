@@ -187,22 +187,9 @@ func (e *Engine) decideMob(p *entity, tick uint32) mobDecision {
 	if !proto.Hostile() || m.hp <= 0 {
 		return mobDecision{}
 	}
-	chase, wander, attack := slotDue(ai.chaseDue, tick), slotDue(ai.wanderDue, tick), slotDue(ai.attackDue, tick)
+	chase, wander, attack := e.mobDeadlines(m, tick)
 	if !chase && !wander && !attack {
 		return mobDecision{}
-	}
-	stats := &e.population.stats
-	if chase {
-		ai.chaseDue = tick + mobInterval(150, e.tickHz)
-		stats.ChaseDecisions++
-	}
-	if wander {
-		ai.wanderDue = tick + mobInterval(1500, e.tickHz)
-		stats.WanderDecisions++
-	}
-	if attack {
-		ai.attackDue = tick + uint32(e.tickHz)
-		stats.AttackDecisions++
 	}
 	if p.trance != nil {
 		return mobDecision{}
@@ -243,4 +230,26 @@ func (e *Engine) decideMob(p *entity, tick uint32) mobDecision {
 	moving := ai.activity != MobFighting && ai.activity != MobWaiting && proto.Flags&MobImmobile == 0
 	allowed := enemy != nil && enemy.change == nil && ai.activity != MobFleeing && ai.activity != MobRegrouping
 	return mobDecision{target: enemy, move: moving && chase, attack: attack && allowed}
+}
+
+func (e *Engine) mobDeadlines(m *liveMob, tick uint32) (bool, bool, bool) {
+	ai := &m.ai
+	chase, wander, attack := slotDue(ai.chaseDue, tick), slotDue(ai.wanderDue, tick), slotDue(ai.attackDue, tick)
+	if !chase && !wander && !attack {
+		return false, false, false
+	}
+	stats := &e.population.stats
+	if chase {
+		ai.chaseDue = tick + mobInterval(150, e.tickHz)
+		stats.ChaseDecisions++
+	}
+	if wander {
+		ai.wanderDue = tick + mobInterval(1500, e.tickHz)
+		stats.WanderDecisions++
+	}
+	if attack {
+		ai.attackDue = tick + uint32(e.tickHz)
+		stats.AttackDecisions++
+	}
+	return chase, wander, attack
 }
