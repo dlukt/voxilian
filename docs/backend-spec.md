@@ -1,4 +1,4 @@
-# Voxilian Backend SPEC (v0.4.10)
+# Voxilian Backend SPEC (v0.4.11)
 
 > Living backend contract. See [the implementation plan](implementation-plan.md)
 > for verified work, dependencies and release gates. Requirements describe
@@ -3961,6 +3961,57 @@ Use the supplied `disarm.kod` thresholds and weapon modifiers. Move
 unwielded weapons atomically through the item path. A dropped weapon
 on a non-arena roll follows the ground rules. Mob hits use a timed hold
 instead. No second strike or repeat roll on completion or recovery.
+
+#### 8.2.3 Player spell catalog (M9-T2–T7)
+
+Use the active registrations in the supplied `kod/util/system.kod`
+function `CreateAllSpellsIfNew`, resolving `SID_*` through
+`kod/include/blakston.khd`. Include the definitions with a resolved
+school of 1–6. This gives 150 spells in six files, with 29 Shal'ille,
+26 Qor, 27 Kraanan, 28 Faren, 23 Riija and 17 Jala. Exclude staff
+commands and internal conditions without a player school. Preserve
+distinct IDs for named effects that share a resolution formula. Keep
+the manifest self-contained. No runtime dependency on KOD resources.
+
+Resolve inherited values from the concrete script up through its
+parents. The registration and numeric script definitions take precedence
+over summary tables. In particular `rescue.kod` assigns level 3.
+Only Shatter (40) and Jig (30) override the zero BaseMaxHP minimum.
+Silence spends 10 mana every second, and Feign Death spends 5 every
+five seconds. These drains are independent of their initial mana costs.
+Preserve the following spell parameters with the existing costs and
+reagents in the catalog and PG registry.
+
+* `target` is one of `self`, `player`, `combatant`, `mob`, `room`,
+  `equipment`, `ground`, `corpse` and `wall`. Omission on existing
+  version 1 records retains their original target rules. `effect`
+  is a validated resolution key. With no source range, default to
+  16 m for directed casts, 20 m for room spells, 32 m for bolts,
+  3 m for ground and corpse interactions. Self, equipment and wall
+  casts originate at the caster. Maintain the §9.7.4 wall geometry.
+  Durations in the catalog are seconds, except explicit millisecond
+  fields. Zero means instantaneous or governed by an effect formula.
+* `drain` and `drain_ms` are recurring mana and interval, both zero
+  unless sustained. Eavesdrop uses a 500 ms base plus 100 ms per
+  complete ten power. `focus_bonus` defaults to 5 on ordinary attacks.
+  Bolts have 10. Splash of Acid and Vampiric Drain have zero. Use the
+  current Mana Focus power at application. `hinders` on Jala data is the
+  school it counters. The hinder interaction matrix remains phase 2.
+* The stat for acquisition and improvement follows the school mapping
+  in §9.7.2. Set selectable level 1–2 spell power to 10 on creation
+  and keep free Blink at 10. The eligibility rules in §9.7.6 apply.
+  Swap additionally requires a known Riija spell above level 3 per
+  `qorprst.kod`. Free Blink cannot satisfy that gate.
+* Store reagent item IDs and whole positive quantities from each spell's
+  recipe. The 27 ingredients include Herbs (4) and IDs 1001–1026.
+  Process recipes independently of the order in which files are read.
+  No client may choose a recipe, drain rate or success modifier.
+* A registered effect can be data-only while its runtime is being
+  integrated. Never accept a cost, begin a trance, roll advancement or
+  report success for a cast with no active resolution path. Keep
+  unimplemented effects visible in catalog coverage checks. Complete
+  live application by effect family before the M9 exit, with explicit
+  exceptions for guildhall access and the Jala hinder matrix.
 
 ### 8.1 Persistence ordering and recovery (D7)
 
@@ -13926,6 +13977,8 @@ Use the player's own handle as the source for private 209 replies.
    survives it.
 
 ## 14. Version history
+
+- v0.4.11 — clarify the six registered spell schools, costs, drains and eligibility.
 
 - v0.4.10 — define private bank and vault controls, merchant pricing and audit.
 

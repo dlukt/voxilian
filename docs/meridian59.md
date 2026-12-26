@@ -231,10 +231,10 @@ Lore (Jala/Riija, req Int).
 ### 5.1 Shalille (heal/protect) — teacher sells Forget-Qor 2500
 
 Minor Heal L1 (3 mana, Herbs×1, `1d5+(power+1)/20+karma/20`); Heal; Cure
-Poison L2; Cure Disease L3; Major Heal L5 (20 mana, Herbs×5); Hospice (HoT);
+Poison L2; Cure Disease L3; Major Heal L5 (20 mana, Herbs×5); Hospice (single heal);
 Holy Touch L2 (12 mana touch, bonus vs evil); Spiritual Hammer L3 (conjured
 weapon); Holy Weapon L2 (30 s dedicate); Detect Evil, Holy Symbol (fear
-undead), Seance, Identify L3 (15 s), Rescue L4 (16 mana, 15 s base delay —
+undead), Seance, Identify L3 (15 s), Rescue L3 (16 mana, 15 s base delay —
 teleport to safety), Purge L5 (strip helpful ench, O/H), Mark of Dishonor L4
 (block casting, O/H), Forces of Light L4 (room buff), Qor Bane L4 (room hurts
 Qor casters), Truce L4 (pacify nature), Umbrella L5 (anti-undead), Dazzle L4
@@ -247,7 +247,7 @@ of Life L6 (30 mana — corpse portal, mitigates death penalty), Bond L6
 Cloak L1 (anti-track), Darkness L1 (darken room), Detect Good, Resist Good,
 Acid Touch L2, Fade L2, Karahol’s Curse L2 (battle buff), Unholy Weapon L2,
 Defile L3 (0 mana ritual), Enfeeble L3 (drain STR, O/H), Silence L3 (room
-mute, O/H, minHP 10 = needs BaseMaxHP 10, §5), Poison Fog wall L3 (20 mana), Vampiric Drain L3
+mute, O/H, drains 10 mana per second), Poison Fog wall L3 (20 mana), Vampiric Drain L3
 (10 mana ranged, heal half), Animate L4, Curse Weapon L4, Shadow Rift L4
 (30+1/tick teleport), Hold L4 (15 mana paralyze, O/H, no-newbie-offense),
 Shalille Bane L4, Splash of Acid L4 (10 mana ranged), Blind L5, Blood
@@ -281,7 +281,7 @@ L5 bolt (10 mana), Ring of Flames L5 (H), Sandstorm L5 (O/H), Shatter L5
 ### 5.5 Riija (illusion/trick) — monks + assassins; Blink excluded from learn points
 
 Anonymity L1, Blink L1 (15 mana room teleport — the free starter),
-Feign Death L1 (minHP 5 = needs BaseMaxHP 5, §5), Flash L1 (interrupt trance, O/H), Shadow Form L1,
+Feign Death L1 (drains 5 mana every five seconds), Flash L1 (interrupt trance, O/H), Shadow Form L1,
 Bait L2 (taunt mobs), Eavesdrop L2, Foresight L2 (reveal victim stats, O/H),
 Forget L2 (victim forgets ability, O/H), Illusionary Firewall L3 (fake wall,
 H), Illusionary Form L3, Illusionary Wounds L3 (absolute damage, floor MaxHP/3
@@ -293,8 +293,8 @@ Cow L6 (joke, 5+1/tick).
 
 ### 5.6 Jala (bard songs, room enchants that hinder other schools)
 
-All need BaseMaxHP (`piMinHitPoints` 1–30; same BaseMaxHP — not
-current-HP — gate as §5) + Ruby/Sapphire/Diamond reagents.
+Jig requires BaseMaxHP 30. Songs have recurring mana costs, and
+reagents vary by song. Warp Time needs no reagent.
 Invigorate L1 (room vigor), Mirth/Melancholy L1 (buff/debuff), Truth L1
 (hinder Riija, H), Civility L2 (hinder Faren, H), Conciliation L2 (hinder
 Kraanan, H), Warp Time L2, Distill L3 (spell→potion), Profane/Sacred Resonance

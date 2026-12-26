@@ -1,6 +1,6 @@
-# Voxilian Backend — Implementation Plan (v1.60)
+# Voxilian Backend — Implementation Plan (v1.61)
 
-> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.10).
+> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.11).
 > This file is the WHAT-ORDER + WHO-DOES-IT tracker.
 > If implementation discovers the spec is wrong, change the SPEC first
 > (separate commit), then implement — never silently diverge.
@@ -818,12 +818,18 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   packaged data. Test idempotent CLI reruns on a fresh database.
 
 **M9-T1 scope.** Seed pipeline: file format + validator (CHECK-mirroring) + `voxilian seed` built ON the M1-T6d registry API (no direct pgx outside `store`) + idempotent version-ruled upsert. One sample school to prove it. The pipeline/registry must also carry the M3 creation metadata (new-character eligibility, initial ability values, free default spell, starter Mace/Coins protos, starter spawn/hometown, blocklist/reserved-name policy). Spec: §8.2 (new), §10 seed bullet.
-- [ ] **M9-T2** School Shal'ille (all spells: costs/effects/reqs). Spec: meridian59 §5.
-- [ ] **M9-T3** School Qor. Spec: meridian59 §5.
-- [ ] **M9-T4** School Kraanan. Spec: meridian59 §5.
-- [ ] **M9-T5** School Faren. Spec: meridian59 §5.
-- [ ] **M9-T6** School Riija. Spec: meridian59 §5.
-- [ ] **M9-T7** School Jala spell definitions (songs as room-enchant data). Hinder-matrix SYSTEM is phase 2 / non-MVP — port the data, do not gate MVP completion on the matrix. Spec: meridian59 §5.
+- [ ] **M9-T2a** Validate and persist targeting, recurring costs, Mana
+  Focus and Jala metadata. Include all reagent prototypes (§8.2.3).
+- [ ] **M9-T2b** Reject inactive effects before payment. Resolve
+  attack-specific Mana Focus bonuses and the Swap lesson prerequisite.
+- [ ] **M9-T2c** Shal'ille school definitions and recipe checks (29).
+- [ ] **M9-T3** Qor school definitions and recipe checks (26).
+- [ ] **M9-T4** Kraanan school definitions and recipe checks (27).
+- [ ] **M9-T5** Faren school definitions and recipe checks (28).
+- [ ] **M9-T6** Riija school definitions and recipe checks (23).
+- [ ] **M9-T7** Jala definitions and room song metadata (17). Check
+  every spell and source aggregate in the six-school manifest. The
+  hinder matrix is phase 2 per §1.
 - [x] **M9-T8a** Weaponcraft and utility catalog, creation eligibility,
   levels, costs, prerequisites and special definitions (§8.2.2).
 - [ ] **M9-T8b** Integrate automatic Disarm, including mob holds,
@@ -838,6 +844,18 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   Include explicit ranged profiles (§7 of the mechanics reference).
 - [ ] **M9-T13c** Ranged ammunition costs through the M7 item transaction
   path, bonus and range overrides and exhaustion tests.
+- [ ] **M9-T14a** Core status timers, cleansing, healing and player
+  resource transfers. Check live prerequisites, cleanup and expiry.
+- [ ] **M9-T14b** Defenses, debuffs and movement or attack controls.
+  Apply to mob and player targets where appropriate.
+- [ ] **M9-T14c** Room spells, sustained costs, walls, area effects
+  and songs, including interrupt, silence and regeneration effects.
+- [ ] **M9-T14d** Movement, awareness, illusion, summons and corpse
+  interactions with live target, volume and ownership checks.
+- [ ] **M9-T14e** Item creation and modification via the critical
+  transaction path. Confirm quantities, revisions and ledger effects.
+- [ ] **M9-T14f** Audit spell coverage, validate all live school
+  adapters and exercise representative learned casts on the wire.
 - [ ] **M9 exit criteria met** (`seed` from scratch reproduces full content; counts asserted in test).
 
 ## M10 — World sources + streaming
