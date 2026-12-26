@@ -1088,7 +1088,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   including durability, attack bonus and confirmed expiry.
 - [x] **M9-T14e2v** Verify seeded creation, consumption and weapon
   expiry with the running owner and PostgreSQL.
-- [ ] **M9-T14e3i** Bind unique potion recipes to spell keys and
+- [x] **M9-T14e3i** Bind unique potion recipes to spell keys and
   add the mana crystal as a non-vendor prototype.
 - [ ] **M9-T14e3ii** Resolve Distill via the paid speech prompt,
   scaled reagent debits and labelled potion issue.

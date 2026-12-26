@@ -6,6 +6,9 @@ import (
 	"slices"
 )
 
+// ManaCrystalID is reserved for caster-owned mana charges.
+const ManaCrystalID = 3060
+
 // These are server-only ledger operations. They cannot be requested
 // through the ordinary item-action opcodes.
 const (

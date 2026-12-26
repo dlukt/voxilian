@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	"github.com/dlukt/voxilian/internal/character"
+	"github.com/dlukt/voxilian/internal/sim"
 	"github.com/dlukt/voxilian/internal/world"
 	"gopkg.in/yaml.v3"
 )
@@ -151,7 +152,18 @@ func (c *Catalog) validate() error {
 			return fmt.Errorf("invalid skill %q", s.Record.Key)
 		}
 	}
+	c.potions = make(map[string]uint16)
 	for _, i := range c.items {
+		if (i.Record.ID == sim.ManaCrystalID) != (i.Record.Key == "mana_crystal") || i.Record.ID == sim.ManaCrystalID && (i.Kind != "misc" || i.Hits != 0 || i.UseSpell != 0) {
+			return errors.New("invalid or displaced mana crystal")
+		}
+		if i.Kind == "potion" && i.UseSpell != 0 {
+			key := c.spells[i.UseSpell].Ability.Record.Key
+			if key == "" || c.potions[key] != 0 {
+				return fmt.Errorf("invalid or ambiguous potion recipe for spell %d", i.UseSpell)
+			}
+			c.potions[key] = i.Record.ID
+		}
 		if i.kindID() < 0 || len(i.Slot) > 1024 || i.Hits < 0 || i.Family < 0 || i.Family > 2 || i.Quality < 0 || i.Quality > 3 {
 			return fmt.Errorf("invalid item %q", i.Record.Key)
 		}
@@ -195,7 +207,7 @@ func (c *Catalog) validateMob(m mob) error {
 	}
 	ids := make(map[uint16]bool)
 	for _, l := range m.Listings {
-		if l.ID == 0 || ids[l.ID] || l.Qty == 0 || l.Price == 0 || c.items[l.Item].Record.ID == 0 || c.items[l.Item].Kind == "currency" {
+		if l.Item == sim.ManaCrystalID || l.ID == 0 || ids[l.ID] || l.Qty == 0 || l.Price == 0 || c.items[l.Item].Record.ID == 0 || c.items[l.Item].Kind == "currency" {
 			return fmt.Errorf("invalid listing %d", l.ID)
 		}
 		ids[l.ID] = true
@@ -238,7 +250,7 @@ func (c *Catalog) validateMob(m mob) error {
 		return errors.New("loot requires a table name and entries")
 	}
 	for _, d := range m.Loot {
-		if c.items[d.Item].Record.ID == 0 || d.CoinsByLevel && d.Item != c.creation.Coins {
+		if d.Item == sim.ManaCrystalID || c.items[d.Item].Record.ID == 0 || d.CoinsByLevel && d.Item != c.creation.Coins {
 			return fmt.Errorf("invalid drop %d", d.Item)
 		}
 	}

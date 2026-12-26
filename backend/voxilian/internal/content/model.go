@@ -5,6 +5,7 @@ package content
 
 import (
 	"slices"
+	"strings"
 
 	"github.com/dlukt/voxilian/internal/character"
 	"github.com/dlukt/voxilian/internal/sim"
@@ -121,6 +122,7 @@ type file struct {
 // Catalog is constructed once, then shared by reference. No maps,
 // slices or pointers in a gameplay result alias mutable registry data.
 type Catalog struct {
+	potions   map[string]uint16
 	equipment map[uint16]sim.Equipment
 	spells    map[uint16]spell
 	skills    map[uint16]ability
@@ -210,4 +212,15 @@ func (c *Catalog) ItemSpell(proto int32) (sim.SpellProfile, bool) {
 		return sim.SpellProfile{}, false
 	}
 	return c.CastProfile(c.items[uint16(proto)].UseSpell)
+}
+
+// PotionRecipe resolves only learnable spells linked to a single
+// validated potion. No user-provided number can name a prototype.
+func (c *Catalog) PotionRecipe(name string) (proto int32, spellID uint16, ok bool) {
+	key := strings.ToLower(strings.Join(strings.Fields(name), "_"))
+	id, ok := c.potions[key]
+	if !ok {
+		return 0, 0, false
+	}
+	return int32(id), c.items[id].UseSpell, true
 }

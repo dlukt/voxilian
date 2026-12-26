@@ -83,3 +83,41 @@ func TestMonsterAndItemSpellBoundary(t *testing.T) {
 		}
 	}
 }
+
+func TestPotionRecipes(t *testing.T) {
+	c, err := content.Load("../../seed")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for word, proto := range map[string]int32{"Detect Evil": 4008, "  cure   POISON ": 4005, "cure_disease": 4004, "super_strength": 4028} {
+		product, spell, ok := c.PotionRecipe(word)
+		linked, valid := c.ItemSpell(product)
+		if !ok || !valid || product != proto || spell != linked.ID {
+			t.Fatal(word, product, spell, linked)
+		}
+	}
+	for _, key := range []string{"", "blink", "heal", "distill", "shadow_rift", "slitherbolt", "cure_disease_potion"} {
+		if _, _, ok := c.PotionRecipe(key); ok {
+			t.Fatal(key)
+		}
+	}
+	if v, ok := c.Commerce().Product(3060); !ok || v.Currency || v.Hits != 0 {
+		t.Fatal(v, ok)
+	}
+	for _, m := range c.Mobs() {
+		for _, l := range m.Listings {
+			if l.Item == 3060 {
+				t.Fatal("crystal for sale")
+			}
+		}
+	}
+	for _, extra := range []string{
+		"  - {id: 5, key: one, version: 1, kind: potion, use_spell: 2}\n  - {id: 6, key: other, version: 1, kind: potion, use_spell: 2}\n",
+		"  - {id: 5, key: one, version: 1, kind: potion, use_spell: 117}\n",
+		"  - {id: 3060, key: stray, version: 1, kind: misc}\n",
+	} {
+		if _, err := content.Load(manifest(t, strings.Replace(sample, "items:\n", "items:\n"+extra, 1))); err == nil {
+			t.Fatal(extra)
+		}
+	}
+}

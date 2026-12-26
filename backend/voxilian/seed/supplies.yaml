@@ -30,6 +30,7 @@ items:
   - {id: 3057, key: ore_chunk, version: 1, kind: misc, bulk: 600}
   - {id: 3058, key: scepter, version: 1, kind: misc, bulk: 50}
   - {id: 3059, key: spider_egg, version: 1, kind: misc, bulk: 30}
+  - {id: 3060, key: mana_crystal, version: 1, kind: misc, bulk: 1}
 
   - {id: 4001, key: anonymity_potion, version: 1, kind: potion, bulk: 20, use_spell: 86}
   - {id: 4002, key: bait_potion, version: 1, kind: potion, bulk: 20, use_spell: 115}
