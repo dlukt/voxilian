@@ -89,7 +89,7 @@ independently buildable. Local commits do not imply release or deployment.
   and [migration](https://github.com/dlukt/voxilian/actions/runs/52004328559)
   races. Preserve immediate rejection while a world is still active.
 
-- [ ] **V12** Reproduce the early socket close during terrain drain on
+- [x] **V12** Reproduce the early socket close during terrain drain on
   [GitHub](https://github.com/dlukt/voxilian/actions/runs/52006078476).
   Stop each retired session's queue before removing its sequence
   allocator. Keep the transport open until final flush and join.

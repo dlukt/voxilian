@@ -9,6 +9,7 @@ import (
 	"testing/synctest"
 	"time"
 
+	"github.com/dlukt/voxilian/internal/proto"
 	"github.com/dlukt/voxilian/internal/session"
 	"github.com/dlukt/voxilian/internal/sim"
 	"github.com/dlukt/voxilian/internal/world"
@@ -141,5 +142,64 @@ func TestReapAllRejectsOrphan(t *testing.T) {
 	re.registry.Remove(1)
 	if err := re.ReapAll(t.Context()); err == nil || re.presence.Len() != 1 {
 		t.Fatal("reported success despite orphaned player", err)
+	}
+}
+
+func TestReapAllRetiresWriterBeforeRegistry(t *testing.T) {
+	for _, stage := range []string{"connected", "in_world"} {
+		t.Run(stage, func(t *testing.T) {
+			f := newOutboundFixture(t, tinyPolicy(4, 262144, 5*time.Second, 5*time.Second))
+			p, err := NewPresenceRegistry(testPolicy())
+			if err != nil {
+				t.Fatal(err)
+			}
+			if stage == "in_world" {
+				if err = f.reg.Authenticate(f.sid, "test", 1, time.Now().Add(time.Hour)); err != nil {
+					t.Fatal(err)
+				}
+				if err = f.reg.BeginEnterWorld(f.sid, 2); err != nil {
+					t.Fatal(err)
+				}
+				if err = f.reg.CompleteEnterWorld(f.sid, 2); err != nil {
+					t.Fatal(err)
+				}
+				if _, err = p.Activate(f.sid, 2, 3, world.CellCoord{}, time.Now()); err != nil {
+					t.Fatal(err)
+				}
+			}
+			re, err := NewSessionReaper(f.reg, p, WorldExitFunc(func(_ context.Context, sid session.ID, _, _ int64) error {
+				if n, _ := f.resident(); n != 2 {
+					t.Error("writer retired before durable exit")
+				}
+				_, err := p.Deactivate(sid)
+				return err
+			}))
+			if err != nil {
+				t.Fatal(err)
+			}
+			f.hold()
+			if result, err := f.oc.TryState(f.sid, StateKey{ID: 1}, proto.OpcodeEntityMove, proto.MessageVersion1, payloadOf(1, 64)); err != nil || result != StateQueued {
+				t.Fatal("state admission", result, err)
+			}
+			f.waitParked(t, 1)
+			waiter := f.sendAsync(t, 2, 64)
+			waitUntil(t, "reliable waiter admitted", func() bool { n, _ := f.resident(); return n == 2 })
+			ctx, cancel := context.WithTimeout(t.Context(), 2*time.Second)
+			defer cancel()
+			if err = re.ReapAll(ctx); err != nil || f.reg.Len() != 0 {
+				t.Fatal("retirement", err)
+			}
+			f.releaseAll()
+			waitUntil(t, "writer stopped", f.pumpExited)
+			if f.tr.closeNowCount() != 0 || f.tr.recordedCount() != 0 {
+				t.Fatal("writer touched the retired transport")
+			}
+			if err = <-waiter; !errors.Is(err, ErrOutboundClosed) {
+				t.Fatalf("queued waiter after retirement: %v", err)
+			}
+			if _, _, dropped := f.obs.snapshot(); len(dropped) != 0 {
+				t.Fatal("shutdown classified as slow client", dropped)
+			}
+		})
 	}
 }

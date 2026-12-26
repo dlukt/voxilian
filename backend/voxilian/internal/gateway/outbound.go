@@ -677,6 +677,13 @@ type flowObservation struct {
 // through here; it keeps the plain NextServerSeq direct path.
 func (q *outboundQueue) frameBuilder(item *outboundItem, flow *flowObservation) session.BinaryFrameBuilder {
 	return func() ([]byte, error) {
+		// Shutdown can retire the queue while we wait for the physical
+		// writer slot. The prior stop has already resolved this item.
+		select {
+		case <-q.stop:
+			return nil, ErrOutboundClosed
+		default:
+		}
 		seq, tracked, lag, err := q.registry.NextFlowControlledServerSeq(
 			item.sid, q.policy.MaxUnackedMessages)
 		if err != nil {

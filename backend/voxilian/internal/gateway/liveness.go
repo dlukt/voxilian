@@ -110,7 +110,7 @@ func (re *SessionReaper) reap(parent context.Context, sid session.ID, cause stri
 	}
 	if _, perr := re.presence.Snapshot(sid); perr != nil {
 		// No active world Presence: plain registry removal suffices.
-		re.registry.Remove(sid)
+		re.remove(snap, cause)
 		return nil
 	}
 	if snap.State != session.StateInWorld || !snap.HasCharacter || snap.CharacterID == 0 {
@@ -126,7 +126,7 @@ func (re *SessionReaper) reap(parent context.Context, sid session.ID, cause stri
 			"session", uint64(sid), "state", snap.State.String(),
 			"cause", cause)
 		_, _ = re.presence.Deactivate(sid)
-		re.registry.Remove(sid)
+		re.remove(snap, cause)
 		return nil
 	}
 	ctx, cancel := context.WithTimeout(parent, DisconnectCleanupTimeout)
@@ -144,8 +144,20 @@ func (re *SessionReaper) reap(parent context.Context, sid session.ID, cause stri
 				"session", uint64(sid), "cause", cause, "err", err)
 		}
 	}
-	re.registry.Remove(sid)
+	re.remove(snap, cause)
 	return nil
+}
+
+// The writer assigns sequences from the registry only after taking
+// its physical write slot. Retire the queue before that source goes
+// away so a late 205 cannot force-close the socket during the flush.
+func (re *SessionReaper) remove(snap session.Snapshot, cause string) {
+	if cause == shutdownCause {
+		if producer, ok := snap.Conn.(OutboundProducer); ok {
+			producer.StopOutbound(shutdownCause)
+		}
+	}
+	re.registry.Remove(snap.ID)
 }
 
 // Ticker is the deterministic timer seam (spec §7.4.7): production
