@@ -138,3 +138,60 @@ func TestOutOfOrderProbeAndUnreadyStartup(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestPolicySnapshots(t *testing.T) {
+	ctx := t.Context()
+	now := time.Unix(100, 0)
+	var down bool
+	m := NewAvailability(NewReadiness(), func(context.Context) error {
+		if down {
+			return errors.New("offline")
+		}
+		return nil
+	}, func() time.Time { return now })
+	type policy struct {
+		ready, walk bool
+		generation  uint64
+	}
+	sample := func() policy {
+		r, w, g := m.Policy()
+		return policy{r, w, g}
+	}
+	if got := sample(); got.ready || got.walk {
+		t.Fatal(got)
+	}
+	check := func(fail bool) policy {
+		t.Helper()
+		down = fail
+		if err := m.Check(ctx); (err != nil) != fail {
+			t.Fatal(err)
+		}
+		return sample()
+	}
+	start := check(false)
+	if !start.ready || !start.walk || check(false) != start {
+		t.Fatal("unstable readiness", start)
+	}
+	grace := check(true)
+	if grace.ready || !grace.walk || grace.generation == start.generation || check(true) != grace {
+		t.Fatal("outage", grace)
+	}
+	now = now.Add(time.Minute)
+	cutoff := sample()
+	if cutoff.ready || cutoff.walk || cutoff.generation != grace.generation || check(true) != cutoff {
+		t.Fatal("cutoff", cutoff)
+	}
+	restored := check(false)
+	if !restored.ready || !restored.walk || restored.generation == start.generation {
+		t.Fatal("recovery", restored)
+	}
+	check(true)
+	again := check(false)
+	if !again.ready || !again.walk || again.generation == restored.generation {
+		t.Fatal("missed short outage", again)
+	}
+	m.Drain()
+	if end := sample(); end.ready || end.walk {
+		t.Fatal("drain", end)
+	}
+}

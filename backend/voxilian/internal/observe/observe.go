@@ -13,6 +13,7 @@ package observe
 import (
 	"net/http"
 	"sync/atomic"
+	"time"
 
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
@@ -29,7 +30,34 @@ var (
 // flip it back on PG outage / shutdown (spec §10). Safe for concurrent
 // use; initial state is not-ready.
 type Readiness struct {
-	ready atomic.Bool
+	state atomic.Pointer[readinessState]
+}
+
+type readinessState struct {
+	ready      bool
+	graceUntil time.Time
+	generation uint64
+}
+
+// Publish readiness and the grace deadline together. The owner can
+// detect an entire outage between samples without polling more often.
+func (r *Readiness) publish(ready bool, graceUntil time.Time) {
+	for {
+		old := r.state.Load()
+		if old != nil && old.ready == ready && old.graceUntil == graceUntil {
+			return
+		}
+		next := readinessState{ready: ready, graceUntil: graceUntil}
+		if old != nil {
+			next.generation = old.generation
+			if old.ready && !ready {
+				next.generation++
+			}
+		}
+		if r.state.CompareAndSwap(old, &next) {
+			return
+		}
+	}
 }
 
 // NewReadiness starts not-ready.
@@ -39,17 +67,18 @@ func NewReadiness() *Readiness {
 
 // SetReady moves to ready; repeated calls are harmless.
 func (r *Readiness) SetReady() {
-	r.ready.Store(true)
+	r.publish(true, time.Time{})
 }
 
 // SetNotReady moves back to not-ready; repeated calls are harmless.
 func (r *Readiness) SetNotReady() {
-	r.ready.Store(false)
+	r.publish(false, time.Time{})
 }
 
 // Ready reports current state without blocking.
 func (r *Readiness) Ready() bool {
-	return r.ready.Load()
+	s := r.state.Load()
+	return s != nil && s.ready
 }
 
 // Server bundles the operational HTTP surface.

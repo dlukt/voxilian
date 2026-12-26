@@ -1494,7 +1494,7 @@ Exit: E2E login → WS → world against configured realm using a headless test 
 - [x] **R4c8** Finish the presentation, follower, lighting, operator and
   weather audit. Verify that only public event timestamps, history
   and input checks read public time. Rebuild and run the race suite.
-- [ ] **R4d1** Publish one nonblocking policy snapshot per transition
+- [x] **R4d1** Publish one nonblocking policy snapshot per transition
   with admission, walking permission and an outage generation. Verify
   expiry, repeated probes, recovery, drain and short outages.
 - [ ] **R4d2** Use that policy for owner admission and scheduling.

@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"sync"
-	"sync/atomic"
 	"time"
 )
 
@@ -13,13 +12,12 @@ import (
 // closes critical admission immediately and starts one movement grace
 // window per outage. It never changes process liveness.
 type Availability struct {
-	readiness  *Readiness
-	ping       func(context.Context) error
-	now        func() time.Time
-	mu         sync.Mutex
-	draining   bool
-	probe      uint64
-	graceUntil atomic.Pointer[time.Time]
+	readiness *Readiness
+	ping      func(context.Context) error
+	now       func() time.Time
+	mu        sync.Mutex
+	draining  bool
+	probe     uint64
 }
 
 var errDraining = errors.New("observe: readiness check superseded or draining")
@@ -31,12 +29,19 @@ func NewAvailability(readiness *Readiness, ping func(context.Context) error, now
 
 func (m *Availability) Ready() bool { return m.readiness.Ready() }
 
-func (m *Availability) AllowMovement() bool {
-	if m.Ready() {
-		return true
+// Policy returns one admission decision. Repeated failed probes
+// preserve both the current generation and the original cutoff.
+func (m *Availability) Policy() (ready, movement bool, generation uint64) {
+	s := m.readiness.state.Load()
+	if s == nil {
+		return false, false, 0
 	}
-	until := m.graceUntil.Load()
-	return until != nil && m.now().Before(*until)
+	return s.ready, s.ready || !s.graceUntil.IsZero() && m.now().Before(s.graceUntil), s.generation
+}
+
+func (m *Availability) AllowMovement() bool {
+	_, allowed, _ := m.Policy()
+	return allowed
 }
 
 // Check performs no I/O while holding the state lock. A late successful
@@ -63,14 +68,11 @@ func (m *Availability) Check(ctx context.Context) error {
 	}
 	if err != nil {
 		if m.Ready() {
-			until := m.now().Add(time.Minute)
-			m.graceUntil.Store(&until)
+			m.readiness.publish(false, m.now().Add(time.Minute))
 		}
-		m.readiness.SetNotReady()
 		return err
 	}
 	m.readiness.SetReady()
-	m.graceUntil.Store(nil)
 	return nil
 }
 
@@ -80,7 +82,6 @@ func (m *Availability) Drain() {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.draining = true
-	m.graceUntil.Store(nil)
 	m.readiness.SetNotReady()
 }
 
