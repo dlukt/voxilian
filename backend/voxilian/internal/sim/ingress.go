@@ -472,7 +472,11 @@ func (e *Engine) EnqueueDeathPenaltyCompletion(ctx context.Context, completion D
 // lock is held across the non-blocking channel send so a concurrent
 // Run exit drain cannot interleave between the running check and
 // publication (no admitted command is ever orphaned).
-func (e *Engine) admit(ctx context.Context, cmd ingressCommand) error {
+func (e *Engine) admit(ctx context.Context, cmd ingressCommand) (err error) {
+	if e.loop != nil {
+		// Runs after the publication lock has been released.
+		defer func() { e.observeAdmission(err) }()
+	}
 	if err := ctx.Err(); err != nil {
 		return err
 	}
@@ -514,7 +518,7 @@ func (e *Engine) releaseRun() {
 func (e *Engine) runIngressStep(ctx context.Context, ticker Ticker) bool {
 	select {
 	case <-ticker.C():
-		e.Step()
+		e.runPulse()
 		return false
 	default:
 	}
@@ -525,12 +529,12 @@ func (e *Engine) runIngressStep(ctx context.Context, ticker Ticker) bool {
 	case <-ctx.Done():
 		return true
 	case <-ticker.C():
-		e.Step()
+		e.runPulse()
 		return false
 	case cmd := <-e.ingress:
 		select {
 		case <-ticker.C():
-			e.Step()
+			e.runPulse()
 		default:
 		}
 		cmd.execute(e)

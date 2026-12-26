@@ -1349,7 +1349,7 @@ Exit: E2E login → WS → world against configured realm using a headless test 
 - [x] **R2c** Build the service bootstrap and rollback path using real
   catalog, world, PG, key cache, logger, readiness and system dependencies.
   Test failed validation, key fetch and resource release.
-- [ ] **R2d** Observe fixed-step work, owner ingress and stalled ticks.
+- [x] **R2d** Observe fixed-step work, owner ingress and stalled ticks.
   Add explicit run readiness and a quiescence control that still permits
   owner completions. Preserve deterministic stepping (§5.2, §10).
 - [ ] **R2e** Observe bounded WS session, opcode, AOI traffic, anomaly,

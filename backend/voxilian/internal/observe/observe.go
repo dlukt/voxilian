@@ -1,7 +1,7 @@
 // Package observe wires operational endpoints, metrics, and structured
 // logging (spec §10).
 //
-//   - /healthz reports process liveness ONLY and MUST NOT depend on
+//   - /healthz reports process and owner liveness and MUST NOT depend on
 //     PostgreSQL (spec explicitly forbids gating liveness on PG).
 //   - /readyz reports world+PG+migration readiness; M0 deliberately
 //     reports not-ready (nothing behind it exists yet). Later milestones
@@ -55,6 +55,7 @@ func (r *Readiness) Ready() bool {
 // Server bundles the operational HTTP surface.
 type Server struct {
 	readiness *Readiness
+	owner     *LoopMetrics
 	registry  *prometheus.Registry
 	outbound  *OutboundMetrics
 	saver     *SaverMetrics
@@ -113,14 +114,18 @@ func writeText(w http.ResponseWriter, code int, body string) {
 	_, _ = w.Write([]byte(body))
 }
 
-// handleHealthz is pure liveness: 200 while the process runs.
+// handleHealthz is independent of database readiness.
 func (s *Server) handleHealthz(w http.ResponseWriter, _ *http.Request) {
+	if !s.owner.live() {
+		writeText(w, http.StatusServiceUnavailable, "simulation stalled\n")
+		return
+	}
 	writeText(w, http.StatusOK, "ok\n")
 }
 
 // handleReadyz is 200 only after SetReady; 503 before that.
 func (s *Server) handleReadyz(w http.ResponseWriter, _ *http.Request) {
-	if s.readiness.Ready() {
+	if s.readiness.Ready() && s.owner.live() {
 		writeText(w, http.StatusOK, "ready\n")
 		return
 	}

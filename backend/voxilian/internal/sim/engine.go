@@ -45,6 +45,10 @@ type EngineConfig struct {
 // Movement, Anomaly, Vitals, and Death MAY be nil, which selects an
 // internal no-op (output observers must never stall the sim owner).
 type EngineDeps struct {
+	// Loop observes scheduling and bounded command admission. AllowStep
+	// can hold gameplay during an outage without stopping the mailbox.
+	Loop        LoopObserver
+	AllowStep   func() bool
 	TravelSites []world.TravelSite
 	// Notice is an owner-only nonblocking private system message.
 	Notice func(EntityID, string)
@@ -108,6 +112,9 @@ type EngineDeps struct {
 // background ticker. The owner explicitly drives simulation with Run
 // (production) or Step (tests); both execute the SAME step core.
 type Engine struct {
+	loop             LoopObserver
+	allowStep        func() bool
+	quiescent        bool
 	hunts            []*hunt
 	lastMurderer     CharacterID
 	rifts            riftNetwork
@@ -188,6 +195,7 @@ func NewEngine(cfg EngineConfig, deps EngineDeps) (*Engine, error) {
 		return nil, fmt.Errorf("%w: invalid travel sites", ErrInvalidConfig)
 	}
 	return &Engine{
+		loop: deps.Loop, allowStep: deps.AllowStep,
 		travelSites: slices.Clone(deps.TravelSites), notice: deps.Notice,
 		automaticChanges: deps.AutomaticChanges,
 
@@ -682,7 +690,7 @@ func (e *Engine) submitMigrating(rec *migrationRecord, intent MoveIntent) (MoveD
 	return MoveAccepted, nil
 }
 
-// Run drives the fixed-step loop off the injected clock: one delivered
+// Run drives the fixed-step loop off the injected clock: one active
 // ticker pulse executes exactly one Step (spec §5.2.3/§5.2.1). Pulse
 // timestamps are ignored and MUST NOT affect simulation dt; no burst
 // catch-up ticks are ever executed from elapsed wall time, so an
@@ -701,12 +709,22 @@ func (e *Engine) submitMigrating(rec *migrationRecord, intent MoveIntent) (MoveD
 // ctx is cancelled (returning nil). Cancellation executes no extra
 // final tick and performs no persistence/shutdown work.
 func (e *Engine) Run(ctx context.Context) error {
+	return e.RunReady(ctx, nil)
+}
+
+// RunReady closes ready once the owner has claimed the mailbox and
+// installed its ticker. Each invocation needs a fresh channel.
+func (e *Engine) RunReady(ctx context.Context, ready chan<- struct{}) error {
 	if err := e.runState.claimRun(); err != nil {
 		return err
 	}
 	defer e.releaseRun()
 	ticker := e.clock.NewTicker(e.tickDur)
 	defer ticker.Stop()
+	e.quiescent = false
+	if ready != nil {
+		close(ready)
+	}
 	for {
 		if e.runIngressStep(ctx, ticker) {
 			return nil
