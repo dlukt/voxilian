@@ -33,18 +33,23 @@ func (b *entryBaseline) owner() EntityPresentation {
 // capture cannot disappear or appear twice. Sorting and encoding run
 // outside the lock. The number of copied records is bounded per cell.
 func (i *PresentationIndex) capture(cells []world.CellCoord) ([]EntityPresentation, error) {
+	rows, _, err := i.captureAt(cells)
+	return rows, err
+}
+
+func (i *PresentationIndex) captureAt(cells []world.CellCoord) ([]EntityPresentation, uint64, error) {
 	i.mu.RLock()
 	defer i.mu.RUnlock()
 	var rows []EntityPresentation
 	for _, c := range cells {
 		if len(i.cells[c]) > proto.MaxArrayCount {
-			return nil, fmt.Errorf("gateway: cell %v exceeds the snapshot limit", c)
+			return nil, 0, fmt.Errorf("gateway: cell %v exceeds the snapshot limit", c)
 		}
 		for id := range i.cells[c] {
 			rows = append(rows, i.entities[id])
 		}
 	}
-	return rows, nil
+	return rows, i.lifecycle, nil
 }
 
 func wireEntry(p EntityPresentation, h NetEntityID) (proto.EntityEntry, error) {

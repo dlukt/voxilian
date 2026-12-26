@@ -702,10 +702,10 @@ func (r *FanoutRuntime) emitCreate(sid session.ID, entity sim.EntityID, u *sim.M
 // a stale queued 205 can never physically appear after the 206.
 // Critical failure still retires: the recipient is already failed
 // closed and reconnects/resyncs.
-func (r *FanoutRuntime) removeViewerDestroy(sid session.ID, entity sim.EntityID) {
+func (r *FanoutRuntime) removeViewerDestroy(sid session.ID, entity sim.EntityID) error {
 	h, visible, err := r.presence.VisibleHandle(sid, entity)
 	if err != nil || !visible {
-		return
+		return err
 	}
 	if p, perr := r.producerFor(sid); perr == nil {
 		// Canceled → stale queued 205 gone; InFlight → that 205
@@ -722,9 +722,11 @@ func (r *FanoutRuntime) removeViewerDestroy(sid session.ID, entity sim.EntityID)
 		slog.Warn("gateway: fanout 206 critical failed, retiring anyway",
 			"session", uint64(sid), "entity", uint64(entity), "err", cerr)
 		r.failRecipient(sid, "remove_critical", cerr)
+		err = cerr
 	}
 	_, _, _ = r.presence.HideVisible(sid, entity)
 	r.deleteThrottle(fanoutThrottleKey{sid: sid, entity: entity})
+	return err
 }
 
 // sendMove emits one throttled 205 to an already-visible recipient
@@ -966,6 +968,9 @@ func (r *FanoutRuntime) handleBootstrap(sid session.ID) error {
 	if err != nil {
 		return err
 	}
+	if plan := r.presence.entryPlan(sid); plan != nil {
+		return r.reconcileBaseline(snap, plan)
+	}
 	seen := map[sim.EntityID]struct{}{snap.EntityID: {}}
 	for _, c := range snap.Cells {
 		for _, pres := range r.source.EntitiesInCell(c) {
@@ -1002,6 +1007,11 @@ func (r *FanoutRuntime) emitCreateBoot(sid session.ID, snap PresenceSnapshot, en
 		r.failRecipient(sid, "bootstrap_presentation_missing", ErrPresentationMissing)
 		return fmt.Errorf("%w: entity %d", ErrPresentationMissing, uint64(entity))
 	}
+	return r.emitCaptured(snap, pres)
+}
+
+func (r *FanoutRuntime) emitCaptured(snap PresenceSnapshot, pres EntityPresentation) error {
+	sid, entity := snap.SessionID, pres.EntityID
 	h, visible, err := r.presence.VisibleHandle(sid, entity)
 	if err != nil || !visible {
 		r.failRecipient(sid, "bootstrap_handle_missing", err)
@@ -1073,6 +1083,9 @@ func (r *FanoutRuntime) handleRemove(sid session.ID, entity sim.EntityID) error 
 		}
 		if r.isReady(v) {
 			r.removeViewerDestroy(v, entity)
+		} else if r.presence.entryPlan(v) != nil {
+			// A streamed 203 already exposed this handle. Cutover owes it a 206.
+			continue
 		} else if _, _, err := r.presence.HideVisible(v, entity); err != nil {
 			slog.Warn("gateway: fanout silent retire failed",
 				"session", uint64(v), "entity", uint64(entity), "err", err)

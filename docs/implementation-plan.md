@@ -1237,7 +1237,7 @@ Exit: both `classic` (starter region) and `procedural` (seeded) playable; portal
 - [x] **M10-T4c** Encode immutable classic terrain, pace 218 by tick and
   byte budget and send complete entry streams. Test exact accounting,
   procedural omission, cancellation and send failures (§4.6, §7.1).
-- [ ] **M10-T4di** Reconcile a prepared epoch at cutover. Cover
+- [x] **M10-T4di** Reconcile a prepared epoch at cutover. Cover
   presentation changes, newly spawned and removed entities, shop
   delivery, visual stats and private HUD (§4.6, §7.4).
 - [ ] **M10-T4dii** Attach staged entry and terrain streaming to

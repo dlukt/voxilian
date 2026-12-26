@@ -14,9 +14,10 @@ import (
 // PresentationIndex holds server-side presentation data for the ready world.
 // Never traverse the simulation registry from a gateway goroutine.
 type PresentationIndex struct {
-	mu       sync.RWMutex
-	entities map[sim.EntityID]EntityPresentation
-	cells    map[world.CellCoord]map[sim.EntityID]struct{}
+	mu        sync.RWMutex
+	lifecycle uint64 // public additions, withdrawals and relocations during admission
+	entities  map[sim.EntityID]EntityPresentation
+	cells     map[world.CellCoord]map[sim.EntityID]struct{}
 }
 
 func NewPresentationIndex() *PresentationIndex {
@@ -69,6 +70,7 @@ func (i *PresentationIndex) Put(p EntityPresentation) error {
 	i.mu.Lock()
 	defer i.mu.Unlock()
 	i.putLocked(p, cell)
+	i.lifecycle++
 	return nil
 }
 func (i *PresentationIndex) Remove(id sim.EntityID) {
@@ -77,6 +79,7 @@ func (i *PresentationIndex) Remove(id sim.EntityID) {
 	if p, ok := i.entities[id]; ok {
 		i.unlink(p)
 		delete(i.entities, id)
+		i.lifecycle++
 	}
 }
 
@@ -111,18 +114,25 @@ func (f *PlayerFanout) BootstrapSession(ctx context.Context, sid session.ID) err
 	if err != nil {
 		return err
 	}
-	v, err := f.Engine.EnqueuePlayerView(ctx, presence.EntityID)
-	if err != nil {
-		return err
-	}
-	id := v.Entity.ID
-	if err = f.Index.Put(EntityPresentation{Appearance: sim.Appearance{Karma: int(v.Durable.Karma)}, EntityID: id, Kind: sim.KindPlayer, Position: v.Entity.Position, Yaw: v.Entity.Yaw, Speed: v.Entity.Speed, Tick: f.Engine.CurrentTick()}); err != nil {
-		return err
+	id := presence.EntityID
+	var v sim.PlayerView
+	plan := f.presence.entryPlan(sid)
+	if plan != nil {
+		// The staged player is intentionally absent from the live simulation.
+		v = plan.player.View
+	} else {
+		v, err = f.Engine.EnqueuePlayerView(ctx, id)
+		if err != nil {
+			return err
+		}
+		if err = f.Index.Put(EntityPresentation{Appearance: sim.Appearance{Karma: int(v.Durable.Karma)}, EntityID: id, Kind: sim.KindPlayer, Position: v.Entity.Position, Yaw: v.Entity.Yaw, Speed: v.Entity.Speed, Tick: f.Engine.CurrentTick()}); err != nil {
+			return err
+		}
 	}
 	if err = f.FanoutRuntime.BootstrapSession(ctx, sid); err == nil {
 		if err = f.SendStatus(id, v.Status); err == nil {
 			err = f.syncInventory(v)
-			if err == nil && len(v.Durable.Spells)+len(v.Durable.Skills) > 0 {
+			if err == nil && (plan != nil || len(v.Durable.Spells)+len(v.Durable.Skills) > 0) {
 				err = f.sendAbilities(v)
 			}
 		}

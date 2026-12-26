@@ -22,6 +22,7 @@ func (i *PresentationIndex) relocate(s sim.EntitySnapshot, tick uint32) {
 	}
 	p.Position, p.Yaw, p.Speed, p.Tick = s.Position, s.Yaw, s.Speed, tick
 	i.putLocked(p, cell)
+	i.lifecycle++
 }
 
 func (f *PlayerFanout) OnWorldEvent(ev sim.WorldEvent) {
