@@ -47,13 +47,14 @@ type groundKey struct {
 	id   int64
 }
 type groundState struct {
+	claims     map[EntityID]OpID
 	objects    map[EntityID]GroundObject
 	byKey      map[groundKey]EntityID
 	nextExpiry int64
 }
 
 func newGroundState() groundState {
-	return groundState{objects: make(map[EntityID]GroundObject), byKey: make(map[groundKey]EntityID)}
+	return groundState{claims: make(map[EntityID]OpID), objects: make(map[EntityID]GroundObject), byKey: make(map[groundKey]EntityID)}
 }
 func (o GroundObject) clone() GroundObject {
 	o.Contents = cloneContents(o.Contents)
@@ -122,8 +123,13 @@ func (e *Engine) InstallGround(objects []GroundObject) error {
 		if o.ExpiresAt > 0 && o.ExpiresAt <= now {
 			continue
 		}
-		if id, ok := e.ground.byKey[key]; ok && e.ground.objects[id].Revision >= o.Revision {
-			continue
+		if id, ok := e.ground.byKey[key]; ok {
+			if e.ground.objects[id].Revision >= o.Revision {
+				continue
+			}
+			if e.ground.claims[id] != 0 {
+				return ErrPlayerBusy
+			}
 		}
 		fresh = append(fresh, o.clone())
 	}

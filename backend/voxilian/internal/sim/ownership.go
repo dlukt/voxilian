@@ -135,7 +135,7 @@ func (r *registry) beginHandoff(id EntityID, from OwnerRef, dest world.CellCoord
 	if !ok {
 		return zero, fmt.Errorf("%w: id %d cell without entity", ErrOwnershipMismatch, uint64(id))
 	}
-	if ent.mob != nil && ent.mob.defeat != nil {
+	if ent.change != nil || ent.mob != nil && ent.mob.defeat != nil {
 		return zero, ErrPlayerBusy
 	}
 	if ent.generation != from.Generation {

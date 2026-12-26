@@ -741,7 +741,7 @@ Exit: bestiary live with spawners, AI timers, caster mobs, loot rolls.
   on 206, including nested descendants and multi-frame ordering.
 - [x] **M7-T4b1** Pure inventory proposals for 106–109 and equipment use.
   Cover ranges, PK protection, gift consent, splits, slots and cycles.
-- [ ] **M7-T4b2** Correlated holds, ground claims, admission and completion
+- [x] **M7-T4b2** Correlated holds, ground claims, admission and completion
   with cross-cell delivery, untrusted results and recovery fences.
 - [ ] **M7-T4c** PostgreSQL item transfers, source and destination checks,
   graph locks, split inserts, CAS and audit. Verify racing pickups.

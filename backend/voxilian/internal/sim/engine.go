@@ -91,6 +91,7 @@ type EngineDeps struct {
 // background ticker. The owner explicitly drives simulation with Run
 // (production) or Step (tests); both execute the SAME step core.
 type Engine struct {
+	transfers     map[OpID]*pendingTransfer
 	container     func(int32) bool
 	elapsedTicks  uint64
 	operations    *OpIDGenerator
