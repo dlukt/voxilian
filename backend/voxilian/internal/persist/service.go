@@ -181,7 +181,7 @@ func (p *Players) writeService(ctx context.Context, s sim.Settlement, extra []si
 		}
 		return expected, nil
 	})
-	if (errors.Is(err, store.ErrProtectedItem) || errors.Is(err, store.ErrInvalidService)) && p.reconcileService(ctx, keys) {
+	if (errors.Is(err, store.ErrProtectedItem) || errors.Is(err, store.ErrVaultFull) || errors.Is(err, store.ErrInvalidService)) && p.reconcileService(ctx, keys) {
 		return 0, sim.ErrActionDenied
 	}
 	return issued, err

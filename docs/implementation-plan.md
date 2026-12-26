@@ -789,7 +789,7 @@ Exit: atomic player trade + bank/vault with ledger audit; race tests green.
   capacity, region and isolation of the prepared image.
 - [x] **M8-T2c2b** Commit a whole tree and its payment in PostgreSQL.
   Check descendants, fees, protection, rollback and contended retrieval.
-- [ ] **M8-T2c2c** Reconcile vault registrations and revisions, including
+- [x] **M8-T2c2c** Reconcile vault registrations and revisions, including
   stale handles, refused moves and restart.
 - [ ] **M8-T2c3** Private vault commands, parent-first projection and
   invalidation across branches, including WebSocket tests.
