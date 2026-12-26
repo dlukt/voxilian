@@ -1,4 +1,4 @@
-# Voxilian Backend — Implementation Plan (v1.154)
+# Voxilian Backend — Implementation Plan (v1.155)
 
 > Source of truth for WHAT: `docs/backend-spec.md` (v0.4.81).
 > This file is the WHAT-ORDER + WHO-DOES-IT tracker.
@@ -93,6 +93,12 @@ independently buildable. Local commits do not imply release or deployment.
   [GitHub](https://github.com/dlukt/voxilian/actions/runs/52006078476).
   Stop each retired session's queue before removing its sequence
   allocator. Keep the transport open until final flush and join.
+
+- [x] **V13** Pace the populated portal trace against the real fanout
+  queue. Two-core testing exposed a landing timeout. On one CPU the
+  46-tick burst dropped movement on 16 of 16 traces. Verify the exact
+  landings and zero dropped events in both worlds. Forty repetitions
+  per world across one and two CPUs and the full race suite passed.
 
 ## Working directory rule (binding)
 

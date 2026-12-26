@@ -198,6 +198,22 @@ func newStreamJourney(t *testing.T, info world.Info, subject string, edge Server
 	return g
 }
 
+// A populated world produces dozens of updates per tick. Advancing
+// all 46 return ticks at once can overflow the 1024-event FIFO before
+// its worker is scheduled. Order a no-op control behind each batch,
+// as in drainPump. No wall-clock delay or extra movement is needed.
+func (g *streamJourney) advance(t *testing.T, ticks int, deadline time.Time) {
+	t.Helper()
+	for range ticks {
+		tick := g.engine.CurrentTick() + 1
+		g.pulse(t, 1)
+		g.waitTick(t, tick, deadline)
+		if err := g.fanout.RemovePresence(t.Context(), 0, 0); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
 // Advance exactly one simulation tick only on a real pacing wait.
 // Never drive held movement while waiting on the socket writer.
 func (g *streamJourney) drain(t *testing.T, rec *wsRecorder, complete func() bool) {
@@ -209,9 +225,7 @@ func (g *streamJourney) drain(t *testing.T, rec *wsRecorder, complete func() boo
 		}
 		select {
 		case proceed := <-g.pace:
-			tick := g.engine.CurrentTick() + 1
-			g.pulse(t, 1)
-			g.waitTick(t, tick, deadline)
+			g.advance(t, 1, deadline)
 			close(proceed)
 		case <-time.After(time.Millisecond):
 		}
@@ -301,12 +315,13 @@ func (g *streamJourney) walk(t *testing.T) {
 		district uint16
 	}{{sim.MoveDirLeft, 2, -224, 1}, {sim.MoveDirRight, 46, -80, 0}} {
 		move(leg.dir)
-		want := g.engine.CurrentTick() + uint32(leg.ticks)
-		g.pulse(t, leg.ticks)
-		g.waitTick(t, want, time.Now().Add(5*time.Second))
+		g.advance(t, leg.ticks, time.Now().Add(5*time.Second))
 		view, err := g.engine.EnqueuePlayerView(t.Context(), id)
 		if err != nil || view.Entity.Position != (world.Vec3{X: leg.exit}) || view.Entity.LastProcessedInputSeq != seq+100 {
 			t.Fatal("missed gate", view.Entity, err)
+		}
+		if n := g.live.DroppedMovementUpdates(); n != 0 {
+			t.Fatalf("dropped %d movement events by the landing in district %d", n, leg.district)
 		}
 		move(0)
 		eventually(t, "gate coverage", func() bool {
@@ -334,6 +349,9 @@ func (g *streamJourney) walk(t *testing.T) {
 		ack()
 	}
 	eventually(t, "reintroduced merchants", func() bool { return rec.count(proto.OpcodeShopList) >= 2*shops })
+	if n := g.live.DroppedMovementUpdates(); n != 0 {
+		t.Fatalf("dropped %d movement events during terrain delivery", n)
+	}
 	visible := checkStreamTrace(t, rec.snapshot())
 	checkTerrainWire(t, rec.snapshot(), g.world)
 	if visible[1].Pos.X != -80000 || rec.count(proto.OpcodeCellSnapshot) != snapshots || rec.count(proto.OpcodeChunkFragment) != chunks() || rec.count(proto.OpcodeWorldReady) != 1 || rec.isClosed() {
