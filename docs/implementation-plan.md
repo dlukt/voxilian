@@ -1393,7 +1393,7 @@ Exit: E2E login → WS → world against configured realm using a headless test 
   Prove live recovery after a PG conflict without undoing caster cost.
 - [x] **R2g2a** Validate the §9.5 death cost from YAML and environment.
   Cover precedence and bounds before constructing the world.
-- [ ] **R2g2b** Compose the release world, presence, fanout, simulation,
+- [x] **R2g2b** Compose the release world, presence, fanout, simulation,
   Saver, content and persistence workers. Install population and
   durable ground before ticks. Exercise real PG18 recovery in both modes.
 - [ ] **R2g3** Connect actor-specific failures, readiness and fatal worker
