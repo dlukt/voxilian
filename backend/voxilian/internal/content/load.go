@@ -110,7 +110,8 @@ func (a ability) valid(spell bool) bool {
 	if spell && (a.School < 1 || a.School > 6) || !spell && a.School != 7 {
 		return false
 	}
-	if a.Level < 1 || a.Level > 6 && (spell || a.Level != 50) || a.Exertion < 0 || a.Exertion > 100 || a.Chance < 0 || a.Chance > 100 {
+	special := !spell && a.Level == 50 && (a.Record.ID == 422 && a.Exertion == 500 || a.Record.ID == 431 && a.Exertion == 2000)
+	if a.Level < 1 || a.Level > 6 && (spell || a.Level != 50) || a.Exertion < 0 || a.Exertion > 100 && !special || a.Chance < 0 || a.Chance > 100 {
 		return false
 	}
 	if a.Initial < 0 || a.Initial > 99 || a.Offered && (a.Level > 2 || a.Initial == 0) {

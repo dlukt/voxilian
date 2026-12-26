@@ -1,0 +1,24 @@
+format: 1
+# Division 7 is the skill pool. 420 belongs to the abstract stroke.
+skills:
+  - {id: 401, key: dodge, version: 1, school: 7, level: 2, initial: 10, offered: true, requisite: agility, chance: 20}
+  - {id: 402, key: parry, version: 1, school: 7, level: 4, requisite: agility, chance: 20}
+  - {id: 403, key: assess, version: 1, school: 7, level: 50, requisite: agility, chance: 25, exertion: 2}
+  - {id: 404, key: block, version: 1, school: 7, level: 1, initial: 10, offered: true, requisite: agility, chance: 60}
+  - {id: 405, key: second_wind, version: 1, school: 7, level: 4, requisite: stamina, chance: 50}
+  - {id: 406, key: disarm, version: 1, school: 7, level: 6, requisite: agility, chance: 30, exertion: 10}
+
+  - {id: 421, key: slash, version: 2, school: 7, level: 1, initial: 10, offered: true, requisite: agility, chance: 20, exertion: 2}
+  - {id: 422, key: thrust, version: 1, school: 7, level: 50, requisite: agility, chance: 12, exertion: 500}
+  - {id: 425, key: fire, version: 1, school: 7, level: 4, requisite: aim, chance: 50, exertion: 2}
+  - {id: 430, key: punch, version: 1, school: 7, level: 1, initial: 10, offered: true, requisite: agility, chance: 60, exertion: 5}
+  - {id: 431, key: kick, version: 1, school: 7, level: 50, requisite: agility, chance: 25, exertion: 2000}
+
+  - {id: 450, key: brawling, version: 1, school: 7, level: 2, initial: 10, offered: true, requisite: might, chance: 25, exertion: 2}
+  - {id: 451, key: sword, version: 1, school: 7, level: 3, requisite: aim, chance: 30, exertion: 2}
+  - {id: 452, key: mace, version: 2, school: 7, level: 1, initial: 10, offered: true, requisite: might, chance: 40, exertion: 2}
+  - {id: 453, key: scimitar, version: 1, school: 7, level: 4, requisite: agility, chance: 20, exertion: 2}
+  - {id: 454, key: hammer, version: 1, school: 7, level: 3, requisite: might, chance: 30, exertion: 2}
+  - {id: 455, key: axe, version: 1, school: 7, level: 3, requisite: might, chance: 20, exertion: 2}
+  - {id: 456, key: archery, version: 1, school: 7, level: 5, requisite: aim, chance: 15, exertion: 2}
+  - {id: 457, key: short_sword, version: 1, school: 7, level: 2, initial: 10, offered: true, requisite: aim, chance: 60, exertion: 2}

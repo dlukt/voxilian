@@ -780,7 +780,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
 - [ ] **M9-T5** School Faren. Spec: meridian59 §5.
 - [ ] **M9-T6** School Riija. Spec: meridian59 §5.
 - [ ] **M9-T7** School Jala spell definitions (songs as room-enchant data). Hinder-matrix SYSTEM is phase 2 / non-MVP — port the data, do not gate MVP completion on the matrix. Spec: meridian59 §5.
-- [ ] **M9-T8a** Weaponcraft and utility catalog, creation eligibility,
+- [x] **M9-T8a** Weaponcraft and utility catalog, creation eligibility,
   levels, costs, prerequisites and special definitions (§8.2.2).
 - [ ] **M9-T8b** Integrate automatic Disarm, including mob holds,
   equipment changes and confirmed ground drops (§8.2.2 and §9.8.1).
