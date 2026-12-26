@@ -115,7 +115,11 @@ func (r *WorldSessionRuntime) commitStreamed(ctx context.Context, sid session.ID
 		_, _ = r.presence.Deactivate(sid)
 		return fmt.Errorf("gateway: commit bootstrap: %w", err)
 	}
-	if err := r.stream.live.Engine.EnqueueActivatePlayerEntry(ctx, p.entity); err != nil {
+	err := r.stream.live.startTerrain(sid, r.stream.terrain, p.plan.budget)
+	if err == nil {
+		err = r.stream.live.Engine.EnqueueActivatePlayerEntry(ctx, p.entity)
+	}
+	if err != nil {
 		// Existing viewers may already know the new player. Retire those
 		// handles before allowing AbortEnter to release the reservation.
 		if cleanup := r.fanout.RemovePresence(context.WithoutCancel(ctx), sid, p.entity); cleanup != nil {

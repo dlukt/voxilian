@@ -132,6 +132,8 @@ type FanoutRuntime struct {
 	// Never take this from movement admission or hold it over a
 	// SendCritical, control submission or wait for terrain.
 	membership sync.Mutex
+	terrainMu  sync.Mutex
+	terrain    map[session.ID]*terrainSender
 	shops      atomic.Pointer[ShopCatalog]
 	presence   *PresenceRegistry
 	sessions   *session.Registry
@@ -201,6 +203,7 @@ func NewFanoutRuntime(presence *PresenceRegistry, sessions *session.Registry, so
 		source:    source,
 		stride:    uint32(max(1, (tickHz+9)/10)),
 		events:    make(chan fanoutEvent, FanoutEventCapacity),
+		terrain:   make(map[session.ID]*terrainSender),
 		done:      make(chan struct{}),
 		ready:     make(map[session.ID]bool),
 		throttle:  make(map[fanoutThrottleKey]fanoutThrottle),
@@ -266,6 +269,7 @@ func (r *FanoutRuntime) DroppedMovementUpdates() uint64 {
 // The WorldSessionRuntime post-sim-remove fallback (not the normal
 // queued RemovePresence path) owns calling it.
 func (r *FanoutRuntime) ForgetSession(sid session.ID) {
+	r.stopTerrain(sid, false)
 	r.meta.Lock()
 	defer r.meta.Unlock()
 	delete(r.ready, sid)
@@ -354,6 +358,7 @@ func (r *FanoutRuntime) BootstrapSession(ctx context.Context, sid session.ID) er
 // RemovePresence enqueues the reliable post-sim-remove cleanup
 // control for sid's entity and waits for its exact result.
 func (r *FanoutRuntime) RemovePresence(ctx context.Context, sid session.ID, entity sim.EntityID) error {
+	r.stopTerrain(sid, true)
 	return r.submitControl(ctx, fanoutEvent{kind: fanoutRemove, sid: sid, entity: entity})
 }
 
@@ -406,6 +411,7 @@ func (r *FanoutRuntime) Close() {
 	r.admClosed = true
 	r.closeOnce.Do(func() { close(r.done) })
 	r.adm.Unlock()
+	r.stopAllTerrain()
 	r.wg.Wait()
 }
 

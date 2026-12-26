@@ -28,6 +28,7 @@ type terrainSender struct {
 	ctx    context.Context
 	cancel context.CancelFunc
 	wake   chan struct{}
+	done   chan struct{}
 
 	mu      sync.Mutex
 	pending map[world.CellCoord]*terrainCell

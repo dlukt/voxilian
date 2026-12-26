@@ -193,5 +193,7 @@ func (r *FanoutRuntime) changeCoverage(previous PresenceSnapshot, delta Subscrip
 	}
 	if err := r.publishCells(sid, delta.Entered, u); err != nil {
 		r.failRecipient(sid, "coverage", err)
+		return
 	}
+	r.refreshTerrain(sid, delta)
 }

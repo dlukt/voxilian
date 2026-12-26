@@ -220,6 +220,9 @@ func checkStreamingBarrier(t *testing.T, mode uint8, fail bool) {
 	gate.proceed <- struct{}{}
 	eventually(t, "private HUD", func() bool { return rec.count(proto.OpcodeStatGroup) == 2 })
 	eventually(t, "active player", func() bool { _, err := e.engine.EnqueuePlayerView(t.Context(), id); return err == nil })
+	if (live.terrainFor(sid) != nil) != (mode == world.ModeClassic) {
+		t.Fatal("wrong terrain sender lifetime", mode)
+	}
 	frames = rec.snapshot()
 	if len(frames) != baseline+5 || frames[baseline].header.Opcode != proto.OpcodeWorldReady || rec.count(proto.OpcodeShopList) != 1 {
 		t.Fatal(rec.trace())
@@ -232,7 +235,7 @@ func checkStreamingBarrier(t *testing.T, mode uint8, fail bool) {
 	}
 	_ = conn.CloseNow()
 	eventually(t, "reaper", func() bool { _, ok := e.reg.Get(sid); return !ok })
-	if e.presence.Len() != 0 || loader.releases != 1 {
+	if e.presence.Len() != 0 || loader.releases != 1 || live.terrainFor(sid) != nil {
 		t.Fatal("disconnect", loader)
 	}
 }

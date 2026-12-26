@@ -1258,7 +1258,7 @@ Exit: both `classic` (starter region) and `procedural` (seeded) playable; portal
 - [x] **M10-T4fi** Implement a bounded classic terrain sender with
   progress per pending cell. Replace obsolete work, keep retained
   progress and preserve the baseline budget (§4.6).
-- [ ] **M10-T4fii** Bind the sender to a single live epoch. Handle
+- [x] **M10-T4fii** Bind the sender to a single live epoch. Handle
   coverage and respawn, isolate slow viewers, drain on exit and
   shutdown, and restart on reconnect (§4.6, §7.1).
 - [ ] **M10-T4gi** Trace disconnect and re-entry during a real stream.
