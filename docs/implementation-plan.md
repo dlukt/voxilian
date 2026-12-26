@@ -1153,7 +1153,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   and persisted identities. Check live school counts. Spec §9.7.38.
 - [x] **M9-T14f2** Exercise every ordinary executable learned spell
   with its real profile, initial payment, valid target and resolution.
-- [ ] **M9-T14f3** Exercise the remaining context-dependent learned
+- [x] **M9-T14f3** Exercise the remaining context-dependent learned
   spells and verify the full 143/150 live coverage partition.
 - [ ] **M9-T14f4** Verify representative learned casts from all six
   schools through WebSocket, applied effects and PG18 payments.

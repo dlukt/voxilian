@@ -52,6 +52,7 @@ func TestOrdinaryLearnedSpells(t *testing.T) {
 }
 
 type spellTrial struct {
+	prepare   func(*sim.PlayerRecoveryBootstrap)
 	e         *sim.Engine
 	s         sim.SpellProfile
 	events    []sim.CombatEvent
@@ -59,7 +60,7 @@ type spellTrial struct {
 	changes   []sim.PlayerChange
 }
 
-func learnedGame(t *testing.T, c *content.Catalog, s sim.SpellProfile, adjust func(*sim.EngineDeps)) *spellTrial {
+func learnedGame(t testing.TB, c *content.Catalog, s sim.SpellProfile, adjust func(*sim.EngineDeps)) *spellTrial {
 	t.Helper()
 	g := &spellTrial{s: s}
 	change := func(ch sim.PlayerChange) bool { g.changes = append(g.changes, ch); return true }
@@ -88,7 +89,7 @@ func trialItem(id int64, proto, qty int32) sim.PlayerInventoryItemState {
 	return sim.PlayerInventoryItemState{ID: id, ProtoID: proto, Qty: qty, Slot: "pack", Enchants: []byte("{}")}
 }
 
-func (g *spellTrial) add(t *testing.T, id sim.CharacterID, caster bool, extra ...sim.PlayerInventoryItemState) sim.EntityID {
+func (g *spellTrial) add(t testing.TB, id sim.CharacterID, caster bool, extra ...sim.PlayerInventoryItemState) sim.EntityID {
 	t.Helper()
 	s := g.s
 	v, _ := sim.NewPlayerVitals(25)
@@ -119,14 +120,18 @@ func (g *spellTrial) add(t *testing.T, id sim.CharacterID, caster bool, extra ..
 		d.Items = []sim.PlayerInventoryItemState{mace}
 	}
 	d.Items = append(d.Items, extra...)
-	p, err := g.e.AddPlayerEntityWithRecovery(sim.PlayerRecoveryBootstrap{Name: name, CharacterID: id, Position: world.Vec3{X: float64(id - 1)}, Vitals: v, Combat: sim.CombatAttributes{Might: 30, Aim: 25, Agility: 20, Intellect: 30}, RuntimeInputs: sim.PlayerVitalsRuntimeInputs{EffectiveMysticism: 25, EffectiveStamina: 25, RestRecoveryMultiplier: 1}, Durable: d})
+	boot := sim.PlayerRecoveryBootstrap{Name: name, CharacterID: id, Position: world.Vec3{X: float64(id - 1)}, Vitals: v, Combat: sim.CombatAttributes{Might: 30, Aim: 25, Agility: 20, Intellect: 30}, RuntimeInputs: sim.PlayerVitalsRuntimeInputs{EffectiveMysticism: 25, EffectiveStamina: 25, RestRecoveryMultiplier: 1}, Durable: d}
+	if g.prepare != nil {
+		g.prepare(&boot)
+	}
+	p, err := g.e.AddPlayerEntityWithRecovery(boot)
 	if err != nil {
 		t.Fatal(err)
 	}
 	return p.ID
 }
 
-func (g *spellTrial) cast(t *testing.T, a, b sim.EntityID, equipment bool) {
+func (g *spellTrial) cast(t testing.TB, a, b sim.EntityID, equipment bool) {
 	t.Helper()
 	var plan sim.CastPlan
 	var err error
@@ -153,12 +158,15 @@ func (g *spellTrial) cast(t *testing.T, a, b sim.EntityID, equipment bool) {
 	if _, err = g.e.FinishPlayerChange(plan.Change.Token, sim.ChangeCommitted); err != nil {
 		t.Fatal(err)
 	}
+	if g.s.Effect == "distill" {
+		return
+	} // The private answer replaces the normal cast timer.
 	for range plan.TranceTicks {
 		g.e.Step()
 	}
 }
 
-func (g *spellTrial) resolve(t *testing.T, a sim.EntityID) {
+func (g *spellTrial) resolve(t testing.TB, a sim.EntityID) {
 	t.Helper()
 	for _, ch := range g.changes {
 		if _, err := g.e.FinishPlayerChange(ch.Token, sim.ChangeCommitted); err != nil {
