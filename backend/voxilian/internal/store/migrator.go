@@ -50,7 +50,7 @@ type Migrator struct {
 // data values in error details. Keep diagnostics to local operation
 // names, cancellation and SQLSTATE.
 func migrationError(stage string, err error) error {
-	for _, reason := range []error{context.DeadlineExceeded, context.Canceled} {
+	for _, reason := range []error{context.DeadlineExceeded, context.Canceled, ErrWorldInUse} {
 		if errors.Is(err, reason) {
 			return fmt.Errorf("%s: %w", stage, reason)
 		}
@@ -76,7 +76,7 @@ func OpenMigrator(ctx context.Context, dsn string) (*Migrator, error) {
 		_ = db.Close()
 		return nil, migrationError("migrate: connect postgres", err)
 	}
-	provider, err := goose.NewProvider(goose.DialectPostgres, db, migrations.FS)
+	provider, err := goose.NewProvider(goose.DialectPostgres, db, migrations.FS, goose.WithSessionLocker(releaseLocker{}))
 	if err != nil {
 		_ = db.Close()
 		return nil, migrationError("migrate: create provider", err)
@@ -111,11 +111,17 @@ func (m *Migrator) Down(ctx context.Context) error {
 
 // Status reports current/target plus per-migration applied state.
 func (m *Migrator) Status(ctx context.Context) (MigrationReport, error) {
-	current, target, err := m.provider.GetVersions(ctx)
+	// Status wraps even its read operations in the provider's locker.
+	// Keep inspection of an initialized schema available to live operators.
+	reader, err := goose.NewProvider(goose.DialectPostgres, m.db, migrations.FS)
+	if err != nil {
+		return MigrationReport{}, migrationError("migrate status: provider", err)
+	}
+	current, target, err := reader.GetVersions(ctx)
 	if err != nil {
 		return MigrationReport{}, migrationError("migrate status: versions", err)
 	}
-	stats, err := m.provider.Status(ctx)
+	stats, err := reader.Status(ctx)
 	if err != nil {
 		return MigrationReport{}, migrationError("migrate status", err)
 	}

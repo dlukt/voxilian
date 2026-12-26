@@ -49,10 +49,33 @@ SELECT pg_try_advisory_xact_lock(1448627278, 1)::boolean AS claimed
 `
 
 // World ownership uses the two-integer advisory key space (VXLN, 1),
-// disjoint from the bigint item and mob locks. Keep both keys identical.
+// disjoint from the bigint item and mob locks. Keep all uses identical.
 func (q *Queries) TryClaimWorld(ctx context.Context) (bool, error) {
 	row := q.db.QueryRow(ctx, tryClaimWorld)
 	var claimed bool
 	err := row.Scan(&claimed)
 	return claimed, err
+}
+
+const tryLockRelease = `-- name: TryLockRelease :one
+SELECT pg_try_advisory_lock(1448627278, 1)::boolean AS locked
+`
+
+// The migration session must remain exclusive between goose transactions.
+func (q *Queries) TryLockRelease(ctx context.Context) (bool, error) {
+	row := q.db.QueryRow(ctx, tryLockRelease)
+	var locked bool
+	err := row.Scan(&locked)
+	return locked, err
+}
+
+const unlockRelease = `-- name: UnlockRelease :one
+SELECT pg_advisory_unlock(1448627278, 1)::boolean AS released
+`
+
+func (q *Queries) UnlockRelease(ctx context.Context) (bool, error) {
+	row := q.db.QueryRow(ctx, unlockRelease)
+	var released bool
+	err := row.Scan(&released)
+	return released, err
 }

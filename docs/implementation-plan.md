@@ -1540,7 +1540,7 @@ Exit: prod compose deployable; outage/shutdown behaviors demonstrated; load gate
 - [x] **M12-T1c3** Exercise the compiled server with separate database
   owner and runtime credentials. Verify login, purchases, saves, audit
   and restart. Test forbidden DDL, seeding, audit updates and migrations.
-- [ ] **M12-T1d1** Prevent migration and seed writes while a world is
+- [x] **M12-T1d1** Prevent migration and seed writes while a world is
   running. Prove mutual exclusion, status checks and release on failure.
 - [ ] **M12-T1d2** Require verified TLS and safe server settings in
   production mode before connecting. Cover migration, grant, seed and

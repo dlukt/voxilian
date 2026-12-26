@@ -293,6 +293,13 @@ func (s *PGStore) UpsertCatalogBatch(ctx context.Context, batch CatalogBatch, al
 		return fmt.Errorf("store: catalog batch: begin: %w", err)
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
+	ok, err := gen.New(tx).TryClaimWorld(ctx)
+	if err != nil {
+		return migrationError("store: catalog deployment lock", err)
+	}
+	if !ok {
+		return ErrWorldInUse
+	}
 	var actor string
 	if allowDowngrade {
 		actor, err = gen.New(tx).CatalogOwner(ctx)
