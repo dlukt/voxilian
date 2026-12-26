@@ -1,4 +1,4 @@
-# Voxilian Backend — Implementation Plan (v1.133)
+# Voxilian Backend — Implementation Plan (v1.134)
 
 > Source of truth for WHAT: `docs/backend-spec.md` (v0.4.69).
 > This file is the WHAT-ORDER + WHO-DOES-IT tracker.
@@ -1414,9 +1414,17 @@ Exit: E2E login → WS → world against configured realm using a headless test 
 - [x] **R2h2** Compose the authenticated game edge, admin and all gameplay
   handlers. Exercise the real chain and the streamed, durable lifecycle
   with no fake gateway, presence or player paths (§6–§11).
-- [ ] **R2i** Supervise WS upgrades, active intents and disconnect work.
-  Stop admission, wait for in-progress operations, retire world sessions
-  and close upgraded connections within a common deadline (§7.4, §10).
+- [ ] **R2i1** Make lifecycle guard acquisition context-aware across
+  account operations. Test cancellation, serialization and reclamation.
+- [ ] **R2i2** Retire all remaining sessions under the deadline. Include
+  failed disconnects, serialize account cleanup, and retry only retained
+  sessions with bounded concurrency, leaving failures observable.
+- [ ] **R2i3** Seal WebSocket upgrades and intents, join admitted work
+  and liveness, and separately close and join upgraded connections.
+  Verify paused requests, late disconnects and timeouts (§7.4, §10).
+- [ ] **R2i4** Test the shutdown barriers over real streamed entry,
+  concurrent connections and PG18 retirement. Check the durable result,
+  including a connection interrupted during terrain transfer.
 - [ ] **R2j** Supervise the complete process lifecycle, private HTTP
   listener, metrics, readiness, checkpoints, key refresh and PG monitor.
   Verify startup order, background failures, shutdown order and timeouts.
