@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/dlukt/voxilian/internal/serial32"
+	"github.com/dlukt/voxilian/internal/world"
 )
 
 // Deterministic vitals scheduling runtime (spec §9.4b, M5-T4b2):
@@ -45,8 +46,8 @@ type PlayerVitalsRuntimeInputs struct {
 
 	// RestRecoveryMultiplier is the resolved room recovery multiplier:
 	// exactly 1 (ordinary), 2 (sanctuary), or 3 (triple-heal; both
-	// flags means 3, never 6). The caller resolves it; sim invents no
-	// ROOM_* flag IDs or VolumeFlags bits.
+	// flags means 3, never 6). A live atlas overrides this fallback
+	// using the player's position when the pulse fires.
 	RestRecoveryMultiplier int
 }
 
@@ -320,7 +321,7 @@ func (e *Engine) fireRestIfDue(ent *entity, tick uint32) {
 	ent.restArmed = false
 	if ent.vitals.WindSeconds == 0 && ent.vitals.Vigor < ent.status().RestLimit() {
 		after, err := ApplyRestExertion(
-			ent.restVitals(), -10000, ent.runtimeInputs.RestRecoveryMultiplier)
+			ent.restVitals(), -10000, e.restMultiplier(ent))
 		after.RestThreshold = ent.vitals.RestThreshold
 		if err != nil {
 			impossibleState("rest recovery step", err)
@@ -364,7 +365,7 @@ func (e *Engine) PlayerVitalsRuntimeOf(id EntityID) (PlayerVitalsRuntimeSnapshot
 		if !rec.entity.isPlayer {
 			return PlayerVitalsRuntimeSnapshot{}, false, nil
 		}
-		return rec.entity.currentRuntime(e.CurrentTick()), true, nil
+		return e.currentRuntime(rec.entity), true, nil
 	}
 	ent, err := e.registry.lookup(id)
 	if err != nil {
@@ -373,12 +374,31 @@ func (e *Engine) PlayerVitalsRuntimeOf(id EntityID) (PlayerVitalsRuntimeSnapshot
 	if !ent.isPlayer {
 		return PlayerVitalsRuntimeSnapshot{}, false, nil
 	}
-	return ent.currentRuntime(e.CurrentTick()), true, nil
+	return e.currentRuntime(ent), true, nil
 }
 
-func (ent *entity) currentRuntime(tick uint32) PlayerVitalsRuntimeSnapshot {
+// The pulse and inspection share one resolution rule. Movement and
+// instantaneous remaps may both occur after the rest deadline was armed.
+func (e *Engine) restMultiplier(ent *entity) int {
+	w, ok := e.collision.(world.WorldSource)
+	if !ok {
+		return ent.runtimeInputs.RestRecoveryMultiplier
+	}
+	flags := w.VolumeFlagsAt(ent.position)
+	switch {
+	case flags&world.TripleHeal != 0:
+		return 3
+	case flags&world.Sanctuary != 0:
+		return 2
+	default:
+		return 1
+	}
+}
+
+func (e *Engine) currentRuntime(ent *entity) PlayerVitalsRuntimeSnapshot {
 	snapshot := ent.runtimeSnapshotValue()
-	snapshot.Inputs.ManaFocusPower = ent.focusPower(tick)
+	snapshot.Inputs.ManaFocusPower = ent.focusPower(e.CurrentTick())
+	snapshot.Inputs.RestRecoveryMultiplier = e.restMultiplier(ent)
 	return snapshot
 }
 
