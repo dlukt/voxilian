@@ -1514,7 +1514,7 @@ Exit: E2E login → WS → world against configured realm using a headless test 
 - [x] **R4d7** Run the movement-only phase under grace. Keep history and
   AOI live without progressing gameplay. Verify hold and recovery with
   fresh input, stale samples, wrap and no catch-up (§10.2).
-- [ ] **R4e** Wire and verify the whole process under contention. Check
+- [x] **R4e** Wire and verify the whole process under contention. Check
   operator actions with authorization changes, unavailable persistence,
   graceful drain and recovery, then run all race and integration checks.
 

@@ -19,7 +19,12 @@ func testGame(t *testing.T) (*game, *fixture) {
 	f := serviceFixture(t)
 	f.cfg.World.Mode = "procedural"
 	f.cfg.World.Seed = 611
-	r, err := assemble(t.Context(), f.boot(t))
+	return startTestGame(t, f.boot(t)), f
+}
+
+func startTestGame(t *testing.T, b *environment) *game {
+	t.Helper()
+	r, err := assemble(t.Context(), b)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -41,7 +46,7 @@ func testGame(t *testing.T) (*game, *fixture) {
 	if err = g.start(t.Context()); err != nil {
 		t.Fatal(err)
 	}
-	return g, f
+	return g
 }
 
 func playForShutdown(t *testing.T, g *game, f *fixture) (int64, int64) {
