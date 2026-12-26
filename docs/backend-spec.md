@@ -1,4 +1,4 @@
-# Voxilian Backend SPEC (v0.4.65)
+# Voxilian Backend SPEC (v0.4.66)
 
 > Living backend contract. See [the implementation plan](implementation-plan.md)
 > for verified work, dependencies and release gates. Requirements describe
@@ -15737,6 +15737,7 @@ The following settings extend the common configuration for `serve`.
 | `oidc.client_id` | `VOX_OIDC_CLIENT_ID` | `voxilian-game` |
 | `trusted_proxies` | `VOX_TRUSTED_PROXIES` | Empty. Comma-separated canonical network prefixes. Never trust a default route. |
 | `worker_id` | `VOX_WORKER_ID` | 1, range 1–1023 |
+| `death_cost` | `VOX_DEATH_COST` | 100, range 1–100 before zone and frenzy rules (§9.5) |
 | `development` | `VOX_DEVELOPMENT` | false |
 | `allow_give` | `VOX_ALLOW_GIVE` | false. Requires development and verified operator authority. |
 | `startup_timeout_seconds` | `VOX_STARTUP_TIMEOUT_SECONDS` | 60, range 1–300 |
@@ -16030,6 +16031,7 @@ give SUB SLOT PROTO QTY
 
 ## 14. Version history
 
+- v0.4.66 — expose the specified death cost through world service settings.
 - v0.4.65 — require recovery after an unproven portal commit and plan the live world composition.
 - v0.4.64 — separate persistence admission, in-flight completion and quiescent retries.
 - v0.4.63 — define held owner pulses and distinguish a stalled owner from an intentional pause.

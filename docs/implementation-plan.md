@@ -1,6 +1,6 @@
-# Voxilian Backend — Implementation Plan (v1.127)
+# Voxilian Backend — Implementation Plan (v1.128)
 
-> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.65).
+> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.66).
 > This file is the WHAT-ORDER + WHO-DOES-IT tracker.
 > If implementation discovers the spec is wrong, change the SPEC first
 > (separate commit), then implement — never silently diverge.
@@ -1368,7 +1368,9 @@ Exit: E2E login → WS → world against configured realm using a headless test 
 - [x] **R2g1** Report unresolved Portal of Life work to the service.
   Fence the matching victim and prevent repeat cast or late completion.
   Prove live recovery after a PG conflict without undoing caster cost.
-- [ ] **R2g2** Compose the release world, presence, fanout, simulation,
+- [ ] **R2g2a** Validate the §9.5 death cost from YAML and environment.
+  Cover precedence and bounds before constructing the world.
+- [ ] **R2g2b** Compose the release world, presence, fanout, simulation,
   Saver, content and persistence workers. Install population and
   durable ground before ticks. Exercise real PG18 recovery in both modes.
 - [ ] **R2g3** Connect actor-specific failures, readiness and fatal worker
