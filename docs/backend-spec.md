@@ -1,4 +1,4 @@
-# Voxilian Backend SPEC (v0.4.86)
+# Voxilian Backend SPEC (v0.4.87)
 
 > Living backend contract. See [the implementation plan](implementation-plan.md)
 > for verified work, dependencies and release gates. Requirements describe
@@ -16043,7 +16043,8 @@ during game server startup.
 Use realm `voxilian`, enabled public client `voxilian-game`, and
 resource client `voxilian-server` for the access-token audience.
 The resource client cannot initiate login. Issue signed RS256 access
-tokens with a 300 s lifetime. Enable only the standard authorization
+tokens with the realm lifetime set to 300 s and no client override.
+Enable only the standard authorization
 code flow for the public client, with S256 required. Disable password
 grants, implicit, service accounts and device grants. Use the Keycloak
 native redirect `http://127.0.0.1` with an ephemeral loopback port at
@@ -16065,6 +16066,22 @@ the signed ID token against trusted keys, issuer, game client
 audience, time and nonce. Keep all test tokens in memory. The game
 server receives access tokens only. These tests complement the
 separate Godot browser and credential-storage checks.
+
+In the same-host fixture verify the configured 300 s exactly. Check the
+signed token against the time bounds of its own exchange. Keycloak
+26.8.3 reads the clock separately for [issuance](https://github.com/keycloak/keycloak/blob/26.8.3/core/src/main/java/org/keycloak/representations/JsonWebToken.java#L142-L145),
+[expiration](https://github.com/keycloak/keycloak/blob/26.8.3/services/src/main/java/org/keycloak/protocol/oidc/TokenManager.java#L1037-L1114)
+and [remaining seconds](https://github.com/keycloak/keycloak/blob/26.8.3/services/src/main/java/org/keycloak/protocol/oidc/TokenManager.java#L1378-L1382).
+For these fresh sessions require the following order in Unix seconds
+for both login and offline refresh.
+
+```text
+request <= iat <= exp - 300 <= exp - expires_in <= receipt < exp
+```
+
+Check positive remaining time and all signed claims as before. This
+test uses a shared host clock. The game continues to enforce signed
+expiration independently of the client's token response.
 
 See the [Keycloak native redirect rules](https://www.keycloak.org/securing-apps/oidc-layers),
 [Keycloak administration guide](https://www.keycloak.org/docs/latest/server_admin/index.html),
@@ -16353,6 +16370,7 @@ intended environment. A bounded soak cannot close the 24-hour gate.
 
 ## 14. Version history
 
+- v0.4.87 — check all three Keycloak clock readings within the token exchange.
 - v0.4.86 — require durable database writes for local capacity evidence.
 - v0.4.85 — preserve the live authentication budget during local load tests.
 - v0.4.84 — exercise repeated two-player gifts alongside banking and concentrated movement.

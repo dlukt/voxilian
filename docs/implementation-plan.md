@@ -1,6 +1,6 @@
-# Voxilian Backend — Implementation Plan (v1.162)
+# Voxilian Backend — Implementation Plan (v1.163)
 
-> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.86).
+> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.87).
 > This file is the WHAT-ORDER + WHO-DOES-IT tracker.
 > If implementation discovers the spec is wrong, change the SPEC first
 > (separate commit), then implement — never silently diverge.
@@ -99,6 +99,11 @@ independently buildable. Local commits do not imply release or deployment.
   46-tick burst dropped movement on 16 of 16 traces. Verify the exact
   landings and zero dropped events in both worlds. Forty repetitions
   per world across one and two CPUs and the full race suite passed.
+
+- [ ] **V14** Fix the intermittent [offline refresh assertion](https://github.com/dlukt/voxilian/actions/runs/52016441260).
+  Bound all three issuer clock readings by the request and receipt.
+  Test second boundaries, inconsistent times and repeated real
+  refreshes. Keep the 300 s realm setting and token validation.
 
 ## Working directory rule (binding)
 
