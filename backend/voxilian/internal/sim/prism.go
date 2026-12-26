@@ -171,6 +171,14 @@ func (e *Engine) stepRituals() {
 
 func (e *Engine) resolveRitual(r *ritual, players []*entity) error {
 	switch r.spell.Effect {
+	case "summon_cow":
+		owner := players[0]
+		spec := cowAt(owner)
+		if !e.canSummon(owner, spec) {
+			return ErrActionDenied
+		}
+		_, err := e.spawnSummon(owner, spec)
+		return err
 	case "hunt":
 		return e.beginHunt(r.target, players)
 	case "shadow_rift":

@@ -1043,7 +1043,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   retention rules and confirmed release.
 - [x] **M9-T14d4vii** Resolve Dispel Illusion, including early
   refunds and retirement of affected walls and summons.
-- [ ] **M9-T14d5i** Bound local summoning and resolve Summon Cow
+- [x] **M9-T14d5i** Bound local summoning and resolve Summon Cow
   through prism settlement (§9.7.29).
 - [ ] **M9-T14d5ii** Implement controlled movement and combat.
   Verify player safety, owner attribution and monster targets.
