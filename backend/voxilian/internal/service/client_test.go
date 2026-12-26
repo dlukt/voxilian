@@ -50,6 +50,10 @@ type binaryClient struct {
 	conn    *websocket.Conn
 	out, in uint32
 	counts  map[uint16]int
+	// Last entry baseline. Entity and inventory handles are per session.
+	entities map[uint32]proto.EntityEntry
+	shops    map[uint32][]proto.ShopListingEntry
+	items    []proto.InventoryEntry
 }
 
 func connectClient(t *testing.T, ctx context.Context, url string) *binaryClient {
@@ -140,6 +144,9 @@ func (c *binaryClient) list(name string) {
 func (c *binaryClient) enter() proto.Position {
 	c.t.Helper()
 	c.send(proto.OpcodeEnterWorld, proto.EnterWorld{}.Encode)
+	c.entities = make(map[uint32]proto.EntityEntry)
+	c.shops = make(map[uint32][]proto.ShopListingEntry)
+	c.items = nil
 	var pos proto.Position
 	var self, ready, items bool
 	var groups int
@@ -155,11 +162,18 @@ func (c *binaryClient) enter() proto.Position {
 				c.t.Fatal("late cell", err)
 			}
 			for _, e := range m.Entities {
+				c.entities[e.Entity] = e
 				if e.Entity == 1 {
 					pos = e.Pos
 					self = true
 				}
 			}
+		case proto.OpcodeShopList:
+			m, err := proto.DecodeShopList(d)
+			if err != nil || c.entities[m.Vendor].Entity == 0 {
+				c.t.Fatal("unknown shop", m.Vendor, err)
+			}
+			c.shops[m.Vendor] = m.Listings
 		case proto.OpcodeWorldReady:
 			if ready || !self {
 				c.t.Fatal("invalid ready", c.counts)
@@ -173,6 +187,7 @@ func (c *binaryClient) enter() proto.Position {
 			if err != nil || !ready || len(m.Items) < 2 {
 				c.t.Fatal("inventory", len(m.Items), err)
 			}
+			c.items = m.Items
 			items = true
 		case proto.OpcodeStatGroup:
 			m, err := proto.DecodeStatGroup(d)

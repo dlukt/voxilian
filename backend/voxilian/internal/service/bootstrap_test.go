@@ -34,9 +34,20 @@ type fixture struct {
 	fail    atomic.Bool
 }
 
+func isolatedConfig(t *testing.T) config.Config {
+	t.Helper()
+	cfg := config.Defaults()
+	cfg.WSBind = "127.0.0.1:0"
+	cfg.WorldConstantsPath = "../../world.toml"
+	cfg.SeedDataDir = "../../seed"
+	cfg.PGDSN = simtest.StartPostgres18(t).DSN
+	cfg.WorkerID = 37
+	return cfg
+}
+
 func serviceFixture(t *testing.T) *fixture {
 	t.Helper()
-	f := &fixture{cfg: config.Defaults()}
+	f := &fixture{cfg: isolatedConfig(t)}
 	key, err := rsa.GenerateKey(rand.Reader, 2048)
 	if err != nil {
 		t.Fatal(err)
@@ -68,11 +79,6 @@ func serviceFixture(t *testing.T) *fixture {
 	t.Cleanup(server.Close)
 	f.cfg.OIDC.Issuer = server.URL + "/realms/voxilian"
 	f.cfg.OIDC.JWKSURL = server.URL + "/keys"
-	f.cfg.WSBind = "127.0.0.1:0"
-	f.cfg.WorldConstantsPath = "../../world.toml"
-	f.cfg.SeedDataDir = "../../seed"
-	f.cfg.PGDSN = simtest.StartPostgres18(t).DSN
-	f.cfg.WorkerID = 37
 	return f
 }
 

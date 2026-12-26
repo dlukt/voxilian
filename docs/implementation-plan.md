@@ -1456,7 +1456,7 @@ Exit: E2E login → WS → world against configured realm using a headless test 
   document CLI and Compose startup, and verify an isolated stack.
 - [x] **R2 complete** Rebuild, regenerate, run race and integration checks
   and verify the service contract (§9.9.2, §10).
-- [ ] **R3** Run a compiled-server WS smoke test from a clean database
+- [x] **R3** Run a compiled-server WS smoke test from a clean database
   through seeded creation, entry, actions, save, reconnect and shutdown.
 - [ ] **R4** Wire outage gating and admin authorization into the same
   process. Verify graceful drain and operator actions under contention.
