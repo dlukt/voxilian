@@ -1061,7 +1061,15 @@ func TestDeathExecutorShutdown(t *testing.T) {
 	}
 	sink := &fakeCompletionSink{}
 	ctx, cancel := context.WithCancel(context.Background())
+	failed := make(chan error, 2)
 	ex, err := NewDeathExecutor(DeathExecutorConfig{
+		Observe: expectOutcomes(t, "death", false, 2),
+		Failed: func(report context.Context, _ sim.DeathAttemptToken, cause error) {
+			if report.Err() != nil || cause == nil {
+				t.Error("lost recovery notification", report.Err())
+			}
+			failed <- cause
+		},
 		Workers: 1, QueueCapacity: 2, Store: bs, Saver: s, Sink: sink,
 	})
 	if err != nil {
@@ -1085,6 +1093,9 @@ func TestDeathExecutorShutdown(t *testing.T) {
 	}
 	if err := <-runErr; !errors.Is(err, context.Canceled) {
 		t.Fatalf("run err = %v, want context.Canceled", err)
+	}
+	if len(failed) != 2 {
+		t.Fatal("missing failure notification", len(failed))
 	}
 	// Exactly the running job A entered Store; B never did.
 	if bs.calls != 1 {

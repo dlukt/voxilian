@@ -126,6 +126,8 @@ const defaultPenaltyRetryTimeout = 2 * time.Second
 // pre-Store retryable delivery; non-positive selects the
 // defaults. Exact field names follow repository conventions.
 type PenaltyExecutorConfig struct {
+	// Observe runs once off-owner for every activated job through drain.
+	Observe func(operation string, ok bool)
 	// Failed runs off the owner for a terminal, unproven result.
 	// Definitive pre-Store failures delivered for retry are excluded.
 	Failed        func(context.Context, sim.DeathPenaltyAttemptToken, error)
@@ -189,6 +191,7 @@ type penaltyExecutionJob struct {
 // currently occupying the bounded queue never exceeds
 // QueueCapacity.
 type PenaltyExecutor struct {
+	observe      func(string, bool)
 	work         workSet
 	ready        chan struct{}
 	failed       func(context.Context, sim.DeathPenaltyAttemptToken, error)
@@ -233,7 +236,8 @@ func NewPenaltyExecutor(cfg PenaltyExecutorConfig) (*PenaltyExecutor, error) {
 		retryTimeout = defaultPenaltyRetryTimeout
 	}
 	return &PenaltyExecutor{
-		ready: make(chan struct{}), failed: cfg.Failed,
+		observe: cfg.Observe,
+		ready:   make(chan struct{}), failed: cfg.Failed,
 		store:        cfg.Store,
 		saver:        cfg.Saver,
 		sink:         cfg.Sink,
@@ -613,6 +617,9 @@ func (x *PenaltyExecutor) finish(ctx context.Context, job penaltyExecutionJob, r
 		report, cancel := context.WithTimeout(context.WithoutCancel(ctx), x.retryTimeout)
 		x.failed(report, job.capture.Token, result.Err)
 		cancel()
+	}
+	if x.observe != nil {
+		x.observe("penalty", result.Err == nil)
 	}
 	job.res <- result
 	x.work.finish()

@@ -1399,7 +1399,7 @@ Exit: E2E login → WS → world against configured realm using a headless test 
 - [x] **R2g3a** Surface uncertain synchronous and automatic changes
   exactly once. Connect bounded outcomes for player writes, transfers,
   periodic checkpoints, operator saves, retirement and release.
-- [ ] **R2g3b** Report terminal executor outcomes once through drain.
+- [x] **R2g3b** Report terminal executor outcomes once through drain.
   Distinguish proven, aborted and unproven work for death, penalty,
   Portal of Life and mob kills.
 - [ ] **R2g3c** Connect actor-specific failures, readiness and fatal worker

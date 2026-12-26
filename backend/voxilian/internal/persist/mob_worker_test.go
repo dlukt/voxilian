@@ -35,6 +35,7 @@ func TestMobWorkerAmbiguousCommitAndReloadPG(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	players.Observe = expectOutcomes(t, "mob_kill", true, 1)
 	w, err := NewMobWorker(players, 1, func(_ sim.MobDefeatToken, err error) { t.Errorf("worker: %v", err) })
 	if err != nil {
 		t.Fatal(err)
@@ -149,7 +150,7 @@ func TestMobWorkerConcurrentDrain(t *testing.T) {
 func TestMobWorkerRejectedCompletionCleansEnrollment(t *testing.T) {
 	saver := mustSaverForPersist(t)
 	var failed int
-	w := &MobWorker{saver: saver, slots: make(chan struct{}, 1), failed: func(token sim.MobDefeatToken, err error) {
+	w := &MobWorker{observe: expectOutcomes(t, "mob_kill", false, 1), saver: saver, slots: make(chan struct{}, 1), failed: func(token sim.MobDefeatToken, err error) {
 		if !errors.Is(err, sim.ErrActionDenied) {
 			t.Errorf("failure %v", err)
 		}

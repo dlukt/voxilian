@@ -126,6 +126,8 @@ const defaultDeathExecutorRetryDelay = 5 * time.Millisecond
 // ingress-full redelivery pause; non-positive selects the
 // default. Exact field names follow repository conventions.
 type DeathExecutorConfig struct {
+	// Observe runs once off-owner for every activated job through drain.
+	Observe func(operation string, ok bool)
 	// Materialized runs off-owner once the Store commit is proven, before
 	// release can be acknowledged. Its final argument is the committed
 	// corpse ID, or zero when recovery returned no identity. Failed must
@@ -170,6 +172,7 @@ type deathExecutorJob struct {
 // of unactivated live reservations plus jobs occupying the
 // bounded queue never exceeds QueueCapacity.
 type DeathExecutor struct {
+	observe      func(string, bool)
 	work         workSet
 	materialized func(context.Context, store.DeathEntryRequest, int64) error
 	failed       func(context.Context, sim.DeathAttemptToken, error)
@@ -210,6 +213,7 @@ func NewDeathExecutor(cfg DeathExecutorConfig) (*DeathExecutor, error) {
 		delay = defaultDeathExecutorRetryDelay
 	}
 	return &DeathExecutor{
+		observe:      cfg.Observe,
 		materialized: cfg.Materialized, failed: cfg.Failed,
 		store:      cfg.Store,
 		saver:      cfg.Saver,
@@ -265,8 +269,7 @@ func (x *DeathExecutor) Run(ctx context.Context) error {
 			// permit before its definitive shutdown
 			// result (spec §9.5.1i).
 			x.releasePermit()
-			job.res <- ImmediateDeathPersistenceResult{Err: ErrDeathExecutorShutdown}
-			x.work.finish()
+			x.finish(ctx, job, ImmediateDeathPersistenceResult{Err: ErrDeathExecutorShutdown})
 		default:
 			wg.Wait()
 			return ctx.Err()
@@ -337,18 +340,25 @@ func (x *DeathExecutor) worker(ctx context.Context) {
 			// double-release.
 			x.releasePermit()
 			if ctx.Err() != nil {
-				job.res <- ImmediateDeathPersistenceResult{Err: ErrDeathExecutorShutdown}
-				x.work.finish()
+				x.finish(ctx, job, ImmediateDeathPersistenceResult{Err: ErrDeathExecutorShutdown})
 				return
 			}
-			result := x.execute(ctx, job)
-			if result.Err != nil && x.failed != nil {
-				x.failed(ctx, job.completion.Token, result.Err)
-			}
-			job.res <- result
-			x.work.finish()
+			x.finish(ctx, job, x.execute(ctx, job))
 		}
 	}
+}
+
+func (x *DeathExecutor) finish(ctx context.Context, job deathExecutorJob, result ImmediateDeathPersistenceResult) {
+	if result.Err != nil && x.failed != nil {
+		report, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+		x.failed(report, job.completion.Token, result.Err)
+		cancel()
+	}
+	if x.observe != nil {
+		x.observe("death", result.Err == nil)
+	}
+	job.res <- result
+	x.work.finish()
 }
 
 // execute runs one frozen job to its definitive bounded

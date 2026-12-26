@@ -16,6 +16,7 @@ import (
 // retry waits, Saver enrollment and delivery. A fatal error must fence
 // serving until startup recovery reloads the durable world.
 type MobWorker struct {
+	observe  func(string, bool)
 	saver    *sim.Saver
 	commit   func(context.Context, store.MobKill) (store.GroundSnapshot, error)
 	complete func(context.Context, sim.MobDefeatToken, []sim.GroundObject) error
@@ -28,7 +29,7 @@ func NewMobWorker(p *Players, capacity int, failed func(sim.MobDefeatToken, erro
 	if p == nil || capacity < 1 || failed == nil {
 		return nil, errors.New("persist: invalid mob worker configuration")
 	}
-	return &MobWorker{saver: p.saver, commit: p.store.CommitMobKill, complete: p.engine.EnqueueMobDefeat, failed: failed, slots: make(chan struct{}, capacity)}, nil
+	return &MobWorker{observe: p.Observe, saver: p.saver, commit: p.store.CommitMobKill, complete: p.engine.EnqueueMobDefeat, failed: failed, slots: make(chan struct{}, capacity)}, nil
 }
 func (w *MobWorker) Reserve() (sim.MobPermit, bool) {
 	select {
@@ -53,14 +54,17 @@ func (w *MobWorker) Reserve() (sim.MobPermit, bool) {
 		go func() {
 			defer w.work.finish()
 			defer func() { <-w.slots }()
-			if d.Token.Operation != id {
-				w.failed(d.Token, store.ErrMobConflict)
-				return
+			err := store.ErrMobConflict
+			if d.Token.Operation == id {
+				ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+				err = w.run(ctx, d)
+				cancel()
 			}
-			ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
-			defer cancel()
-			if err := w.run(ctx, d); err != nil {
+			if err != nil {
 				w.failed(d.Token, err)
+			}
+			if w.observe != nil {
+				w.observe("mob_kill", err == nil)
 			}
 		}()
 	}}, true

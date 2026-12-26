@@ -122,6 +122,8 @@ const defaultPortalAbortTimeout = 2 * time.Second
 // delivery; non-positive selects the defaults. Exact field names
 // follow repository conventions.
 type PortalExecutorConfig struct {
+	// Observe runs once off-owner for every activated job through drain.
+	Observe func(operation string, ok bool)
 	// Failed runs off-owner when storage or delivery is unresolved and
 	// a definitive pre-commit abort could not be established.
 	Failed        func(context.Context, sim.PortalAttemptToken, error)
@@ -181,6 +183,7 @@ type portalExecutionJob struct {
 // combined count of unactivated live reservations plus jobs currently
 // occupying the bounded queue never exceeds QueueCapacity.
 type PortalExecutor struct {
+	observe      func(string, bool)
 	failed       func(context.Context, sim.PortalAttemptToken, error)
 	work         workSet
 	ready        chan struct{}
@@ -225,6 +228,7 @@ func NewPortalExecutor(cfg PortalExecutorConfig) (*PortalExecutor, error) {
 		abortTimeout = defaultPortalAbortTimeout
 	}
 	return &PortalExecutor{
+		observe:      cfg.Observe,
 		ready:        make(chan struct{}),
 		store:        cfg.Store,
 		saver:        cfg.Saver,
@@ -585,6 +589,9 @@ func (x *PortalExecutor) finish(ctx context.Context, job portalExecutionJob, res
 		report, cancel := context.WithTimeout(context.WithoutCancel(ctx), x.abortTimeout)
 		x.failed(report, job.capture.Token, result.Err)
 		cancel()
+	}
+	if x.observe != nil {
+		x.observe("portal", result.Err == nil)
 	}
 	job.res <- result
 	x.work.finish()

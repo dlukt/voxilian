@@ -3,11 +3,28 @@ package persist
 import (
 	"context"
 	"errors"
+	"sync/atomic"
 	"testing"
 	"time"
 
 	"github.com/dlukt/voxilian/internal/sim"
 )
+
+func expectOutcomes(t *testing.T, want string, success bool, n int32) func(string, bool) {
+	t.Helper()
+	var seen atomic.Int32
+	t.Cleanup(func() {
+		if got := seen.Load(); got != n {
+			t.Errorf("%s outcomes %d, want %d", want, got, n)
+		}
+	})
+	return func(op string, ok bool) {
+		if op != want || ok != success {
+			t.Errorf("wrong outcome %s %t", op, ok)
+		}
+		seen.Add(1)
+	}
+}
 
 type drainable interface {
 	Ready() <-chan struct{}
@@ -44,7 +61,7 @@ func TestDeathDrainThroughDelivery(t *testing.T) {
 	trackExecutorRoots(t, s, 0, 0)
 	bs := &blockingDeathStore{fakeRecoveryStore: newFakeRecoveryStore(), entered: make(chan struct{}), release: make(chan struct{})}
 	sink := &fakeCompletionSink{}
-	ex, _ := startExecutor(t, DeathExecutorConfig{Workers: 1, QueueCapacity: 2, Store: bs, Saver: s, Sink: sink})
+	ex, _ := startExecutor(t, DeathExecutorConfig{Observe: expectOutcomes(t, "death", true, 2), Workers: 1, QueueCapacity: 2, Store: bs, Saver: s, Sink: sink})
 	seen := mustSubmit(t, ex, executorWork(t))
 	<-bs.entered
 	r, err := ex.ReserveImmediateDeath()
@@ -85,7 +102,9 @@ func TestExecutorDrainReserved(t *testing.T) {
 		portalTestTrack(t, s, 7, 5)
 		fs := newPortalFakeStore()
 		fs.onPortal = echoPortalSuccess(5)
-		ex, _ := startPortalExecutor(t, portalTestConfig(fs, s, &portalFakeSink{}))
+		cfg := portalTestConfig(fs, s, &portalFakeSink{})
+		cfg.Observe = expectOutcomes(t, "portal", true, 1)
+		ex, _ := startPortalExecutor(t, cfg)
 		r, err := ex.ReservePortalOfLife()
 		if err != nil {
 			t.Fatal(err)
@@ -112,7 +131,9 @@ func TestExecutorDrainReserved(t *testing.T) {
 		penaltyTestTrack(t, s, 7, 5)
 		fs := newPenaltyFakeStore()
 		fs.onPenalty = echoPenaltySuccess()
-		ex, _ := startPenaltyExecutor(t, penaltyTestConfig(fs, s, &penaltyFakeSink{}))
+		cfg := penaltyTestConfig(fs, s, &penaltyFakeSink{})
+		cfg.Observe = expectOutcomes(t, "penalty", true, 1)
+		ex, _ := startPenaltyExecutor(t, cfg)
 		r := mustReservePenalty(t, ex, 7)
 		sealPending(t, ex)
 		if _, err := ex.ReserveDeathPenaltyWork(7); !errors.Is(err, ErrPenaltyExecutorNotRunning) {
