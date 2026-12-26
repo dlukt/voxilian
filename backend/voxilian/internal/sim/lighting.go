@@ -35,3 +35,53 @@ func (e *Engine) defenderLoadout(attacker, defender *entity) (loadout, error) {
 	}
 	return l, nil
 }
+
+// Perception has a neutral zero value and is never part of a save.
+type Perception struct {
+	LightDelta int16
+	Effects    uint8
+}
+
+func (s Perception) Light() int { return min(255, max(0, neutralLight+int(s.LightDelta))) }
+
+// PerceptionObserver is optional on the vitals sink. Keep HUD-only
+// changes separate from the durable vitals dirty signal.
+type PerceptionObserver interface {
+	OnPerception(EntityID, Perception, Perception)
+}
+
+const (
+	visualBlind uint8 = 1 << iota
+	visualJig
+	visualFlash
+	visualWind
+	visualSand
+	visualHeat
+)
+
+func (e *Engine) perceive(p *entity) Perception {
+	if p.lifeState != PlayerLifeAlive {
+		return Perception{}
+	}
+	level := min(255, e.roomLight(p)+e.personalLight(p))
+	out := Perception{LightDelta: int16(level - neutralLight)}
+	if p.blinded(e.CurrentTick()) {
+		out.Effects |= visualBlind
+	}
+	if song := e.jigAt(p); song != nil && song.source != p.id {
+		out.Effects |= visualJig
+	}
+	return out
+}
+func (e *Engine) updatePerception(p *entity) {
+	if p.perception == (Perception{}) && len(e.areas.cells[p.cell]) == 0 && len(p.conditions) == 0 {
+		return
+	}
+	next := e.perceive(p)
+	if prev := p.perception; next != prev {
+		p.perception = next
+		if sink, ok := e.vitalsObs.(PerceptionObserver); ok {
+			sink.OnPerception(p.id, prev, next)
+		}
+	}
+}

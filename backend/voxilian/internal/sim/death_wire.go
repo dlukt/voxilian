@@ -165,6 +165,7 @@ func (e *Engine) AddPlayerEntityWithRecovery(boot PlayerRecoveryBootstrap) (Enti
 	ent.forget = forget
 	ent.naturalCombat, ent.combat = boot.Combat, boot.Combat
 	ent.pendingDeath = frozenPending
+	ent.perception = e.perceive(ent)
 	return ent.snapshot(), nil
 }
 

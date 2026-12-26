@@ -95,3 +95,28 @@ func TestPrivateVigorUsesEffectiveRestLimit(t *testing.T) {
 		}
 	}
 }
+
+func TestPrivatePerceptionEvents(t *testing.T) {
+	f := newFanoutFixture(t, 20)
+	a, b := f.addSession(DefaultOutboundPolicy()), f.addSession(DefaultOutboundPolicy())
+	for i, sid := range []session.ID{a, b} {
+		id := sim.EntityID(i + 1)
+		f.activate(sid, int64(id), id, world.CellCoord{})
+		f.source.put(EntityPresentation{EntityID: id})
+		f.bootstrap(sid)
+	}
+	changed := sim.Perception{LightDelta: -44, Effects: 1}
+	f.fanout.OnPerception(1, sim.Perception{}, changed)
+	f.fanout.OnPerception(1, changed, changed)
+	f.fanout.OnPerception(1, changed, sim.Perception{LightDelta: -44})
+	calls := callsFor(f.prods[a], proto.OpcodeStat)
+	if len(calls) != 3 || len(callsFor(f.prods[b], proto.OpcodeStat)) != 0 {
+		t.Fatal(calls)
+	}
+	for i, want := range []int32{120, 1, 0} {
+		msg, err := proto.DecodeStat(proto.NewDecoder(calls[i].payload))
+		if err != nil || msg.Entity != 1 || msg.Stat.StatID != []uint8{12, 13, 13}[i] || msg.Stat.Value != want {
+			t.Fatal(msg, err)
+		}
+	}
+}

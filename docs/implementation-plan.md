@@ -960,7 +960,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   on murder, Revenant pursuit, clearing and recovery.
 - [x] **M9-T14c6i** Apply Light, Darkness and Night Vision to
   player perception and Shadow Form defense.
-- [ ] **M9-T14c6ii** Extend the private HUD with light and
+- [x] **M9-T14c6ii** Extend the private HUD with light and
   occupant effects. Cover login, changes and owner-only delivery.
 - [ ] **M9-T14c6iii** Handle Flash with legal occupant selection,
   channel interruption and temporary monster holds.

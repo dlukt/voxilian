@@ -323,6 +323,7 @@ func (e *Engine) Step() {
 				e.stepTrance(ent, tick)
 			}
 			e.stepAdvancement(ent, tick)
+			e.updatePerception(ent)
 		}
 		ent.history.Append(PositionSample{Tick: tick, Position: ent.position})
 	}

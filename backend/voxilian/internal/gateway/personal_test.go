@@ -103,7 +103,7 @@ func TestPersonalIntentsAndChat(t *testing.T) {
 	invoke(105, proto.Use{ID: 405}.Encode, 0)
 	calls := f.prods[ids[0]].snapshot()
 	status, err := proto.DecodeStatGroup(proto.NewDecoder(calls[len(calls)-1].payload))
-	if err != nil || status.Entity != 1 || len(status.Stats) != 7 || status.Stats[2].Value != 122 || status.Stats[4].Value != 1 || status.Stats[5].Value != 0 || status.Stats[6].Value != 1 {
+	if err != nil || status.Entity != 1 || len(status.Stats) != 9 || status.Stats[7].StatID != 12 || status.Stats[7].Value != 164 || status.Stats[8].StatID != 13 || status.Stats[2].Value != 122 || status.Stats[4].Value != 1 || status.Stats[5].Value != 0 || status.Stats[6].Value != 1 {
 		t.Fatalf("status: %+v %v", status, err)
 	}
 	invoke(115, proto.Rest{State: 2}.Encode, 2)

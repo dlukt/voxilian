@@ -128,7 +128,7 @@ func statusStats(status sim.PlayerStatus) ([]proto.StatEntry, error) {
 	if max(v.HP, v.BaseMaxHP, v.MaxHP, v.Mana, v.MaxMana) > math.MaxInt32 {
 		return nil, errors.New("gateway: unrepresentable vitals")
 	}
-	return []proto.StatEntry{
+	return append([]proto.StatEntry{
 		{StatID: 1, Value: int32(v.HP), Max: int32(v.BaseMaxHP), CurMax: int32(v.MaxHP)},
 		{StatID: 2, Value: int32(v.Mana), Max: int32(v.MaxMana), CurMax: int32(v.MaxMana)},
 		{StatID: 3, Value: int32(v.Vigor), Min: 1, Max: 200, CurMax: int32(status.RestLimit())},
@@ -136,7 +136,38 @@ func statusStats(status sim.PlayerStatus) ([]proto.StatEntry, error) {
 		{StatID: 5, Value: flagValue(status.Resting), Max: 1, CurMax: 1},
 		{StatID: 6, Value: flagValue(status.Safety), Max: 1, CurMax: 1},
 		{StatID: 7, Value: flagValue(v.WindSeconds > 0), Max: 1, CurMax: 1},
-	}, nil
+	}, perceptionStats(status.Perception)...), nil
+}
+
+func perceptionStats(s sim.Perception) []proto.StatEntry {
+	return []proto.StatEntry{
+		{StatID: 12, Value: int32(s.Light()), Max: 255, CurMax: 255},
+		{StatID: 13, Value: int32(s.Effects), Max: 255, CurMax: 255},
+	}
+}
+
+func (r *FanoutRuntime) OnPerception(owner sim.EntityID, before, after sim.Perception) {
+	if before == after {
+		return
+	}
+	sid, ok := r.presence.Controller(owner)
+	if !ok || !r.isReady(sid) {
+		return
+	}
+	h, visible, err := r.presence.VisibleHandle(sid, owner)
+	if err != nil || !visible {
+		return
+	}
+	old := perceptionStats(before)
+	for i, entry := range perceptionStats(after) {
+		if entry == old[i] {
+			continue
+		}
+		msg := proto.Stat{Entity: uint32(h), Stat: entry}
+		if err := r.privateFrame(sid, proto.OpcodeStat, msg.Encode); err != nil {
+			return
+		}
+	}
 }
 
 // OnPlayerVitalsChange publishes only visible field changes. Exertion

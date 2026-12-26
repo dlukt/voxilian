@@ -61,3 +61,38 @@ func TestLightAndDarknessIndependentExpiry(t *testing.T) {
 		t.Fatal("light duration")
 	}
 }
+
+type seeingObserver struct {
+	changes map[EntityID][]Perception
+}
+
+func (s *seeingObserver) OnPlayerVitalsChange(PlayerVitalsEvent) {}
+func (s *seeingObserver) OnPerception(id EntityID, old, next Perception) {
+	s.changes[id] = append(s.changes[id], next)
+}
+func TestPerceptionEntryAndChange(t *testing.T) {
+	obs := &seeingObserver{changes: make(map[EntityID][]Perception)}
+	e, a, b := spellPair(t, EngineDeps{Vitals: obs}, fieldProfile("darkness", 38), restoreProfile("night_vision", 4))
+	payNow(t, e, a, a, 38)
+	p, _ := e.registry.lookup(a)
+	c := fighter(t, e, 3, p.position, 40, PlayerDurableState{})
+	v, err := e.PlayerView(c)
+	if err != nil || v.Status.Perception.LightDelta != -67 {
+		t.Fatal(v, err)
+	}
+	steps(t, e, 2)
+	if len(obs.changes[a]) != 1 || len(obs.changes[b]) != 1 || len(obs.changes[c]) != 0 {
+		t.Fatal(obs.changes)
+	}
+	payNow(t, e, b, b, 4)
+	e.Step()
+	got := obs.changes[b]
+	if len(got) != 2 || got[1].LightDelta != 25 || len(obs.changes[a]) != 1 {
+		t.Fatal(obs.changes)
+	}
+	e.endAreas(a)
+	e.Step()
+	if obs.changes[b][2].LightDelta != 91 || obs.changes[c][0] != (Perception{}) {
+		t.Fatal(obs.changes)
+	}
+}
