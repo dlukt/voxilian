@@ -964,7 +964,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   occupant effects. Cover login, changes and owner-only delivery.
 - [x] **M9-T14c6iii** Handle Flash with legal occupant selection,
   channel interruption and temporary monster holds.
-- [ ] **M9-T14c6iv** Apply Winds to Aim and ammunition release.
+- [x] **M9-T14c6iv** Apply Winds to Aim and ammunition release.
 - [ ] **M9-T14c6v** Define armor heat damage and verify the
   registry, validation and seeded equipment.
 - [ ] **M9-T14c6vi** Resolve Heat and Sandstorm pulses, entry,

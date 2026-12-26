@@ -96,6 +96,10 @@ func (e *Engine) resolveSwing(source, target EntityID, paid *pendingShot) (Swing
 		return result, ErrActionDenied
 	}
 	s := attack.stroke(a)
+	aim := e.weatherAim(a)
+	if attack.weapon.Ranged {
+		s.attr = aim
+	}
 	strokePower, profPower, hitMod := a.skill(s.ability), a.skill(s.proficiency), attack.hitMod
 	if a.touch != nil {
 		s = stroke{ability: a.touch.spell.ID, reach: 2, tag: ResistWeaponUnarmed | ResistWeaponPunch}
@@ -139,7 +143,7 @@ func (e *Engine) resolveSwing(source, target EntityID, paid *pendingShot) (Swing
 	if mood {
 		hitMod += 100
 	}
-	result.Offense, err = PlayerOffense(PlayerOffenseInput{Stroke: strokePower, Proficiency: profPower, Aim: a.combat.Aim, BaseMaxHP: a.vitals.BaseMaxHP, WeaponHitMod: hitMod, ExtraMods: a.battleOffense(e.CurrentTick())})
+	result.Offense, err = PlayerOffense(PlayerOffenseInput{Stroke: strokePower, Proficiency: profPower, Aim: aim, BaseMaxHP: a.vitals.BaseMaxHP, WeaponHitMod: hitMod, ExtraMods: a.battleOffense(e.CurrentTick())})
 	if err != nil {
 		return result, err
 	}
@@ -174,6 +178,9 @@ func (e *Engine) resolveSwing(source, target EntityID, paid *pendingShot) (Swing
 	}
 	if paid != nil && e.bossCounter(a, b, 0) {
 		return result, ErrActionDenied
+	}
+	if paid != nil && e.spoiledShot(a) {
+		return result, nil
 	}
 	e.gaze(a, b, attack.weapon.Ranged && a.touch == nil)
 	result.Hit, err = RollHit(e.rng, result.Offense, result.Defense)

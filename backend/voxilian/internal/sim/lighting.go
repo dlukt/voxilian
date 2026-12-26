@@ -65,6 +65,9 @@ func (e *Engine) perceive(p *entity) Perception {
 	}
 	level := min(255, e.roomLight(p)+e.personalLight(p))
 	out := Perception{LightDelta: int16(level - neutralLight)}
+	if e.roomAt(p, "winds") != nil {
+		out.Effects |= visualWind
+	}
 	if p.flashUntil > e.elapsedTicks {
 		out.Effects |= visualFlash
 	}
