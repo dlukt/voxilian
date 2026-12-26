@@ -24,9 +24,14 @@ type ItemUser interface {
 	UseItem(context.Context, sim.EntityID, int64, bool) error
 }
 
+type NodeMelder interface {
+	Meld(context.Context, sim.EntityID, sim.EntityID) error
+}
+
 // PersonalHandler belongs downstream of GameplayIngressHandler. The
 // general intent rate gate has already charged exactly once.
 type PersonalHandler struct {
+	Nodes  NodeMelder
 	Banker Banker
 	Sim    PersonalSim
 	Fanout *FanoutRuntime
@@ -93,6 +98,19 @@ func (h *PersonalHandler) Handle(ctx context.Context, sid session.ID, header pro
 			return invalidIntent()
 		}
 		switch msg.Kind {
+		case proto.UseKindManaNode:
+			snap, err := h.Fanout.presence.Snapshot(sid)
+			if err != nil {
+				return err
+			}
+			node, ok := h.Fanout.presence.ResolveHandle(sid, NetEntityID(msg.ID))
+			if !ok {
+				return invalidHandle()
+			}
+			if h.Nodes == nil {
+				return retryAction()
+			}
+			return actionError(h.Nodes.Meld(ctx, snap.EntityID, node))
 		case proto.UseKindItem:
 			return h.use(ctx, sid, msg.ID, false)
 		case proto.UseKindSkill:

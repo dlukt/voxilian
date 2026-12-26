@@ -184,6 +184,10 @@ func (p *Players) UseItem(ctx context.Context, id sim.EntityID, item int64, food
 	return err
 }
 
+func (p *Players) Meld(ctx context.Context, actor, node sim.EntityID) error {
+	return p.change(ctx, func() (sim.PlayerChange, error) { return p.engine.EnqueueBeginMeld(ctx, actor, node) })
+}
+
 // Cast reserves scarce capacity before the owner can freeze live state.
 // A successful admission survives cancellation until its correlated
 // completion has been delivered.

@@ -976,7 +976,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   fear, stable rolls, movement and expiry.
 - [x] **M9-T14c7iii** Add validated mana-node identities, world
   entities and durable meld bonuses without overwriting advancement.
-- [ ] **M9-T14c7iv** Expose node melding through owner-checked use
+- [x] **M9-T14c7iv** Expose node melding through owner-checked use
   and prove persistence and recovery with a PG-backed client.
 - [ ] **M9-T14c7v** Implement Nodeburst with once-per-day state,
   node removal and vital gains in a correlated release transaction.

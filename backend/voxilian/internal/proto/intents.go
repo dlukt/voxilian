@@ -101,7 +101,7 @@ func DecodeCast(d *Decoder) (Cast, error) {
 
 // Use is opcode 105: {kind u8, id u32}. The ID width is ALWAYS u32
 // regardless of kind — never u16 for kind=0. Meanings: kind=0 skill
-// (ID is a stable skill ID and MUST fit u16), kind=1 item (ID is a
+// (ID is a stable skill ID and MUST fit u16), kind=1 item or kind=2 node (a
 // full u32 NetEntityID). Unknown future kinds round-trip untouched.
 type Use struct {
 	Kind uint8
@@ -113,6 +113,9 @@ const UseKindSkill uint8 = 0
 
 // UseKindItem selects the NetEntityID namespace of Use.ID.
 const UseKindItem uint8 = 1
+
+// UseKindManaNode selects a visible mana node by NetEntityID.
+const UseKindManaNode uint8 = 2
 
 // Encode writes kind u8 + id u32, enforcing the kind=0 stable-ID
 // namespace invariant (ID must fit u16).
