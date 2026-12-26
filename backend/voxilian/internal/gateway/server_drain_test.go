@@ -33,11 +33,8 @@ func (s *socketCount) Socket(up bool) {
 func (s *socketCount) Frame(bool, uint16, int, uint16) {}
 
 func TestDrainAdmittedFrame(t *testing.T) {
-	for _, force := range []bool{false, true} {
-		name := "graceful"
-		if force {
-			name = "forced"
-		}
+	for _, name := range []string{"graceful", "forced", "forced-late-success"} {
+		force := name != "graceful"
 		t.Run(name, func(t *testing.T) {
 			ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
 			defer cancel()
@@ -46,7 +43,7 @@ func TestDrainAdmittedFrame(t *testing.T) {
 			entered, release, aborted := make(chan struct{}), make(chan struct{}), make(chan struct{})
 			resume := sync.OnceFunc(func() { close(release) })
 			defer resume()
-			var calls atomic.Int32
+			var calls, provisions atomic.Int32
 			srv := gateway.NewServer(gateway.ServerDeps{
 				Registry: reg, Traffic: traffic,
 				Validator: auth.ValidatorFunc(func(call context.Context, token string) (auth.Identity, error) {
@@ -56,12 +53,16 @@ func TestDrainAdmittedFrame(t *testing.T) {
 					select {
 					case <-call.Done():
 						close(aborted)
+						if name == "forced-late-success" {
+							// A concurrent key lookup can succeed as the request ends.
+							return auth.Identity{Sub: "test", ExpiresAt: time.Now().Add(5 * time.Minute)}, nil
+						}
 						return auth.Identity{}, call.Err()
 					case <-release:
 						return auth.Identity{Sub: "test", ExpiresAt: time.Now().Add(5 * time.Minute)}, nil
 					}
 				}),
-				Accounts: gateway.AccountProvisionerFunc(func(context.Context, string, *string) (int64, error) { return 1, nil }),
+				Accounts: gateway.AccountProvisionerFunc(func(context.Context, string, *string) (int64, error) { provisions.Add(1); return 1, nil }),
 			})
 			ts := httptest.NewServer(srv)
 			defer ts.Close()
@@ -113,6 +114,9 @@ func TestDrainAdmittedFrame(t *testing.T) {
 				default:
 					t.Fatal("handler did not observe cancellation")
 				}
+			}
+			if (force && provisions.Load() != 0) || (!force && provisions.Load() != 1) {
+				t.Fatalf("unexpected provisioning calls: %d", provisions.Load())
 			}
 			if traffic.active.Load() != 0 || reg.Len() != 0 || calls.Load() != 1 {
 				t.Fatal("join", traffic.active.Load(), reg.Len(), calls.Load())

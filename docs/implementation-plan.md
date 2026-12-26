@@ -1,4 +1,4 @@
-# Voxilian Backend — Implementation Plan (v1.150)
+# Voxilian Backend — Implementation Plan (v1.151)
 
 > Source of truth for WHAT: `docs/backend-spec.md` (v0.4.80).
 > This file is the WHAT-ORDER + WHO-DOES-IT tracker.
@@ -79,9 +79,15 @@ independently buildable. Local commits do not imply release or deployment.
   [GitHub](https://github.com/dlukt/voxilian/actions/runs/52003975024).
   Check cancellation at every reliable admission, including immediate
   capacity. Preserve frames already accepted by the queue.
-- [ ] **V10b** Propagate canceled access checks before identity or
+- [x] **V10b** Propagate canceled access checks before identity or
   account changes. Delay transport close in a stress run, then verify
   the graceful and forced drain paths and the full race suite.
+
+- [ ] **V11** Wait for PostgreSQL to finish releasing every session
+  lock after close in the offline deployment test. Reproduce both
+  [seed](https://github.com/dlukt/voxilian/actions/runs/52004311926)
+  and [migration](https://github.com/dlukt/voxilian/actions/runs/52004328559)
+  races. Preserve immediate rejection while a world is still active.
 
 ## Working directory rule (binding)
 

@@ -97,10 +97,18 @@ func (l *authLimiter) allow(ip netip.Addr, now time.Time) bool {
 }
 
 func (s *Server) verifyAccess(ctx context.Context, ca *connAuth, raw string) (auth.Identity, error) {
+	if err := ctx.Err(); err != nil {
+		return auth.Identity{}, err
+	}
 	if ca.allowVerification == nil || !ca.allowVerification(s.now()) {
 		return auth.Identity{}, &ClientError{Code: proto.ErrorCodeRateLimited, Message: "authentication rate limited"}
 	}
 	id, err := s.validator.Validate(ctx, raw)
+	// A forced shutdown may race either outcome, including a successful
+	// key lookup. Do not start provisioning or replace a session's grants.
+	if canceled := ctx.Err(); canceled != nil {
+		return auth.Identity{}, canceled
+	}
 	if errors.Is(err, auth.ErrKeysUnavailable) {
 		return auth.Identity{}, &ClientError{Code: proto.ErrorCodeRetry, Message: "authentication temporarily unavailable"}
 	}

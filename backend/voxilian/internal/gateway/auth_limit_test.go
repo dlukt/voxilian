@@ -1,6 +1,8 @@
 package gateway
 
 import (
+	"context"
+	"errors"
 	"fmt"
 	"net/http/httptest"
 	"net/netip"
@@ -8,7 +10,26 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"github.com/dlukt/voxilian/internal/auth"
 )
+
+func TestAuthenticationCanceledDuringVerification(t *testing.T) {
+	for _, result := range []error{context.Canceled, auth.ErrKeysUnavailable, nil} {
+		ctx, cancel := context.WithCancel(t.Context())
+		s := NewServer(ServerDeps{Validator: auth.ValidatorFunc(func(context.Context, string) (auth.Identity, error) {
+			cancel()
+			return auth.Identity{Sub: "late"}, result
+		})})
+		ca := &connAuth{allowVerification: func(time.Time) bool { return true }}
+		id, err := s.verifyAccess(ctx, ca, "token")
+		cancel()
+		s.Close()
+		if !errors.Is(err, context.Canceled) || id.Sub != "" {
+			t.Fatalf("validator returned %v, got %v, %v", result, id, err)
+		}
+	}
+}
 
 func TestAuthenticationPeerBudget(t *testing.T) {
 	trusted := netip.MustParsePrefix("192.0.2.0/24")
