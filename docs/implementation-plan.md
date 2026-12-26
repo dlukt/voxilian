@@ -1402,7 +1402,7 @@ Exit: E2E login → WS → world against configured realm using a headless test 
 - [x] **R2g3b** Report terminal executor outcomes once through drain.
   Distinguish proven, aborted and unproven work for death, penalty,
   Portal of Life and mob kills.
-- [ ] **R2g3c** Connect actor-specific failures, readiness and fatal worker
+- [x] **R2g3c** Connect actor-specific failures, readiness and fatal worker
   failures to session and service supervision. Verify durable callbacks,
   bounded metrics, precise disconnects and no owner-thread I/O.
 - [ ] **R2g3d** Forward movement anomalies through a bounded diagnostic

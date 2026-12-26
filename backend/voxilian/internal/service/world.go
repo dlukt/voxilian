@@ -162,24 +162,28 @@ func (r *worldRuntime) setupPersistence() error {
 	r.players = p
 	p.Ready = r.availability.Ready
 	p.Publish = r.live.PublishDebits
+	p.Observe = r.metrics.RuntimeMetrics().Persistence
+	p.Failed = r.changeFailed
+	p.TransferFailed = r.transferFailed
+	p.CheckpointFailed = r.checkpointFailed
 	r.deaths, err = persist.NewDeathExecutor(persist.DeathExecutorConfig{
-		Store: r.store, Saver: r.saver, Sink: r.engine, Workers: workers, QueueCapacity: queue,
-		Materialized: p.MaterializeDeath,
-		Failed:       func(context.Context, sim.DeathAttemptToken, error) { r.fail("unresolved death") },
+		Store: r.store, Saver: r.saver, Sink: r.engine, Workers: workers, QueueCapacity: queue, Observe: p.Observe,
+		Materialized: r.materializeDeath,
+		Failed:       r.deathFailed,
 	})
 	if err != nil {
 		return err
 	}
 	r.portals, err = persist.NewPortalExecutor(persist.PortalExecutorConfig{
-		Store: r.store, Saver: r.saver, Sink: r.engine, Workers: workers, QueueCapacity: queue,
-		Failed: func(context.Context, sim.PortalAttemptToken, error) { r.fail("unresolved portal") },
+		Store: r.store, Saver: r.saver, Sink: r.engine, Workers: workers, QueueCapacity: queue, Observe: p.Observe,
+		Failed: r.portalFailed,
 	})
 	if err != nil {
 		return err
 	}
 	r.penalties, err = persist.NewPenaltyExecutor(persist.PenaltyExecutorConfig{
-		Store: r.store, Saver: r.saver, Sink: r.engine, Workers: workers, QueueCapacity: queue,
-		Failed: func(context.Context, sim.DeathPenaltyAttemptToken, error) { r.fail("unresolved penalty") },
+		Store: r.store, Saver: r.saver, Sink: r.engine, Workers: workers, QueueCapacity: queue, Observe: p.Observe,
+		Failed: r.penaltyFailed,
 	})
 	if err != nil {
 		return err
