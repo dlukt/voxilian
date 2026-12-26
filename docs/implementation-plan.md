@@ -1685,7 +1685,7 @@ Exit: prod compose deployable; outage/shutdown behaviors demonstrated; load gate
   departure and a fresh join. Bind each to an individual location,
   character, inventory and observer-local handle. Test retirement
   and re-introduction without pausing active players.
-- [ ] **M12-T3g3** Stall one viewer or withhold ACKs during mixed
+- [x] **M12-T3g3** Stall one viewer or withhold ACKs during mixed
   play in both modes. Check the exact disconnect counter, continuous
   service to healthy peers, immediate resynchronization, shutdown
   and the full ledger. Record the separate measured outcomes.

@@ -230,3 +230,54 @@ func TestHealthyWindow(t *testing.T) {
 		t.Fatal(problems)
 	}
 }
+
+func TestRecoveryWindow(t *testing.T) {
+	r := fresh(t)
+	before := r.snapshot(t)
+	for range 20 {
+		r.owner.OwnerPulse(time.Millisecond, false)
+	}
+	r.owner.OwnerAdmission("accepted", 1)
+	m := r.RuntimeMetrics()
+	m.Frame(true, 205, 35, 0)
+	m.Persistence("checkpoint", true)
+	r.OutboundMetrics().QueueDepth("critical", 1, 28)
+	r.OutboundMetrics().QueueDepth("state", 3, 105)
+	r.OutboundMetrics().AckLag(1024)
+	r.SaverMetrics().SaverLag("character", 50*time.Millisecond)
+	check := func(drop string, returns int, ok bool) {
+		t.Helper()
+		w, err := loadtest.Between(before, r.snapshot(t), time.Second)
+		if err != nil {
+			t.Fatal(err)
+		}
+		bad := w.RecoveryFailures(1, returns, drop)
+		if (len(bad) == 0) != ok {
+			t.Fatal(drop, returns, bad)
+		}
+	}
+	check("", 0, false)
+	check("write_timeout", 1, false)
+	for _, op := range []uint16{100, 124, 200, 217, 219} {
+		m.Frame(op > 199, op, 12, 0)
+	}
+	check("", 1, false) // No durable retirement.
+	m.Persistence("retirement", true)
+	check("", 1, true)
+	check("ack_lag", 1, false)
+	check("arbitrary", 1, false)
+	check("", 2, false)
+	r.OutboundMetrics().SessionDropped("ack_lag")
+	check("", 1, false)
+	check("ack_lag", 1, true)
+	r.OutboundMetrics().StateDropped("closed")
+	check("ack_lag", 1, true)
+	for range 1024 {
+		r.OutboundMetrics().StateDropped("closed")
+	}
+	check("ack_lag", 1, false)
+	check("write_timeout", 1, false)
+	r.OutboundMetrics().SessionDropped("write_timeout")
+	check("ack_lag", 1, false)
+	check("write_timeout", 1, false)
+}

@@ -6,6 +6,8 @@ import (
 	"strings"
 
 	dto "github.com/prometheus/client_model/go"
+
+	"github.com/dlukt/voxilian/internal/proto"
 )
 
 func (f family) series(name string) []string {
@@ -26,6 +28,20 @@ func (f family) series(name string) []string {
 // their own expected termination reasons. Coalescing within the state
 // lane is part of the protocol and is reported separately from drops.
 func (w Window) Failures(players int, requireCheckpoint bool) []string {
+	return w.liveFailures(players, requireCheckpoint, 0, "")
+}
+
+// RecoveryFailures expects a known number of full retirements and
+// reconnects during play. Only one deliberately induced transport
+// disconnect is allowed, and only if its reason is explicitly given.
+func (w Window) RecoveryFailures(players, returns int, reason string) []string {
+	if returns < 1 || reason != "" && (returns != 1 || reason != "write_timeout" && reason != "ack_lag") {
+		return []string{"invalid reconnect expectation"}
+	}
+	return w.liveFailures(players, true, uint64(returns), reason)
+}
+
+func (w Window) liveFailures(players int, requireCheckpoint bool, returns uint64, reason string) []string {
 	var problems []string
 	fail := func(s string) { problems = append(problems, s) }
 	if w.Start.Sessions != uint64(players) || w.End.Sessions != uint64(players) {
@@ -41,7 +57,7 @@ func (w Window) Failures(players int, requireCheckpoint bool) []string {
 	if !w.CadenceOK || float64(ticks.Count+1) < .99*20*w.Seconds {
 		fail("tick cadence below 99 percent")
 	}
-	if w.Out.Entities == 0 || w.Out.Ready != 0 || w.Counters["voxilian_ws_frames_total/out/205"] == 0 {
+	if w.Out.Entities == 0 || w.Out.Ready != returns*proto.HeaderSize || w.Counters["voxilian_ws_frames_total/out/205"] == 0 {
 		fail("missing live AOI traffic or unexpected entry")
 	}
 	if w.Counters["voxilian_sim_ingress_total/accepted"] == 0 {
@@ -81,7 +97,14 @@ func (w Window) Failures(players int, requireCheckpoint bool) []string {
 			}
 		}
 	}
-	problems = append(problems, w.CounterFailures()...)
+	if returns != 0 {
+		for _, key := range []string{"voxilian_ws_frames_total/in/100", "voxilian_ws_frames_total/out/200", "voxilian_ws_frames_total/in/124", "voxilian_ws_frames_total/out/217", "voxilian_ws_frames_total/out/219", "voxilian_persistence_total/retirement/ok"} {
+			if n := w.Counters[key]; n != returns {
+				fail(fmt.Sprintf("expected %d reconnects for %s, got %d", returns, key, n))
+			}
+		}
+	}
+	problems = append(problems, w.counterFailures(reason, returns)...)
 	// Queue histograms report inclusive upper bounds. The configured
 	// ceilings have exact buckets, so no extrapolation is necessary.
 	for k, ceiling := range map[string]float64{
@@ -104,11 +127,22 @@ func (w Window) Failures(players int, requireCheckpoint bool) []string {
 
 // CounterFailures checks admission and play alike for errors and drops.
 // The per-stage checks supply their own session and activity expectations.
-func (w Window) CounterFailures() []string {
+func (w Window) CounterFailures() []string { return w.counterFailures("", 0) }
+
+func (w Window) counterFailures(reason string, returns uint64) []string {
 	var problems []string
 	fail := func(s string) { problems = append(problems, s) }
+	expected := "vox_session_drops_total/" + reason
+	if reason != "" && w.Counters[expected] != 1 {
+		fail("expected one " + reason + " disconnect")
+	}
 	for k, n := range w.Counters {
-		if n == 0 {
+		if n == 0 || k == expected && reason != "" && n == 1 {
+			continue
+		}
+		// closeLocked discards the queued state of that one session.
+		// Never allow more than one bounded queue per verified retirement.
+		if k == "vox_outbound_state_drops_total/closed" && n <= 1024*returns {
 			continue
 		}
 		switch {

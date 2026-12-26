@@ -76,7 +76,7 @@ func TestViewerRoundTripPG(t *testing.T) {
 			if stage.Activity.Walkers != 7 || stage.Activity.Moving != 7 || stage.Activity.Movement.Attempted != 7*32 || stage.Activity.Transfers != 4 || stage.Activity.Balances != 2 || stage.Server.Counters["voxilian_ws_frames_total/out/219"] != 3 {
 				t.Fatal("missing progress", stage.Activity)
 			}
-			if bad := stage.Server.CounterFailures(); len(bad) > 0 {
+			if bad := stage.Server.RecoveryFailures(len(g.actors), 3, ""); len(bad) > 0 {
 				t.Fatal(bad)
 			}
 			g.drain(t, p)

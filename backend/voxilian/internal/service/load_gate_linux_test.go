@@ -37,14 +37,20 @@ func (g *loadGroup) measureLimited(t *testing.T, ctx context.Context, p *binaryP
 func (m measuredLoad) failures(n int, saves bool) []string {
 	bad := m.Server.Failures(n, saves)
 	reject := func(s string) { bad = append(bad, s) }
-	if m.Server.Seconds < m.ScheduledSeconds || m.ScheduledSeconds < 6 {
-		reject("incomplete play duration")
-	}
 	if m.Usage.Seconds < m.Server.Seconds || m.Usage.CPUSeconds <= 0 || m.Usage.MemoryPeak == 0 {
 		reject("missing resource interval")
 	}
 	if m.Usage.MaxEvents+m.Usage.OOM+m.Usage.Killed != 0 {
 		reject("memory pressure or process kill")
+	}
+	return append(bad, m.activityFailures(n)...)
+}
+
+func (m loadStage) activityFailures(n int) []string {
+	var bad []string
+	reject := func(s string) { bad = append(bad, s) }
+	if m.Server.Seconds < m.ScheduledSeconds || m.ScheduledSeconds < 6 {
+		reject("incomplete play duration")
 	}
 	if err := m.delivery(); err != nil {
 		reject(err.Error())

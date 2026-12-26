@@ -124,3 +124,44 @@ python3 -B deploy/capacity.py deploy/testdata/mixed.jsonl
 
 The small committed fixture came from a 12-second classic run with
 16 players at `11575e6`. Use it for checker regression tests only.
+
+## Isolated slow clients
+
+```sh
+VOXILIAN_FAULT_DRILL=1 VOXILIAN_LOAD_CPUS=2,4 \
+  go test -race -v -count=1 -timeout=4m ./internal/service -run '^TestLoadSlowPeerPG$'
+```
+
+On 26 December 2026 each run used 24 active players plus one
+deliberately faulty viewer, the game limits above, three-second
+checkpoints and a dedicated durable PostgreSQL 18 database. One
+viewer decoded every live message but sent no ACK after the private
+baseline. In the separate stall test the viewer stopped reading at
+the same boundary. Its Linux socket requested a 1 KiB receive
+buffer and 256-byte TCP segments before connect to force the writer
+to block. Both used the default 1,024-message ACK and queue limits,
+256 KiB queue and five-second server write deadline.
+
+| Mode | Only session drop | Detected ms | Live frames read | Queued states cleared | Rejoin ms | Tick Hz |
+|---|---|---:|---:|---:|---:|---:|
+| Classic | `ack_lag` | 2449 | 1024 | 8 | 1190 | 20.001 |
+| Classic | `write_timeout` | 5838 | 0 | 57 | 1195 | 20.009 |
+| Procedural | `ack_lag` | 2569 | 1024 | 1 | 14 | 20.015 |
+| Procedural | `write_timeout` | 5872 | 0 | 57 | 14 | 20.017 |
+
+Detection runs from the initial viewer checks through observation
+of the drop counter, including workload start and 40 ms polling.
+Rejoin runs from the fresh connection attempt through full baseline,
+private inventory and handle checks on every client. The
+`closed` counter counts queued state discarded at retirement. Only
+the faulty session closed, the total fit one queue and the count
+was unchanged between retirement and the end of play. Any
+additional session loss, eviction, saturation or fanout drop
+fails this drill. Continuous healthy runs still require zero
+`closed` discards.
+
+Every 15-second run sent 1,080 movement inputs. All 24 healthy
+clients saw movement across the fault and the replacement saw
+more than 1,024 live frames. Each run confirmed five swings,
+seven handoffs and eight bank operations. Each database reconciled
+25 characters, 19 ledger rows and 12,800 coins after shutdown.
