@@ -852,7 +852,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   suppliers of the loot and vendor references before M9-T9.
 - [x] **M9-T13c1** Resolve the quiver, ammo signatures, range, wear
   modifiers, damage rolls and melee or ranged defense differences.
-- [ ] **M9-T13c2** Admit a ranged swing using the owner debit path.
+- [x] **M9-T13c2** Admit a ranged swing using the owner debit path.
   Handle misses, movement, exhaustion, abort and replay (§8.2.4).
 - [ ] **M9-T13c3** Exercise a real PG18 ammunition debit and last-arrow
   retirement from a networked player. Verify reload and ledger.

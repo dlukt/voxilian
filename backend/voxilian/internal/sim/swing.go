@@ -5,6 +5,7 @@ import "errors"
 var ErrCombatCooldown = errors.New("sim: combat cooldown")
 
 type SwingResult struct {
+	Pending             bool
 	Stroke, Proficiency uint16
 	Offense, Defense    int
 	Hit                 HitResolution
@@ -50,23 +51,30 @@ func (e *Engine) rollWeapon(l loadout, a, b *entity, s stroke) (int, error) {
 	return RawWeaponDamage(RawDamageInput{WeaponBaseDamage: base, DamageBonus: l.damageBonus, DamageFactor: s.factor, Proficiency: a.skill(s.proficiency), MaxProfDamage: 5, Attr: s.attr})
 }
 
-// prepareSwing performs the attempt and pays its cost. Damage is
-// consumed immediately by the caller in the same owner turn.
+// prepareSwing stages a paid shot or resolves an ordinary swing.
 func (e *Engine) prepareSwing(source, target EntityID) (SwingResult, error) {
+	return e.resolveSwing(source, target, nil)
+}
+
+// A committed shot rechecks both participants, sight, current defense
+// and legality. Its cooldown and costs were already applied on admission.
+func (e *Engine) resolveSwing(source, target EntityID, paid *pendingShot) (SwingResult, error) {
 	var result SwingResult
 	a, err := e.combatPlayer(source)
 	if err != nil {
 		return result, err
 	}
-	now := e.CurrentTick()
-	ready, err := SwingReady(a.hasSwung, a.lastSwing, now, e.tickHz)
-	if err != nil {
-		return result, err
+	if paid == nil {
+		now := e.CurrentTick()
+		ready, err := SwingReady(a.hasSwung, a.lastSwing, now, e.tickHz)
+		if err != nil {
+			return result, err
+		}
+		if !ready {
+			return result, ErrCombatCooldown
+		}
+		a.hasSwung, a.lastSwing = true, now
 	}
-	if !ready {
-		return result, ErrCombatCooldown
-	}
-	a.hasSwung, a.lastSwing = true, now
 	b, err := e.combatTarget(target)
 	if err != nil {
 		return result, err
@@ -75,8 +83,13 @@ func (e *Engine) prepareSwing(source, target EntityID) (SwingResult, error) {
 	if err != nil {
 		return result, err
 	}
-	// Ranged attacks must enter through an ammunition debit.
-	if (attack.weapon.NoDamage || attack.weapon.Ranged) && a.touch == nil {
+	if paid != nil {
+		if paid.target != b.id || paid.weaponID != attack.weaponItem.ID || a.touch != nil || !compatibleAmmo(attack.weapon, paid.ammo) {
+			return result, ErrActionDenied
+		}
+		attack.ammo = paid.ammo
+	}
+	if attack.weapon.NoDamage && a.touch == nil {
 		return result, ErrActionDenied
 	}
 	s := attack.stroke(a)
@@ -119,7 +132,14 @@ func (e *Engine) prepareSwing(source, target EntityID) (SwingResult, error) {
 		return result, err
 	}
 	// All three default strokes skip the HasVigor gate.
-	if s.cost > 0 {
+	if attack.weapon.Ranged && a.touch == nil && paid == nil {
+		if err = e.beginShot(a, b, attack, s.cost, check.Unlawful); err != nil {
+			return result, err
+		}
+		result.Pending = true
+		return result, nil
+	}
+	if s.cost > 0 && paid == nil {
 		if _, err = e.PlayerApplyExertion(source, int64(s.cost), false); err != nil {
 			return result, err
 		}

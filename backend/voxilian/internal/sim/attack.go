@@ -127,6 +127,13 @@ func (e *Engine) PlayerAttack(source, target EntityID) (AttackResult, error) {
 	if err != nil {
 		return AttackResult{}, err
 	}
+	if swing.Pending {
+		return AttackResult{SwingResult: swing}, nil
+	}
+	return e.applySwing(source, target, swing)
+}
+
+func (e *Engine) applySwing(source, target EntityID, swing SwingResult) (AttackResult, error) {
 	a, err := e.combatPlayer(source)
 	if err != nil {
 		return AttackResult{}, err

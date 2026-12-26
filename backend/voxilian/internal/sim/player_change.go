@@ -70,6 +70,7 @@ type PlayerChange struct {
 }
 
 type heldChange struct {
+	shot          *pendingShot
 	service       *Quote
 	transfer      OpID
 	forget        *forgetApplication
@@ -216,6 +217,9 @@ func (e *Engine) FinishPlayerChange(token ChangeToken, outcome ChangeOutcome) (P
 	}
 	if outcome == ChangeCommitted && held.forget != nil {
 		e.finishForget(ent, held.forget)
+	}
+	if outcome == ChangeCommitted && held.shot != nil {
+		e.releaseShot(ent, held.shot)
 	}
 	if outcome == ChangeCommitted && held.cast != nil {
 		e.startPaidCast(ent, held.cast)

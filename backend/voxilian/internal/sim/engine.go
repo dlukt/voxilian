@@ -44,6 +44,10 @@ type EngineConfig struct {
 // Movement, Anomaly, Vitals, and Death MAY be nil, which selects an
 // internal no-op (output observers must never stall the sim owner).
 type EngineDeps struct {
+	// AutomaticChanges uses the same bounded admission and terminal
+	// receipt rule for single-character changes, including paid shots.
+	AutomaticChanges func(PlayerChange) bool
+
 	// AutomaticTransfers admits a detached server-originated item action.
 	// A true result promises one terminal receipt without blocking the owner.
 	AutomaticTransfers func(Transfer) bool
@@ -97,6 +101,8 @@ type EngineDeps struct {
 // background ticker. The owner explicitly drives simulation with Run
 // (production) or Step (tests); both execute the SAME step core.
 type Engine struct {
+	automaticChanges func(PlayerChange) bool
+
 	automaticTransfers func(Transfer) bool
 
 	commerce      Commerce
@@ -162,6 +168,8 @@ func NewEngine(cfg EngineConfig, deps EngineDeps) (*Engine, error) {
 		return nil, fmt.Errorf("%w: nil run gate", ErrInvalidConfig)
 	}
 	return &Engine{
+		automaticChanges: deps.AutomaticChanges,
+
 		automaticTransfers: deps.AutomaticTransfers,
 
 		commerce: deps.Commerce, tradeEvents: deps.TradeEvents,
