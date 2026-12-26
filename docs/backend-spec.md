@@ -1,4 +1,4 @@
-# Voxilian Backend SPEC (v0.4.2)
+# Voxilian Backend SPEC (v0.4.3)
 
 > Living backend contract. See [the implementation plan](implementation-plan.md)
 > for verified work, dependencies and release gates. Requirements describe
@@ -13378,6 +13378,72 @@ Keep abilities, game time, bonus rolls and target eligibility server-side.
   `{id,spell}`. Persist this effect on the target before publishing.
   Ignore expired suppression during recovery, clear it at the next
   owner opportunity and refresh the private group on expiry.
+
+#### 9.7.7 Population, encounters and loot (M7)
+
+Use the level, difficulty, attack, resistance, spells, loot, teacher
+and vendor fields in §8.2.1. The source of formulas is §8 of the
+mechanics reference and the supplied `monster.kod` GetMaxHitPoints,
+GetDamage and Fuzzy. Use the existing RNG and §9.1 MonsterRating.
+Take one draw per inclusive random range, even if both endpoints match.
+
+* Let `fuzzy(n) = n - n/4 + random(0, 2*n/4)` for nonnegative integers.
+  A monster starts with `fuzzy(level)` below 40 and
+  `fuzzy(120*level/100)` otherwise. Offense and defense are each
+  `clamp(3*level + 60*difficulty,1,1500)`. Default raw damage is
+  `max(1,fuzzy(level/random(10,15)))`. A defined inclusive
+  `min_damage` and `max_damage` range replaces both damage draws.
+  Use §9.1 hit and §9.2 equipment against players. Against monsters
+  apply the target's resistance and floor ordinary damage at one.
+  Keep illusion damage nonlethal. Only hostile roles are attackable.
+* Spawns are horizontal discs at the specified Y, coordinates and radii
+  in whole metres. Each `count` slot has its own `respawn` in seconds.
+  Limits per disc are radius 0–96, count 1–256, respawn 1–86400,
+  with at most 16384 slots per simulation. Validate the entire manifest
+  before installation. Use prototype ID, authored disc order, then
+  slot index. Reject solid positions and hostile placements in no-combat
+  or no-mob-combat volumes. Bound placement work. A blocked slot retries
+  after one second. On a committed defeat, retire the old handle and
+  wait the full respawn interval before allocating a fresh EntityID.
+  NPCs with trainer, priest, vendor and banker roles are stationary.
+* Mob decisions run on owner ticks with due times staggered by identity.
+  Follow §5 cadence, chase 150 ms, idle movement 1500 ms and attacks
+  1000 ms, each rounded up to ticks, inclusive at the deadline.
+  Acquire the nearest eligible visible living player within 16 m,
+  or 32 m for hyperaggression. Break ties by lower EntityID. Neutral
+  monsters retaliate. Karma aggression requires opposing signs.
+  Clear dead, migrated-away, protected and out-of-leash targets.
+  Constrain pursuit to the spawn disc plus 32 m. Return home after
+  losing a target. Support flee at one-quarter HP, regroup, immobile,
+  frequent switching, caster priority and preferred range. Use speed
+  bands 2, 4 and 6 m/s. Respect collision at every sample, even for
+  incorporeal profiles. The voxel movement decision supersedes legacy
+  room wall exceptions. Never teleport a stuck mob. Replan after
+  obstruction, abandon an unreachable pursuit after 15 seconds and
+  report blocked decisions for diagnostics.
+* Resolve contact and casts against the current owner positions and
+  flags. Player attacks on mobs do not require PvP eligibility or
+  mark a player outlaw. A lethal mob attack enters the same §9.5
+  lifecycle, with the mob prototype as killer. For caster decisions
+  try known, affordable, in-range spells in stable ID order, drawing
+  1–100 per candidate against its own chance. Start at most one per
+  attack deadline. Pay the actual mana once. No inventory or vigor
+  charge. A pending cast precludes melee. Recheck the target at release.
+* Loot chances use basis points (1–10000) with one independent draw
+  per ordered entry, inclusive quantities and an optional equipment
+  enchantment percentage and strength. One loot TID denotes one
+  consistent ordered table. Empty loot still commits a kill. Decide
+  drops once at lethal admission. A bounded worker commits the kill,
+  materialized mob corpse, items, locations and ledger together with
+  a unique operation identity. Retain the identity across a retry of
+  a known failure. Reconcile an unknown outcome by that identity.
+  Never reconstruct current ownership by replaying the audit log.
+  Use separate ground items at the defeat position (kind 1) with no
+  player-victim protection. A monster corpse identifies its prototype,
+  has a separate durable identity from player corpses and expires in
+  180 seconds. It never creates a character pending-death row.
+  Completion is the only point that releases loot, credit and the
+  respawn timer. Stale and duplicate completions have no effect.
 
 ### 9.8 Inventory and economy (M5–M8)
 

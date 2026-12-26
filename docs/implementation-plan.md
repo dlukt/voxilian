@@ -1,6 +1,6 @@
-# Voxilian Backend — Implementation Plan (v1.46)
+# Voxilian Backend — Implementation Plan (v1.47)
 
-> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.2).
+> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.3).
 > This file is the WHAT-ORDER + WHO-DOES-IT tracker.
 > If implementation discovers the spec is wrong, change the SPEC first
 > (separate commit), then implement — never silently diverge.
@@ -704,11 +704,27 @@ Exit: skills/HP advance by use per M59 math; trainers gate by learn points.
 
 Exit: bestiary live with spawners, AI timers, caster mobs, loot rolls.
 
-- [ ] **M7-T1** Mob protos + spawners: proto table (level/diff/karma/atk/resists/spells/loot TID) loaded from seed files; volume-bound spawners + respawn timers; HP/Off/Def/damage formulas golden-tested. Spec: §9, meridian59 §8.
-- [ ] **M7-T2a** AI timers + flags: chase/move/attack staggers, aggro/flee/regroup/karma-aggro, spawn/wander behavior. Timer tests (fake clock). Spec: §5, §9.
-- [ ] **M7-T2b** Caster mobs: `MonsterCastSpell` chance tables, mana gating, cast timing vs melee. Spec: §9.
-- [ ] **M7-T2c** NPC movement: pathing on cell grid + Fine collision for NPC moves (server-validated, unlike M59 players), migrating-mob handoff races. Spec: §5, §9.
-- [ ] **M7-T3** Loot: TID tables, enchanted-drop chances, corpse/world placement via `item_locations`, PK-tag rules. Distribution tests (χ²-ish sanity on seeded RNG). Spec: §9.
+- [ ] **M7-T1a** Immutable mob profiles, authored disc limits, damage
+  and HP golden vectors. Validate YAML and PG catalog round trips.
+- [ ] **M7-T1b** Owner population slots, world events, independent
+  respawn deadlines, blocked placement and fresh identities.
+- [ ] **M7-T2a1** Staggered chase, wander and attack decisions,
+  targeting, flight, regrouping and leases (§9.7.7).
+- [ ] **M7-T2c** Bounded navigation, fine collision and handoff.
+  Verify blocked pursuit and cross-cell races before enabling attacks.
+- [ ] **M7-T2a2** Mob melee, armor, retaliation and §9.5 fatal attacks.
+- [ ] **M7-T2b** Mob spell selection, mana gates, trances, melee
+  exclusion, release and interruption with deterministic clocks.
+- [ ] **M7-T3a** Ordered TID and enchanted drops. Verify frequencies
+  and quantities against seeded ensembles.
+- [ ] **M7-T3b1** PG18 mob death transaction and idempotent materialized
+  recovery. Add reversible migration and sqlc queries.
+- [ ] **M7-T3b2** Bounded death work, owner correlation, Saver registration,
+  ground visibility, respawn and assistance rewards.
+- [ ] **M7-T3c1** Player melee, touch and ranged attacks against mobs.
+  Verify lethals, stale targets and retargeting through the live path.
+- [ ] **M7-T3c2** Offensive spells, area effects, walls and nonlethal
+  illusions on mobs. Exercise combat, loot and recovery end-to-end.
 - [ ] **M7-T4** World item manipulation: `106 get`, `107 drop`, `108 put`, `109 give` (ownership transitions via item aggregate CAS, cross-cell via coordinator+opID). Stale-handle + race tests. Spec: §6.3, §8.1.
 - [ ] **M7 exit criteria met** (bounded CI smoke soak 5–15 min: spawners/AI/loot stable, no stuck mobs in metrics; 24 h soak recorded manually at launch per M12-T4).
 
