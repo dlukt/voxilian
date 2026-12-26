@@ -1151,7 +1151,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
 - [x] **M9-T14f1** Exclude the seven data-only spells from startup
   selection, trainers and progression while retaining their catalog
   and persisted identities. Check live school counts. Spec §9.7.38.
-- [ ] **M9-T14f2** Exercise every ordinary executable learned spell
+- [x] **M9-T14f2** Exercise every ordinary executable learned spell
   with its real profile, initial payment, valid target and resolution.
 - [ ] **M9-T14f3** Exercise the remaining context-dependent learned
   spells and verify the full 143/150 live coverage partition.
