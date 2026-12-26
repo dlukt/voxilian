@@ -804,7 +804,7 @@ Exit: atomic player trade + bank/vault with ledger audit; race tests green.
 - [x] **M8-T3b3** Interrupt a real PG trade and simulate a lost
   acknowledgement after commit. Verify materialized recovery and ledger
   after reconnect with no speculative retry.
-- [ ] **M8 exit criteria met** (trade fuzz: random interleavings never duplicate/lose items or coins — ledger reconciles).
+- [x] **M8 exit criteria met** (trade fuzz: random interleavings never duplicate/lose items or coins — ledger reconciles).
 
 ## M9 — Seed data: full M59 content port (parallelizable after M9-T1; each school/bestiary batch ≈ one session)
 
