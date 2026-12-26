@@ -1,4 +1,4 @@
-# Voxilian Backend — Implementation Plan (v1.151)
+# Voxilian Backend — Implementation Plan (v1.152)
 
 > Source of truth for WHAT: `docs/backend-spec.md` (v0.4.80).
 > This file is the WHAT-ORDER + WHO-DOES-IT tracker.
@@ -1559,9 +1559,11 @@ Exit: prod compose deployable; outage/shutdown behaviors demonstrated; load gate
 - [x] **M12-T1d1b** After claiming ownership, verify the release again
   under the world lock. Reject a migration, catalog or grant change
   between the initial read-only checks and exclusive startup.
-- [ ] **M12-T1d2** Require verified TLS and safe server settings in
-  production mode before connecting. Cover migration, grant, seed and
-  serve. Preserve the local setup.
+- [ ] **M12-T1d2a** Validate the actual PostgreSQL pool and migration
+  connections for verified TLS on all hosts before any dial.
+- [ ] **M12-T1d2b** Wire production mode through migration, grant,
+  seed and serve. Require safe identity and role settings. Preserve
+  local development and offline seed validation.
 - [ ] **M12-T1d3** Ship the isolated prod Compose profile with GHCR
   digest pinning, one-shot migration, grants and seed, external PG, TLS
   proxy and private diagnostics. Test invalid deployment settings and
