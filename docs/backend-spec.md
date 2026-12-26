@@ -1,4 +1,4 @@
-# Voxilian Backend SPEC (v0.4.80)
+# Voxilian Backend SPEC (v0.4.81)
 
 > Living backend contract. See [the implementation plan](implementation-plan.md)
 > for verified work, dependencies and release gates. Requirements describe
@@ -15723,7 +15723,12 @@ retirement. Stop the heartbeat and sweep loops. For a raw disconnect
 after the cutoff, the shutdown pass takes over §7.4.7 cleanup. Enumerate
 all remaining sessions including previously failed exits. Retry retained
 bindings under their account guards within the same process deadline.
-After retirement explicitly close and join upgraded connections and
+After successful retirement of each session, stop its outbound queue
+before removing the registry entry that supplies its wire sequences.
+Fail queued waiters and discard unwritten state. An interrupted writer
+must not force-close that transport when it finds the retired queue.
+Keep pending exits retryable and keep network closure with the process
+supervisor. After the final flush close and join upgraded connections and
 their writers. On deadline, interrupt transports and pending handlers,
 report failure and never treat an unfinished retirement as a save.
 
@@ -16266,6 +16271,7 @@ give SUB SLOT PROTO QTY
 
 ## 14. Version history
 
+- v0.4.81 — order outbound retirement before removing the shutdown sequence allocator.
 - v0.4.80 — specify canceled reply admission during forced shutdown.
 - v0.4.79 — recheck the deployed release after acquiring world ownership.
 - v0.4.78 — specify offline deployment locks and verified production connections.

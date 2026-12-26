@@ -1,6 +1,6 @@
-# Voxilian Backend — Implementation Plan (v1.153)
+# Voxilian Backend — Implementation Plan (v1.154)
 
-> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.80).
+> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.81).
 > This file is the WHAT-ORDER + WHO-DOES-IT tracker.
 > If implementation discovers the spec is wrong, change the SPEC first
 > (separate commit), then implement — never silently diverge.
@@ -88,6 +88,11 @@ independently buildable. Local commits do not imply release or deployment.
   [seed](https://github.com/dlukt/voxilian/actions/runs/52004311926)
   and [migration](https://github.com/dlukt/voxilian/actions/runs/52004328559)
   races. Preserve immediate rejection while a world is still active.
+
+- [ ] **V12** Reproduce the early socket close during terrain drain on
+  [GitHub](https://github.com/dlukt/voxilian/actions/runs/52006078476).
+  Stop each retired session's queue before removing its sequence
+  allocator. Keep the transport open until final flush and join.
 
 ## Working directory rule (binding)
 
