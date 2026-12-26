@@ -9,6 +9,7 @@ func (e *Engine) stepMob(p *entity, tick uint32) {
 	if m.hp <= 0 {
 		return
 	}
+	e.stepIllusions(p, tick)
 	if m.mana < m.slot.profile.Mana && slotDue(m.manaDue, tick) {
 		m.mana++
 		m.manaDue = tick + uint32(e.tickHz)

@@ -12,6 +12,10 @@ import (
 )
 
 func TestHuntAndRecoverPG(t *testing.T) {
+	t.Run("Melee", func(t *testing.T) { huntAndRecoverPG(t, false) })
+	t.Run("Spell", func(t *testing.T) { huntAndRecoverPG(t, true) })
+}
+func huntAndRecoverPG(t *testing.T, cast bool) {
 	pool, q := openPG(t)
 	st, err := store.New(pool, newPGRegistry(t))
 	if err != nil {
@@ -29,6 +33,9 @@ func TestHuntAndRecoverPG(t *testing.T) {
 	now := time.Now().Unix()
 	events := make(chan sim.WorldEvent, 8)
 	e, err := sim.NewEngine(sim.EngineConfig{TickHz: 20}, sim.EngineDeps{
+		Spells: func(id uint16) (sim.SpellProfile, bool) {
+			return sim.SpellProfile{ID: 1, School: 4, Level: 1, Range: 10, Min: 10, Max: 10, Effect: "attack", Harmful: true, Mana: 5, Reagents: []sim.ReagentCost{{ProtoID: 1002, Qty: 1}}}, id == 1
+		},
 		Clock: captureTestClock{}, RNG: &captureTestRNG{}, Collision: liveDeathCollision{}, RunGate: captureTestRunGate{},
 		WorldEvents: func(ev sim.WorldEvent) { events <- ev }, DeathRuntime: sim.DeathRuntime{NowSeconds: func() int64 { return now }},
 		MobKills: func() (sim.MobPermit, bool) { return worker.Reserve() },
@@ -73,7 +80,15 @@ func TestHuntAndRecoverPG(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if hit, err := e.EnqueuePlayerAttack(ctx, snap.ID, mob.Entity); err != nil || !hit.Killed || hit.Applied != 1 {
+	if cast {
+		if err := players.Cast(ctx, snap.ID, mob.Entity, 1); err != nil {
+			t.Fatal(err)
+		}
+		var qty int32
+		if err := pool.QueryRow(ctx, "SELECT qty FROM item_instances i JOIN item_locations l ON l.item_id=i.id WHERE proto=1002 AND l.kind=0 AND l.character_id=$1", id).Scan(&qty); err != nil || qty != 499 {
+			t.Fatal(qty, err)
+		}
+	} else if hit, err := e.EnqueuePlayerAttack(ctx, snap.ID, mob.Entity); err != nil || !hit.Killed || hit.Applied != 1 {
 		t.Fatal(hit, err)
 	}
 	for _, kind := range []uint8{sim.KindGroundItem, sim.KindMobCorpse, sim.KindHostile} {

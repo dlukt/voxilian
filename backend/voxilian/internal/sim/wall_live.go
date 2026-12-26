@@ -98,10 +98,10 @@ func (e *Engine) stepWalls(tick uint32) {
 					continue
 				}
 				w.affected[b.id] = true
-				if !b.actedSinceEntry {
+				if b.isPlayer && !b.actedSinceEntry {
 					continue
 				}
-				if _, err := e.combatPlayer(b.id); err != nil {
+				if _, err := e.combatTarget(b.id); err != nil {
 					continue
 				}
 				origin := *a

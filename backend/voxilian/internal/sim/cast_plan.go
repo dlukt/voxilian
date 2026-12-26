@@ -196,7 +196,7 @@ func (e *Engine) BeginCast(source, target EntityID, id uint16) (CastPlan, error)
 	if target == 0 && (!s.Harmful || s.selfCast()) {
 		target = source
 	}
-	b, err := e.combatPlayer(target)
+	b, err := e.combatTarget(target)
 	if err != nil {
 		return plan, err
 	}

@@ -14,10 +14,6 @@ func (e *Engine) attackSpell(a, b *entity, c *pendingCast) error {
 	if !s.Harmful {
 		return ErrActionDenied
 	}
-	l, err := e.loadout(b)
-	if err != nil {
-		return err
-	}
 	origin := OriginPlayer
 	if a.mob != nil {
 		origin = OriginMonster
@@ -35,11 +31,7 @@ func (e *Engine) attackSpell(a, b *entity, c *pendingCast) error {
 	if err != nil {
 		return err
 	}
-	damage, _, err := l.mitigate(e.rng, b, roll.Damage, roll.Signature)
-	if err != nil {
-		return err
-	}
-	result, err := e.damagePlayer(a, b, damage, s.ID, c.unlawful)
+	result, err := e.areaHit(a, b, c, roll.Damage, roll.Signature)
 	if err != nil || s.Effect != "drain" {
 		return err
 	}
@@ -84,6 +76,9 @@ func (t *timedSpell) touchDamage(rng RNG, karma int, undead bool) (int, error) {
 }
 
 func (p *entity) illusionVictim() IllusionaryVictim {
+	if m := p.mob; m != nil {
+		return IllusionaryVictim{Kind: VictimMonster, Difficulty: m.slot.profile.Difficulty, MaxHP: m.maxHP, HP: m.hp}
+	}
 	return IllusionaryVictim{Kind: VictimPlayer, Intellect: p.combat.Intellect, MaxHP: p.vitals.MaxHP, HP: p.vitals.HP}
 }
 
@@ -105,7 +100,12 @@ func (e *Engine) applyIllusion(a, b *entity, c *pendingCast, loss, ms int) error
 	}
 	// The absolute loss is already capped to current HP - 1. No extra
 	// floor, armor, resistance, or damage cap can be introduced here.
-	result, err := e.damagePlayer(a, b, loss, c.spell.ID, c.unlawful)
+	var result DamageResult
+	if b.mob != nil {
+		result, err = e.damageMob(a, b, loss, c.spell.ID)
+	} else {
+		result, err = e.damagePlayer(a, b, loss, c.spell.ID, c.unlawful)
+	}
 	if err != nil {
 		return err
 	}
@@ -120,6 +120,9 @@ func (e *Engine) stepSpellEffects(p *entity, tick uint32) {
 	if t := p.touch; t != nil && tick-t.start >= t.duration {
 		p.touch = nil
 	}
+	e.stepIllusions(p, tick)
+}
+func (e *Engine) stepIllusions(p *entity, tick uint32) {
 	if len(p.illusions) == 0 {
 		return
 	}
@@ -127,8 +130,16 @@ func (e *Engine) stepSpellEffects(p *entity, tick uint32) {
 		if tick-s.start < s.duration {
 			return false
 		}
-		n, err := IllusionaryRefund(s.amount, p.lifeState == PlayerLifeAlive && p.vitals.HP > 0)
+		alive := p.lifeState == PlayerLifeAlive && p.vitals.HP > 0
+		if p.mob != nil {
+			alive = p.mob.hp > 0
+		}
+		n, err := IllusionaryRefund(s.amount, alive)
 		if err == nil && n > 0 {
+			if p.mob != nil {
+				e.healMob(p, s.source, s.spell.ID, n)
+				return true
+			}
 			if _, gained, err := e.PlayerGainHealthNormal(p.id, n); err == nil {
 				e.combatEffect(EffectHeal, s.source, p, s.spell.ID, gained)
 			}

@@ -17,6 +17,9 @@ func (s SpellProfile) selfCast() bool {
 }
 
 func (e *Engine) spellTarget(a, b *entity, s SpellProfile) (TargetResolution, error) {
+	if b.mob != nil && (s.Effect != "attack" && s.Effect != "drain" && s.Effect != "illusion" || !s.Harmful) {
+		return TargetResolution{}, ErrActionDenied
+	}
 	if s.Effect == "forget" && (!s.Harmful || !e.canForget(b)) {
 		return TargetResolution{}, ErrActionDenied
 	}
@@ -105,6 +108,13 @@ func (e *Engine) blink(a *entity, c *pendingCast) error {
 }
 
 func (e *Engine) areaHit(a, b *entity, c *pendingCast, value int, sig DamageSignature) (DamageResult, error) {
+	if b.mob != nil {
+		damage, err := b.mob.mitigate(value, sig)
+		if err != nil {
+			return DamageResult{}, err
+		}
+		return e.damageMob(a, b, damage, c.spell.ID)
+	}
 	l, err := e.loadout(b)
 	if err != nil {
 		return DamageResult{}, err
@@ -130,7 +140,7 @@ func (e *Engine) earthquake(a *entity, c *pendingCast) error {
 		if b == a && idx != len(candidates)-1 {
 			continue
 		}
-		if _, err := e.combatPlayer(b.id); err != nil {
+		if _, err := e.combatTarget(b.id); err != nil {
 			continue
 		}
 		local := *c

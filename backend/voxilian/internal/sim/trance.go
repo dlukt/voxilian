@@ -64,7 +64,7 @@ func (e *Engine) stepTrance(a *entity, tick uint32) {
 		e.breakTrance(a)
 		return
 	}
-	b, err := e.combatPlayer(c.target)
+	b, err := e.combatTarget(c.target)
 	if err != nil {
 		e.breakTrance(a)
 		return
@@ -80,7 +80,11 @@ func (e *Engine) stepTrance(a *entity, tick uint32) {
 		return
 	}
 	if c.spell.Effect != "forget" {
-		e.train(a, practiceUse{ref: AbilityRef{ID: c.spell.ID, Spell: true}})
+		use := practiceUse{ref: AbilityRef{ID: c.spell.ID, Spell: true}}
+		if b.mob != nil {
+			use.targetLevel = b.mob.slot.profile.Level
+		}
+		e.train(a, use)
 	}
 }
 
