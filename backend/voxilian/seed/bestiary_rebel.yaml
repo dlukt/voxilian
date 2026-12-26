@@ -13,13 +13,13 @@ mobs:
 
   - id: 1048
     key: red_ant
-    version: 1
+    version: 2
     role: hostile
     level: 65
     difficulty: 8
     karma: -40
     attack: bite
-    flags: [aggressive, wizard_killer]
+    flags: [aggressive, wizard_killer, morphable]
     resists: {fire: 65, bludgeon: 65, nerudite: -10, magic: -10}
     loot_tid: tough
     enchant_chance: 2
@@ -39,13 +39,13 @@ mobs:
 
   - id: 1049
     key: reflection
-    version: 1
+    version: 2
     role: hostile
     level: 45
     difficulty: 4
     karma: 0
     attack: slash
-    flags: [aggressive, no_advancement, illusion]
+    flags: [aggressive, no_advancement, illusion, morphable]
 
   - id: 1050
     key: revenant
@@ -61,7 +61,7 @@ mobs:
 
   - id: 1051
     key: scorpion
-    version: 2
+    version: 3
     role: hostile
     level: 55
     difficulty: 8
@@ -69,7 +69,7 @@ mobs:
     attack: sting
     exposures:
       - {kind: palsy, one_in: 5, amount: 15, seconds: 600}
-    flags: [fast]
+    flags: [fast, morphable]
     resists: {acid: 60, slash: 60, bludgeon: -10}
     loot_tid: medium_tough
     enchant_chance: 1
@@ -93,13 +93,13 @@ mobs:
 
   - id: 1052
     key: shadowbeast
-    version: 1
+    version: 2
     role: hostile
     level: 200
     difficulty: 7
     karma: -100
     attack: slash
-    flags: [aggressive]
+    flags: [aggressive, morphable]
     resists: {cold: 20, slash: 60, fire: -15, shock: -15, holy: -25}
     loot_tid: very_tough
     enchant_chance: 2
@@ -123,13 +123,13 @@ mobs:
 
   - id: 1053
     key: skeleton
-    version: 1
+    version: 2
     role: hostile
     level: 75
     difficulty: 5
     karma: -50
     attack: thrust
-    flags: [aggressive, flee, switch, undead]
+    flags: [aggressive, flee, switch, undead, morphable]
     resists: {pierce: 70, thrust: 70, unholy: 70, shock: 70, cold: 70, fire: -10, holy: -20, bludgeon: -20}
     loot_tid: tough
     enchant_chance: 2
@@ -139,13 +139,13 @@ mobs:
 
   - id: 1054
     key: slime
-    version: 1
+    version: 2
     role: hostile
     level: 35
     difficulty: 4
     karma: 0
     attack: hit+acid
-    flags: [aggressive, slow]
+    flags: [aggressive, slow, morphable]
     resists: {shock: 45, unholy: 45, holy: 45, acid: 45, weapon: 45, bludgeon: 10, cold: -25}
     loot_tid: wimpy_medium
     loot: &wimpy_medium
@@ -161,13 +161,13 @@ mobs:
 
   - id: 1055
     key: snow_rat
-    version: 1
+    version: 2
     role: hostile
     level: 60
     difficulty: 4
     karma: -50
     attack: claw
-    flags: [aggressive, fast]
+    flags: [aggressive, fast, morphable]
     resists: {fire: -50, cold: 50}
     loot_tid: rat
     loot: &rat
@@ -182,13 +182,13 @@ mobs:
 
   - id: 1056
     key: spectral_mummy
-    version: 1
+    version: 2
     role: hostile
     level: 40
     difficulty: 5
     karma: -35
     attack: hit
-    flags: [aggressive, flee, slow, undead]
+    flags: [aggressive, flee, slow, undead, morphable]
     resists: {unholy: 20, holy: -10, fire: -10, shock: -15, bludgeon: -15}
     loot_tid: mummy
     enchant_chance: 4
@@ -211,7 +211,7 @@ mobs:
 
   - id: 1057
     key: spider
-    version: 3
+    version: 4
     role: hostile
     level: 50
     difficulty: 4
@@ -219,7 +219,7 @@ mobs:
     attack: bite
     exposures:
       - {kind: poison, one_in: 30, amount: 2500, seconds: 180}
-    flags: [aggressive, regroup, web_immune]
+    flags: [aggressive, regroup, web_immune, morphable]
     resists: {spell: 50, magic: 50, mundane: -15}
     loot_tid: medium_tough
     enchant_chance: 1
@@ -229,13 +229,13 @@ mobs:
 
   - id: 1058
     key: spider_baby
-    version: 2
+    version: 3
     role: hostile
     level: 25
     difficulty: 4
     karma: -10
     attack: bite
-    flags: [aggressive, slow, web_immune]
+    flags: [aggressive, slow, web_immune, morphable]
     resists: {bludgeon: -15}
     loot_tid: wimpy
     loot: &wimpy
@@ -249,7 +249,7 @@ mobs:
 
   - id: 1059
     key: spider_queen
-    version: 3
+    version: 4
     role: hostile
     level: 165
     difficulty: 9
@@ -257,7 +257,7 @@ mobs:
     attack: bite
     exposures:
       - {kind: poison, one_in: 15, amount: 2500, seconds: 30}
-    flags: [aggressive, switch, immobile, web_immune]
+    flags: [aggressive, switch, immobile, web_immune, morphable]
     resists: {spell: 85, magic: 85, bludgeon: 85, acid: -50, thrust: -20}
     loot_tid: spider_queen
     enchant_chance: 5
@@ -295,7 +295,7 @@ mobs:
 
   - id: 1061
     key: thrasher
-    version: 2
+    version: 3
     role: hostile
     level: 150
     difficulty: 7
@@ -303,7 +303,7 @@ mobs:
     attack: bludgeon
     exposures:
       - {kind: palsy, one_in: 20, amount: 15, seconds: 600}
-    flags: [aggressive, flee, hyperaggro, fast, undead]
+    flags: [aggressive, flee, hyperaggro, fast, undead, morphable]
     resists: {pierce: 50, slash: 50, bludgeon: 50, unholy: 50, shock: 90, fire: -20, holy: -15}
     loot_tid: thrasher
     enchant_chance: 6
@@ -324,13 +324,13 @@ mobs:
 
   - id: 1062
     key: troll
-    version: 1
+    version: 2
     role: hostile
     level: 90
     difficulty: 8
     karma: -75
     attack: hit
-    flags: [aggressive]
+    flags: [aggressive, morphable]
     resists: {holy: 80, acid: 80, nerudite: -80, mundane: 80}
     loot_tid: high_human
     enchant_chance: 2
@@ -360,13 +360,13 @@ mobs:
 
   - id: 1063
     key: tusked_skeleton
-    version: 1
+    version: 2
     role: hostile
     level: 100
     difficulty: 6
     karma: -70
     attack: slash
-    flags: [aggressive, flee, switch, fast, undead]
+    flags: [aggressive, flee, switch, fast, undead, morphable]
     resists: {pierce: 70, thrust: 70, unholy: 70, shock: 70, cold: 70, fire: -10, holy: -20, bludgeon: -20}
     loot_tid: skeleton3
     enchant_chance: 3
@@ -473,7 +473,7 @@ mobs:
 
   - id: 1070
     key: zombie
-    version: 2
+    version: 3
     role: hostile
     level: 55
     difficulty: 4
@@ -481,7 +481,7 @@ mobs:
     attack: slash
     exposures:
       - {kind: dementia, one_in: 5, amount: 15, seconds: 600}
-    flags: [flee, karma_aggro, slow, undead]
+    flags: [flee, karma_aggro, slow, undead, morphable]
     resists: {unholy: 50, holy: -25}
     loot_tid: zombie
     enchant_chance: 2

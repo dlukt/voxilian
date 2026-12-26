@@ -66,7 +66,7 @@ func TestBestiaryAntToFlytrap(t *testing.T) {
 		t.Fatal("missing Chieftain spear")
 	}
 	ant := b[1001]
-	if ant.Level != 40 || ant.Karma != -10 || ant.Difficulty != 4 || ant.Flags != sim.MobAggressive|sim.MobSlow|sim.MobWizardKiller || ant.LootTID != "wimpy_medium" || ant.Attack.Weapon != uint32(sim.ResistWeaponBite) {
+	if ant.Level != 40 || ant.Karma != -10 || ant.Difficulty != 4 || ant.Flags != sim.MobAggressive|sim.MobSlow|sim.MobWizardKiller|sim.MobMorphable || ant.LootTID != "wimpy_medium" || ant.Attack.Weapon != uint32(sim.ResistWeaponBite) {
 		t.Fatal(ant)
 	}
 	shaman := b[1004]
@@ -282,5 +282,23 @@ func TestWebImmuneCreatures(t *testing.T) {
 		if (m.Flags&sim.MobWebImmune != 0) != immune {
 			t.Fatalf("creature %d has wrong web immunity", id)
 		}
+	}
+}
+
+func TestMorphableTemplates(t *testing.T) {
+	profiles := bestiaryBatch(t, 1001, 1070)
+	allowed := strings.Fields("ant avar avar_chieftain avar_shaman battered_skeleton black_mummy cave_orc centipede cow daemon_skeleton death_spider dusk_rat ent evil_ent evil_twin fungus_beast ghost giant_rat guard lupogg mollusk_monster mummy mummy_no_treasure narthyl_worm orc orc_pit_boss orc_wizard red_ant reflection scorpion shadowbeast skeleton slime snow_rat spectral_mummy spider spider_baby spider_queen thrasher troll tusked_skeleton zombie")
+	var got []string
+	for id := uint16(1001); id <= 1070; id++ {
+		p := profiles[id]
+		if p.Flags&sim.MobMorphable != 0 {
+			if p.Key == "" {
+				t.Fatal(id)
+			}
+			got = append(got, p.Key)
+		}
+	}
+	if !slices.Equal(got, allowed) {
+		t.Fatal(got)
 	}
 }

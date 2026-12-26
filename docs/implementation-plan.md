@@ -1025,7 +1025,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
 - [x] **M9-T14d4i** Implement Denial, repayment and save projection.
   Verify expiry, damage, death and relog semantics (§9.7.28).
 - [x] **M9-T14d4ii** Implement Anonymity and its limited PvP effect.
-- [ ] **M9-T14d4iiiA** Mark the eligible creature templates and
+- [x] **M9-T14d4iiiA** Mark the eligible creature templates and
   expose their canonical keys to the simulation.
 - [ ] **M9-T14d4iiiB** Resolve Illusionary Form, private spoken
   steering and weighted fallback (§9.7.28).

@@ -40,6 +40,7 @@ const (
 	MobLupoggKing
 	MobUnsilenceable
 	MobWebImmune
+	MobMorphable
 )
 
 // Exposure describes a possible condition following a landed contact.
@@ -84,6 +85,7 @@ type ShopListing struct {
 	Price         uint32
 }
 type MobProfile struct {
+	Key                            string
 	Exposures                      []Exposure
 	Version                        int32
 	Bank, Vault                    string
@@ -122,6 +124,9 @@ const mobMissiles = MobChiefSpear | MobIceSpear | MobRock
 const mobBossControls = MobLich | MobLupoggKing
 
 func (m MobProfile) Validate() error {
+	if m.Flags&MobMorphable != 0 && (!m.Hostile() || m.Key == "") {
+		return ErrMobProfile
+	}
 	if boss := m.Flags & mobBossControls; boss != 0 && (boss == mobBossControls || !m.Hostile() || m.Flags&mobMissiles != 0) {
 		return ErrMobProfile
 	}

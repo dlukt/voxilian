@@ -2,13 +2,13 @@ format: 1
 mobs:
   - id: 1001
     key: ant
-    version: 1
+    version: 2
     role: hostile
     level: 40
     difficulty: 4
     karma: -10
     attack: bite
-    flags: [aggressive, wizard_killer, slow]
+    flags: [aggressive, wizard_killer, slow, morphable]
     resists: {weapon: -20}
     loot_tid: wimpy_medium
     loot: &wimpy_medium
@@ -24,13 +24,13 @@ mobs:
 
   - id: 1002
     key: avar
-    version: 1
+    version: 2
     role: hostile
     level: 120
     difficulty: 7
     karma: 40
     attack: bludgeon
-    flags: [aggressive, regroup]
+    flags: [aggressive, regroup, morphable]
     resists: {fire: 20, cold: -25, slash: 10, nerudite: -25}
     loot_tid: avar
     enchant_chance: 4
@@ -52,13 +52,13 @@ mobs:
 
   - id: 1003
     key: avar_chieftain
-    version: 2
+    version: 3
     role: hostile
     level: 135
     difficulty: 9
     karma: 80
     attack: pierce
-    flags: [aggressive, wizard_killer, optimal_range, fast, chief_spear]
+    flags: [aggressive, wizard_killer, optimal_range, fast, chief_spear, morphable]
     resists: {fire: 40, shock: 20, acid: -15, cold: -20, slash: 10, nerudite: -15}
     loot_tid: avar_chief
     enchant_chance: 4
@@ -78,13 +78,13 @@ mobs:
 
   - id: 1004
     key: avar_shaman
-    version: 1
+    version: 2
     role: hostile
     level: 100
     difficulty: 8
     karma: 80
     attack: pierce+quake
-    flags: [aggressive, optimal_range, slow]
+    flags: [aggressive, optimal_range, slow, morphable]
     mana: 14
     spells: {14: 10, 47: 40, 57: 5, 68: 30, 75: 15}
     resists: {cold: -20, shock: 10, acid: -15, nerudite: -20, slash: 10, mundane: 40, magic: -10}
@@ -107,7 +107,7 @@ mobs:
 
   - id: 1005
     key: battered_skeleton
-    version: 2
+    version: 3
     role: hostile
     level: 60
     difficulty: 4
@@ -116,7 +116,7 @@ mobs:
     exposures:
       - {kind: palsy, one_in: 10, amount: 15, seconds: 600}
       - {kind: dementia, one_in: 10, amount: 15, seconds: 600}
-    flags: [aggressive, flee, switch, undead]
+    flags: [aggressive, flee, switch, undead, morphable]
     resists: {pierce: 70, thrust: 70, unholy: 70, shock: 70, cold: 70, fire: -10, holy: -20, bludgeon: -20}
     loot_tid: skeleton2
     enchant_chance: 6
@@ -137,13 +137,13 @@ mobs:
 
   - id: 1006
     key: black_mummy
-    version: 1
+    version: 2
     role: hostile
     level: 25
     difficulty: 4
     karma: -20
     attack: hit
-    flags: [aggressive, flee, slow, undead]
+    flags: [aggressive, flee, slow, undead, morphable]
     resists: {unholy: 20, holy: -20, weapon: -20}
     loot_tid: newbie_area
     loot: &newbie_area
@@ -158,13 +158,13 @@ mobs:
 
   - id: 1007
     key: cave_orc
-    version: 1
+    version: 2
     role: hostile
     level: 80
     difficulty: 7
     karma: -55
     attack: slash
-    flags: [aggressive, flee, switch, hyperaggro, fast]
+    flags: [aggressive, flee, switch, hyperaggro, fast, morphable]
     resists: {unholy: 40, pierce: 20, slash: 25, holy: -20}
     loot_tid: cave_orc
     enchant_chance: 3
@@ -197,13 +197,13 @@ mobs:
 
   - id: 1008
     key: centipede
-    version: 1
+    version: 2
     role: hostile
     level: 30
     difficulty: 5
     karma: 15
     attack: bite
-    flags: [fast]
+    flags: [fast, morphable]
     resists: {fire: 40, slash: 20, magic: -20, shock: -20}
     loot_tid: wimpy_medium
     loot: *wimpy_medium
@@ -211,23 +211,23 @@ mobs:
 
   - id: 1009
     key: cow
-    version: 1
+    version: 2
     role: hostile
     level: 200
     difficulty: 1
     karma: 0
     attack: hit
-    flags: [slow, no_advancement]
+    flags: [slow, no_advancement, morphable]
 
   - id: 1010
     key: daemon_skeleton
-    version: 1
+    version: 2
     role: hostile
     level: 130
     difficulty: 8
     karma: -90
     attack: thrust
-    flags: [aggressive, flee, switch, hyperaggro, fast, undead]
+    flags: [aggressive, flee, switch, hyperaggro, fast, undead, morphable]
     resists: {pierce: 70, thrust: 70, unholy: 70, shock: 70, fire: 70, cold: -10, holy: -20, bludgeon: -20}
     loot_tid: skeleton4
     enchant_chance: 3
@@ -275,7 +275,7 @@ mobs:
 
   - id: 1012
     key: death_spider
-    version: 3
+    version: 4
     role: hostile
     level: 75
     difficulty: 5
@@ -283,7 +283,7 @@ mobs:
     attack: bite
     exposures:
       - {kind: poison, one_in: 10, amount: 5000, seconds: 180}
-    flags: [aggressive, regroup, web_immune]
+    flags: [aggressive, regroup, web_immune, morphable]
     resists: {spell: 75, magic: 75, mundane: -15}
     loot_tid: black_spider
     enchant_chance: 2
@@ -383,7 +383,7 @@ mobs:
 
   - id: 1017
     key: dusk_rat
-    version: 2
+    version: 3
     role: hostile
     level: 50
     difficulty: 6
@@ -391,7 +391,7 @@ mobs:
     attack: claw
     exposures:
       - {kind: poison, one_in: 6, amount: 10000, seconds: 30}
-    flags: [aggressive, switch, regroup, fast]
+    flags: [aggressive, switch, regroup, fast, morphable]
     resists: {fire: -30, bludgeon: 10, slash: 20}
     loot_tid: rat
     loot: &rat
@@ -406,13 +406,13 @@ mobs:
 
   - id: 1018
     key: ent
-    version: 1
+    version: 2
     role: hostile
     level: 50
     difficulty: 4
     karma: 40
     attack: whip
-    flags: [karma_aggro, immobile]
+    flags: [karma_aggro, immobile, morphable]
     mana: 20
     spells: {1: 10}
     resists: {cold: 50, bludgeon: 50, slash: -10, fire: -10}
@@ -431,7 +431,7 @@ mobs:
 
   - id: 1019
     key: evil_ent
-    version: 2
+    version: 3
     role: hostile
     level: 50
     difficulty: 4
@@ -439,7 +439,7 @@ mobs:
     attack: whip
     exposures:
       - {kind: palsy, one_in: 10, amount: 15, seconds: 600}
-    flags: [karma_aggro, immobile]
+    flags: [karma_aggro, immobile, morphable]
     mana: 20
     spells: {1: 10}
     resists: {cold: 50, bludgeon: 50, slash: -10, fire: -10}
@@ -474,13 +474,13 @@ mobs:
 
   - id: 1021
     key: evil_twin
-    version: 1
+    version: 2
     role: hostile
     level: 1
     difficulty: 9
     karma: 0
     attack: slash
-    flags: [aggressive, no_advancement, illusion]
+    flags: [aggressive, no_advancement, illusion, morphable]
 
   - id: 1022
     key: fairy

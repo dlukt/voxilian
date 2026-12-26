@@ -28,6 +28,7 @@ type PopulationStats struct {
 }
 
 type population struct {
+	forms     []*MobProfile
 	profiles  map[uint16]*MobProfile
 	temporary int
 	slots     []spawnSlot
@@ -96,6 +97,9 @@ func (e *Engine) InstallPopulation(profiles []MobProfile) error {
 		}
 		profile := m.clone()
 		setup.profiles[profile.ID] = &profile
+		if profile.Flags&MobMorphable != 0 {
+			setup.forms = append(setup.forms, &profile)
+		}
 		var lessons map[uint16]AbilityRef
 		if m.Role == "trainer" {
 			var err error
