@@ -1,4 +1,4 @@
-# Voxilian Backend SPEC (v0.4.74)
+# Voxilian Backend SPEC (v0.4.75)
 
 > Living backend contract. See [the implementation plan](implementation-plan.md)
 > for verified work, dependencies and release gates. Requirements describe
@@ -3620,6 +3620,10 @@ A newer movement supersedes it and retirement or remapping discards it.
 Drive this check from a non-blocking end-of-step signal through the same
 ordered fanout queue. The original owner-only input anchor and position
 are unchanged. Charge the actual emission tick against the rate limit.
+At a §10.2 movement cutoff flush any remaining deferred stops, including
+the stop of a moving entity, in FIFO order before any new controls.
+Only this final zero-speed sample may bypass the stride. Charge it to
+the current public tick and retain ordinary rate limits on resumption.
 Normal state shedding under pressure still applies.
 Discontinuous remaps (gates, spell teleports and respawns) cancel
 stale queued motion and force a fresh position as in §9.5.1l L5.
@@ -15854,6 +15858,23 @@ input sequence. Clear residual motion at the cutoff and on resumption
 without replaying held directions. Publish a stop for moving players
 even if ordinary throttling would defer it past the last pulse.
 
+Sample readiness, grace and the outage generation together on the
+owner. A database outage that begins and ends between two owner
+observations still invalidates the former controls. Observe each mode
+change before accepting its first control or advancing its first pulse.
+Clear pending as well as held controls, including those of a temporarily
+detached player who may return. Retain the last accepted input sequence
+and the actual processed anchor. A discarded pending control never
+becomes a processed input.
+
+Retain the normal action denial for a dead character. An otherwise
+valid grace move that would interrupt an action or move an immobilized
+character gets 202 retry without consuming the input. This includes
+rest, active trades, trances, channels and interruptible concealment
+or focus. Continue to ignore the run bit for translation during grace.
+Stop at the first collision sample entering a portal or a live rift.
+A player standing inside a transport volume may walk back out.
+
 ## 11. Security
 
 - Auth (D6): no local credentials — no password hashes, no reset/mails in the
@@ -16136,6 +16157,7 @@ give SUB SLOT PROTO QTY
 
 ## 14. Version history
 
+- v0.4.75 — specify motion cutoff, rejected controls and brief outage recovery.
 - v0.4.74 — define movement and entry errors across the owner readiness boundary.
 - v0.4.73 — specify database outage admission, movement grace and recovery.
 - v0.4.72 — specify database ownership across reconnects and divide process supervision.

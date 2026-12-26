@@ -1,6 +1,6 @@
-# Voxilian Backend — Implementation Plan (v1.143)
+# Voxilian Backend — Implementation Plan (v1.144)
 
-> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.74).
+> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.75).
 > This file is the WHAT-ORDER + WHO-DOES-IT tracker.
 > If implementation discovers the spec is wrong, change the SPEC first
 > (separate commit), then implement — never silently diverge.
@@ -1494,9 +1494,26 @@ Exit: E2E login → WS → world against configured realm using a headless test 
 - [x] **R4c8** Finish the presentation, follower, lighting, operator and
   weather audit. Verify that only public event timestamps, history
   and input checks read public time. Rebuild and run the race suite.
-- [ ] **R4d** Implement the movement-only owner phase and hold transitions.
-  Exercise collision, control reset, immobility, stale samples, no
-  gameplay progression and resume across wrap (§10.2).
+- [ ] **R4d1** Publish one nonblocking policy snapshot per transition
+  with admission, walking permission and an outage generation. Verify
+  expiry, repeated probes, recovery, drain and short outages.
+- [ ] **R4d2** Use that policy for owner admission and scheduling.
+  Retain quiescence and the completion exceptions across all modes.
+- [ ] **R4d3** Flush deferred zero-speed samples on a movement cutoff
+  through the ordered fanout queue. Test wrap, rate limits, supersession
+  and owner-only acknowledgements (§7.4.5).
+- [ ] **R4d4** Clear motion on owner policy transitions before accepting
+  new controls or stepping. Preserve sequence frontiers and reset
+  parked controls. Exercise lost grace windows and rollback.
+- [ ] **R4d5** Enforce walking eligibility at both input and consumption.
+  Test death, writes, trades, holds, spells and occupied players. Reject
+  unavailable moves without consuming the sequence.
+- [ ] **R4d6** Share collision, movement and handoff with walking. Deny
+  gate and rift crossings. Verify speed, charges and side effects with
+  blocked paths, yaw and ownership changes.
+- [ ] **R4d7** Run the movement-only phase under grace. Keep history and
+  AOI live without progressing gameplay. Verify hold and recovery with
+  fresh input, stale samples, wrap and no catch-up (§10.2).
 - [ ] **R4e** Wire and verify the whole process under contention. Check
   operator actions with authorization changes, unavailable persistence,
   graceful drain and recovery, then run all race and integration checks.
