@@ -1261,7 +1261,7 @@ Exit: both `classic` (starter region) and `procedural` (seeded) playable; portal
 - [x] **M10-T4fii** Bind the sender to a single live epoch. Handle
   coverage and respawn, isolate slow viewers, drain on exit and
   shutdown, and restart on reconnect (§4.6, §7.1).
-- [ ] **M10-T4gi** Trace disconnect and re-entry during a real stream.
+- [x] **M10-T4gi** Trace disconnect and re-entry during a real stream.
   Test a complete portal round trip with population, PG-backed player
   recovery and listings in both world modes (§4.6, §12).
 - [ ] **M10-T4gii** Measure complete terrain bytes and cadence over
