@@ -150,7 +150,7 @@ func (e *Engine) armManaDeadline(ent *entity, tick uint32) {
 	ms, err := ManaRegenIntervalMs(
 		ent.vitals.Mana, ent.vitals.MaxMana, ent.vitals.Vigor,
 		ent.runtimeInputs.EffectiveMysticism, 0,
-		ent.runtimeInputs.RejuvenatePower, ent.runtimeInputs.ManaFocusPower)
+		ent.runtimeInputs.RejuvenatePower, ent.focusPower(tick))
 	if err != nil {
 		impossibleState("mana interval", err)
 	}
@@ -363,7 +363,7 @@ func (e *Engine) PlayerVitalsRuntimeOf(id EntityID) (PlayerVitalsRuntimeSnapshot
 		if !rec.entity.isPlayer {
 			return PlayerVitalsRuntimeSnapshot{}, false, nil
 		}
-		return rec.entity.runtimeSnapshotValue(), true, nil
+		return rec.entity.currentRuntime(e.CurrentTick()), true, nil
 	}
 	ent, err := e.registry.lookup(id)
 	if err != nil {
@@ -372,7 +372,13 @@ func (e *Engine) PlayerVitalsRuntimeOf(id EntityID) (PlayerVitalsRuntimeSnapshot
 	if !ent.isPlayer {
 		return PlayerVitalsRuntimeSnapshot{}, false, nil
 	}
-	return ent.runtimeSnapshotValue(), true, nil
+	return ent.currentRuntime(e.CurrentTick()), true, nil
+}
+
+func (ent *entity) currentRuntime(tick uint32) PlayerVitalsRuntimeSnapshot {
+	snapshot := ent.runtimeSnapshotValue()
+	snapshot.Inputs.ManaFocusPower = ent.focusPower(tick)
+	return snapshot
 }
 
 // runtimeSnapshotValue copies the entity's runtime metadata.

@@ -36,6 +36,9 @@ func (e *Engine) combatEffect(effect CombatEffect, source EntityID, target *enti
 }
 
 func (e *Engine) startPaidCast(a *entity, c *pendingCast) {
+	if c.spell.Effect != "attack" && c.spell.Effect != "drain" {
+		delete(a.conditions, "mana_focus")
+	}
 	if !c.success {
 		e.combatEffect(EffectCastFailed, a.id, a, c.spell.ID, 0)
 		return
@@ -49,6 +52,7 @@ func (e *Engine) startPaidCast(a *entity, c *pendingCast) {
 }
 
 func (e *Engine) breakTrance(a *entity) {
+	delete(a.conditions, "mana_focus")
 	if c := a.trance; c != nil {
 		a.trance = nil
 		e.combatEffect(EffectInterrupted, a.id, a, c.spell.ID, 0)
@@ -91,6 +95,8 @@ func (e *Engine) stepTrance(a *entity, tick uint32) {
 func (e *Engine) resolvePaidSpell(a, b *entity, c *pendingCast) error {
 	s := c.spell
 	switch s.Effect {
+	case "mana_focus":
+		return e.enchant(a, b, c, 0, c.power)
 	case "forget":
 		return e.routeEffect(a, b, func(target *entity) error { return e.beginForget(a, target, c) })
 	case "blink":

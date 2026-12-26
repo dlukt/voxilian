@@ -61,7 +61,7 @@ func (e *Engine) PlayerQuiesceForDeath(id EntityID) error {
 	if err != nil {
 		return err
 	}
-	ent.touch, ent.illusions = nil, nil
+	ent.touch, ent.hold, ent.conditions, ent.illusions = nil, nil, nil, nil
 	ent.activeHeldDirs = 0
 	ent.activeRun = false
 	ent.speed = 0

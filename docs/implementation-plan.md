@@ -877,7 +877,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   gate. Check successful, denied and interrupted casts (§9.7.9).
 - [x] **M9-T14a2** Route Breath of Life and Relay. Cover cap checks,
   failed routing, expiry and competing changes.
-- [ ] **M9-T14a3** Add timed personal effects, cancellation and Mana
+- [x] **M9-T14a3** Add timed personal effects, cancellation and Mana
   Focus. Check transaction, wrap, handoff and death boundaries.
 - [ ] **M9-T14a4** Resolve poison and disease exposure from monsters
   and corresponding cures, with damage and expiry checks.

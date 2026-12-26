@@ -9,6 +9,9 @@ import (
 )
 
 func (s SpellProfile) selfCast() bool {
+	if s.Target == "self" || s.Target == "room" || s.Target == "wall" {
+		return true
+	}
 	switch s.Effect {
 	case "blink", "earthquake", "fire_wall", "lightning_wall", "illusion_wall", "touch":
 		return true
@@ -21,6 +24,10 @@ func (e *Engine) spellTarget(a, b *entity, s SpellProfile, power int) (TargetRes
 		return TargetResolution{}, ErrActionDenied
 	}
 	switch s.Effect {
+	case "mana_focus":
+		if a != b || s.Harmful || a.condition(s.Effect, e.CurrentTick()) != nil {
+			return TargetResolution{}, ErrActionDenied
+		}
 	case "breath_of_life", "relay":
 		if _, err := e.planVitalTransfer(a, b, s.Effect, power); err != nil || s.Harmful {
 			return TargetResolution{}, ErrActionDenied
