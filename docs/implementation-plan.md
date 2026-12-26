@@ -1291,7 +1291,7 @@ Exit: E2E login → WS → world against configured realm using a headless test 
 - [x] **M11-T2c** Bound verification by connection and peer IP before
   JWT work. Test address provenance, memory bounds, refill and WebSocket
   failure semantics (§11.2).
-- [ ] **M11-T2d** Validate real Keycloak access and ID token isolation.
+- [x] **M11-T2d** Validate real Keycloak access and ID token isolation.
   Prove WS identity, refresh, failures and grace expiry on a live
   world session with an injectable clock (§6.2, §11).
 - [ ] **M11-T3** Admin path: `vox-admin` claim → WS admin role + `voxilian admin` CLI parity (kick/ban/save-now/spawn/give-logged). Negative tests (non-admin rejected). Spec: §10, §11.

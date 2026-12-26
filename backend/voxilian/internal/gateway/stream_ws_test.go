@@ -15,7 +15,7 @@ import (
 
 // Use the production lifecycle and writer. Tests may place a barrier
 // around a send, but must still write through that same writer.
-func serveStreamingWS(t *testing.T, live *PlayerFanout, clk *gwTestClock, chars CharacterLookup, loader PlayerBootstrapLoader, prepare func(*WorldSessionRuntime, *EnterWorldHandler) MessageHandler) *wsFanoutEnv {
+func serveStreamingWS(t *testing.T, live *PlayerFanout, clk *gwTestClock, chars CharacterLookup, loader PlayerBootstrapLoader, edge ServerDeps, prepare func(*WorldSessionRuntime, *EnterWorldHandler) MessageHandler) *wsFanoutEnv {
 	t.Helper()
 	reg, presence, engine := live.sessions, live.presence, live.Engine
 	ingress := &ingressRecorder{inner: engine}
@@ -43,7 +43,8 @@ func serveStreamingWS(t *testing.T, live *PlayerFanout, clk *gwTestClock, chars 
 	if err != nil {
 		t.Fatal(err)
 	}
-	server := NewServer(ServerDeps{Registry: reg, Handler: handler, Tick: engine.CurrentTick, Now: time.Now, Liveness: liveness, Outbound: DefaultOutboundPolicy()})
+	edge.Registry, edge.Handler, edge.Tick, edge.Liveness = reg, handler, engine.CurrentTick, liveness
+	server := NewServer(edge)
 	ts := httptest.NewServer(server)
 	t.Cleanup(func() { ts.Close(); server.Close() })
 	return &wsFanoutEnv{reg: reg, presence: presence, fanout: live.FanoutRuntime, engine: engine, clk: clk, ingress: ingress, runtime: rt, enter: enter, server: server, ts: ts}
@@ -116,7 +117,7 @@ func checkStreamingBarrier(t *testing.T, mode uint8, fail bool) {
 	live.OnWorldEvent(sim.WorldEvent{Entity: 401, Kind: sim.KindGroundItem, Proto: 1})
 	gate := &readyBarrier{paused: make(chan struct{}, 2), proceed: make(chan struct{}, 2)}
 	loader := &stagedLoader{}
-	e := serveStreamingWS(t, live, clk, &multiChars{byAccount: map[int64]int64{11: 500}}, loader, func(r *WorldSessionRuntime, next *EnterWorldHandler) MessageHandler {
+	e := serveStreamingWS(t, live, clk, &multiChars{byAccount: map[int64]int64{11: 500}}, loader, ServerDeps{}, func(r *WorldSessionRuntime, next *EnterWorldHandler) MessageHandler {
 		gate.next = next
 		// Keep the real tick limiter, advancing virtual time at each wait.
 		s := r.stream.terrain

@@ -65,7 +65,7 @@ type streamJourney struct {
 	gate               *streamInterruption
 }
 
-func newStreamJourney(t *testing.T, info world.Info) *streamJourney {
+func newStreamJourney(t *testing.T, info world.Info, subject string, edge ServerDeps) *streamJourney {
 	t.Helper()
 	ctx := t.Context()
 	w, err := world.Load("../../world.toml", "../../seed/world", info)
@@ -97,7 +97,7 @@ func newStreamJourney(t *testing.T, info world.Info) *streamJourney {
 	if err != nil {
 		t.Fatal(err)
 	}
-	account, err := st.EnsureAccount(ctx, "road-traveler", nil)
+	account, err := st.EnsureAccount(ctx, subject, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -157,7 +157,8 @@ func newStreamJourney(t *testing.T, info world.Info) *streamJourney {
 	if info.Mode == world.ModeProcedural {
 		g.gate.opcode = proto.OpcodeCellSnapshot
 	}
-	g.wsFanoutEnv = serveStreamingWS(t, live, clk, chars, players, func(r *WorldSessionRuntime, next *EnterWorldHandler) MessageHandler {
+	edge.Accounts = st
+	g.wsFanoutEnv = serveStreamingWS(t, live, clk, chars, players, edge, func(r *WorldSessionRuntime, next *EnterWorldHandler) MessageHandler {
 		g.gate.next = next
 		stream := r.stream.terrain
 		stream.now = func() time.Time {
@@ -220,7 +221,7 @@ func (g *streamJourney) checkRetired(t *testing.T, sid session.ID) {
 func TestStreamedPortalPG(t *testing.T) {
 	for _, info := range []world.Info{{Mode: world.ModeClassic, Version: 1}, {Mode: world.ModeProcedural, Version: 1, Seed: 125}} {
 		t.Run(fmt.Sprintf("mode%d", info.Mode), func(t *testing.T) {
-			g := newStreamJourney(t, info)
+			g := newStreamJourney(t, info, "road-traveler", ServerDeps{})
 			sid, conn, rec := g.connect(t, g.account, "road-traveler")
 			select {
 			case <-g.gate.reached:

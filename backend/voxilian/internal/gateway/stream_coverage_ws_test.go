@@ -94,7 +94,7 @@ func TestStreamedCoverageWS(t *testing.T) {
 	live.OnWorldEvent(sim.WorldEvent{Entity: 501, Kind: sim.KindNPC, Proto: 2022, Position: world.Vec3{X: -114}})
 	live.OnWorldEvent(sim.WorldEvent{Entity: 502, Kind: sim.KindGroundItem, Proto: 3, Position: world.Vec3{X: 100}})
 	live.OnWorldEvent(sim.WorldEvent{Entity: 503, Kind: sim.KindHostile, Proto: 21, Position: world.Vec3{X: 2}})
-	e := serveStreamingWS(t, live, clk, &multiChars{byAccount: map[int64]int64{11: 500}}, &stagedLoader{}, nil)
+	e := serveStreamingWS(t, live, clk, &multiChars{byAccount: map[int64]int64{11: 500}}, &stagedLoader{}, ServerDeps{}, nil)
 	sid, conn, rec := e.connect(t, 11, "one")
 	eventually(t, "HUD", func() bool { return rec.count(proto.OpcodeStatGroup) == 2 })
 	s, err := e.presence.Snapshot(sid)
