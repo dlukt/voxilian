@@ -1127,7 +1127,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
 - [x] **M9-T14e6iii** Wire the owner and helpers to one claimed
   prism. Settle both rituals with post-commit practice for the
   circle. Test interruption, stale targets and rejected writes.
-- [ ] **M9-T14e6iv** Verify ritual payments, ownership transfer and
+- [x] **M9-T14e6iv** Verify ritual payments, ownership transfer and
   attribute recovery through PostgreSQL and the real catalog.
 - [ ] **M9-T14e7** Complete spell-bearing item dispatch including
   cast origins and targeting, and verify real item uses.
