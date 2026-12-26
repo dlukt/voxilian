@@ -1,5 +1,7 @@
 package sim
 
+import "github.com/dlukt/voxilian/internal/world"
+
 func (e *Engine) fogLifetime(effect string, p int) (int, error) {
 	if effect == "fog" {
 		base := min(p+20, 95)
@@ -16,10 +18,7 @@ func (e *Engine) fogLifetime(effect string, p int) (int, error) {
 
 // A monster's last wire speed can remain nonzero between AI turns.
 // Check successive owner positions instead, including across handoffs.
-func (p *entity) webCandidate(tick uint32) bool {
-	if p.condition("spider_web", tick) != nil || p.mob != nil && p.mob.slot.profile.Flags&MobWebImmune != 0 {
-		return false
-	}
+func (p *entity) movedHorizontally(tick uint32) bool {
 	h := p.history
 	if h.count < 2 {
 		return p.speed != 0
@@ -79,4 +78,30 @@ func (e *Engine) poisonFog(a, b *entity, c *pendingCast) {
 	if c.unlawful {
 		a.durable.Flags |= FlagOutlaw
 	}
+}
+
+func sporeRadius(power int) int { return max(1, min(3, power/30)) }
+func sporeShape(center world.Vec3, r int) []wallElement {
+	points := []wallElement{{center: center, active: true}}
+	for x := -r; x <= r; x++ {
+		for z := -r; z <= r; z++ {
+			if x == 0 && z == 0 || x*x+z*z > r*r {
+				continue
+			}
+			p := center
+			p.X += float64(x)
+			p.Z += float64(z)
+			points = append(points, wallElement{center: p})
+		}
+	}
+	return points
+}
+func (w *wallElement) triggered(b *entity, tick uint32) bool {
+	switch w.cast.spell.Effect {
+	case "spider_web":
+		return b.condition("spider_web", tick) == nil && (b.mob == nil || b.mob.slot.profile.Flags&MobWebImmune == 0) && b.movedHorizontally(tick)
+	case "spore_burst":
+		return b.canHold(tick) && b.movedHorizontally(tick)
+	}
+	return true
 }

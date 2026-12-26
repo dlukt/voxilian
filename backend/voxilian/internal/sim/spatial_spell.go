@@ -46,6 +46,10 @@ func (e *Engine) spellTarget(a, b *entity, s SpellProfile, power int) (TargetRes
 		if a != b || s.Target != "ground" || s.Harmful || s.Range != 3 || e.automaticTransfers == nil {
 			return TargetResolution{}, ErrActionDenied
 		}
+	case "spore_burst":
+		if !s.Harmful || s.Target != "wall" {
+			return TargetResolution{}, ErrActionDenied
+		}
 	case "bramble_wall":
 		if !s.Harmful || s.Target != "wall" || !e.canGrow(a.id) {
 			return TargetResolution{}, ErrActionDenied
@@ -122,6 +126,11 @@ func (e *Engine) spellTarget(a, b *entity, s SpellProfile, power int) (TargetRes
 		if a != b || s.Harmful || a.condition(s.Effect, e.CurrentTick()) != nil {
 			return TargetResolution{}, ErrActionDenied
 		}
+	case "mystic_touch":
+		if s.Target != "player" || s.Mana != mysticTouchMana || a.trance == nil && a.vitals.Mana <= s.Mana+5 {
+			return TargetResolution{}, ErrActionDenied
+		}
+		fallthrough
 	case "breath_of_life", "relay":
 		if _, err := e.planVitalTransfer(a, b, s.Effect, power); err != nil || s.Harmful {
 			return TargetResolution{}, ErrActionDenied

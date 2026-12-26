@@ -164,9 +164,9 @@ func (e *Engine) resolvePaidSpell(a, b *entity, c *pendingCast) error {
 		return e.blink(a, c)
 	case "earthquake":
 		return e.earthquake(a, c)
-	case "bramble_wall", "fog", "spider_web", "poison_fog", "fire_wall", "lightning_wall", "illusion_wall", "ring_of_flames":
+	case "spore_burst", "bramble_wall", "fog", "spider_web", "poison_fog", "fire_wall", "lightning_wall", "illusion_wall", "ring_of_flames":
 		return e.castWall(a, b, c)
-	case "breath_of_life", "relay":
+	case "mystic_touch", "breath_of_life", "relay":
 		return e.transferVitals(a, b, c)
 	case "heal", "hospice", "major_heal":
 		return e.healPlayer(a, b, c)

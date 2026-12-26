@@ -37,6 +37,8 @@ func (e *Engine) healPlayer(a, b *entity, c *pendingCast) error {
 
 // A transfer is computed from both current residents. No side can become
 // visible if authorization, calculation or delivery fails.
+const mysticTouchMana = 3
+
 type vitalTransfer struct {
 	sender, receiver PlayerVitals
 	effect           CombatEffect
@@ -75,6 +77,19 @@ func (e *Engine) planVitalTransfer(a, b *entity, effect string, power int) (vita
 		}
 		plan.receiver, plan.gain, err = GainHealthOvercap(to, gain)
 		plan.effect = EffectHeal
+	case "mystic_touch":
+		ceiling := min(75, min(to.MaxMana, 50)*3/2)
+		if from.Mana <= mysticTouchMana || to.Mana >= ceiling {
+			return plan, ErrActionDenied
+		}
+		share := min(55, max(10, power/2))
+		amount := min(from.Mana-mysticTouchMana, ceiling-to.Mana, max(1, int(satMul(int64(from.Mana), int64(share))/100)))
+		plan.sender, _, err = LoseMana(from, amount)
+		if err != nil {
+			return plan, err
+		}
+		plan.receiver, plan.gain, err = GainMana(to, amount, false)
+		plan.effect = EffectCastResolved
 	case "relay":
 		if from.Vigor <= 15 || to.Vigor >= 150 || to.WindSeconds != 0 {
 			return plan, ErrActionDenied
@@ -105,6 +120,10 @@ func (e *Engine) transferVitals(a, b *entity, c *pendingCast) error {
 		}
 		e.commitRuntimeVitals(a, plan.sender, "spell transfer sender")
 		e.commitRuntimeVitals(target, plan.receiver, "spell transfer recipient")
+		if c.spell.Effect == "mystic_touch" {
+			e.reconcileMana(a, e.CurrentTick())
+			e.reconcileMana(target, e.CurrentTick())
+		}
 		if plan.effect == EffectHeal {
 			e.reconcileHealth(a, e.CurrentTick())
 			e.reconcileHealth(target, e.CurrentTick())

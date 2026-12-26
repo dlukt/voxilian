@@ -10,6 +10,8 @@ func (s SpellProfile) Executable() bool {
 		return true
 	}
 	switch s.Effect {
+	case "mystic_touch", "spore_burst":
+		return true
 	case "sweep":
 		return true
 	case "bramble_wall":
@@ -91,13 +93,13 @@ func KnownSpellEffect(effect string) bool {
 		"invisibility",
 
 		"mend", "morph",
-		"mystic_touch", "portal_of_life",
+		"portal_of_life",
 		"profane_resonance", "reflection",
 		"remove_curse", "rescue",
 		"reveal",
 		"sacred_resonance", "seance", "seduce", "shadow_rift",
 		"shatter", "shatterlock", "shroud",
-		"spiritual_hammer", "spore_burst", "summon_cow", "swap",
+		"spiritual_hammer", "summon_cow", "swap",
 		"truth", "unholy_weapon":
 		return true
 	}

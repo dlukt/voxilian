@@ -54,7 +54,10 @@ func squareFormation(center world.Vec3, ring, active bool) []wallElement {
 	return points
 }
 
-func wallShape(a, b *entity, effect string) []wallElement {
+func wallShape(a, b *entity, effect string, power int) []wallElement {
+	if effect == "spore_burst" {
+		return sporeShape(a.position, sporeRadius(power))
+	}
 	if effect == "ring_of_flames" {
 		return squareFormation(b.position, true, true)
 	}
@@ -87,6 +90,10 @@ func wallShape(a, b *entity, effect string) []wallElement {
 }
 
 func (w *wallElement) contains(p world.Vec3) bool {
+	if w.cast.spell.Effect == "spore_burst" {
+		r := sporeRadius(w.cast.power)
+		return distanceSquared(w.center, p) <= float64(r*r)
+	}
 	if !w.square {
 		return distanceSquared(w.center, p) <= 1
 	}
@@ -99,6 +106,8 @@ func (w *wallElement) contains(p world.Vec3) bool {
 
 func (e *Engine) wallLifetime(w wallElement) (int, error) {
 	switch w.cast.spell.Effect {
+	case "spore_burst":
+		return min(200, max(30, 2*w.cast.power)) * 1000, nil
 	case "bramble_wall":
 		return RollWallLifetimeMs(e.rng, min(270, 3*w.cast.power+45))
 	case "spider_web", "poison_fog", "fog":
@@ -123,7 +132,7 @@ func (e *Engine) castWall(a, b *entity, c *pendingCast) error {
 	if c.spell.Harmful {
 		blocked |= world.NoCombat
 	}
-	elements := wallShape(a, b, c.spell.Effect)
+	elements := wallShape(a, b, c.spell.Effect, c.power)
 	valid := elements[:0]
 	for _, w := range elements {
 		p := w.center
@@ -143,7 +152,7 @@ func (e *Engine) castWall(a, b *entity, c *pendingCast) error {
 		}
 		valid = append(valid, w)
 	}
-	if len(valid) == 0 {
+	if len(valid) == 0 || c.spell.Effect == "spore_burst" && !valid[0].active {
 		return ErrActionDenied
 	}
 	if e.registry.nextEntityID == 0 || math.MaxUint64-uint64(e.registry.nextEntityID) < uint64(len(valid)-1) {
@@ -214,7 +223,7 @@ func (e *Engine) stepWalls(tick uint32) {
 				if a == b || b.bramble() || w.affected[b.id] || !w.contains(b.position) {
 					continue
 				}
-				if w.cast.spell.Effect == "spider_web" && !b.webCandidate(tick) {
+				if !w.triggered(b, tick) {
 					continue
 				}
 				w.affected[b.id] = true
@@ -227,7 +236,9 @@ func (e *Engine) stepWalls(tick uint32) {
 				origin := *a
 				origin.position = w.center
 				reach := 1
-				if w.square {
+				if w.cast.spell.Effect == "spore_burst" {
+					reach = sporeRadius(w.cast.power)
+				} else if w.square {
 					reach = 2
 				}
 				check, err := e.checkTarget(&origin, b, TargetCheck{Reach: reach, Hostile: true, Magic: true})
@@ -237,6 +248,11 @@ func (e *Engine) stepWalls(tick uint32) {
 				local := w.cast
 				local.unlawful = check.Unlawful
 				switch local.spell.Effect {
+				case "spore_burst":
+					if err := e.tryHold(a, b, 1000*(5+reach), 0); err == nil && local.unlawful {
+						a.durable.Flags |= FlagOutlaw
+					}
+					continue
 				case "bramble_wall":
 					e.scratch(a, b, &local)
 					continue

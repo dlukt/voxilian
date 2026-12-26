@@ -994,7 +994,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   one transfer. Test rollback and competition for loot.
 - [x] **M9-T14c8ivB** Verify Sweep with PostgreSQL, including bag
   contents, revisions, the movement ledger and failed transactions.
-- [ ] **M9-T14d1** Complete Mystic Touch and Spore Burst, including
+- [x] **M9-T14d1** Complete Mystic Touch and Spore Burst, including
   transfer caps and the single moving-target cloud (§9.7.24).
 - [ ] **M9-T14d2** Resolve Rescue, Elusion and Shadow Rift with
   validated world destinations, anti-escape rules and interruption.
