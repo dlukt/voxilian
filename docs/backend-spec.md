@@ -1,4 +1,4 @@
-# Voxilian Backend SPEC (v0.4.3)
+# Voxilian Backend SPEC (v0.4.4)
 
 > Living backend contract. See [the implementation plan](implementation-plan.md)
 > for verified work, dependencies and release gates. Requirements describe
@@ -13257,8 +13257,9 @@ formation per caster is active. Only due elements reroll intervals.
 #### 9.7.5 Ground visibility and handles
 
 Entity kinds on 203 and 204 are player 1, hostile 2, NPC 3, ground
-item 4 and player corpse 5. Player and player corpse use prototype
-zero. NPC and hostile use the mob namespace, ground item uses the item
+item 4, player corpse 5 and monster corpse 6. Player and player corpse
+use prototype zero. NPCs, hostiles and monster corpses use the mob
+namespace. A ground item uses the item
 namespace. Use the existing visibility table, including its non-reuse
 rules, for these handles. A visible handle never confers possession.
 Publish world items and corpses from the same repeatable-read load
@@ -13428,7 +13429,24 @@ Take one draw per inclusive random range, even if both endpoints match.
   try known, affordable, in-range spells in stable ID order, drawing
   1–100 per candidate against its own chance. Start at most one per
   attack deadline. Pay the actual mana once. No inventory or vigor
-  charge. A pending cast precludes melee. Recheck the target at release.
+  charge. §9.3a.16 covers the generic spell routine only. The AI
+  pays its own mana like the supplied orcwiza.kod. Standardize the
+  AI power at 75, use §9.3a.4 with zero reduction and §9.3a.13 timing,
+  and restore one point per full second after the first spend, up to
+  the authored pool. Do not refresh this timer on subsequent spends.
+  A pending cast precludes movement, melee and a second cast through
+  the release tick. Recheck the original target at release, including
+  range, sight, leash and volume protections. Interrupt on damage,
+  defeat or invalid release without refund. Use the monster origin
+  for damage. M7 implements direct attacks, drains, illusion wounds,
+  self-heal, dispelling touch (purge) and Forget. Only eligible effects
+  participate in the chance draws. M9 supplies remaining effect data.
+  Without an eligible success try contact once.
+* Enchant each selected equipment entry independently. Draw 1–100
+  when its table chance is nonzero. On success draw one strength from
+  1 through the authored strength and use it for both hit and damage.
+  Keep unenchanted instance metadata as an empty object. Order entries
+  by authored row even when the item prototype repeats.
 * Loot chances use basis points (1–10000) with one independent draw
   per ordered entry, inclusive quantities and an optional equipment
   enchantment percentage and strength. One loot TID denotes one
@@ -13442,6 +13460,12 @@ Take one draw per inclusive random range, even if both endpoints match.
   player-victim protection. A monster corpse identifies its prototype,
   has a separate durable identity from player corpses and expires in
   180 seconds. It never creates a character pending-death row.
+  Use a separate mob_corpses row with unique operation UUID, unique
+  kill reference, killer and mob IDs, position and timestamps. Persist
+  the immutable request and minted item IDs for idempotent comparison
+  and reconciliation. Keep rows after visibility expiry. A duplicate
+  operation with differing intent fails closed. Re-read only surviving
+  original ground placements, never reissue a moved or spent stack.
   Completion is the only point that releases loot, credit and the
   respawn timer. Stale and duplicate completions have no effect.
 
