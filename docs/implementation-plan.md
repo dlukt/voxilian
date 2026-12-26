@@ -1,6 +1,6 @@
-# Voxilian Backend — Implementation Plan (v1.110)
+# Voxilian Backend — Implementation Plan (v1.111)
 
-> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.50).
+> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.51).
 > This file is the WHAT-ORDER + WHO-DOES-IT tracker.
 > If implementation discovers the spec is wrong, change the SPEC first
 > (separate commit), then implement — never silently diverge.
@@ -1182,10 +1182,16 @@ Exit: both `classic` (starter region) and `procedural` (seeded) playable; portal
 - [x] **M10-T1c** Add strict world configuration, environment
   precedence and image packaging (§4.1, §10). Mount one source for
   both simulation and streaming during R1–R2.
-- [ ] **M10-T2a** Load and validate the shared atlas, classic starter
-  town, surroundings, island and newbie area. Publish actual sites
-  and mana nodes. Verify the authored service and encounter locations
-  and world boundaries (§4, §8.2, §9.7).
+- [ ] **M10-T2ai** Implement bounded atlas loading, voxel painting and
+  immutable cell, volume, portal and landmark queries (§4.1–4.2).
+- [ ] **M10-T2aii** Author Saltwind, the starter belt, coast, forest,
+  island and six public settlements. Verify spawn, shop and trial
+  positions, starter protections and routes (§4.2, §8.2).
+- [ ] **M10-T2aiii** Install the 12 non-guest nodes from world data,
+  including the dungeon nodes. Validate legal placement, activation
+  and travel sites (§4.2, §9.7).
+- [ ] **M10-T2aiv** Resolve live rest recovery on the owner, including
+  changes of position and overlapping healing regions (§4.2, §9.4).
 - [ ] **M10-T2b** Author the protected Underworld, resolve both real
   respawn placements and connect its exit to the durable penalty
   workflow, including retries, remap and reconnect (§4, §9.5).

@@ -1,4 +1,4 @@
-# Voxilian Backend SPEC (v0.4.50)
+# Voxilian Backend SPEC (v0.4.51)
 
 > Living backend contract. See [the implementation plan](implementation-plan.md)
 > for verified work, dependencies and release gates. Requirements describe
@@ -178,6 +178,46 @@ client rendering, hardware and UX validation to the client project.
   zero runs, adjacent identical runs, overflow and trailing data.
   Worst case is 12289 bytes. Keep the existing outer message length
   and extension behavior. Procedural sessions receive no 218 frames.
+
+### 4.2 Authored atlas and protected routes (M10-T2a)
+
+Store the v1 atlas in `seed/world/atlas.toml`, alongside its named
+terrain layers. Read the manifest at the configured constants path.
+Validate the atlas before publishing it. Use only lowercase ASCII
+names with digits or underscores after a leading letter, at most
+48 characters, for layout keys and layer basenames. Read each named
+layer once, in atlas order. Reject path components, duplicate names,
+unknown fields, inconsistent geometry and files over 1 MiB.
+
+* `[atlas]` supplies version, cell-aligned half-open min/max bounds,
+  a non-air floor material, ordered `layers`, `home` site key and
+  `underworld` point. Cover Y from −1 inclusive to 15 exclusive and
+  at most 1024 cells. Fill the exterior with impassable rock. Each
+  layer uses named `[brush.<key>]` sections ordered by ASCII key,
+  each with a material and a list of six-integer boxes (min triple,
+  max triple). Later boxes replace earlier voxels. Air can carve
+  above the floor. Bound total painting work before iteration.
+* In the atlas, `[volume.<key>]` gives a box and a list of volume
+  flag names. `[district.<key>]` supplies a cell-aligned, full-height
+  box and unique positive u16 ID. Disjoint districts imply Interior
+  on the whole cell. `[island.<key>]` marks the island predicate.
+  Use the portal rules in §4.1. Interior boundaries require a
+  physical barrier. A character can cross districts only by remap.
+* `[site.<key>]` has a display name and position. `[node.<key>]`
+  has a single-bit ID, position and optional alignment (§9.7).
+  Use §4.1 coordinates. Reject invalid, blocked, coincident or
+  portal-covered points. Real releases require all 12 non-guest
+  nodes, six travel sites and a clear spawn at Saltwind [0,0,0].
+  Use the same positions and settlement layouts in both modes.
+* Check authored encounter discs, shops and landmarks against
+  the actual terrain. Establish traversable routes to services,
+  hunting areas, nodes and portals. Use directed portal edges for
+  connectivity tests. Keep the Underworld separate from ordinary
+  surface travel. Cover the Saltwind core with NoCombat, NoPK and
+  Hometown. Give the starter hunting area NewbieArea and NoPK.
+  Keep hostile spawns outside the protected core. At a rest pulse
+  use the live location to resolve TripleHeal ×3, Sanctuary ×2,
+  otherwise ×1, in that order. Never multiply both bonuses.
 
 ## 5. Sim loop & tick rates (ported from M59, adapted)
 
@@ -15465,6 +15505,7 @@ Use the player's own handle as the source for private 209 replies.
 
 ## 14. Version history
 
+- v0.4.51 — specify the shared atlas, authored terrain layers and settlement checks.
 - v0.4.50 — specify shared world constants, portals, district visibility and classic voxel encoding.
 - v0.4.49 — define playable temple and armsmaster trials for the three required lesson unlocks.
 - v0.4.48 — keep inactive spells out of character choices, lessons and learn-point counts.
