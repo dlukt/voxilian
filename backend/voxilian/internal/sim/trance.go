@@ -154,6 +154,8 @@ func (e *Engine) resolvePaidSpell(a, b *entity, c *pendingCast) error {
 		return e.enchant(a, b, c, spec.ms, spec.amount)
 	}
 	switch s.Effect {
+	case "denial":
+		return e.denyWounds(a, c)
 	case "seance":
 		return e.seance(a, c)
 	case "foresight":

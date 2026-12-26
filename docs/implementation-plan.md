@@ -1022,7 +1022,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   Cloak checks and cached false readings.
 - [x] **M9-T14d3v** Attach Hunt to a prism, a named live target and
   the final contributors. Notify on cell changes and teardown.
-- [ ] **M9-T14d4i** Implement Denial, repayment and save projection.
+- [x] **M9-T14d4i** Implement Denial, repayment and save projection.
   Verify expiry, damage, death and relog semantics (§9.7.28).
 - [ ] **M9-T14d4ii** Implement Anonymity and its limited PvP effect.
 - [ ] **M9-T14d4iii** Supply explicit morphable creature keys and

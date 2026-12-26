@@ -37,6 +37,10 @@ func (e *Engine) battleDamage(a *entity, raw int) (int, error) {
 func (e *Engine) endCondition(p *entity, key string, now uint32) {
 	c := p.conditions[key]
 	delete(p.conditions, key)
+	if key == "denial" && c != nil {
+		e.commitRuntimeVitals(p, repayHealth(p.vitals, c.amount), "repay denial")
+		e.reconcileHealth(p, now)
+	}
 	if key == "mark_of_dishonor" && p.isPlayer {
 		e.reconcileHealth(p, now)
 		if e.refresh != nil {

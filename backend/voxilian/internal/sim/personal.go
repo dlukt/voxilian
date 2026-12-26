@@ -60,6 +60,7 @@ type PersonalAction struct {
 
 // PlayerStatus is the owner's private HUD value, with no mutable aliases.
 type PlayerStatus struct {
+	healthDebt    int
 	Perception    Perception
 	RestReduction int
 	Vitals        PlayerVitals
@@ -87,7 +88,11 @@ func (ent *entity) restVitals() PlayerVitals {
 }
 
 func (ent *entity) status() PlayerStatus {
-	return PlayerStatus{Perception: ent.perception, Vitals: ent.vitals, RestReduction: ent.restReduction(), Resting: ent.restArmed, Safety: ent.durable == nil || ent.durable.Flags&FlagSafetyOff == 0}
+	debt := 0
+	if c := ent.conditions["denial"]; c != nil {
+		debt = c.amount
+	}
+	return PlayerStatus{healthDebt: debt, Perception: ent.perception, Vitals: ent.vitals, RestReduction: ent.restReduction(), Resting: ent.restArmed, Safety: ent.durable == nil || ent.durable.Flags&FlagSafetyOff == 0}
 }
 
 // PlayerPersonalAction is owner-local. Item use requires separate

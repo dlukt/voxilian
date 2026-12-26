@@ -157,7 +157,7 @@ func characterImage(v sim.PlayerView) (store.CharacterSnapshot, error) {
 	if err != nil {
 		return store.CharacterSnapshot{}, err
 	}
-	vitals, err := json.Marshal(v.Status.Vitals)
+	vitals, err := json.Marshal(v.Status.DurableVitals())
 	if err != nil {
 		return store.CharacterSnapshot{}, err
 	}
