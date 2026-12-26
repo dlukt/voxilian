@@ -81,20 +81,7 @@ func (w Window) Failures(players int, requireCheckpoint bool) []string {
 			}
 		}
 	}
-	for k, n := range w.Counters {
-		if n == 0 {
-			continue
-		}
-		switch {
-		case k == "voxilian_fanout_movement_drops_total", k == "voxilian_tick_held_total",
-			strings.HasPrefix(k, "voxilian_sim_ingress_total/") && k != "voxilian_sim_ingress_total/accepted",
-			strings.HasPrefix(k, "vox_session_drops_total/"), strings.HasPrefix(k, "vox_outbound_state_drops_total/"),
-			strings.HasPrefix(k, "voxilian_ws_errors_total/"), strings.HasPrefix(k, "voxilian_movement_anomalies_total/"),
-			strings.HasPrefix(k, "voxilian_store_stale_revision_total/"), strings.HasSuffix(k, "/failed"),
-			strings.HasSuffix(k, "/unknown"):
-			fail(fmt.Sprintf("%s increased by %d", k, n))
-		}
-	}
+	problems = append(problems, w.CounterFailures()...)
 	// Queue histograms report inclusive upper bounds. The configured
 	// ceilings have exact buckets, so no extrapolation is necessary.
 	for k, ceiling := range map[string]float64{
@@ -111,6 +98,30 @@ func (w Window) Failures(players int, requireCheckpoint bool) []string {
 			fail("missing or excessive queue sample " + k)
 		}
 	}
+	slices.Sort(problems)
+	return problems
+}
+
+// CounterFailures checks admission and play alike for errors and drops.
+// The per-stage checks supply their own session and activity expectations.
+func (w Window) CounterFailures() []string {
+	var problems []string
+	fail := func(s string) { problems = append(problems, s) }
+	for k, n := range w.Counters {
+		if n == 0 {
+			continue
+		}
+		switch {
+		case k == "voxilian_fanout_movement_drops_total", k == "voxilian_tick_held_total",
+			strings.HasPrefix(k, "voxilian_sim_ingress_total/") && k != "voxilian_sim_ingress_total/accepted",
+			strings.HasPrefix(k, "vox_session_drops_total/"), strings.HasPrefix(k, "vox_outbound_state_drops_total/"),
+			strings.HasPrefix(k, "voxilian_ws_errors_total/"), strings.HasPrefix(k, "voxilian_movement_anomalies_total/"),
+			strings.HasPrefix(k, "voxilian_store_stale_revision_total/"), strings.HasSuffix(k, "/failed"),
+			strings.HasSuffix(k, "/unknown"):
+			fail(fmt.Sprintf("%s increased by %d", k, n))
+		}
+	}
+
 	slices.Sort(problems)
 	return problems
 }

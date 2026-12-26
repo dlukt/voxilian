@@ -1671,7 +1671,7 @@ Exit: prod compose deployable; outage/shutdown behaviors demonstrated; load gate
 - [x] **M12-T3f3a** Run the isolated group fixture on dedicated
   PostgreSQL 18 with durable commits. Inspect the active configuration
   and refuse to measure a database with durability disabled.
-- [ ] **M12-T3f3b** Capture build, machine, entry, workload and
+- [x] **M12-T3f3b** Capture build, machine, entry, workload and
   usage evidence in a reproducible opt-in runner. Publish raw
   machine-readable reports for both passing and failing loads.
 - [ ] **M12-T3f3c** Validate and summarize exported evidence. Test
