@@ -364,6 +364,58 @@ func (q *Queries) ListExpiredCorpses(ctx context.Context, expiresAt pgtype.Times
 	return items, nil
 }
 
+const listVaultRoots = `-- name: ListVaultRoots :many
+SELECT i.id, i.proto, i.qty, i.hits, i.enchants, i.revision, i.created_at, l.slot FROM item_instances i JOIN item_locations l ON l.item_id=i.id
+WHERE l.kind=3 AND l.character_id=$1::bigint AND l.vault_region=$2::text
+ORDER BY i.id LIMIT 129
+`
+
+type ListVaultRootsParams struct {
+	Owner  int64  `json:"owner"`
+	Region string `json:"region"`
+}
+
+type ListVaultRootsRow struct {
+	ID        int64              `json:"id"`
+	Proto     int32              `json:"proto"`
+	Qty       int32              `json:"qty"`
+	Hits      int32              `json:"hits"`
+	Enchants  []byte             `json:"enchants"`
+	Revision  int64              `json:"revision"`
+	CreatedAt pgtype.Timestamptz `json:"created_at"`
+	Slot      pgtype.Text        `json:"slot"`
+}
+
+// Fetch one overflow sentinel. Descendants count toward the same cap.
+func (q *Queries) ListVaultRoots(ctx context.Context, arg ListVaultRootsParams) ([]ListVaultRootsRow, error) {
+	rows, err := q.db.Query(ctx, listVaultRoots, arg.Owner, arg.Region)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListVaultRootsRow
+	for rows.Next() {
+		var i ListVaultRootsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Proto,
+			&i.Qty,
+			&i.Hits,
+			&i.Enchants,
+			&i.Revision,
+			&i.CreatedAt,
+			&i.Slot,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const lockServiceCustomer = `-- name: LockServiceCustomer :one
 SELECT flags FROM characters WHERE id=$1 AND deleted_at IS NULL FOR SHARE
 `

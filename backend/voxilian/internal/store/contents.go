@@ -19,10 +19,14 @@ type ContainedItem struct {
 // The query is bounded at one level past the maximum supported depth
 // so a corrupt deep tree fails recovery rather than being truncated.
 func loadContents(ctx context.Context, q *gen.Queries, roots []int64) ([]ContainedItem, error) {
+	return loadBoundedContents(ctx, q, roots, 0)
+}
+
+func loadBoundedContents(ctx context.Context, q *gen.Queries, roots []int64, limit int32) ([]ContainedItem, error) {
 	if len(roots) == 0 {
 		return nil, nil
 	}
-	rows, err := q.ListItemContents(ctx, roots)
+	rows, err := q.ListItemContents(ctx, gen.ListItemContentsParams{Roots: roots, MaxRows: limit})
 	if err != nil {
 		return nil, fmt.Errorf("store: load item tree: %w", err)
 	}

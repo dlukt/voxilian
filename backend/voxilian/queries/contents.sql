@@ -13,4 +13,5 @@ WITH RECURSIVE tree AS (
 SELECT t.root_id::bigint AS root_id, t.depth::integer AS depth,
        l.container_item_id AS parent_id, l.slot, i.id, i.revision, i.proto, i.qty, i.hits, i.enchants
 FROM tree t JOIN item_instances i ON i.id=t.item_id JOIN item_locations l ON i.id=l.item_id
-ORDER BY t.depth, i.id;
+ORDER BY t.depth, i.id
+LIMIT NULLIF(sqlc.arg(max_rows)::integer, 0);

@@ -122,3 +122,9 @@ SELECT flags FROM characters WHERE id=$1 AND deleted_at IS NULL FOR SHARE;
 INSERT INTO banks (character_id, system, balance)
 VALUES ($1, $2, 0)
 ON CONFLICT (character_id, system) DO NOTHING;
+
+-- Fetch one overflow sentinel. Descendants count toward the same cap.
+-- name: ListVaultRoots :many
+SELECT i.*, l.slot FROM item_instances i JOIN item_locations l ON l.item_id=i.id
+WHERE l.kind=3 AND l.character_id=sqlc.arg(owner)::bigint AND l.vault_region=sqlc.arg(region)::text
+ORDER BY i.id LIMIT 129;

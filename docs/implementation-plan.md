@@ -784,7 +784,7 @@ Exit: atomic player trade + bank/vault with ledger audit; race tests green.
   for bank changes and vendor purchases. Verify recovery against PG18.
 - [x] **M8-T2b4** Handle private bank commands through the shared
   admission gate. Demonstrate isolation and no chat leakage on the wire.
-- [ ] **M8-T2c1** Scoped vault snapshots and tree verification in PG18.
+- [x] **M8-T2c1** Scoped vault snapshots and tree verification in PG18.
 - [ ] **M8-T2c2a** Stage vault trees and fees on the owner. Enforce
   capacity, region and isolation of the prepared image.
 - [ ] **M8-T2c2b** Commit a whole tree and its payment in PostgreSQL.
