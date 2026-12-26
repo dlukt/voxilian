@@ -1653,7 +1653,7 @@ Exit: prod compose deployable; outage/shutdown behaviors demonstrated; load gate
 - [ ] **M12-T3e2b** Sustain real play past the original five-minute
   token and grace deadline, then reconcile the database. Record the
   result. Independent measurement work may proceed during the drill.
-- [ ] **M12-T3f1** Enforce and verify isolated CPU and memory
+- [x] **M12-T3f1** Enforce and verify isolated CPU and memory
   budgets on the compiled world. Report observed usage, throttling
   and memory pressure. Fail closed if controls are unavailable.
 - [ ] **M12-T3f2** Test the health gates on measured and altered

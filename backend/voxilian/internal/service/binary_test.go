@@ -92,10 +92,21 @@ type binaryProcess struct {
 
 func (e executable) start(t *testing.T) *binaryProcess {
 	t.Helper()
+	return e.startWith(t, nil)
+}
+
+func (e executable) startWith(t *testing.T, prepare func(*exec.Cmd) error) *binaryProcess {
+	t.Helper()
 	ctx, cancel := context.WithCancel(t.Context())
 	s := &binaryProcess{testProcess: &testProcess{cancel: cancel, done: make(chan struct{}), log: &runLog{listening: make(chan string, 1)}}, cmd: e.command(ctx, "serve")}
 	s.cmd.Stderr = s.log
 	s.cmd.Stdout = s.log
+	if prepare != nil {
+		if err := prepare(s.cmd); err != nil {
+			cancel()
+			t.Fatal(err)
+		}
+	}
 	if err := s.cmd.Start(); err != nil {
 		cancel()
 		t.Fatal(err)
