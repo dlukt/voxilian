@@ -4,6 +4,11 @@ import "github.com/dlukt/voxilian/internal/world"
 
 const mobSpellPower = 75
 
+// MobManaCost is shared by population validation and live casting.
+func (s SpellProfile) MobManaCost() (int, error) {
+	return SpellManaCost(s.Mana, mobSpellPower, 0)
+}
+
 func (e *Engine) stepMob(p *entity, tick uint32) {
 	m := p.mob
 	if m.hp <= 0 {
@@ -71,7 +76,7 @@ func (e *Engine) tryMobCast(a, b *entity, tick uint32) bool {
 		if !ok || s.ID != candidate.ID || !e.mobSpellAllowed(a, b, s) {
 			continue
 		}
-		cost, err := SpellManaCost(s.Mana, mobSpellPower, 0)
+		cost, err := s.MobManaCost()
 		if err != nil || cost > m.mana {
 			continue
 		}

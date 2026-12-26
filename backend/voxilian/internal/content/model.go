@@ -207,5 +207,5 @@ func (c *Catalog) ItemSpell(proto int32) (sim.SpellProfile, bool) {
 	if proto < 1 || proto > 65535 {
 		return sim.SpellProfile{}, false
 	}
-	return c.SpellProfile(c.items[uint16(proto)].UseSpell)
+	return c.CastProfile(c.items[uint16(proto)].UseSpell)
 }

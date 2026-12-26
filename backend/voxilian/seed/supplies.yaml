@@ -44,7 +44,7 @@ items:
   - {id: 4011, key: feign_death_potion, version: 1, kind: potion, bulk: 20, use_spell: 142}
   - {id: 4012, key: free_action_potion, version: 1, kind: potion, bulk: 20, use_spell: 151}
   - {id: 4013, key: haste_potion, version: 1, kind: potion, bulk: 20, use_spell: 116}
-  - {id: 4014, key: illusionary_form_potion, version: 1, kind: potion, bulk: 20}
+  - {id: 4014, key: illusionary_form_potion, version: 2, kind: potion, bulk: 20, use_spell: 77}
   - {id: 4015, key: karahols_curse_potion, version: 1, kind: potion, bulk: 20, use_spell: 66}
   - {id: 4016, key: magic_shield_potion, version: 1, kind: potion, bulk: 20, use_spell: 12}
   - {id: 4017, key: night_vision_potion, version: 1, kind: potion, bulk: 20, use_spell: 4}
@@ -83,7 +83,7 @@ items:
   - {id: 4210, key: lightning_wand, version: 1, kind: misc, bulk: 5, hits: 4, use_spell: 1}
   - {id: 4211, key: purify_wand, version: 1, kind: misc, bulk: 5, hits: 4, use_spell: 72}
   - {id: 4212, key: seduce_wand, version: 1, kind: misc, bulk: 5, hits: 4, use_spell: 103}
-  - {id: 4213, key: slither_wand, version: 1, kind: misc, bulk: 5, hits: 4}
+  - {id: 4213, key: slither_wand, version: 2, kind: misc, bulk: 5, hits: 4, use_spell: 117}
   - {id: 4214, key: vampire_wand, version: 1, kind: misc, bulk: 25, hits: 10}
   - {id: 4215, key: staff_of_jolting, version: 1, kind: misc, bulk: 40, hits: 25}
 

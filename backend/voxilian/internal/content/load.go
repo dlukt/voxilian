@@ -137,7 +137,7 @@ func (c *Catalog) validate() error {
 		return errors.New("invalid starter items")
 	}
 	for _, s := range c.spells {
-		if !s.validParams() || !s.Ability.valid(true) || s.Mana < 0 || s.CastMS < 0 || s.MinHP < 0 || s.Min < 0 || s.Max < s.Min || s.Range < 0 || s.Duration < 0 || s.Duration > 86400 || s.Range > 96 || s.Max > 65535 || s.CastMS > 3600000 || (s.Damage != "" && spellTags[s.Damage] == 0) {
+		if s.Ability.Record.ID == slitherbolt || !s.validParams() || !s.Ability.valid(true) || s.Mana < 0 || s.CastMS < 0 || s.MinHP < 0 || s.Min < 0 || s.Max < s.Min || s.Range < 0 || s.Duration < 0 || s.Duration > 86400 || s.Range > 96 || s.Max > 65535 || s.CastMS > 3600000 || (s.Damage != "" && spellTags[s.Damage] == 0) {
 			return fmt.Errorf("invalid spell %q", s.Ability.Record.Key)
 		}
 		for id, qty := range s.Reagents {
@@ -161,7 +161,7 @@ func (c *Catalog) validate() error {
 		if i.School < 0 || i.School > 7 || i.School != 0 && i.Kind != "potion" {
 			return fmt.Errorf("invalid potion school %q", i.Record.Key)
 		}
-		if i.UseSpell != 0 && (i.School != 0 || (i.Kind != "potion" && i.Kind != "misc") || c.spells[i.UseSpell].Ability.Record.ID == 0) {
+		if _, known := c.CastProfile(i.UseSpell); i.UseSpell != 0 && (i.School != 0 || (i.Kind != "potion" && i.Kind != "misc") || !known) {
 			return fmt.Errorf("item %q: invalid spell effect", i.Record.Key)
 		}
 		edible := i.Kind == "food" || i.Kind == "reagent" && (i.Nutrition != 0 || i.Filling != 0 || i.Mana != 0)
@@ -201,7 +201,9 @@ func (c *Catalog) validateMob(m mob) error {
 		ids[l.ID] = true
 	}
 	for id, chance := range m.Spells {
-		if chance < 1 || chance > 100 || c.spells[id].Ability.Record.ID == 0 {
+		sp, known := c.CastProfile(id)
+		cost, err := sp.MobManaCost()
+		if chance < 1 || chance > 100 || !known || err != nil || cost > m.Mana {
 			return fmt.Errorf("invalid cast %d", id)
 		}
 	}

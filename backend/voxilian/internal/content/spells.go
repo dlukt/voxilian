@@ -48,3 +48,16 @@ func (s spell) validParams() bool {
 	}
 	return s.FocusBonus == nil || *s.FocusBonus >= 0 && *s.FocusBonus <= 100
 }
+
+const slitherbolt = 117
+
+// CastProfile supplies all actors. Spell, SpellProfile and Ability expose
+// only player school entries. School zero also fails player preflight.
+func (c *Catalog) CastProfile(id uint16) (sim.SpellProfile, bool) {
+	if id == slitherbolt {
+		return sim.SpellProfile{ID: id, Level: 5, Mana: 10, Range: 32, Min: 12, Max: 19,
+			Effect: "attack", Target: "combatant", Harmful: true, Outlaw: true,
+			Damage: sim.ResistSpellShock | sim.ResistSpellUnholy}, true
+	}
+	return c.SpellProfile(id)
+}

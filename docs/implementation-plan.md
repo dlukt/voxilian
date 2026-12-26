@@ -858,7 +858,7 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   retirement from a networked player. Verify reload and ledger.
 - [x] **M9-T9a** Validate shared TIDs including enchantment and
   implement level-scaled coin quantities (§8.2.5).
-- [ ] **M9-T9b** Resolve the non-player Slitherbolt for monsters
+- [x] **M9-T9b** Resolve the non-player Slitherbolt for monsters
   and wands, while keeping the player roster closed.
 - [ ] **M9-T9c** Bestiary batch 1, Ant through Flytrap, including
   loot and spawns (§8.2.5, mechanics reference §8).
