@@ -114,6 +114,9 @@ func (r *DeathWireRuntime) OnDeathCompleted(ev sim.DeathCompletedEvent) {
 		ev.Snapshot.ID != ev.Token.EntityID {
 		return
 	}
+	if index, ok := r.fanout.source.(*PresentationIndex); ok {
+		index.relocate(ev.Snapshot, ev.Tick)
+	}
 	owner, controlled := r.fanout.RelocateEntity(ev.Snapshot, ev.Tick)
 	if !controlled {
 		// No controlling session (disconnect/takeover
