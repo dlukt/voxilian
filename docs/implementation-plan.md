@@ -1,6 +1,6 @@
-# Voxilian Backend — Implementation Plan (v1.141)
+# Voxilian Backend — Implementation Plan (v1.142)
 
-> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.73).
+> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.74).
 > This file is the WHAT-ORDER + WHO-DOES-IT tracker.
 > If implementation discovers the spec is wrong, change the SPEC first
 > (separate commit), then implement — never silently diverge.
@@ -1470,9 +1470,12 @@ Exit: E2E login → WS → world against configured realm using a headless test 
 - [x] **R4a3ii** Recheck availability and live operator authority after
   waiting for a target account. Race sanctions against outages, expiry,
   role loss, disconnect and shutdown (§10.2, §11.3).
-- [ ] **R4b** Protect simulation owner dispatch when policy changes after
-  gateway admission. Retain completions, cleanup and monitoring. Check
-  entry, gameplay, admin and persistence error propagation (§10.2).
+- [ ] **R4b1** Protect simulation owner dispatch when policy changes after
+  gateway admission. Retain completions, cleanup and monitoring. Exercise
+  mail already queued before the outage (§10.2).
+- [ ] **R4b2** Connect the owner policy to the world service. Verify
+  movement, entry, death, operator and save behavior at the second
+  admission boundary (§7.3.2, §10.2).
 - [ ] **R4c** Separate gameplay deadlines from the movement tick, preserving
   sample validation, history and outbound sequencing. Audit owner time
   uses in small batches before enabling grace (§5.2, §10.2).

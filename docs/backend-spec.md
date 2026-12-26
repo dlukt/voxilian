@@ -1,4 +1,4 @@
-# Voxilian Backend SPEC (v0.4.73)
+# Voxilian Backend SPEC (v0.4.74)
 
 > Living backend contract. See [the implementation plan](implementation-plan.md)
 > for verified work, dependencies and release gates. Requirements describe
@@ -3241,6 +3241,11 @@ ordinary migrating state is NOT retry). `sim.ErrSimIngressFull` →
 operational availability failures while the connection stays valid.
 `ErrInvalidMoveYaw`/`ErrFutureInputTick`/`ErrAmbiguousInputSeq`/
 `ErrAmbiguousSampleTick` → `202 protocol_error` with no disconnect.
+A movement rejection for a player locked by death is 202 action_denied.
+An owner outage refusal (`ErrPersistenceUnavailable`) for movement,
+respawn release or staged entry before 219 is 202 retry. Keep the
+movement sequence and respawn correlation retryable. Use the existing
+terminal cleanup rules if entry activation fails after 219.
 `sim.ErrEntityNotFound` for an IN_WORLD presence's EntityID means
 gateway/sim diverged: internal fail-closed, never `invalid_handle`.
 
@@ -16131,6 +16136,7 @@ give SUB SLOT PROTO QTY
 
 ## 14. Version history
 
+- v0.4.74 — define movement and entry errors across the owner readiness boundary.
 - v0.4.73 — specify database outage admission, movement grace and recovery.
 - v0.4.72 — specify database ownership across reconnects and divide process supervision.
 - v0.4.71 — roll back provisional terrain transfers when readiness clears.
