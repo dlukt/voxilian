@@ -1,6 +1,6 @@
-# Voxilian Backend — Implementation Plan (v1.77)
+# Voxilian Backend — Implementation Plan (v1.78)
 
-> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.26).
+> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.27).
 > This file is the WHAT-ORDER + WHO-DOES-IT tracker.
 > If implementation discovers the spec is wrong, change the SPEC first
 > (separate commit), then implement — never silently diverge.
@@ -939,8 +939,15 @@ Exit: every school/skill/mob/weapon/armor in versioned seed files, `voxilian see
   player casts, including ongoing trance and replacement.
 - [x] **M9-T14c3iii** Integrate Jig with monster combat and
   player item actions, using temporary free hands for dancers.
-- [ ] **M9-T14c4** Apply Silence, Spellbane, school banes,
-  Antimagic Aura and spell disruption at admission and release.
+- [ ] **M9-T14c4i** Check Silence and Spellbane before payment
+  and at release. Cover protected boundaries, song competition,
+  interrupted casts, attack exceptions and maintenance.
+- [ ] **M9-T14c4ii** Check monster casting and counters under
+  Silence and Spellbane. Seed innate immunity for two species.
+- [ ] **M9-T14c4iii** Implement Antimagic Aura with equipment
+  and song order, expiry and creature chance adjustments.
+- [ ] **M9-T14c4iv** Resolve opposing school banes on successful
+  releases. Verify safety, damage, expiry and no recursion.
 - [ ] **M9-T14c5** Apply Truce, Killing Fields, Forces of Light,
   Martyr's Battleground, Death Link and Discordance. Include Yeti.
 - [ ] **M9-T14c6** Resolve light, darkness, weather, Heat, Sandstorm,

@@ -1,4 +1,4 @@
-# Voxilian Backend SPEC (v0.4.26)
+# Voxilian Backend SPEC (v0.4.27)
 
 > Living backend contract. See [the implementation plan](implementation-plan.md)
 > for verified work, dependencies and release gates. Requirements describe
@@ -14043,6 +14043,42 @@ No effect stacks through overlapping song areas.
   as soon as the player is outside the winning song. Keep normal
   player safety checks, movement and noncombat transfers.
 
+#### 9.7.19 Local magic restrictions (M9-T14c4)
+
+Check the current position both before player payment or monster
+mana debit and at release. A blocked paid cast is interrupted once.
+An item use is not a learned cast. For the harmful restrictions
+below require PK eligibility outside kill zones and arenas. Deny
+admission in no-PK or no-combat areas. Enforce these protections
+at the affected player too. In ordinary territory the outlaw
+declaration on Silence and Shalillebane requires safety off for
+lawful players. Include the flag in the committed payment.
+
+* Silence is a channel with the §9.3 drain. It is banned in arenas
+  and blocks learned casts including the caster's. Physical attacks
+  do not break Silence. On release roll p/2 through p once against
+  any winning song. A strictly higher roll ends that performance.
+* Spellbane follows the Jala rules. Compare spell power, not song
+  volume. A strictly stronger Spellbane blocks a learned cast.
+  Both restrictions always stop silenciable monsters, including
+  innate control and counters. Dark Angels and Xeochicatl ignore
+  Silence and the unconditional monster block. A stronger Spellbane
+  still wins. Respect no-mob-combat and no-combat areas.
+* Antimagic Aura lasts a uniform whole number of seconds between
+  (60+p)/2 and 60+p. Subtract 25+p/2 from local player spell power,
+  except Mana Convergence. Combine both area modifiers before a
+  zero floor, equipment and the final bound. Sample at admission.
+  Multiply the upper bound of a monster casting or missile chance
+  roll by 3/2, truncating once. Keep guaranteed actions guaranteed.
+* Qorbane and Shalillebane last a random half to full (45+3p)
+  seconds in milliseconds. Once after a successful Qor or Shalille
+  release respectively, apply holy or unholy damage equal to
+  p × released level × d(8..12) / 300. Use the strongest covering
+  field and the live source. Require a legal hostile magic hit
+  including reach and safety. Apply §9.7.1 attribution, defenses,
+  death reservation and event delivery. Feedback is damage only
+  and never triggers another cast or school check.
+
 ### 9.8 Inventory and economy (M5–M8)
 
 * Every externally referenced object has a typed handle. Sim checks
@@ -14454,6 +14490,7 @@ Use the player's own handle as the source for private 209 replies.
 
 ## 14. Version history
 
+- v0.4.27 — specify area magic restrictions and school damage.
 - v0.4.26 — specify jala combat modifiers, remaining trance time and jig restrictions.
 - v0.4.25 — distinguish instrument power and safe performance replacement from interruption policies.
 - v0.4.24 — specify sustained spell payments and jala performance and regeneration rules.
