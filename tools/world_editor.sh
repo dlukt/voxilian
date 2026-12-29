@@ -9,6 +9,7 @@ tools/world_editor.sh build         Build the Go helper and Unreal editor module
 tools/world_editor.sh surfaces      Install optional CC0 materials (close UE first)
 tools/world_editor.sh check [FILE]  Check routes in a draft without UE
 tools/world_editor.sh play [FILE]   Walk the draft in the offline Godot client
+tools/world_editor.sh game          Play the checked North Gate map in Unreal
 tools/world_editor.sh runtime       Rebuild the pinned North Gate runtime snapshot
 tools/world_editor.sh runtime --update   Also update the pin after a reviewed change
 tools/world_editor.sh test-walk     Walk the North Gate reference route without UE
@@ -24,7 +25,7 @@ case "$action" in
   -h|--help|help) usage; exit 0 ;;
   runtime) if (( $# > 2 )) || { (( $# == 2 )) && [[ $2 != --update ]]; }; then usage >&2; exit 2; fi ;;
   check|play) if (( $# > 2 )); then usage >&2; exit 2; fi ;;
-  open|build|surfaces|test|test-walk) if (( $# > 1 )); then usage >&2; exit 2; fi ;;
+  open|build|surfaces|test|test-walk|game) if (( $# > 1 )); then usage >&2; exit 2; fi ;;
   *) usage >&2; exit 2 ;;
 esac
 root=$(cd "$(dirname "$0")/.." && pwd)
@@ -92,7 +93,7 @@ verify_walk() {
 
 case "$action" in
   runtime) runtime_snapshot "${2:-}"; exit ;;
-  build|test) runtime_snapshot ;;
+  build|test|game) runtime_snapshot ;;
   open)
     if ! runtime_snapshot; then
       echo "Opening World Builder without a fresh runtime export. Draft editing remains available." >&2
@@ -134,6 +135,7 @@ run_unreal() {
 
 case "$action" in
   open) exec "$binaries/UnrealEditor" "$project" -VoxilianWorld -NoLiveCoding ;;
+  game) exec "$binaries/UnrealEditor" "$project" -game -windowed -ResX=1280 -ResY=720 -NoLiveCoding ;;
   build) exit 0 ;;
   surfaces)
     python3 unreal/Tools/surfaces.py
@@ -151,21 +153,28 @@ case "$action" in
     report=$(mktemp -d "$out/tests.XXXXXXXX")
     run_unreal "$out/automation.log" -nullrhi '-ExecCmds=Automation RunTests Voxilian.;SoftQuit' \
       -ReportExportPath="$report"
-    python3 - "$report/index.json" <<'PY'
+    run_unreal "$out/game.log" -game -nullrhi '-ExecCmds=Automation RunTests Voxilian.Runtime.;SoftQuit' \
+      -ReportExportPath="$report/game"
+    python3 - "$report" <<'PY'
 import json
 import sys
 from pathlib import Path
 
-path = Path(sys.argv[1])
-if not path.exists():
-    sys.exit("Unreal did not produce a test report. Check build/world-editor/automation.log.")
-report = json.loads(path.read_text(encoding="utf-8-sig"))
-passed = {test["fullTestPath"] for test in report["tests"] if test["state"] == "Success"}
+def verify(path, required, log):
+    if not path.exists():
+        sys.exit(f"Unreal did not produce a test report. Check build/world-editor/{log}.")
+    report = json.loads(path.read_text(encoding="utf-8-sig"))
+    passed = {test["fullTestPath"] for test in report["tests"] if test["state"] == "Success"}
+    if required - passed or report["failed"] or len(passed) != len(report["tests"]):
+        sys.exit(f"Unreal checks incomplete. See {path}")
+    return len(passed)
+
+root = Path(sys.argv[1])
 required = {"Voxilian.Atlas." + test for test in ("Coordinates", "Draft", "Plan", "Scene", "Relief", "Bookmarks")}
 required.add("Voxilian.Runtime.NorthGateData")
-if required - passed or report["failed"] or len(passed) != len(report["tests"]):
-    sys.exit(f"Unreal checks incomplete. See {path}")
-print(f"Unreal World Builder passed {len(passed)} tests. Report in {path}")
+editor = verify(root / "index.json", required, "automation.log")
+game = verify(root / "game/index.json", {"Voxilian.Runtime.NorthGateStart"}, "game.log")
+print(f"Unreal passed {editor} editor and {game} game tests. Reports in {root}")
 PY
     ;;
 esac

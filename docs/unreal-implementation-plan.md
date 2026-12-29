@@ -59,7 +59,7 @@ observed result and any unresolved failures. Leave raw traces outside Git.
 
 **Existing baseline.** The [project](../unreal/Voxilian.uproject) has an
 editor module and a [runtime entry point](../unreal/Source/Voxilian/Voxilian.cpp).
-The [game default map](../unreal/Config/DefaultEngine.ini) is still the engine entry map.
+U2 replaces the original engine entry map with [North Gate](../unreal/Config/DefaultEngine.ini).
 
 - [x] **U0-T1** Edit, undo, recover and save a draft in UE 5.9.0. Refuse
   conflicting saves and keep the voxel preview out of saved levels.
@@ -127,9 +127,10 @@ at (10, −31). This check used a fresh editor layout on the same machine.
   into versioned runtime data for the test map. Include the draft identity,
   bounds and material IDs. Reject missing, stale or incompatible data.
   ([Runtime file contract and tests](north-gate.md#runtime-snapshot))
-- [ ] **U2-T2** Load a playable map, a first-person pawn and a safe start
+- [x] **U2-T2** Load a playable map, a first-person pawn and a safe start
   in the runtime module. Support walking, running, looking, releasing
   the pointer and resetting to A. Verify Play in Editor and standalone startup.
+  ([Controls, game capture and startup checks](north-gate.md#play-in-unreal))
 - [ ] **U2-T3** Implement v1 movement from [§5.3](backend-spec.md#53-authoritative-movement-semantics-frozen-v0315).
   Compare fixed inputs against [Godot movement](../world/movement.gd)
   and Go for diagonals, negative coordinates, a blocked step and a cell edge.
