@@ -5,7 +5,7 @@ extends "res://tools/world_preview.gd"
 const STOPS := [Vector2i(0, -26), Vector2i(0, -31), Vector2i(7, -31), Vector2i(9, -31)]
 
 func _verify() -> bool:
-    if not super() or pins.size() < STOPS.size():
+    if not super() or pins.size() < STOPS.size() or not _check_movement():
         return false
     for i in STOPS.size():
         if _xz(pins[i].position) != STOPS[i]:
@@ -25,6 +25,25 @@ func _verify() -> bool:
         push_error("North Gate walk failed at %s." % client.player._feet)
         return false
     print("North Gate OK — A → B → C → D, blocked at (10, -31), D → C → B → A")
+    return true
+
+func _check_movement() -> bool:
+    var file := FileAccess.get_file_as_string("res://testdata/world/north_gate_movement.json")
+    var vectors: Variant = JSON.parse_string(file)
+    if not vectors is Array or vectors.size() != 20 or Move.TICKS != 20:
+        return false
+    for v: Dictionary in vectors:
+        var feet := Vector3(v.start[0], 0, v.start[1])
+        if not _cover(Vector2i(floori(feet.x), floori(feet.z))) or terrain.block_at(feet) != 0:
+            return false
+        for tick in int(v.ticks):
+            feet = Move.step(terrain, feet, int(v.held), int(v.yaw), v.run != 0 and v.allow)
+        var cell := Terrain.cell_at_mm(Vector3i((feet * 1000).floor()))
+        # Godot Vector3 stores single-precision components. Keep the error below 0.1 mm.
+        if feet.distance_to(Vector3(v.end[0], 0, v.end[1])) > 0.0001 or cell != Vector2i(v.cell[0], v.cell[1]):
+            push_error("Movement %s ended at %s in %s" % [v.name, feet, cell])
+            return false
+    print("North Gate movement OK — %d cases" % vectors.size())
     return true
 
 func _round_trip() -> bool:

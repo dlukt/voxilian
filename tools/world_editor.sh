@@ -85,9 +85,11 @@ verify_walk() {
   "$VOXILIAN_GODOT" --headless --path "$root" --script "res://tools/$script.gd" \
     -- "$snapshot" --verify 2>&1 | tee "$log"
   if grep -Eq '^[[:space:]]*(SCRIPT ERROR|SHADER ERROR|ERROR|Parse Error):' "$log" ||
-      ! grep -q '^World Builder walkthrough OK' "$log" ||
-      { [[ $1 == north_gate ]] && ! grep -q '^North Gate OK' "$log"; }; then
+      ! grep -q '^World Builder walkthrough OK' "$log"; then
     exit 1
+  fi
+  if [[ $1 == north_gate ]]; then
+    grep -q '^North Gate movement OK' "$log" && grep -q '^North Gate OK' "$log" || exit 1
   fi
 }
 
@@ -171,7 +173,7 @@ def verify(path, required, log):
 
 root = Path(sys.argv[1])
 required = {"Voxilian.Atlas." + test for test in ("Coordinates", "Draft", "Plan", "Scene", "Relief", "Bookmarks")}
-required.add("Voxilian.Runtime.NorthGateData")
+required.update("Voxilian.Runtime." + test for test in ("NorthGateData", "MovementV1", "WalkTiming"))
 editor = verify(root / "index.json", required, "automation.log")
 game = verify(root / "game/index.json", {"Voxilian.Runtime.NorthGateStart"}, "game.log")
 print(f"Unreal passed {editor} editor and {game} game tests. Reports in {root}")

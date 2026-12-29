@@ -185,6 +185,47 @@ allowed the next start. Run `bash tools/world_editor.sh test` to repeat
 the [startup checks](../unreal/Source/Voxilian/Private/NorthGateGameTests.cpp)
 without a display.
 
+## Movement checks
+
+The [Unreal walker](../unreal/Source/Voxilian/Private/MovementV1.cpp)
+samples held directions and 12-bit yaw at 20 Hz. A walk step covers
+0.175 m. A run checks two 0.175 m steps and keeps the first if the second
+is blocked. Only the view interpolates between ticks. At a wall, a
+2.5 cm margin protects the camera's 1 cm near plane. A stall catches up
+at most five ticks of held input. The offline walker permits running.
+The [server](backend-spec.md#533-walkrun-speeds-and-the-run-gate)
+decides run eligibility for online players.
+
+Run `bash tools/world_editor.sh test` to check the same
+[20 input cases](../testdata/world/north_gate_movement.json) in the
+[Go simulation](../backend/voxilian/tools/worldbuild/movement_test.go),
+[Godot](../tools/north_gate_walk.gd) and
+[Unreal](../unreal/Source/Voxilian/Private/MovementV1Tests.cpp).
+The cases give start and end positions as X, Z in metres at Y = 0.
+They use the [held bits and yaw convention](backend-spec.md#532-held-directions-and-yaw).
+All three check the final position and 32 m cell. Go and Unreal also
+check heading, speed and the blocked flag. Godot's movement function
+returns the position alone.
+
+| Input | Expected result |
+|---|---|
+| Walk north from A for 29 ticks, east for 40, then east for 18 more | Stop at (9.95, −30.575) against the bench |
+| Run east from (9.75, −30.5) for one tick | Retain (9.925, −30.5) with speed zero |
+| Run northeast from (9.8, −31.94) for one tick | Cross into cell (0, −2) on the first half, stop against the bench on the second |
+| Repeat from (9.95, −31.94) | Stay in cell (0, −1) with no partial movement |
+
+These last two cases follow the [current handoff rule](backend-spec.md#544-collision-aware-handoff-flow).
+Collision determines the final position before the server assigns a
+cell. The draft stays fully loaded in Unreal.
+
+On 29 December 2026 all 20 cases passed on Linux with 1 nm position
+tolerance for Go and Unreal and 0.1 mm for Godot's single-precision
+vectors. Changing the expected X by 1 cm in an isolated copy of the
+third example failed all three checks. Unreal also covered 3.5 m in
+one simulated second at 30, 60, 100 and 144 frames per second. These
+are fixed-input tests. See [performance budgets](unreal-budgets.md)
+for the separate rendering measurements.
+
 ## Runtime snapshot
 
 The [runtime loader](../unreal/Source/Voxilian/Private/NorthGateWorld.cpp)
