@@ -1,0 +1,102 @@
+{
+  "status": "Reference only. See docs/saltwind-materials.md for placement, scale and import settings.",
+  "retrieved": "2026-12-30",
+  "license": "CC0-1.0",
+  "terms": [
+    "https://polyhaven.com/license",
+    "https://docs.ambientcg.com/license/"
+  ],
+  "textures": {
+    "limestone": {
+      "source": "https://polyhaven.com/a/medieval_blocks_03",
+      "author": "Rob Tuytel",
+      "tile_cm": 200,
+      "sha256": {
+        "diff": "3852b4a60e0f62d2914c895f884df8d58d8d12d788851d814859dae05b7620cf",
+        "nor_dx": "62e09946c83b56e4b5cf9181e2fb97cd76731b0e0bd189cad96bd2bd65c73a58",
+        "arm": "23da19a147a3425ddff969b32f6a4502600e785e06c9a0398d4f1ffc20b676db",
+        "disp": "7c0ba13dd4695647e2ac6fd0dbceb457497ce853d879a1d1d860a6301832bf8f"
+      }
+    },
+    "oak": {
+      "source": "https://polyhaven.com/a/oak_wood_planks",
+      "author": "Dimitrios Savva",
+      "tile_cm": 120,
+      "sha256": {
+        "diff": "f715ed3e4346e94f971ef8dd61221ff6cc774886c20f65381e01e1dc0bb0a634",
+        "nor_dx": "c378862d2deecf61c10d718dde85fc59a42d8b263e653b1c37559cb42d37f7ed",
+        "arm": "7786fe98ea2824ca90072fca069996429c56469acd96a80166d3780a13be70ce",
+        "disp": "ddcf07081436d60c855bd21b530e7e7a3b7e4a84d77a748325149cc2df05ef39"
+      }
+    },
+    "wear": {
+      "source": "https://polyhaven.com/a/wooden_planks",
+      "author": "Dario Barresi (processing), Charlotte Baglioni (photography)",
+      "tile_cm": 200,
+      "sha256": {
+        "diff": "1273876d6f92fb1a1d29c1bb28f548a9256154187531e84f993b56e347f1d17b",
+        "nor_dx": "b037af10cceec8c7bcda429a65a307c1ec1db3c0168e948520ab22affb3ec345",
+        "arm": "4f4201d86653299329a8f743b9b4962359cbcc2d5c306e64e6eaab4e27f05c77",
+        "disp": "7db97283ff8db2c1cf58259d2c9d08373dd52fe4a432523031e13ee973613926"
+      }
+    },
+    "slate": {
+      "source": "https://polyhaven.com/a/grey_roof_tiles_02",
+      "author": "Rob Tuytel",
+      "tile_cm": 150,
+      "sha256": {
+        "diff": "3f001b2f07b5b1f4f8475187ed8fde2699319b15dfcf72ea4741570679560fe7",
+        "nor_dx": "603f112cebd43b49f5f7408bfbdd27e83c2b89cf94c88f55fd4c590b4a13a5f6",
+        "arm": "994f7b0a11cd0e00d1a91038511fa030c6db1b93932259778eb9ef1b6da8f374",
+        "disp": "c747db29fa052ad07c12bd45af9464b18bf08261983987926aa81f3a73907d8f"
+      }
+    },
+    "copper": {
+      "source": "https://ambientcg.com/a/Metal058C",
+      "author": "ambientCG (Lennart Demes)",
+      "tile_cm": 60,
+      "scale_note": "Project repeat for a 60 cm strip. The procedural source has no measured span.",
+      "sha256": {
+        "Color": "165551cb833345476418d6a285e7952079c2ccc86ccfd7e60f95f28d97fa4c9b",
+        "NormalDX": "96949b0a3eedd488e0bb4e22317a7bad170453e0c8ecce19cec59df95f52d9ec",
+        "Metalness": "25254b16c2d58ad6f4e87e02cd21da07a5b4489fbff489ade6ea88196f413155",
+        "Roughness": "71488324fd932dd7df9e5a026f7395eae96a557c5cfe5841a1ea85ffe141032b",
+        "Displacement": "4d1fd63621facbc0170fbe3dc6fb40e81bcea69d2558b5c310d87d682a174bbb"
+      }
+    },
+    "cobbles": {
+      "source": "https://polyhaven.com/a/cobblestone_floor_04",
+      "author": "Rob Tuytel",
+      "tile_cm": 150,
+      "sha256": {
+        "diff": "b0662eaec38a2056ef00abc66d1a0e8da421d704ed3ff8f9e268ad4c7b2aa58c",
+        "nor_dx": "b7c46e807999e22895a65e8d2b20eac24a6e05c01d5eeaaf9149515cae53dcd5",
+        "arm": "ad52fe50a0f756f91c87b0cb4f52809c5742fc9ec0a070f788b17350aaf81eea",
+        "disp": "b38d7b3935d284f038a60cf274012fc0968f1c19fec26445ce727441c37edc78"
+      }
+    },
+    "soil": {
+      "source": "https://polyhaven.com/a/brown_mud_02",
+      "author": "Rob Tuytel",
+      "tile_cm": 130,
+      "sha256": {
+        "diff": "058b6f12493305ec6b47cb5ea77f013c9e7e58216b34af3700a3d3d7d821732d",
+        "nor_dx": "572c77bc4f438413d51bb07bc0dbbefc56bfbc96e950d23a2f8df871ef773334",
+        "arm": "e747ee8ea4e3ca38aaa20acea1524b242c0b500abb93772c5a31aca112259f09",
+        "disp": "9b67555e1a95954b496de3c993c92304d36f198cd310f73a0532b10e54c177d2"
+      }
+    },
+    "moss": {
+      "source": "https://ambientcg.com/a/Moss001",
+      "author": "ambientCG (Lennart Demes)",
+      "tile_cm": 45,
+      "sha256": {
+        "Color": "cbea8a60833b60f8bdc3073e48ba9d3963efe35dc5cca9c4d47a5a6874c6f898",
+        "NormalDX": "8fb33321b7e68466349bdad76af83371cef04aa36b1b023f24cd13e800bf7628",
+        "AmbientOcclusion": "d743f3138deb6b7964ac64a30fbff31faf67b8302fa9876a36fe908158abb281",
+        "Roughness": "87b6db5661b864bd47578171c171dbe0cbfbfb62a144302f50d432a45dc23e77",
+        "Displacement": "2b304a1a79d196fdcea565ec28a283645c2982baec890b058fff8cf68c80b2fa"
+      }
+    }
+  }
+}

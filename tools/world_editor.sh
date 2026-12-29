@@ -151,7 +151,7 @@ case "$action" in
     fi ;;
   test)
     require_godot
-    python3 -B -m unittest discover -s unreal/Tools -p 'test_measure_linux.py'
+    python3 -B -m unittest discover -s unreal/Tools -p 'test_*.py'
     go -C backend/voxilian test -count=1 ./tools/worldbuild
     verify_walk saltwind world_preview
     verify_walk north_gate north_gate_walk

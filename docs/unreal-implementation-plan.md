@@ -1,13 +1,14 @@
 # Voxilian Unreal implementation plan
 
 Use the [roadmap](unreal-roadmap.md) for phase and milestone checkboxes.
-Open a separate pull request for each task ID and include the ID in
-the title. If a task builds on an open change, target that branch and
-link the prerequisite PR. Check CI and wait for the automatic Codex review.
+Start each task from current `main`. Open a separate pull request for
+each task ID and include the ID in the title. Check CI and wait for
+the automatic Codex review.
 If Codex reports a problem, fix it, test and push the change, then comment
 `@codex review` on the PR. Repeat until the latest revision has a clean
-review before starting the next task. Record the evidence beside the task,
-then repeat the milestone demo before checking it on the roadmap.
+review and passes CI. Merge that revision into `main` before starting
+the next task. Record the evidence beside the task, then repeat the
+milestone demo before checking it on the roadmap.
 Reopen a check if it regresses.
 
 ## The reference walk
@@ -154,10 +155,11 @@ reference PC. The minimum hardware test remains open.
 
 **Needs U1. Can run alongside U2.**
 
-- [ ] **U3-T1** Build a reference board for shell limestone, weathered
+- [x] **U3-T1** Build a reference board for shell limestone, weathered
   oak, slate, oxidized copper, cobbles, soil and moss. Record real tile
   dimensions, source, author, permitted use, source files and import settings.
   Keep prompts and references for generated work.
+  ([Material board](saltwind-materials.md) and [pinned sources](../unreal/Tools/saltwind_sources.json))
 - [ ] **U3-T2** Compare a scan with a ChatGPT Images sample on the same
   wall. Check a 3 × 3 repeat, grazing light and a close pan for seams,
   repeated landmarks, baked shadows and inconsistent scale. Keep useful
