@@ -61,7 +61,7 @@ void SWorldBuilder::NewFile(bool bCopy)
     Slug.RemoveFromEnd(TEXT(".json"));
     if (Slug.IsEmpty() || Slug.Len() > 48 || Slug[0] < 'a' || Slug[0] > 'z')
     {
-        Doc().Fail(TEXT("Use a short lowercase file name, e.g. north_gate."));
+        Doc().Fail(TEXT("Use a short lowercase file name, e.g. my_waystation."));
         return;
     }
     for (TCHAR C : Slug)

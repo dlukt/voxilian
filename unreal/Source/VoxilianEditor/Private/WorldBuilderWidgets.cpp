@@ -138,7 +138,7 @@ TSharedRef<SWidget> SWorldBuilder::Toolbar()
         SNew(SHorizontalBox).Visibility_Lambda([this] { return When(bFileRow); })
         + SHorizontalBox::Slot().FillWidth(1)
         [
-            SAssignNew(Filename, SEditableTextBox).HintText(Text(TEXT("north_gate")))
+            SAssignNew(Filename, SEditableTextBox).HintText(Text(TEXT("my_waystation")))
         ]
         + SHorizontalBox::Slot().AutoWidth().Padding(4,0,0,0)[Button(TEXT("Blank"), TEXT("New empty draft"), [this] { NewFile(false); })]
         + SHorizontalBox::Slot().AutoWidth().Padding(4,0,0,0)[Button(TEXT("Copy"), TEXT("Save a new copy"), [this] { NewFile(true); })]

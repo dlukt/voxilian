@@ -21,11 +21,13 @@ The launcher targets Linux and was tested with UE 5.9.0. Rebuild and run the che
 
 ## First build together
 
-1. Open the **saltwind** menu, select **New or save a copy…**, enter `north_gate` and click **Copy**. **Blank** starts a fresh draft over the base world.
+For the [North Gate reference walk](north-gate.md#working-copies), open the existing copies. To try your own changes, start here.
+
+1. Open the **saltwind** menu, select **New or save a copy…**, enter an unused name such as `my_waystation` and click **Copy**. **Blank** starts a fresh draft over the base world.
 2. Open **Draft items** and choose **Forest waystation**. This pin sits just beyond the north gate. Select **Shelter · bench** to inspect its footprint under the roof.
 3. Move the bench by dragging its selected outline or editing **X** and **Z**. **Undo** and **Redo** apply to the draft. Click **Save** for [worldbuilding/](../worldbuilding/).
 4. Select a walkable square on the plan and press **Walk in Godot**. The walkthrough includes unsaved edits. Close it and run again to pick up more changes.
-5. Press **Check routes** before sharing. Send the JSON filename and describe what you want to change in German, English or both. For example, “In `north_gate.json`, verlängere das Vordach um zwei Meter nach Westen. Keep the entrance open and check the route to Pinewatch.”
+5. Press **Check routes** before sharing. Send the JSON filename and describe what you want to change in German, English or both. For example, “In `my_waystation.json`, verlängere das Vordach um zwei Meter nach Westen. Keep the entrance open and check the route to Pinewatch.”
 6. After a collaborator changes the file, use **Reload from disk**. The editor refuses to overwrite a draft that changed externally. Save a copy first to keep both versions.
 
 The panel writes recovery copies under `unreal/Saved/WorldBuilder/Recovery/` after edits. After an interrupted session choose **Recover** in the draft menu. This creates a separate JSON file and preserves the original. Save or explicitly discard to clear the current session's backup.
