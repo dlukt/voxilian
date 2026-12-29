@@ -136,12 +136,19 @@ at (10, −31). This check used a fresh editor layout on the same machine.
   and Go for diagonals, negative coordinates, a blocked step and a cell edge.
   Keep the artistic mesh and camera clear of the player's path.
   ([Cross-client movement checks](north-gate.md#movement-checks))
-- [ ] **U2-T4** Package a development build with the test map, runtime
+- [x] **U2-T4** Package a development build with the test map, runtime
   geometry and data. Launch outside the checkout with UE Editor, Go
   tools, Godot and the backend closed. Capture the route and base timings.
+  ([Packaged captures](north-gate.md#packaged-captures) and
+  [Linux results](unreal-budgets.md#linux-greybox-baseline))
 
 **Demo.** Walk A–D and back in the packaged greybox. The bench stops
 the player, the roof permits passage and no editor preview actor is required.
+
+On 29 December 2026 the copied Linux build completed the round trip
+using keyboard and mouse with the checkout and engine hidden. The same
+build passed its startup test and ten scripted laps per preset on the
+reference PC. The minimum hardware test remains open.
 
 ### U3 Build the Saltwind materials
 
