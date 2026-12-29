@@ -7,25 +7,25 @@ at U4 and with weather and streaming at U6.
 
 ## Test machines
 
-Use **Linux x86-64 with Vulkan SM6** for the first packaged walkthrough.
-**Windows x64 with DirectX 12** is the second target. Track results for
-each OS and each machine separately. Keep both targets provisional until
-the same route runs on the corresponding hardware.
+The first build targets **Linux x86-64 only**, using Vulkan SM6. Measure
+both profiles at **1920 × 1080 with 100% render scale**. The frame-time
+and memory limits below are engineering budgets for those tests.
 
-| Profile | CPU and graphics | System RAM | Quality | Peak game RAM | Peak device VRAM |
-|---|---|---:|---|---:|---:|
-| Reference PC | Core i9-14900K, GeForce RTX 5080 (16 GB) | 125 GiB visible | Epic | 8 GiB | 12 GiB |
-| Proposed minimum | Ryzen 5 5600, GeForce RTX 3060 Ti (8 GB) or equivalent | 16 GB | Medium | 6 GiB | 6 GiB |
+| Profile | System RAM | VRAM | Preset | Target | p95 / p99 limit | Peak game RAM | Peak device VRAM |
+|---|---:|---:|---|---:|---|---:|---:|
+| Reference PC | 125 GiB visible | 16 GB | Epic | 60 FPS | 16.7 / 33.3 ms | 8 GiB | 12 GiB |
+| Minimum | 16 GB | 6 GB | Low | 30 FPS | 33.3 / 66.7 ms | 6 GiB | 5 GiB |
 
-On 29 December 2026 the reference PC ran Arch Linux with 32 logical CPUs,
-131,033,312 KiB of system memory, 16,303 MiB of graphics memory and
+On 29 December 2026 the reference PC ran Arch Linux on a Core i9-14900K
+(32 logical CPUs) and a GeForce RTX 5080. It reported 131,033,312 KiB
+of system memory and 16,303 MiB of graphics memory with
 NVIDIA driver 620.85.02. The [four editor captures](north-gate.md#blockout-captures)
-use this PC. The minimum profile is a test candidate. A Medium run on the
-reference PC cannot establish minimum hardware support.
+use this PC. Record the CPU and GPU model of a physical 16 GB / 6 GB test
+machine before claiming minimum support. A Low run on the reference PC
+can check settings but cannot establish performance on that machine.
 
 ## Standalone acceptance
 
-Use **1920 × 1080 at 100% render scale** on both profiles. Target 60 FPS.
 Disable dynamic resolution, VSync, frame generation and the frame cap
 during measurement. Report any upscaler, ray tracing and lighting changes
 alongside the preset. Keep screenshots and profiling runs separate.
@@ -40,14 +40,14 @@ alongside the preset. Keep screenshots and profiling runs separate.
    speed, the same view settings and the same classic draft throughout.
 3. Keep every frame in the timed interval, including stalls. Sort the
    frame times and use one-based rank `ceil(p × frame count)` for each
-   percentile. Report each run separately. Each must meet **p95 ≤ 16.7 ms**
-   and **p99 ≤ 33.3 ms**. Record the longest frame, its location and
+   percentile. Report each run separately. Each must meet both limits
+   for its [profile](#test-machines). Record the longest frame, its location and
    what the player was doing.
 4. Record game thread, render thread and GPU times separately. Inspect
    the slow frames before choosing an optimization. Retest the same route
    and compare the change with the spread across runs.
 5. From process start through the final return, record the game process
-   peak resident memory (working set on Windows) and peak total dedicated
+   peak resident memory and peak total dedicated
    GPU memory in use. Include the desktop in the VRAM figure and note the
    idle value. Record sampling interval and tools. Missing timing or
    memory data leaves the corresponding check open.

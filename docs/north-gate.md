@@ -131,10 +131,10 @@ It checks eye positions against the draft pins and verifies each direction.
 
 ### Art direction for these views
 
-**Working assumption.** Keep the [concept's](media/saltwind-waystation-concept.png)
+Keep the [concept's](media/saltwind-waystation-concept.png)
 weathered oak braces, irregular slate edge, copper ridge and patches of
 moss on damp limestone. At A, keep the roof edge readable against the
-trees. At B, let wet cobbles give way to dry planks under the eaves.
+trees. At B, let wet cobbles give way to dry oak planks under the slate roof.
 Keep the threshold flush at Y = 0. At C, preserve the draft's broad
 window and bench. At D, leave the six-metre entrance clear of props,
 post bases and foliage.
