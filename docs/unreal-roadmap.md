@@ -8,7 +8,8 @@ photorealistic medieval environments where weather changes how the
 materials look and magic stands out against the landscape. Keep Godot
 as the test client and let Go decide gameplay outcomes.
 
-Start with [U3 · Build the Saltwind materials](unreal-implementation-plan.md#u3-build-the-saltwind-materials).
+Start with [U3 · Build the Saltwind materials](unreal-implementation-plan.md#u3-build-the-saltwind-materials)
+and the [seven-surface reference board](saltwind-materials.md).
 The [World Builder](world-editor.md) already edits drafts. Use the
 [North Gate views](north-gate.md#editor-bookmarks) and [performance
 targets](unreal-budgets.md) for the first playable level.

@@ -1,0 +1,21 @@
+{
+  "tool": "ChatGPT Images via Codex, model version not exposed",
+  "date": "2026-12-29",
+  "use": "Voxilian art references only. Separate from the CC0 texture library.",
+  "images": {
+    "shell-limestone": {
+      "path": "docs/media/saltwind/shell-limestone.png",
+      "sha256": "c0363567fb24d831ec5ed587b478d17119e05bd2a490d75b732aecb8a3f1539b",
+      "prompt": "docs/media/saltwind/shell-limestone.txt",
+      "references": []
+    },
+    "waystation": {
+      "path": "docs/media/saltwind-waystation-concept.png",
+      "sha256": "ff96aebbabd6c00b5291a46ecaae692d64d2cb52081f92b25fd277330215028a",
+      "prompt": "docs/media/saltwind/waystation.txt",
+      "references": [
+        "shell-limestone"
+      ]
+    }
+  }
+}
