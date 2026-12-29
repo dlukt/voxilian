@@ -32,18 +32,19 @@ a file for review. World changes follow [the shared contract](backend-spec.md#41
 
 ### Proposed review conditions
 
-**[ASSUMPTION]** Start with a 100 × 100 m art area around the route,
+Use the [100 × 100 m art area](north-gate.md#site-plan) around the route,
 `X = [-50, 50)`, `Z = [-96, 4)`. Keep the walk flat at Y = 0 for v1.
 Use the same eye height, field of view, direction, time of day and
 exposure for each before/after pair. Include a slow turn and a walk
 in addition to stills. Label concept art, editor captures and game captures.
 
-**[ASSUMPTION]** Start on Linux x86-64 at 1920 × 1080, 100% render
+Start on Linux x86-64 at 1920 × 1080, 100% render
 scale, with VSync and frame generation off. Aim for 60 FPS. Record a
 cold start separately, then time three warm 60-second runs of the route
 in a standalone build. Aim for p95 frame time at or below 16.7 ms and
 p99 at or below 33.3 ms in each run. Record CPU and GPU times, peak RAM
-and VRAM and the worst hitch. U1 sets the actual hardware and budgets.
+and VRAM and the worst hitch. Follow the [hardware profiles and
+measurement procedure](unreal-budgets.md#standalone-acceptance).
 The [Godot measurements](client-playtest.md#performance-budget) cover a
 different renderer.
 
@@ -106,12 +107,16 @@ preview has no gameplay collision. The offline walker uses server voxels.
   Capture the blockout and agree which details of the [concept](unreal-roadmap.md#what-the-first-scene-should-look-like)
   to keep. Preserve the draft opening and walkable floor.
   ([Camera settings and blockout captures](north-gate.md#editor-bookmarks))
-- [ ] **U1-T4** Confirm the reference PC, intended minimum hardware,
+- [x] **U1-T4** Confirm the reference PC, intended minimum hardware,
   target platforms, frame-time and memory budgets. Decide which source
   assets to version and which to regenerate before adding large binaries.
+  ([Test targets and asset decisions](unreal-budgets.md))
 
 **Demo.** A collaborator opens the copy, matches the four views and
 finds the same blocked step without relying on the author's editor layout.
+On 29 December 2026 a [clean project copy](north-gate.md#blockout-captures)
+on the reference PC reproduced all four transforms and the blocked step
+at (10, −31). This check used a fresh editor layout on the same machine.
 
 ### U2 Walk the draft in Unreal
 

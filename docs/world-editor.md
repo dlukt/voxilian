@@ -79,6 +79,9 @@ The [Landscape edit layers](https://dev.epicgames.com/documentation/en-us/unreal
 
 ## Optional PBR preview
 
+The [asset plan](unreal-budgets.md#what-goes-into-git) lists the source
+files and Unreal packages to keep when authoring production materials.
+
 Close Unreal and run the following to install the local material set. This step requires a Vulkan-capable GPU and downloads missing source textures from Poly Haven. A plain launch uses fallback colours when materials are absent.
 
 ```sh
