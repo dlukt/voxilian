@@ -3,9 +3,12 @@
 Use the [roadmap](unreal-roadmap.md) for phase and milestone checkboxes.
 Open a separate pull request for each task ID and include the ID in
 the title. If a task builds on an open change, target that branch and
-link the prerequisite PR. Check the automatic Codex review and CI results
-for each PR. Record the evidence beside the task, then repeat the milestone
-demo before checking it on the roadmap. Reopen a check if it regresses.
+link the prerequisite PR. Check CI and wait for the automatic Codex review.
+If Codex reports a problem, fix it, test and push the change, then comment
+`@codex review` on the PR. Repeat until the latest revision has a clean
+review before starting the next task. Record the evidence beside the task,
+then repeat the milestone demo before checking it on the roadmap.
+Reopen a check if it regresses.
 
 ## The reference walk
 
