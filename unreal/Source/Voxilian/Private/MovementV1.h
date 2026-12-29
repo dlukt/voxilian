@@ -36,7 +36,9 @@ class FWalkClock
 public:
     void Reset(FVector At);
     void Advance(const FNorthGateWorld& World, FWalkInput Input, double Seconds);
+    void Advance(const FNorthGateWorld& World, double Seconds, TFunctionRef<FWalkInput()> NextInput);
     const FWalkState& Current() const { return State; }
+    double FrameFraction() const { return Fraction; }
     FVector ViewFeet() const { return FMath::Lerp(Previous, State.Feet, Fraction); }
     FVector ViewEye(const FNorthGateWorld& World, double Height) const;
 

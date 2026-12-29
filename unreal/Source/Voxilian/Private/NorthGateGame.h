@@ -58,6 +58,9 @@ private:
     TObjectPtr<UInputAction> Run;
     TWeakObjectPtr<UEnhancedInputLocalPlayerSubsystem> InputOwner;
     Voxilian::FWalkClock Walk;
+#if UE_BUILD_DEVELOPMENT
+    TSharedPtr<class FNorthGateRun> Route;
+#endif
 
     void Look(const FInputActionValue& Value);
     void ResetAtGate();

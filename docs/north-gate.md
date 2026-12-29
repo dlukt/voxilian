@@ -226,6 +226,69 @@ one simulated second at 30, 60, 100 and 144 frames per second. These
 are fixed-input tests. See [performance budgets](unreal-budgets.md)
 for the separate rendering measurements.
 
+## Standalone Linux walkthrough
+
+Close the editor. On the [Linux build machine](world-editor.md#start-on-linux),
+run the following from the repository root.
+
+```sh
+bash tools/world_editor.sh package
+```
+
+The [packager](../unreal/Tools/package_linux.sh) runs Unreal AutomationTool
+and prints a new `build/world-editor/package.XXXXXXXX/Linux/Voxilian.sh`
+path. It checks for the executable, the map and the pinned snapshot.
+If the engine's build directories are read-only, the launcher uses
+Bubblewrap with overlay support to keep temporary files off the shared
+installation. A writable `UE_ROOT` works without Bubblewrap.
+
+Copy the **entire Linux directory** to a separate location, including
+`Engine`, `Voxilian` and the notices. Keep the executable bits. Start
+`./Voxilian.sh` from that directory on Linux x86-64 with a Vulkan SM6
+driver and a graphical session. Use the [same controls](#play-in-unreal)
+as in the editor. This is a local Development build. It reads its own
+world data with no login, server, engine installation or build tools.
+
+### Capture the route
+
+From the copied `Linux` directory, use a display with enough room for a
+1920 × 1080 game window and its borders. Leave the controls alone until
+the game returns to A and closes. Each capture waits one second at its
+stop. The HUD stays hidden. Look for four numbered PNGs in
+`Saved/Screenshots/Linux` under the printed output directory.
+
+```sh
+out=$(mktemp -d "$PWD/../views.XXXXXXXX")
+echo "$out"
+./Voxilian.sh -UserDir="$out" -NorthGateRun=Capture -windowed -ForceRes \
+  -ResX=1920 -ResY=1080 -ExecCmds="r.ScreenPercentage 100,t.MaxFPS 60"
+```
+
+The [route driver](../unreal/Source/Voxilian/Private/NorthGateRun.cpp)
+feeds walk and turn inputs to the same fixed-step simulation. It checks
+the stops, the failed step into the bench and the return to A. These
+frames use the actual walk stops. For example, the bench blocks the
+walker at X = 9.95 m, while bookmark D is centred at X = 9.5 m.
+Both sets use a 90° field of view, eye height 1.65 m and fixed EV100 0.
+Follow the [separate measurement procedure](unreal-budgets.md#standalone-acceptance)
+to profile the scene without taking screenshots.
+
+### Packaged captures
+
+| A · Looking north from the gate | B · Turning east toward the shelter |
+|---|---|
+| [![Road and right-hand roof edge](media/north-gate-game-a.webp)](media/north-gate-game-a.webp) | [![Posts framing the entrance and window](media/north-gate-game-b.webp)](media/north-gate-game-b.webp) |
+| **C · Under the roof** | **D · Looking back from the bench** |
+| [![Bench and view out through the east wall](media/north-gate-game-c.webp)](media/north-gate-game-c.webp) | [![Clear return path through the west entrance](media/north-gate-game-d.webp)](media/north-gate-game-d.webp) |
+
+These are 1920 × 1080 game captures from the packaged greybox at
+`8d71890` on 29 December 2026. The same [reference PC](unreal-budgets.md#test-machines)
+ran Epic with the frame rate capped at 60 for the screenshots. The light
+and sky match the [editor blockout](#blockout-captures). The positions
+in metres (X, Z) are A (0.5, −25.5), B (0.5, −30.575), C (7.5, −30.575)
+and D (9.95, −30.575). The [uncapped benchmark](unreal-budgets.md#linux-greybox-baseline)
+used separate launches.
+
 ## Runtime snapshot
 
 The [runtime loader](../unreal/Source/Voxilian/Private/NorthGateWorld.cpp)

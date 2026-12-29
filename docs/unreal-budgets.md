@@ -1,9 +1,9 @@
 # North Gate performance and asset budgets
 
 These are engineering targets for the [reference walk](north-gate.md#site-plan).
-Only the reference PC and the editor blockout have been checked so far.
-The first standalone measurements belong to U2-T4. Repeat them with art
-at U4 and with weather and streaming at U6.
+The [Linux greybox baseline](#linux-greybox-baseline) covers the first
+standalone build on the reference PC. Repeat the walk with art at U4
+and with weather and streaming at U6.
 
 ## Test machines
 
@@ -52,14 +52,87 @@ alongside the preset. Keep screenshots and profiling runs separate.
    idle value. Record sampling interval and tools. Missing timing or
    memory data leaves the corresponding check open.
 
-For each run keep the commit, world version and draft hash, engine patch,
-build type, OS, driver, hardware, quality settings and trace location.
-Copy this row for the cold launch and each warm run. Keep raw traces in
-`build/` or the project's `Saved/` folder.
+### Repeat the measurement
 
-| Profile / run | Frames | p50 / p95 / p99 ms | Worst ms and location | Game / render / GPU p95 ms | Peak RAM / VRAM GiB | Result |
-|---|---:|---|---|---|---|---|
-| Pending first package | — | — | — | — | — | Unmeasured |
+Copy the [Linux package](north-gate.md#standalone-linux-walkthrough) and
+[measurement script](../unreal/Tools/measure_linux.py) to an empty directory
+outside the checkout. Use Python 3 and a graphical session that can fit a
+1920 × 1080 window with borders. Run each command once, with a new output
+directory for every launch.
+
+```sh
+python3 measure_linux.py Linux --out epic
+python3 measure_linux.py Linux --out low --low
+```
+
+Each launch drives ten laps and closes automatically. The script checks
+the reported resolution, return to A, elapsed times and CPU/GPU samples.
+Find the measurements in `summary.json`, the engine log in `game.log`
+and the original Unreal CSV in `Saved/Profiling/CSV` under each output
+directory. Group 0 includes startup and one lap. Groups 1–3 each cover
+three laps. `GateStep` is the step within a 400-tick lap, `GateX` and
+`GateZ` are the walking position in metres.
+
+The script polls Linux `VmHWM` and samples total GPU memory with
+`nvidia-smi` every 100 ms. Select the rendering device with `--gpu`
+if it differs from NVIDIA device 0. Check `gpu-mib.txt` for sampling gaps.
+Without that utility, use the device vendor's monitor and record the
+interval and idle reading separately. A missing reading is not a pass.
+Keep raw traces under `build/` or the project's `Saved/` folder.
+
+## Linux greybox baseline
+
+The 29 December 2026 run used the [reference PC](#test-machines) and
+UE 5.9.0 Development at `8d71890`. The [classic draft](../worldbuilding/north_gate.json)
+uses world v1 with SHA-256
+`583e8fafbdb5e406e7eef0651e138deed574c988e5e7ebc286fe8c447552ee25`.
+The copied package ran under XWayland with both the checkout and engine
+installation hidden. The editor, Go tools, backend and Godot were closed.
+Local traces are under `build/north-gate/u2/8d71890/{epic,low}/`.
+
+Both runs used Vulkan SM6 at 1920 × 1080, 100% render scale and fixed
+exposure. Audio, VSync, frame cap, dynamic resolution, hardware ray
+tracing and frame generation were off. Epic used TSR, software Lumen
+and virtual shadow maps. Low set the scalability groups to 0 at startup,
+disabling dynamic shadows, Lumen diffuse lighting and Lumen reflections.
+Both launches used fresh user and driver cache directories. The OS file
+cache could be warm.
+
+| Preset / run | Frames | p50 / p95 / p99 ms | Game / render / GPU p95 ms | Worst ms and activity |
+|---|---:|---|---|---|
+| Epic start + lap | 3,726 | 5.10 / 7.48 / 9.29 | 2.41 / 7.09 / 5.31 | 2,531 before spawn |
+| Epic 1 | 13,383 | 4.27 / 6.76 / 7.77 | 1.00 / 5.69 / 5.62 | 10.33 walking from B to the posts |
+| Epic 2 | 13,138 | 4.32 / 6.83 / 7.87 | 0.92 / 5.85 / 5.80 | 12.05 leaving B for A |
+| Epic 3 | 13,177 | 4.30 / 6.87 / 8.07 | 1.06 / 5.93 / 5.73 | 22.69 turning north at A |
+| Low start + lap | 5,905 | 2.81 / 7.60 / 11.66 | 3.55 / 7.48 / 1.37 | 2,230 before spawn |
+| Low 1 | 53,668 | 1.05 / 1.47 / 2.29 | 0.70 / 1.29 / 1.12 | 8.42 leaving B for the shelter |
+| Low 2 | 52,529 | 1.07 / 1.56 / 2.45 | 0.72 / 1.43 / 1.18 | 6.67 turning west at the bench |
+| Low 3 | 53,509 | 1.06 / 1.51 / 2.20 | 0.70 / 1.33 / 1.12 | 10.66 approaching the posts |
+
+| Same PC | Launch to A | Worst frame at A in warm-up | Peak game RAM | Desktop VRAM before launch | Peak total VRAM |
+|---|---:|---:|---:|---:|---:|
+| Epic | 4.62 s | 210.05 ms | 3.28 GiB | 2.16 GiB | 5.31 GiB |
+| Low | 4.26 s | 207.78 ms | 3.16 GiB | 2.06 GiB | 4.55 GiB |
+
+All three Epic runs met the reference frame-time and memory limits.
+The longest warm frame exceeded 16.7 ms on the last run. Keep that
+outlier when comparing the same route with art. Low checks settings on
+the RTX 5080. **The 16 GB / 6 GB machine remains untested.**
+
+### Issues to revisit before shipping
+
+- The first view stuttered. Unreal logged at least 200 pipeline state
+  creation hitches on Epic and 150 on Low around startup. Multiple
+  pipelines can stall the same frame. Recheck startup with the final
+  materials and pipeline cache.
+- Vulkan reported three buffer allocators with outstanding resources on
+  Epic and two on Low at shutdown. A symbolized allocation stack led to
+  the engine's transient render heap. A diagnostic launch with
+  `r.RDG.TransientAllocator=0` removed the warning. The measurements use
+  the engine default. In a separate ten-lap Low run, `nvidia-smi pmon -s m`
+  sampled the game process once per second. It held at 1,942 MiB for
+  192 consecutive samples before falling at shutdown. Recheck with a
+  longer session as the scene grows.
 
 ## What goes into Git
 
