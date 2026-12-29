@@ -44,6 +44,8 @@ On Linux with Unreal Engine 5.9 and Go 1.27, run
 Start with the [Saltwind draft](worldbuilding/saltwind.json), sketch on
 the plan and use **Walk in Godot** to explore the result offline. For a
 walkthrough without Unreal, run `bash tools/world_editor.sh play`.
+To [walk the checked North Gate map in Unreal](docs/north-gate.md#play-in-unreal),
+run `bash tools/world_editor.sh game`.
 Drafts, Unreal art and the published server world stay separate.
 
 ## Play on a second computer

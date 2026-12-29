@@ -21,7 +21,7 @@ bash tools/world_editor.sh
 
 This builds the Go helper and the C++ editor module, opens [Voxilian.uproject](../unreal/Voxilian.uproject) and brings up **World Builder**. Reopen the panel from the **Window** menu. If Unreal is installed elsewhere, set `UE_ROOT` to the directory containing `Engine/`. Set `VOXILIAN_GODOT` to the absolute path of your Godot binary if it is outside `PATH`. Allow time for shader compilation on first launch.
 
-The launcher targets Linux and was tested with UE 5.9.0. Rebuild and run the checks below when upgrading the engine. The Unreal project provides authoring tools. Use **Walk in Godot** for movement tests and the normal Godot project for practice, replay and online play. Unreal's green Play button does not start the game.
+The launcher targets Linux and was tested with UE 5.9.0. Rebuild and run the checks below when upgrading the engine. Use **Walk in Godot** to explore unsaved changes and the normal Godot project for practice, replay and online play. To [play the checked North Gate map in Unreal](north-gate.md#play-in-unreal), open the **NorthGate** level and press **Play**, or run `bash tools/world_editor.sh game` from the repository root.
 
 ## First build together
 

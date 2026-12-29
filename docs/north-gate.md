@@ -139,6 +139,52 @@ Keep the threshold flush at Y = 0. At C, preserve the draft's broad
 window and bench. At D, leave the six-metre entrance clear of props,
 post bases and foliage.
 
+## Play in Unreal
+
+On Linux x86-64 with Go and UE 5.9, run this from the repository root.
+
+```sh
+bash tools/world_editor.sh game
+```
+
+The launcher checks the [snapshot](#runtime-snapshot), builds the editor
+target and launches the default game map in a separate window with
+`-game`. This still requires the installed engine. For Play in Editor,
+start [World Builder](world-editor.md#start-on-linux), open **Content →
+Maps → NorthGate** and press **Play** in the level toolbar. The starter
+level **Saltwind** stays the default for editing. The draft selector
+changes the preview only. Both play modes read the saved, checked North
+Gate snapshot. To walk unsaved edits, use **Walk in Godot**.
+
+| Action | Control |
+|---|---|
+| Walk or strafe | W A S D |
+| Run | Hold either Shift key while moving |
+| Look | Move the mouse |
+| Return to A facing north | R |
+| Free the pointer and stop walking | Tab |
+| Resume | Click inside the view |
+| Leave play | Esc in the editor, close the game window in standalone mode. Esc there frees the pointer. |
+
+[![Unreal game view at the forecourt looking east through the posts](media/north-gate-play.webp)](media/north-gate-play.webp)
+
+**Game capture.** The 1920 × 1080 view above shows the first-person
+walk near B on the [reference PC](unreal-budgets.md#test-machines).
+The [game mode](../unreal/Source/Voxilian/Private/NorthGateGame.cpp)
+builds the greybox from 2,734 boxes. The editor preview and its optional
+materials stay out of play. The game checks for a floor and two clear
+metres at A before handing over control.
+
+On 29 December 2026 both the separate window and Play in Editor started
+at (0, −26) in UE 5.9.0. Walking, running under the roof, mouse look,
+pointer release, recapture and reset worked in both. The separate window
+stopped at (9, −31) against the bench. Restarting Play in Editor worked
+with the textured preview open. Removing the generated snapshot showed
+the recovery command in place of a playable level. Restoring the file
+allowed the next start. Run `bash tools/world_editor.sh test` to repeat
+the [startup checks](../unreal/Source/Voxilian/Private/NorthGateGameTests.cpp)
+without a display.
+
 ## Runtime snapshot
 
 The [runtime loader](../unreal/Source/Voxilian/Private/NorthGateWorld.cpp)

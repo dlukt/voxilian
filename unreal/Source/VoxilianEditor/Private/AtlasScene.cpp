@@ -1,7 +1,6 @@
 #include "AtlasScene.h"
 #include "AtlasRelief.h"
 
-#include "Components/InstancedStaticMeshComponent.h"
 #include "Editor.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
@@ -9,28 +8,12 @@
 #include "Landscape.h"
 #include "LandscapeInfo.h"
 #include "LevelEditorViewport.h"
-#include "Materials/MaterialInstanceDynamic.h"
+#include "Materials/MaterialInterface.h"
 #include "Misc/PackageName.h"
 #include "ScopedTransaction.h"
 
 namespace Voxilian
 {
-FLinearColor Palette(int32 Material)
-{
-    // IDs from world.toml, with a colour fallback for every material.
-    static const FColor Colors[] = {
-        {21, 33, 45}, {110, 150, 88}, {224, 196, 146}, {140, 103, 78},
-        {137, 147, 153}, {78, 93, 113}, {172, 92, 70}, {172, 168, 158},
-        {47, 133, 154}, {185, 133, 87}, {115, 77, 52}, {49, 106, 76},
-        {169, 167, 95}, {233, 193, 128}, {184, 87, 57}, {198, 129, 70},
-        {138, 202, 212}, {223, 239, 244}, {161, 206, 232}, {81, 76, 87},
-        {142, 128, 130}, {255, 103, 49}, {54, 46, 71}, {98, 228, 219},
-        {179, 116, 229}, {220, 202, 172}, {92, 122, 76}, {98, 110, 124},
-        {154, 77, 76}, {186, 128, 91}, {168, 153, 135}, {66, 94, 122}
-    };
-    return FLinearColor::FromSRGBColor(Colors[FMath::Clamp(Material, 0, int32(UE_ARRAY_COUNT(Colors)) - 1)]);
-}
-
 static UMaterialInterface* Surface(const FString& Name)
 {
     // Each material ID is a replaceable visual slot. Missing art is normal
@@ -93,12 +76,8 @@ bool FAtlasScene::Refresh(const FAtlas& Atlas)
     auto Append = [&](int32 Id, FIntVector Min, FIntVector Max)
     {
         if (Min.X >= Max.X) { return; }
-        const FVector A = ToUnreal(FVector(Min));
-        FVector B = ToUnreal(FVector(Max));
         // Lift the reference paths just enough to avoid coplanar flicker.
-        if (bHasLandscape && Max.Y == 0) { B.Z += 2.; }
-        // Engine cube is centred, one metre per edge. North reverses Z.
-        ByMaterial[Id].Emplace(FQuat::Identity, (A + B) * .5, (B - A).GetAbs() / 100.);
+        ByMaterial[Id].Add(BoxTransform(Min, Max, bHasLandscape && Max.Y == 0 ? 2. : 0.));
     };
     for (const FBlock& Box : Atlas.Blocks)
     {
@@ -131,33 +110,12 @@ bool FAtlasScene::Refresh(const FAtlas& Atlas)
     Preview = Actor;
     Actor->bIsEditorOnlyActor = true;
     Actor->SetActorLabel(TEXT("Voxilian atlas preview"), false);
-    auto* Root = NewObject<USceneComponent>(Actor, NAME_None, RF_Transient);
-    Root->SetMobility(EComponentMobility::Static);
-    Actor->SetRootComponent(Root);
-    Root->RegisterComponent();
+    AddWorldRoot(Actor);
     for (int32 Id = 1; Id < ByMaterial.Num(); ++Id)
     {
-        if (ByMaterial[Id].IsEmpty())
-        {
-            continue;
-        }
-        auto* Mesh = NewObject<UInstancedStaticMeshComponent>(Actor, NAME_None, RF_Transient);
-        Mesh->SetupAttachment(Root);
-        Mesh->SetMobility(EComponentMobility::Static);
-        Mesh->SetStaticMesh(Cube);
-        Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-        Mesh->SetCanEverAffectNavigation(false);
-        Mesh->bSelectable = false;
+        if (ByMaterial[Id].IsEmpty()) { continue; }
         UMaterialInterface* Material = bSurfaces ? Surface(Atlas.Materials[Id]) : nullptr;
-        if (!Material)
-        {
-            UMaterialInstanceDynamic* Tint = UMaterialInstanceDynamic::Create(Plain, Mesh);
-            Tint->SetVectorParameterValue(TEXT("Color"), Palette(Id));
-            Material = Tint;
-        }
-        Mesh->SetMaterial(0, Material);
-        Mesh->AddInstances(ByMaterial[Id], false, false, false);
-        Mesh->RegisterComponent();
+        AddBoxInstances(Actor, Cube, Plain, Id, ByMaterial[Id], Material);
     }
     GEditor->RedrawLevelEditingViewports();
     return true;

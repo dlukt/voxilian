@@ -4,8 +4,6 @@
 
 namespace Voxilian
 {
-FLinearColor Palette(int32 Material);
-
 class FAtlasScene
 {
 public:

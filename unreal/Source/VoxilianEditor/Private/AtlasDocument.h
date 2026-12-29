@@ -1,14 +1,10 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "VoxelGeometry.h"
 
 namespace Voxilian
 {
-// Server coordinates are metres, X east, -Z north, Y up. In Unreal the
-// north-facing player looks down +X, with +Y to the right.
-inline FVector ToUnreal(FVector P) { return FVector(-P.Z, P.X, P.Y) * 100.; }
-inline FVector FromUnreal(FVector P) { return FVector(P.Y, P.Z, -P.X) / 100.; }
-
 struct FBlock
 {
     FIntVector Min, Max;
