@@ -33,6 +33,8 @@ jobs:
           cache-dependency-path: |
             auth/helper/go.sum
             backend/voxilian/go.sum
+      - name: Walk North Gate in the offline Godot client
+        run: bash tools/world_editor.sh test-walk
       - name: Check desktop login helper
         run: |
           test -z "$(gofmt -l auth/helper)"

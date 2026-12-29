@@ -4,6 +4,8 @@ Design the map in Unreal Engine 5.9, then walk it with the existing Godot 4.8 co
 
 The [Unreal roadmap](unreal-roadmap.md) and [task checklist](unreal-implementation-plan.md)
 follow the north gate draft through the first playable UE scene and into the full game.
+Use the [site plan](north-gate.md#site-plan) to follow the route or run
+`bash tools/world_editor.sh test-walk` to check the bench and the return trip in Godot.
 
 ![The World Builder panel and Saltwind in the Unreal level editor](media/world-builder.webp)
 

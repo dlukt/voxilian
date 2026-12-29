@@ -12,8 +12,9 @@ Reopen a check if it regresses.
 
 ## The reference walk
 
-Use the [Saltwind draft](../worldbuilding/saltwind.json) over classic
-terrain. Coordinates below are **X, Z in metres**. Start in the centre
+Use the [North Gate draft](../worldbuilding/north_gate.json) over classic
+terrain. It began as a copy of [Saltwind](../worldbuilding/saltwind.json).
+Coordinates below are **X, Z in metres**. Start in the centre
 of each square. North decreases Z. Use the [editor coordinate convention](world-editor.md#read-and-edit-the-plan)
 in every capture, movement fixture and import.
 
@@ -96,9 +97,10 @@ preview has no gameplay collision. The offline walker uses server voxels.
   run `bash tools/world_editor.sh check worldbuilding/north_gate.json`
   and confirm the starter map and original draft are unchanged.
   ([Working copies and verification](north-gate.md#working-copies))
-- [ ] **U1-T2** Mark the art area, approach, bench, post footprints and
+- [x] **U1-T2** Mark the art area, approach, bench, post footprints and
   clear track on the plan. Walk A–D and back in Godot. Record the
   blocked square and one open square on either side of the entrance.
+  ([Site plan](north-gate.md#site-plan) and [round trip](north-gate.md#godot-round-trip))
 - [ ] **U1-T3** Save Unreal camera bookmarks at A, B and C plus a
   reverse view from D. Record the transforms, field of view and exposure.
   Capture the blockout and agree which details of the [concept](unreal-roadmap.md#what-the-first-scene-should-look-like)

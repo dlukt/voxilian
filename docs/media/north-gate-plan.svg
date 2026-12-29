@@ -1,0 +1,120 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="728" viewBox="0 0 1120 728" role="img" aria-labelledby="title description">
+  <title id="title">Saltwind north gate · site plan and reference walk</title>
+  <desc id="description">North is up. The soil track runs along the west side of the forecourt. Walk north from A to B, east through the two posts to C and D, then return. The bench east of D blocks the next square. Each square in the detail is one metre.</desc>
+  <defs>
+    <pattern id="grid" width="37" height="37" patternUnits="userSpaceOnUse">
+      <path d="M37 0H0V37" fill="none" stroke="#1b433d" stroke-opacity=".28" stroke-width="1.5"/>
+    </pattern>
+    <pattern id="survey" width="30" height="30" patternUnits="userSpaceOnUse">
+      <path d="M30 0H0V30" fill="none" stroke="#487764" stroke-opacity=".35" stroke-width="1.5"/>
+    </pattern>
+    <style>
+      text { font-family: 'DejaVu Sans',sans-serif; fill: #183934; font-size: 17px }
+      .section { font-size: 15px; font-weight: bold; letter-spacing: 1.8px }
+      .small { font-size: 15px }
+      .head { font-size: 32px; font-weight: bold }
+      .number { font-family: 'DejaVu Sans Mono',monospace; font-size: 16px }
+      .stop { fill: #fff; font-weight: bold; text-anchor: middle; font-size: 19px }
+    </style>
+  </defs>
+  <rect width="1120" height="728" fill="#faf8ef"/>
+  <text x="48" y="58" class="head">North gate / Saltwind</text>
+  <text x="1066" y="55" text-anchor="end" class="section">WORLD V1   ·   FOOT PLANE   ·   Y = 0</text>
+  <path d="M48 81H1066" stroke="#20493f" stroke-width="2"/>
+  <text x="48" y="114" class="section">01    ART AREA</text>
+  <text x="398" y="114" class="section">02    FORECOURT   /   1 M GRID</text>
+  <text x="1065" y="114" text-anchor="end" class="section">NORTH ↑</text>
+
+  <!-- Site origin (-50, -96), 3 pixels per metre. -->
+  <g transform="translate(48 164)">
+    <rect width="300" height="300" fill="#e1eadc"/>
+    <rect width="300" height="300" fill="url(#survey)"/>
+    <path d="M0 43.5H142.5V216" stroke="#b89969" stroke-width="15" fill="none"/>
+    <rect x="150" y="180" width="42" height="30" fill="#acb3ad"/>
+    <rect x="159" y="183" width="27" height="24" fill="#82513c"/>
+    <path d="M151.5 211.5V196.5H178.5" stroke="#005b5e" stroke-width="4" fill="none"/>
+    <rect x="141" y="174" width="54" height="42" fill="none" stroke="#943c21" stroke-width="2.5"/>
+    <path d="M195 174L221 148H275" stroke="#943c21" stroke-width="1.5" fill="none"/>
+    <text x="216" y="140" class="section">02</text>
+    <text x="19" y="77" class="small">Fork</text>
+    <text x="19" y="127" class="small">Keep clear</text>
+    <path d="M112 122H142" stroke="#183934" stroke-width="1.5"/>
+    <text x="19" y="268" class="small">20 m</text>
+    <path d="M19 275v8h60v-8" stroke="#183934" stroke-width="2" fill="none"/>
+    <rect width="300" height="300" stroke="#183934" stroke-width="2" fill="none"/>
+    <text class="number" x="-1" y="-10">−50, −96</text>
+    <text class="number" x="301" y="324" text-anchor="end">50, 4</text>
+  </g>
+
+  <text x="48" y="532" class="section">WALK   /   X, Z</text>
+  <g>
+    <text x="48" y="568">A    North gate</text>
+    <text x="48" y="601">B    Forecourt</text>
+    <text x="48" y="634">C    Waystation</text>
+    <text x="48" y="667">D    Bench approach</text>
+    <g class="number" text-anchor="end">
+      <text class="number" x="346" y="568">0, −26</text>
+      <text class="number" x="346" y="601">0, −31</text>
+      <text class="number" x="346" y="634">7, −31</text>
+      <text class="number" x="346" y="667">9, −31</text>
+    </g>
+  </g>
+  <!-- Detail origin (-3, -38). Draw the draft in metres beneath a 37 px grid. -->
+  <g transform="translate(398 164)">
+    <g transform="scale(37) translate(3 38)">
+      <rect x="-3" y="-38" width="18" height="14" fill="#e1eadc"/>
+      <rect x="-3" y="-38" width="3" height="14" fill="#dac39c"/>
+      <rect x="0" y="-36" width="14" height="10" fill="#c6cec9"/>
+      <rect x="3" y="-35" width="8" height="8" fill="#f3e7c7"/>
+      <rect x="5" y="-34" width="6" height="6" fill="#e8c996"/>
+      <rect x="11" y="-35" width="1" height="8" fill="#485450"/>
+      <rect x="10" y="-33" width="1" height="4" fill="#ae4728"/>
+      <rect x="4" y="-35" width="1" height="1" fill="#713f2c"/>
+      <rect x="4" y="-28" width="1" height="1" fill="#713f2c"/>
+      <path d="M4 -35l1 1m-1 0 1 -1M4 -28l1 1m-1 0 1 -1" stroke="#e8c996" stroke-width=".08"/>
+    </g>
+    <rect width="666" height="518" fill="url(#grid)" stroke="#183934" stroke-width="2"/>
+    <g text-anchor="middle">
+      <text x="18.5" y="-10" class="number">−3</text>
+      <text x="129.5" y="-10" class="number">0</text>
+      <text x="240.5" y="-10" class="number">3</text>
+      <text x="277.5" y="-10" class="number">4</text>
+      <text x="314.5" y="-10" class="number">5</text>
+      <text x="388.5" y="-10" class="number">7</text>
+      <text x="462.5" y="-10" class="number">9</text>
+      <text x="499.5" y="-10" class="number">10</text>
+      <text x="536.5" y="-10" class="number">11</text>
+      <text x="647.5" y="-10" class="number">14</text>
+    </g>
+    <g text-anchor="end">
+      <text x="-8" y="24" class="number">−38</text>
+      <text x="-8" y="135" class="number">−35</text>
+      <text x="-8" y="209" class="number">−33</text>
+      <text x="-8" y="283" class="number">−31</text>
+      <text x="-8" y="357" class="number">−29</text>
+      <text x="-8" y="394" class="number">−28</text>
+      <text x="-8" y="468" class="number">−26</text>
+    </g>
+    <text class="section" transform="translate(61 259) rotate(-90)" text-anchor="middle">FOREST TRACK   ↑</text>
+    <text x="247" y="135" text-anchor="end">Post</text>
+    <text x="247" y="395" text-anchor="end">Post</text>
+    <text x="279" y="244" text-anchor="middle">Open</text>
+    <text x="391" y="172" text-anchor="middle">Planks</text>
+    <text x="315" y="429" text-anchor="middle">Cobbles</text>
+    <text transform="translate(506 259) rotate(-90)" class="stop">Bench</text>
+    <text transform="translate(543 259) rotate(-90)" class="stop">Back wall</text>
+    <path d="M129.5 462.5V277.5H462.5" stroke="#faf8ef" fill="none" stroke-width="12"/>
+    <path d="M129.5 462.5V277.5H462.5" stroke="#005b5e" fill="none" stroke-width="6"/>
+    <path d="M119 377l10.5 -18 10.5 18ZM265 267l18 10.5 -18 10.5Z" fill="#005b5e"/>
+    <g fill="#005b5e" stroke="#faf8ef" stroke-width="2">
+      <circle cx="129.5" cy="462.5" r="17"/>
+      <circle cx="129.5" cy="277.5" r="17"/>
+      <circle cx="388.5" cy="277.5" r="17"/>
+      <circle cx="462.5" cy="277.5" r="17"/>
+    </g>
+    <text class="stop" x="129.5" y="469">A</text>
+    <text class="stop" x="129.5" y="284">B</text>
+    <text class="stop" x="388.5" y="284">C</text>
+    <text class="stop" x="462.5" y="284">D</text>
+  </g>
+</svg>

@@ -16,8 +16,15 @@
     {"name":"Shelter · bench","material":"planks","min":[10,0,-33],"max":[11,1,-29]}
   ],
   "pins": [
-    {"name":"Forest waystation","position":[7,0,-31],"note":"A sheltered stop north of Saltwind. Keep the approach from the west open. Try weathered oak, slate shingles and a copper ridge."},
-    {"name":"North gate","position":[0,0,-26],"note":"Keep the old forest track clear for travellers."},
+    {"name":"North gate","position":[0,0,-26],"note":"A · Face north. Follow the east edge of the soil track for 5 m. Keep the track open all the way to the fork."},
+    {"name":"Forecourt","position":[0,0,-31],"note":"B · Turn east. Cross the threshold at X 4 between the two timber posts at Z -35 and -28. Keep X 3 to 5 open."},
+    {"name":"Forest waystation","position":[7,0,-31],"note":"C · Stand on the planks and look east through the window. Keep the approach from the west open. Try weathered oak, slate shingles and a copper ridge."},
+    {"name":"Bench approach","position":[9,0,-31],"note":"D · The bench blocks X 10 from Z -33 through -30. Try the step east, then return west to B and south to A."},
+    {"name":"Forest track · fork","position":[-3,0,-81],"note":"Keep the five-metre soil track clear from the gate to this fork. X -5 through -1, Z -84 through -25."},
+    {"name":"Art area · NW","position":[-50,0,-96],"note":"First square of the 100 × 100 m art area. Include all four corner squares."},
+    {"name":"Art area · NE","position":[49,0,-96],"note":"North edge. The eastern boundary is X 50."},
+    {"name":"Art area · SE","position":[49,0,3],"note":"Last square of the 100 × 100 m art area. The southern boundary is Z 4."},
+    {"name":"Art area · SW","position":[-50,0,3],"note":"West edge. Look north along X -50."},
     {"name":"West knoll","position":[-31,0,-53],"note":"Low lookout above the forest track. Leave the fork clear.","radius":22,"rise":7},
     {"name":"West shoulder","position":[-39,0,-60],"note":"A softer spur on the windy side.","radius":16,"rise":4},
     {"name":"Rain hollow","position":[-20,0,-42],"note":"A shallow bowl at the foot of the slope.","radius":10,"rise":-2},

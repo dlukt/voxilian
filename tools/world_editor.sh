@@ -9,6 +9,7 @@ tools/world_editor.sh build         Build the Go helper and Unreal editor module
 tools/world_editor.sh surfaces      Install optional CC0 materials (close UE first)
 tools/world_editor.sh check [FILE]  Check routes in a draft without UE
 tools/world_editor.sh play [FILE]   Walk the draft in the offline Godot client
+tools/world_editor.sh test-walk     Walk the North Gate reference route without UE
 tools/world_editor.sh test          Run Go, Godot walkthrough and UE tests
 
 FILE defaults to worldbuilding/saltwind.json. Override UE_ROOT or VOXILIAN_GODOT
@@ -20,7 +21,7 @@ action=${1:-open}
 case "$action" in
   -h|--help|help) usage; exit 0 ;;
   check|play) if (( $# > 2 )); then usage >&2; exit 2; fi ;;
-  open|build|surfaces|test) if (( $# > 1 )); then usage >&2; exit 2; fi ;;
+  open|build|surfaces|test|test-walk) if (( $# > 1 )); then usage >&2; exit 2; fi ;;
   *) usage >&2; exit 2 ;;
 esac
 root=$(cd "$(dirname "$0")/.." && pwd)
@@ -43,11 +44,29 @@ require_godot() {
 
 go -C backend/voxilian build -mod=readonly -trimpath -o "$helper" ./tools/worldbuild
 worldbuild() {
-  "$helper" -backend "$root/backend/voxilian" -draft "$draft" -mode "$1"
+  "$helper" -backend "$root/backend/voxilian" -draft "${2:-$draft}" -mode "$1"
+}
+
+verify_walk() {
+  local file="$root/worldbuilding/$1.json" script=$2
+  local snapshot="$out/$1.verify.json" log="$out/$1.godot.log"
+  worldbuild check "$file"
+  worldbuild play "$file" > "$snapshot"
+  "$VOXILIAN_GODOT" --headless --path "$root" --script "res://tools/$script.gd" \
+    -- "$snapshot" --verify 2>&1 | tee "$log"
+  if grep -Eq '^[[:space:]]*(SCRIPT ERROR|SHADER ERROR|ERROR|Parse Error):' "$log" ||
+      ! grep -q '^World Builder walkthrough OK' "$log" ||
+      { [[ $1 == north_gate ]] && ! grep -q '^North Gate OK' "$log"; }; then
+    exit 1
+  fi
 }
 
 case "$action" in
   check) worldbuild check; exit ;;
+  test-walk)
+    require_godot
+    verify_walk north_gate north_gate_walk
+    exit ;;
   play)
     require_godot
     snapshot=$(mktemp "$out/play.XXXXXXXX")
@@ -92,14 +111,8 @@ case "$action" in
   test)
     require_godot
     go -C backend/voxilian test -count=1 ./tools/worldbuild
-    worldbuild check
-    worldbuild play > "$out/verify.json"
-    "$VOXILIAN_GODOT" --headless --path "$root" --script res://tools/world_preview.gd \
-      -- "$out/verify.json" --verify 2>&1 | tee "$out/godot.log"
-    if grep -Eq '^[[:space:]]*(SCRIPT ERROR|SHADER ERROR|ERROR|Parse Error):' "$out/godot.log" ||
-        ! grep -q '^World Builder walkthrough OK' "$out/godot.log"; then
-      exit 1
-    fi
+    verify_walk saltwind world_preview
+    verify_walk north_gate north_gate_walk
     report=$(mktemp -d "$out/tests.XXXXXXXX")
     run_unreal "$out/automation.log" -nullrhi '-ExecCmds=Automation RunTests Voxilian.Atlas;SoftQuit' \
       -ReportExportPath="$report"
