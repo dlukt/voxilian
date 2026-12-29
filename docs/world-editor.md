@@ -6,6 +6,8 @@ The [Unreal roadmap](unreal-roadmap.md) and [task checklist](unreal-implementati
 follow the north gate draft through the first playable UE scene and into the full game.
 Use the [site plan](north-gate.md#site-plan) to follow the route or run
 `bash tools/world_editor.sh test-walk` to check the bench and the return trip in Godot.
+The Unreal game target reads a [checked runtime snapshot](north-gate.md#runtime-snapshot)
+of the saved draft.
 
 ![The World Builder panel and Saltwind in the Unreal level editor](media/world-builder.webp)
 
