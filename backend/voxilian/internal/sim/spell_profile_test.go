@@ -60,7 +60,7 @@ func TestSwapRequiresAdvancedRiija(t *testing.T) {
 		p := &entity{durable: &PlayerDurableState{Karma: -100, Spells: []PlayerAbilityState{{ID: 51, Ability: 60}, {ID: id, Ability: 10}}}}
 		ref := AbilityRef{55, true}
 		profile, _ := cfg.Lookup(ref)
-		if got := cfg.qualified(p, ref, profile); got != (id == 101) {
+		if got := cfg.checkLesson(p, ref, profile) == nil; got != (id == 101) {
 			t.Errorf("known %d: eligible %v", id, got)
 		}
 	}

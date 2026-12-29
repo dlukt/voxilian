@@ -135,7 +135,7 @@ func (r *worldRuntime) dependencies() sim.EngineDeps {
 			return r.mobs.Reserve()
 		},
 		Progression: sim.Progression{
-			Lookup: c.Ability, Available: c.Available, Changed: fan.OnAbilityChange, ForgetSchool: c.ForgetSchool,
+			Lookup: c.Ability, Available: c.Available, Changed: fan.OnAbilityChange, Practiced: fan.OnWeaponPractice, ForgetSchool: c.ForgetSchool,
 			NowMS: func() int64 { return time.Now().UnixMilli() }, Atrophy: r.cfg.Atrophy,
 			Submit: func(change sim.PlayerChange) bool { return r.players.SubmitGain(change) },
 		},

@@ -72,6 +72,7 @@ type PlayerChange struct {
 }
 
 type heldChange struct {
+	practice      WeaponPractice
 	trialCredited bool
 	interrupt     bool
 	defenseLevel  int
@@ -243,6 +244,9 @@ func (e *Engine) FinishPlayerChange(token ChangeToken, outcome ChangeOutcome) (P
 	e.validateTrade(ent.id)
 	if changed && e.progression.Changed != nil {
 		e.progression.Changed(ent.view())
+	}
+	if outcome == ChangeCommitted && held.practice.Proficiency != 0 && e.progression.Practiced != nil {
+		e.progression.Practiced(ent.id, held.practice)
 	}
 	if held.interrupt && outcome == ChangeCommitted {
 		e.breakTrance(ent)

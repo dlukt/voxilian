@@ -1,0 +1,32 @@
+# Overlay for an opt-in playtest. Only the game gateway is published.
+services:
+  keycloak:
+    ports: !override
+      - "0.0.0.0:${LAN_PORT}:8443"
+    volumes:
+      - "${LAN_DIR}/realm.json:/opt/keycloak/data/import/voxilian-realm.json:ro"
+
+  gateway:
+    profiles: [dev]
+    image: nginx:1.30.9-alpine@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce
+    network_mode: service:keycloak
+    depends_on:
+      app:
+        condition: service_healthy
+    user: "${LAN_UID}:${LAN_GID}"
+    entrypoint: ["nginx"]
+    command: ["-g", "daemon off;"]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=16m,mode=1777
+    volumes:
+      - "${LAN_CONFIG}:/etc/nginx/nginx.conf:ro"
+      - "${LAN_DIR}/public.crt:/run/public.crt:ro"
+      - "${LAN_DIR}/private.key:/run/private.key:ro"
+    healthcheck:
+      test: ["CMD", "nginx", "-t", "-q"]
+      interval: 5s
+      timeout: 3s
+      retries: 5

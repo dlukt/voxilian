@@ -17,7 +17,7 @@ docker compose --profile dev logs seed app
 ```
 
 The migration and seed jobs should exit successfully. Expect 150 spell,
-19 skill, 183 item, 87 mob and 97 listing records. The server verifies
+19 skill, 183 item, 88 mob and 97 listing records. The server verifies
 the deployed content and migrations on every start. A live game process
 holds database ownership until shutdown.
 

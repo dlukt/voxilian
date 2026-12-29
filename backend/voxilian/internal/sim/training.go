@@ -26,6 +26,7 @@ type Progression struct {
 	Atrophy      bool
 	Available    func(school, level int) int
 	Changed      func(PlayerView)
+	Practiced    func(EntityID, WeaponPractice)
 	Lookup       AbilityLookup
 	NowMS        func() int64
 	Submit       func(PlayerChange) bool
@@ -89,6 +90,7 @@ func (resolve AbilityLookup) levels(d PlayerDurableState) (schoolLevels, bool) {
 type practiceUse struct {
 	ref         AbilityRef
 	proficiency uint16
+	landed      bool // Weapon swings count on a miss, but only hits can improve.
 	targetLevel int
 }
 
@@ -184,7 +186,7 @@ func (e *Engine) stepAdvancement(p *entity, tick uint32) {
 	}
 }
 
-// train runs once after a successful action. Counter-only changes use
+// train runs once after a resolved action. Counter-only changes use
 // ordinary persistence. A milestone must stay private until its CAS.
 func (e *Engine) train(p *entity, use practiceUse) {
 	cfg := e.progression
@@ -201,7 +203,7 @@ func (e *Engine) train(p *entity, use practiceUse) {
 	expired := e.expireWindow(&a, now, &view.Durable, p.combat.Intellect)
 	bonus := 0
 	if use.proficiency != 0 {
-		use.ref.ID, bonus, err = a.Swing(e.rng, use.ref.ID, use.proficiency)
+		use.ref.ID, bonus, err = a.Swing(e.rng, use.ref.ID, use.proficiency, use.landed)
 		if err != nil {
 			return
 		}
@@ -244,8 +246,14 @@ func (e *Engine) train(p *entity, use practiceUse) {
 		return
 	}
 	if awarded || expired {
-		_ = e.submitGain(p, view)
+		// Defer the visible counter reset along with the award.
+		if err := e.submitGain(p, view); err == nil && use.proficiency != 0 {
+			p.change.practice = a.WeaponPractice()
+		}
 		return
 	}
 	p.durable = &view.Durable
+	if use.proficiency != 0 && cfg.Practiced != nil {
+		cfg.Practiced(p.id, a.WeaponPractice())
+	}
 }

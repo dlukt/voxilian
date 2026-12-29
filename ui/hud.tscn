@@ -1,0 +1,239 @@
+[gd_scene format=3 uid="uid://bv6yhkhgvfll2"]
+
+[ext_resource type="Script" path="res://ui/hud.gd" id="1_hud"]
+[ext_resource type="Theme" path="res://ui/hud_theme.tres" id="2_theme"]
+
+[ext_resource type="Script" path="res://ui/veil.gd" id="3_veil"]
+
+[node name="HUD" type="CanvasLayer"]
+script = ExtResource("1_hud")
+
+[node name="Veil" type="ColorRect" parent="."]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("3_veil")
+
+[node name="Screen" type="Control" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme = ExtResource("2_theme")
+
+[node name="Left" type="VBoxContainer" parent="Screen"]
+offset_left = 22.0
+offset_top = 20.0
+offset_right = 22.0
+offset_bottom = 20.0
+theme_override_constants/separation = 12
+
+[node name="Location" type="PanelContainer" parent="Screen/Left"]
+layout_mode = 2
+size_flags_horizontal = 0
+
+[node name="Info" type="VBoxContainer" parent="Screen/Left/Location"]
+layout_mode = 2
+
+[node name="Row" type="HBoxContainer" parent="Screen/Left/Location/Info"]
+layout_mode = 2
+theme_override_constants/separation = 13
+
+[node name="Crest" type="Control" parent="Screen/Left/Location/Info/Row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(36, 40)
+layout_mode = 2
+size_flags_vertical = 4
+
+[node name="Labels" type="VBoxContainer" parent="Screen/Left/Location/Info/Row"]
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="Mode" type="Label" parent="Screen/Left/Location/Info/Row/Labels"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"Tag"
+text = "VOXILIAN   /   OFFLINE"
+
+[node name="Place" type="Label" parent="Screen/Left/Location/Info/Row/Labels"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"Heading"
+text = "Practice island"
+
+[node name="Vitals" type="VBoxContainer" parent="Screen/Left/Location/Info"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 3
+
+[node name="RestHint" type="HBoxContainer" parent="Screen/Left/Location/Info"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+
+[node name="RestKey" type="Label" parent="Screen/Left/Location/Info/RestHint"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"Keycap"
+
+[node name="RestDetail" type="Label" parent="Screen/Left/Location/Info/RestHint"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+autowrap_mode = 3
+
+[node name="Conditions" type="Label" parent="Screen/Left/Location/Info"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"Tag"
+autowrap_mode = 3
+
+[node name="Pack" type="PanelContainer" parent="Screen/Left"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(260, 0)
+layout_mode = 2
+
+[node name="Contents" type="VBoxContainer" parent="Screen/Left/Pack"]
+layout_mode = 2
+
+[node name="PackTitle" type="Label" parent="Screen/Left/Pack/Contents"]
+layout_mode = 2
+theme_type_variation = &"Tag"
+text = "INVENTORY"
+
+[node name="Items" type="Label" parent="Screen/Left/Pack/Contents"]
+unique_name_in_owner = true
+layout_mode = 2
+max_lines_visible = 6
+
+[node name="SkillTitle" type="Label" parent="Screen/Left/Pack/Contents"]
+layout_mode = 2
+theme_type_variation = &"Tag"
+text = "LEARNED ABILITIES"
+
+[node name="Learned" type="Label" parent="Screen/Left/Pack/Contents"]
+unique_name_in_owner = true
+layout_mode = 2
+max_lines_visible = 6
+
+[node name="Modes" type="HBoxContainer" parent="Screen"]
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -22.0
+offset_top = 20.0
+offset_right = -22.0
+offset_bottom = 20.0
+grow_horizontal = 0
+
+[node name="Practice" type="Button" parent="Screen/Modes"]
+unique_name_in_owner = true
+layout_mode = 2
+toggle_mode = true
+button_pressed = true
+text = "1   Practice"
+
+[node name="Replay" type="Button" parent="Screen/Modes"]
+unique_name_in_owner = true
+layout_mode = 2
+toggle_mode = true
+text = "2   Saltwind replay"
+
+[node name="Online" type="Button" parent="Screen/Modes"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"Primary"
+text = "3   Play online"
+
+[node name="Home" type="Button" parent="Screen/Modes"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+text = "Menu"
+
+[node name="Notice" type="PanelContainer" parent="Screen"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(368, 0)
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Content" type="VBoxContainer" parent="Screen/Notice"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Title" type="Label" parent="Screen/Notice/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"Heading"
+horizontal_alignment = 1
+
+[node name="Loading" type="ProgressBar" parent="Screen/Notice/Content"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 9)
+layout_mode = 2
+show_percentage = false
+
+[node name="Detail" type="Label" parent="Screen/Notice/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+horizontal_alignment = 1
+
+[node name="Action" type="Button" parent="Screen/Notice/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Hints" type="PanelContainer" parent="Screen"]
+unique_name_in_owner = true
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_top = -20.0
+offset_bottom = -20.0
+grow_horizontal = 2
+grow_vertical = 0
+
+[node name="Keys" type="HBoxContainer" parent="Screen/Hints"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 18
+
+[node name="Resume" type="Button" parent="Screen"]
+unique_name_in_owner = true
+visible = false
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+grow_horizontal = 2
+grow_vertical = 2
+text = "Click to resume"
+
+[node name="Crosshair" type="Label" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0.06, 0.11, 0.15, 0.9)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 24
+text = "+"
+horizontal_alignment = 1
+vertical_alignment = 1

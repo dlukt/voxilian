@@ -1,4 +1,4 @@
-# Voxilian Backend SPEC (v0.4.88)
+# Voxilian Backend SPEC (v0.4.92)
 
 > Living backend contract. See [the implementation plan](implementation-plan.md)
 > for verified work, dependencies and release gates. Requirements describe
@@ -12,7 +12,7 @@
 | # | Decision | Value |
 |---|---|---|
 | D1 | World model | **Seamless + embedded interiors**: one continuous overworld; dungeons / Underworld / guildhalls are embedded regions/interiors in the same coordinate space (separate coordinate bands or y-layered volumes), NOT boxed instances |
-| D2 | Transport | **WebSocket + hand-packed binary codec, M59-style** (Godot 4.7.2 client). Opcode envelope, versioned messages, zero codec deps both sides. JSON reserved for admin/debug surfaces only |
+| D2 | Transport | **WebSocket + hand-packed binary codec, M59-style** ([Godot 4.8 client](client-roadmap.md)). Opcode envelope, versioned messages, zero codec deps both sides. JSON reserved for admin/debug surfaces only |
 | D3 | Topology | **Single world process** for MVP. Sessions, presence, and rate limits are in-process memory. No Redis, no external bus. Spatial workers are a later scale-out, designed for but not built |
 | D4 | Persistence | **Snapshot + write-through**: PG is authoritative; sim keeps hot state in memory, snapshots every N sec + write-through on critical events (death, trade, logout, guild/faction change) |
 | D5 | DB stack | **PostgreSQL 18 + pgx + sqlc + goose**. No other datastore. Current pinned versions in §2 |
@@ -2195,8 +2195,8 @@ permissions (anything else → `202 error{bad_state}`):
 
 - `121 character_list {}` → `216 character_list {count u16 +
   [[u16 entryLen]{slot u8, charName string, level u16}]...}`. `level`
-  means `characters.vitals.base_max` (HP/BaseMaxHP is the character's
-  level, so fresh characters list as 20). Malformed persisted vitals
+  carries `characters.vitals.base_max`. Display it as **Base HP** (20
+  at creation). There is no separate character level. Malformed persisted vitals
   are a server-side invariant failure — never silently emit level 0.
 - `122 character_create {slot u8 (0/1), name string, gender u8,
   face {hairStyle u8, hairColor u8, skinTone u8, parts u8[5]},
@@ -4438,6 +4438,12 @@ other creatures. Preserve inherited values including vulnerabilities
 and spell resistances above 100. Map speed 0 to immobile, 1–8 to slow,
 9–15 to normal and 16+ to fast. Apply the supported §9.7.7 AI traits.
 
+Saltwind's three east-road encounters use a separate Young Rat (1071).
+Its rating uses level 23 and difficulty 1. It shares the rat treasure
+table and grants normal practice, kill credit and HP checks. It is
+excluded from morph and summoning pools. Keep the original Giant Rat
+(1027) for forms and apparitions only. The three spawn discs stay separate.
+
 * Copy the caster chances to ID-ordered, independent draws per §9.7.7.
   For scripted attacks without a native mana pool start at 20. Raise
   any smaller pool to the most expensive listed spell's actual mana
@@ -5141,12 +5147,13 @@ and contains NO death-specific, gateway, proto, or
   unless the trusted template says otherwise); any child/item failure
   rolls back the root too. The leaving-newbie-zone package (+1000,
   reagents, apples, uptime bonus) is NOT part of initial creation.
-- Vitals/regen: HP=level (20 start, cap `100+Stam`/150); mana `15+Myst/5`
+- Vitals/regen: base HP (20 start, cap `100+Stam`/150), mana `15+Myst/5`
   + nodes; vigor/exertion/rest thresholds; hunger decay; exact M59 formulas,
   constants server-side (`world.toml`/flags, not client).
-- Improvement: success `((100-req)*ab/100)+req`; two-gate +1% on use;
-  10 pts / 15–22 min window; 75-swing checks; learn-points 16+Int gate at
-  trainers; HP-gain highmark roll on kill-with-damage; write-through on gains.
+- Improvement uses two rolls for a one-point gain. Allow 10 points per
+  15–22 minute window. From swing 75 onward, check weapon skills on
+  each eligible hit until a gain. Apply trainer requirements, HP gain rolls
+  and durable writes as specified in §9.7.6.
 - Combat: offense/defense formulas, weapon type/quality, 30/hit + ⅓-HP caps,
   armor/shield/resist (±100 clip), spell `rand*(50+power/2)/99`, touch/wall/AoE
   rules, vigor/mana/reagent/karma gates, 1 swing/s.
@@ -13834,10 +13841,15 @@ Keep abilities, game time, bonus rolls and target eligibility server-side.
   Default rate is 100%, bonuses zero. No improvement in safe death or
   non-lethal arenas. Ignore unsupported, unlearned and maxed abilities.
 * Each resolved cast increments its school's count. Reset on a gain in
-  that school. Count legal weapon attempts including misses, resetting
-  on proficiency change. At multiples of 75 roll 1–60 stroke or 61–100
-  proficiency, adding completed groups of 75 to the second chance.
-  Reset swings on gain. Check successful active skill uses and the
+  that school. Count each resolved, eligible weapon swing including
+  misses. The first swing with a different proficiency starts at one.
+  At every base HP, a hit on swing 75 or any later swing triggers
+  a check. A miss or unsuccessful check keeps all practice. Loading
+  a save preserves the total without rolling. For example, after a miss
+  at 75 and a failed check at 76, a hit at 77 gets another check.
+  Roll 1–60 for stroke or 61–100 for proficiency. Add one to the
+  second chance per complete group of 75 swings. Reset the total on
+  a committed weapon gain. Check successful active skill uses and the
   applicable defense on an eligible kill. Do not count payment,
   interrupted casts, cooldown denials or repeated kill notifications.
 * Use the existing advancement JSON object. Preserve unknown members.
@@ -13868,6 +13880,9 @@ Keep abilities, game time, bonus rolls and target eligibility server-side.
   distance ≤3 m, clear sight, the NPC's exact roster and any required
   unlocks again on the owner. Trainer lists use a separate vendor
   identity from item merchants. Reuse 202/13 for ineligible lessons.
+  After validating the trainer, listing and range, give the student
+  the preceding tier, current point total and requirement when the
+  learn-point check fails. The denial text is for display only.
   Use the catalog's fixed skill/spell namespace. A previously qualified
   level needs no new point check when the player knows a higher level
   in that school, a peer at level 3 or above, or at least two peers.
@@ -13898,6 +13913,13 @@ Keep abilities, game time, bonus rolls and target eligibility server-side.
   not repeat stat 8. Send a replacement on a committed ability change,
   including count zero on removal of the final learned row. No such
   groups are public. Existing frame layouts and versions are unchanged.
+* Send weapon practice to the owner in a separate private 208 once a
+  proficiency exists. Stat 17 carries its stable skill ID. Stat 18 has
+  Value equal to the saved swing count capped at 75, with Max and CurMax
+  both equal to 75. A full counter means each eligible hit can improve a
+  skill. Keep the full total server-side. Other fields are zero. Send
+  the pair on entry, refresh and each counted swing. Publish a held
+  result only after commit. Only ability changes establish a gain.
 * A school potion permanently removes that school's rows and consumes
   the potion atomically. Preserve free Blink. Riija Forget is temporary.
   Select a spell or skill at random for each started 24 power, with
@@ -16376,6 +16398,13 @@ intended environment. A bounded soak cannot close the 24-hour gate.
 
 ## 14. Version history
 
+- v0.4.92 — count legal misses and check every eligible hit from swing
+  75 until a gain or proficiency change. Keep ready practice on re-entry.
+- v0.4.91 — restore the 75-swing weapon check for all characters.
+  Keep saved practice, private progress and earned skills.
+- v0.4.90 — use Young Rats on the east road, check beginner weapon
+  skills every 15 swings and report private practice and lesson requirements.
+- v0.4.89 — target Godot 4.8 for the client. The wire protocol is unchanged.
 - v0.4.88 — separate driver and database costs in the capacity and launch plan.
 - v0.4.87 — check all three Keycloak clock readings within the token exchange.
 - v0.4.86 — require durable database writes for local capacity evidence.

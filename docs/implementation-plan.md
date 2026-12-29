@@ -1,9 +1,12 @@
-# Voxilian Backend — Implementation Plan (v1.165)
+# Voxilian Backend — Implementation Plan (v1.169)
 
-> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.88).
+> Source of truth for WHAT: `docs/backend-spec.md` (v0.4.92).
 > This file is the WHAT-ORDER + WHO-DOES-IT tracker.
 > If implementation discovers the spec is wrong, change the SPEC first
 > (separate commit), then implement — never silently diverge.
+
+For the Godot 4.8 client, start with the [roadmap](client-roadmap.md)
+and [implementation checklist](client-implementation-plan.md).
 
 ## Integration sequence and review gates
 
@@ -174,7 +177,10 @@ Exit: all §8 tables (incl. prototype catalogs) exist via goose; `Store` covers 
 
 ## M2 — Binary protocol + golden vectors
 
-Exit: every §6 opcode encodes/decodes both sides (Go done; Godot side stubs + fixtures ready for client plan); fuzz + golden suites green.
+Exit requires every §6 opcode to encode and decode on both sides, with
+green fuzz and golden suites. Go coverage and shared fixtures are in place.
+The [client plan](client-implementation-plan.md#c2-replay-an-arrival)
+tracks Godot compatibility against the same fixtures.
 
 - [x] **M2-T1** Codec core (`internal/proto`): envelope `[opcode|msg_version|seq|tick|payload]`, LE integers, `string`/`array`/`cell`/`pos`/`angle` primitives, 64 KiB frame cap, string/array caps (1024; chat 512; accessToken 8 KiB), `msg_version` trailing-skip, `[u16 entryLen]` entry framing. Round-trip tests. Spec: §6 framing.
 - [x] **M2-T2** Opcodes `100/101/200/201/202` (hello/welcome/reauth/reauth_ok/error) + `216/217/219` (character_list/op, world_ready) + `121–126` (char CRUD/ack/leave). Round-trip tests. Spec: §6.1, §6.2.
@@ -749,12 +755,20 @@ Exit: M59 combat/vitals/death playable against stub mobs; formulas golden-tested
 
 Exit: skills/HP advance by use per M59 math; trainers gate by learn points.
 
-- [x] **M6-T1a** Gate math, 75-swing checks, caps, window and counter
+- [x] **M6-T1a** Gate math, 75-swing threshold, caps, window and counter
   persistence, injected-roll golden vectors (§9.7.6).
 - [x] **M6-T1b** Resolve catalog profiles and link successful actions
   to owner progression. Stage gains with durable, correlated completion.
 - [x] **M6-T1c** Bounded persistence and private ability updates.
   Prove write-through and the 1–99 curve on PG.
+- [x] **Fighter playtest** Restore practice on entry and display lesson
+  shortfalls. Measure unarmed fights against
+  the Young Rats on the east road and the original Giant Rat.
+- [x] **Weapon practice** Set the same threshold at every base HP.
+  Verify saved attempts, private updates and progression on PostgreSQL.
+- [x] **Weapon improvement** Check each eligible hit from swing 75.
+  Keep progress through misses, unsuccessful checks and sign-in.
+  Reset after a committed gain or a change of proficiency (§9.7.6).
 - [x] **M6-T2a** Highmark HP math and eligible kill events, including
   assistance, caps, anti-buff rules and death failure boundaries.
 - [x] **M6-T2b1** Training gates and owner lesson admission, including
@@ -1377,7 +1391,9 @@ Exit: E2E login → WS → world against configured realm using a headless test 
 - [x] **M11-T3j** Exercise the operator surface end-to-end using
   Keycloak, WS, PG and the owner. Test save-now through its flush
   interface here, real checkpointing with R1 and process wiring in R4.
-- [x] **M11 exit criteria met** (headless test OAuth client: login against dev Keycloak container → enter_world → reauth → expiry → grace → disconnect; Godot handshake tracked in client plan, not here).
+- [x] **M11 exit criteria met** for the headless OAuth test client
+  (login against dev Keycloak → enter_world → reauth → expiry → grace → disconnect).
+  [C3](client-implementation-plan.md#c3-enter-saltwind) covers Godot browser login.
 
 ## R — Production service integration (§9.9, §10)
 

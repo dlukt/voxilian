@@ -11,9 +11,9 @@ import (
 var ErrInvalidAdvancement = errors.New("sim: invalid advancement")
 
 const (
-	advancementLimit = 10
-	swingsPerCheck   = 75
-	maxCounter       = 1000000
+	advancementLimit        = 10
+	weaponPracticeThreshold = 75
+	maxCounter              = 1000000
 )
 
 // Advancement is detached from the owner. Retain the unowned members
@@ -140,30 +140,43 @@ func (a *Advancement) Charge(rng RNG, nowMS int64, n int) error {
 	return nil
 }
 
-// Swing consumes randomness only at a check. Retain group count and
-// cadence even after a pathological run without a learned stroke.
-func (a *Advancement) Swing(rng RNG, stroke, prof uint16) (uint16, int, error) {
+// WeaponPractice stays full while hits can improve a skill. Keep the
+// uncapped total in Advancement for the bonus and for saving.
+type WeaponPractice struct {
+	Proficiency       uint16
+	Swings, Threshold int
+}
+
+func (a Advancement) WeaponPractice() WeaponPractice {
+	return WeaponPractice{
+		Proficiency: a.Proficiency,
+		Swings:      min(a.Swings, weaponPracticeThreshold),
+		Threshold:   weaponPracticeThreshold,
+	}
+}
+
+// Swing counts an eligible attempt before testing readiness, so a hit
+// on swing 75 gets the first chance. Only a gain or proficiency change
+// starts practice over.
+func (a *Advancement) Swing(rng RNG, stroke, prof uint16, landed bool) (uint16, int, error) {
 	if stroke == 0 || prof == 0 {
 		return 0, 0, ErrInvalidAdvancement
 	}
 	if a.Proficiency != prof {
 		a.Proficiency, a.Swings = prof, 0
 	}
-	if a.Swings >= maxCounter {
-		a.Swings -= swingsPerCheck
-	}
-	a.Swings++
-	if a.Swings%swingsPerCheck != 0 {
+	a.Swings = min(a.Swings+1, maxCounter)
+	if !landed || a.Swings < weaponPracticeThreshold {
 		return 0, 0, nil
 	}
 	r, err := RollD100(rng)
 	if err != nil {
 		return 0, 0, err
 	}
-	if r <= 60 {
-		return stroke, a.Swings / swingsPerCheck, nil
+	if r > 60 {
+		stroke = prof
 	}
-	return prof, a.Swings / swingsPerCheck, nil
+	return stroke, a.Swings / weaponPracticeThreshold, nil
 }
 
 // Improvement holds server-resolved inputs. TargetLevel zero selects

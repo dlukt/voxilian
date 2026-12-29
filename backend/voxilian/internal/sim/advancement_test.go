@@ -95,11 +95,11 @@ func TestAdvancementSwingChecks(t *testing.T) {
 		r := &scriptRNG{vals: []uint64{tt.roll}}
 		var a Advancement
 		for i := range 150 {
-			pick, bonus, err := a.Swing(r, 421, 452)
+			pick, bonus, err := a.Swing(r, 421, 452, true)
 			if err != nil {
 				t.Fatal(err)
 			}
-			if (i+1)%75 != 0 {
+			if i+1 < 75 {
 				if pick != 0 || bonus != 0 {
 					t.Fatal(i)
 				}
@@ -107,7 +107,7 @@ func TestAdvancementSwingChecks(t *testing.T) {
 				t.Fatal(i, pick, bonus)
 			}
 		}
-		if r.at != 2 {
+		if r.at != 76 { // Each hit from 75 through 150.
 			t.Fatal(r.at)
 		}
 		data, _ := a.Encode()
@@ -115,12 +115,26 @@ func TestAdvancementSwingChecks(t *testing.T) {
 		if err != nil || b.Swings != 150 || b.Proficiency != 452 {
 			t.Fatalf("counter loss %s %v", data, err)
 		}
-		_, _, _ = b.Swing(r, 421, 451)
-		if b.Swings != 1 || b.Proficiency != 451 {
+		pick, bonus, err := b.Swing(r, 421, 451, true)
+		if err != nil || b.Swings != 1 || b.Proficiency != 451 || pick != 0 || bonus != 0 || r.at != 76 {
 			t.Fatal("switch did not reset")
 		}
 	}
 }
+
+func TestReadyMissCountsTowardBonusWithoutRolling(t *testing.T) {
+	a := Advancement{Proficiency: 450, Swings: 149}
+	if id, bonus, err := a.Swing(nil, 430, 450, false); err != nil || id != 0 || bonus != 0 {
+		t.Fatal("rolled on a miss", id, bonus, err)
+	}
+	if a.Swings != 150 || a.WeaponPractice() != (WeaponPractice{Proficiency: 450, Swings: 75, Threshold: 75}) {
+		t.Fatal("lost ready practice", a.Swings, a.WeaponPractice())
+	}
+	if id, bonus, err := a.Swing(&scriptRNG{}, 430, 450, true); err != nil || id != 430 || bonus != 2 {
+		t.Fatal("missing second group bonus on hit 151", id, bonus, err)
+	}
+}
+
 func TestAdvancementRejectsInvalid(t *testing.T) {
 	for _, raw := range []string{"null", "[]", `{"adv_points":11}`, `{"adv_points":null}`, `{"adv_timer_due":0}`, `{"school_casts":{"-1":4}}`, `{"school_casts":{"1":-2}}`, `{"weapon_swings":-1}`, `{"gain_chance":0.1}`} {
 		if _, err := DecodeAdvancement([]byte(raw)); !errors.Is(err, ErrInvalidAdvancement) {

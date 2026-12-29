@@ -55,3 +55,33 @@ func TestPrivateAbilityReplacement(t *testing.T) {
 		}
 	}
 }
+
+func TestWeaponPracticeIsPrivateAndRestoresReadiness(t *testing.T) {
+	f := newFanoutFixture(t, 20)
+	owner, other := f.addSession(DefaultOutboundPolicy()), f.addSession(DefaultOutboundPolicy())
+	f.activate(owner, 101, 1001, world.CellCoord{})
+	f.activate(other, 102, 1002, world.CellCoord{})
+	f.source.put(EntityPresentation{EntityID: 1001})
+	f.source.put(EntityPresentation{EntityID: 1002})
+	f.bootstrap(owner)
+	f.bootstrap(other)
+	v := sim.PlayerView{Entity: sim.EntitySnapshot{ID: 1001}}
+	v.Status.Vitals, _ = sim.NewPlayerVitals(5)
+	v.Durable.Advancement = []byte(`{"weapon_prof":450,"weapon_swings":100,"adv_points":2}`)
+	if err := f.fanout.restorePractice(v); err != nil {
+		t.Fatal(err)
+	}
+	f.fanout.OnWeaponPractice(1001, sim.WeaponPractice{Proficiency: 452, Swings: 1, Threshold: 75})
+	groups := callsFor(f.prods[owner], proto.OpcodeStatGroup)
+	if len(groups) != 2 || len(callsFor(f.prods[other], proto.OpcodeStatGroup)) != 0 {
+		t.Fatal("missing practice or leaked to observer")
+	}
+	for i, want := range [][3]int32{{450, 75, 75}, {452, 1, 75}} {
+		msg, err := proto.DecodeStatGroup(proto.NewDecoder(groups[i].payload))
+		if err != nil || msg.Entity != 1 || len(msg.Stats) != 2 ||
+			msg.Stats[0] != (proto.StatEntry{StatID: 17, Value: want[0]}) ||
+			msg.Stats[1] != (proto.StatEntry{StatID: 18, Value: want[1], Max: want[2], CurMax: want[2]}) {
+			t.Fatal(msg, err)
+		}
+	}
+}

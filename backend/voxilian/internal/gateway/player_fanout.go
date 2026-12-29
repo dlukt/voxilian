@@ -135,6 +135,9 @@ func (f *PlayerFanout) BootstrapSession(ctx context.Context, sid session.ID) err
 			if err == nil && (plan != nil || len(v.Durable.Spells)+len(v.Durable.Skills) > 0) {
 				err = f.sendAbilities(v)
 			}
+			if err == nil {
+				err = f.restorePractice(v)
+			}
 		}
 	}
 	if err != nil {

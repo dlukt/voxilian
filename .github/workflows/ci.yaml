@@ -10,6 +10,50 @@ permissions:
   contents: read
 
 jobs:
+  godot:
+    name: Godot 4.8 client
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install Godot 4.8 stable
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl -fsSL --retry 3 -o godot.zip \
+            https://github.com/godotengine/godot-builds/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip
+          echo 'df6cc1aa1dab73ae61bfe9607a4cbcd8e9d8312f1c2792bc7234c2c3bb3b8893  godot.zip' | sha256sum -c -
+          unzip -q godot.zip
+          mkdir -p godot-bin
+          mv Godot_v4.8-stable_linux.x86_64 godot-bin/godot
+          echo "$PWD/godot-bin" >> "$GITHUB_PATH"
+      - run: bash .github/scripts/client_test.sh
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: backend/voxilian/go.mod
+          cache-dependency-path: |
+            auth/helper/go.sum
+            backend/voxilian/go.sum
+      - name: Check desktop login helper
+        run: |
+          test -z "$(gofmt -l auth/helper)"
+          go -C auth/helper vet ./...
+          go -C auth/helper test -race -count=1 ./...
+          GOOS=windows GOARCH=amd64 GOAMD64=v1 CGO_ENABLED=0 \
+            go -C auth/helper build -mod=readonly -o "$RUNNER_TEMP/voxilian-auth.exe" .
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - name: Check the catalog and run the packed client
+        run: |
+          python3 -m pip install PyYAML==6.0.3
+          bash tools/build_client.sh --pack-only
+          bash tools/build_client.sh --windows --pack-only
+      - name: Check Saltwind replay against the Go encoders
+        shell: bash
+        run: |
+          go -C backend/voxilian run -overlay ../../testdata/replay/overlay.json offline_arrival.go \
+            | cmp - testdata/replay/saltwind.hex
+
   go:
     name: go build/vet/fmt/test
     runs-on: ubuntu-latest

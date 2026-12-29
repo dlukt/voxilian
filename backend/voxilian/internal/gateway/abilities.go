@@ -12,6 +12,37 @@ import (
 // A retired presence receives its next full image at recovery.
 func (r *FanoutRuntime) OnAbilityChange(v sim.PlayerView) { _ = r.sendAbilities(v) }
 
+// OnWeaponPractice publishes only a counted attempt or a committed
+// reset. The two rows form one private group, outside ability lists.
+func (r *FanoutRuntime) OnWeaponPractice(owner sim.EntityID, practice sim.WeaponPractice) {
+	_ = r.sendPractice(owner, practice)
+}
+
+func (r *FanoutRuntime) restorePractice(v sim.PlayerView) error {
+	a, err := sim.DecodeAdvancement(v.Durable.Advancement)
+	if err != nil || a.Proficiency == 0 {
+		return nil
+	}
+	return r.sendPractice(v.Entity.ID, a.WeaponPractice())
+}
+
+func (r *FanoutRuntime) sendPractice(owner sim.EntityID, practice sim.WeaponPractice) error {
+	sid, ok := r.presence.Controller(owner)
+	if !ok || !r.isReady(sid) {
+		return ErrPresenceNotFound
+	}
+	h, visible, err := r.presence.VisibleHandle(sid, owner)
+	if err != nil || !visible {
+		return ErrPresenceNotFound
+	}
+	threshold := int32(practice.Threshold)
+	msg := proto.StatGroup{Entity: uint32(h), Stats: []proto.StatEntry{
+		{StatID: 17, Value: int32(practice.Proficiency)},
+		{StatID: 18, Value: int32(practice.Swings), Max: threshold, CurMax: threshold},
+	}}
+	return r.privateFrame(sid, proto.OpcodeStatGroup, msg.Encode)
+}
+
 func (r *FanoutRuntime) sendAbilities(v sim.PlayerView) error {
 	owner := v.Entity.ID
 	sid, ok := r.presence.Controller(owner)

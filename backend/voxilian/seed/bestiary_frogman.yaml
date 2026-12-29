@@ -82,7 +82,7 @@ mobs:
 
   - id: 1027
     key: giant_rat
-    version: 2
+    version: 4
     role: hostile
     level: 30
     difficulty: 1
@@ -99,7 +99,25 @@ mobs:
       - {item: 2, coins_by_level: true, chance: 1000} # money
       - {item: 1002, min: 1, max: 1, chance: 500} # bluemushroom
       - {item: 1018, min: 1, max: 1, chance: 500} # redmushroom
-    spawns: [{x: 44, y: 0, z: 0, radius: 6, count: 3, respawn: 15}]
+
+  # Three separate starter encounters outside Saltwind. Keep the adult
+  # Giant Rat for forms and apparitions at its original strength.
+  - id: 1071
+    key: young_rat
+    version: 1
+    role: hostile
+    level: 23
+    difficulty: 1
+    karma: -20
+    attack: claw
+    flags: [aggressive, switch, fast]
+    resists: {fire: -20, bludgeon: -10, slash: 20}
+    loot_tid: rat
+    loot: *rat
+    spawns:
+      - {x: 44, y: 0, z: 0, radius: 6, count: 1, respawn: 15}
+      - {x: 86, y: 0, z: 0, radius: 3, count: 1, respawn: 15}
+      - {x: 126, y: 0, z: 0, radius: 3, count: 1, respawn: 15}
 
   - id: 1028
     key: ground_worm

@@ -76,7 +76,7 @@ func TestTrainerPurchasePG(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	tutor, err := e.AddTrainer(10, world.Vec3{X: 1}, []sim.AbilityRef{{ID: 421}, {ID: 452}})
+	tutor, err := e.AddTrainer(10, world.Vec3{X: 1}, []sim.AbilityRef{{ID: 421}, {ID: 450}, {ID: 452}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -109,6 +109,10 @@ func TestTrainerPurchasePG(t *testing.T) {
 	var ce *ClientError
 	if err := buy(999, 421); !errors.As(err, &ce) || ce.Code != 12 {
 		t.Fatalf("invalid handle: %v", err)
+	}
+	if err := buy(uint32(handle), 450); !errors.As(err, &ce) || ce.Code != 13 ||
+		ce.Message != "Your best three tier 1 skills total 0 of 129 points required for this lesson." {
+		t.Fatalf("missing Brawling requirement: %v", err)
 	}
 	if err := buy(uint32(handle), 421); err != nil {
 		t.Fatal(err)

@@ -52,6 +52,7 @@ func retryAction() error {
 	return &ClientError{Code: proto.ErrorCodeRetry, Message: "action unavailable, retry"}
 }
 func actionError(err error) error {
+	var lesson *sim.LessonShortfall
 	switch {
 	case err == nil:
 		return nil
@@ -59,8 +60,17 @@ func actionError(err error) error {
 		return &ClientError{Code: proto.ErrorCodeActionDenied, Message: "This permanently removes a school and may reduce maximum health. Use the same potion again to confirm."}
 	case errors.Is(err, sim.ErrEntityNotFound), errors.Is(err, sim.ErrEntityNotPlayer):
 		return invalidHandle()
-	case errors.Is(err, sim.ErrCombatCooldown), errors.Is(err, sim.ErrActionDenied), errors.Is(err, sim.ErrPlayerNotAlive):
-		return &ClientError{Code: proto.ErrorCodeActionDenied, Message: "action denied"}
+	case errors.As(err, &lesson):
+		kind := "skills"
+		if lesson.Spell {
+			kind = "spells in this school"
+		}
+		return &ClientError{Code: proto.ErrorCodeActionDenied, Message: fmt.Sprintf(
+			"Your best three tier %d %s total %d of %d points required for this lesson.", lesson.Tier, kind, lesson.Have, lesson.Need)}
+	case errors.Is(err, sim.ErrCombatCooldown):
+		return &ClientError{Code: proto.ErrorCodeActionDenied, Message: "Wait one second between attacks."}
+	case errors.Is(err, sim.ErrActionDenied), errors.Is(err, sim.ErrPlayerNotAlive):
+		return &ClientError{Code: proto.ErrorCodeActionDenied, Message: "Action denied. Check your range and requirements."}
 	case errors.Is(err, sim.ErrPersistenceUnavailable), errors.Is(err, sim.ErrCellHandoffRequired), errors.Is(err, sim.ErrPlayerBusy), errors.Is(err, sim.ErrSimIngressFull), errors.Is(err, sim.ErrEngineStopped), errors.Is(err, sim.ErrEngineNotRunning):
 		return retryAction()
 	default:

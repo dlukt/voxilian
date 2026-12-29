@@ -335,9 +335,9 @@ need-more-% (`10*(need-have)+BASE`). Temple 3+ needs disciple quest.
 
 ### 6.3 Improve by use (+1%)
 
-Every successful cast (`CastSpell`) / skill use (`DoSkill`) / weapon swing
-(split 60/40 stroke vs proficiency) / dodge-parry-block (`AdvancementCheck`)
-calls `ImproveAbility`. Two gates:
+Successful casts (`CastSpell`), skill uses (`DoSkill`), eligible weapon hits
+and defensive actions (`AdvancementCheck`) can call `ImproveAbility`.
+The ability has to pass two rolls.
 
 1. `GetInitialChance = viChance_to_Increase * (1 + Int/100) + faction + flag`
    vs d100.
@@ -345,11 +345,41 @@ calls `ImproveAbility`. Two gates:
    `factor = bound(2*difficulty − ability + 10, 50, 100)` (difficulty = monster
    level clamped 1–150 else 75 spells / 60 skills); `+= SchoolCasts/level/7`
    (spells); softcap divide; `× AdvancementRate/100`; `bound(1+req/10, 99)`;
-   d100 roll → `+1%` + “You advanced…” + reset school casts.
+   roll 0–100 inclusive below the chance → `+1%` + “You advanced…” + reset school casts.
 
-**Rate limit:** `ADVANCEMENT_LIMIT=10` per `ADVANCE_TIMER 15–22 min`; expiry
-zeroes points (+ atrophy check if enabled — currently **off**). Weapon swings:
-check every 75 swings + swing-count bonus. Hard rooms can `/20` the chance.
+**Weapon practice changed over time.** The May 3, 1999 development log
+records a move from checks on kills to checks during combat
+(`doc/design/Updates/Trinity/brian_changes.htm`, lines 79–87).
+The Liberation notes describe a threshold of 75 swings
+(`doc/design/Mechanics/stats.htm`, lines 290–302). The February 25 and
+March 3, 2002 entries record changes from 75 to 65 and then to 70
+(`doc/design/Changelogs/brian_changes.htm`, lines 3123–3135 and 3044–3048).
+
+In both the first published source (`f549fb5`, 2012)
+and the local checkout (`095c07b`), `SWINGS_PER_IMPROVE_CHECK = 75`.
+The player records eligible swings before resolving hits, so misses count.
+Each group of 75 adds one to the stored swing bonus. Once it is positive,
+each eligible hit can try to improve. If swing 75 misses, a hit on swing 76
+can still earn a gain. A stroke or proficiency gain resets the counter,
+as does the first counted swing with a different proficiency.
+
+- With a learned weapon proficiency, the selection is 40% stroke and
+  60% proficiency. The chosen ability must be below the target's level.
+- For unarmed attacks the split is even. Without Brawling, a punch always
+  tries Punch. In both paths an unlearned proficiency leaves the stroke
+  as the only candidate.
+
+See `kod/object/active/holder/nomoveon/battler/player.kod` in `095c07b`
+(lines 100, 4098–4110, 4532–4541, 4736–4793 and 7336–7340) and
+`kod/object/passive/skill/stroke.kod` (97–120) with `stroke/unarmed.kod`
+(56–68). Voxilian uses the same timing in
+[§9.7.6](backend-spec.md#976-advancement-and-training-m6). Its skill
+selection stays at 60% attack skill and 40% proficiency. A check that
+picks an unlearned skill leaves practice ready for the next hit.
+
+**Rate limit.** `ADVANCEMENT_LIMIT=10` per `ADVANCE_TIMER 15–22 min`.
+Expiry resets points and checks for atrophy if enabled (currently **off**).
+Hard rooms can divide the chance by 20.
 
 ### 6.4 Learn points (permission, not currency)
 
@@ -858,7 +888,10 @@ scimitar, guildhall locks — not the main progression (kills + use are).
 
 ---
 
-## 10. Implications for Voxilian (Go backend + Godot 4.7.2 voxels)
+## 10. Implications for Voxilian (Go backend + Godot voxels)
+
+These are early design notes. See the [Godot 4.8 client roadmap](client-roadmap.md)
+for the current scope and [world contract](backend-spec.md) for seamless streaming.
 
 1. **Keep the server-authoritative split.** Godot sends intents (move/attack/
    cast/use/give/offer/buy/say); Go simulates rooms, timers, AI, regen,
@@ -888,7 +921,7 @@ scimitar, guildhall locks — not the main progression (kills + use are).
    robe). Reuse M59’s `STAT {value,min,max,curmax}` packet shape for HUD.
 5. **Numbers to port first (all in §§3–7):** Off/Def/hit, weapon type/quality,
    30/hit + ⅓-HP caps, spell base × `(50+power/2)/99`, resist clip ±100,
-   regen tick formulas, 75-swing check, 10 pts/15–22 min, 16 learn points,
+   regen tick formulas, 75-swing threshold, 10 pts/15–22 min, 16 learn points,
    HP highmark `((i+1)*i)` roll, death cost 100 → /3 or −1 HP/−1–2 skills.
    Tune *after* with bots; keep formulas server-side constants.
 6. **Anti-cheat/economy lessons:** buffed-Max halving, uptime-gated starter
@@ -913,7 +946,7 @@ scimitar, guildhall locks — not the main progression (kills + use are).
 Stats: 1..50 creation, sum<=200, effective 1..70, display max 50
 Ability: start 1..25, cap 1..99, softcap >2*req-1 (/4 spells, /5 skills)
 Success: ((100-req)*ability/100)+req, spells 5..95
-Advance: 10 pts / 15-22 min timer; 75 swings/check; learn max 16 (+Int)
+Advance: 10 pts / 15-22 min timer, eligible hits from swing 75, learn max 16 (+Int)
 HP: start 20, cap 100+Stam hard 150; PK-enable 30; hit cap 30, victim cap HP/3
 Attack: 1/s; PostCast 2s; hit (Off*55)/Def 10..95%
 Offense: Stroke*3+Prof*2+Aim*4+HP*1.5 | Defense: Parry*2+Block+Dodge*3+Agi*4+HP*1.5

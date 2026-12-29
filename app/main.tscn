@@ -1,0 +1,61 @@
+[gd_scene format=3 uid="uid://c40fil6i0mbwo"]
+
+[ext_resource type="Script" path="res://app/main.gd" id="1_main"]
+[ext_resource type="Script" path="res://view/player.gd" id="2_player"]
+[ext_resource type="Shader" path="res://view/terrain.gdshader" id="3_blocks"]
+[ext_resource type="Shader" path="res://view/sky.gdshader" id="4_sky"]
+[ext_resource type="Script" path="res://view/world_view.gd" id="5_world"]
+[ext_resource type="PackedScene" path="res://ui/hud.tscn" id="6_hud"]
+
+[sub_resource type="ShaderMaterial" id="Material_terrain"]
+resource_local_to_scene = true
+shader = ExtResource("3_blocks")
+
+[sub_resource type="ShaderMaterial" id="SkyMaterial_day"]
+shader = ExtResource("4_sky")
+
+[sub_resource type="Sky" id="Sky_day"]
+sky_material = SubResource("SkyMaterial_day")
+
+[sub_resource type="Environment" id="Environment_day"]
+background_mode = 2
+sky = SubResource("Sky_day")
+ambient_light_source = 2
+ambient_light_color = Color(0.80, 0.87, 1, 1)
+ambient_light_energy = 0.70
+fog_enabled = true
+fog_mode = 1
+fog_light_color = Color(0.74, 0.83, 0.88, 1)
+fog_density = 0.82
+fog_sky_affect = 0.0
+fog_depth_begin = 32.0
+fog_depth_end = 96.0
+
+[node name="Main" type="Node"]
+script = ExtResource("1_main")
+
+[node name="World" type="Node3D" parent="."]
+script = ExtResource("5_world")
+surface = SubResource("Material_terrain")
+
+[node name="Ground" type="Node3D" parent="World"]
+
+[node name="Actors" type="Node3D" parent="World"]
+
+[node name="Sun" type="DirectionalLight3D" parent="World"]
+rotation_degrees = Vector3(-45, 42, 0)
+light_color = Color(1, 0.91, 0.78, 1)
+light_energy = 0.40
+shadow_enabled = true
+directional_shadow_max_distance = 24.0
+
+[node name="Player" type="Node3D" parent="World"]
+script = ExtResource("2_player")
+
+[node name="Eyes" type="Camera3D" parent="World/Player"]
+position = Vector3(0, 1.6, 0)
+rotation_degrees = Vector3(-15, 0, 0)
+environment = SubResource("Environment_day")
+current = true
+
+[node name="HUD" parent="." instance=ExtResource("6_hud")]

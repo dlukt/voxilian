@@ -98,5 +98,9 @@ func (f *PlayerFanout) OnPlayerRefresh(view sim.PlayerView) {
 	}
 	if err := f.SendStatus(id, view.Status); err != nil {
 		f.failRecipient(sid, "status refresh", err)
+		return
+	}
+	if err := f.restorePractice(view); err != nil {
+		f.failRecipient(sid, "practice refresh", err)
 	}
 }

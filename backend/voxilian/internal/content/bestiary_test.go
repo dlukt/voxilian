@@ -31,6 +31,10 @@ func bestiaryBatch(t *testing.T, first, last uint16) map[uint16]sim.MobProfile {
 			if len(p.Spawns) != 0 || len(p.Loot) != 0 || p.Flags&sim.MobNoAdvancement == 0 {
 				t.Errorf("rewarding or autonomous summon %d", p.ID)
 			}
+		} else if p.ID == 1027 {
+			if len(p.Spawns) != 0 || p.Flags&sim.MobMorphable == 0 {
+				t.Error("Giant Rat is reserved for forms and apparitions")
+			}
 		} else if len(p.Spawns) == 0 {
 			t.Errorf("no spawn for %d", p.ID)
 		}
@@ -115,6 +119,35 @@ func TestBestiaryFrogmanToPrincessTroop(t *testing.T) {
 	}
 }
 
+func TestSaltwindEastRoadRatEncounters(t *testing.T) {
+	b := bestiaryBatch(t, 1027, 1071)
+	young, rat := b[1071], b[1027]
+	if len(young.Spawns) != 3 || len(rat.Spawns) != 0 || young.Flags&sim.MobHyperAggro != 0 {
+		t.Fatalf("want three separate young rats, got %+v and %+v", young.Spawns, rat.Spawns)
+	}
+	if young.Level <= 20 || young.Level >= rat.Level || rat.Level != 30 || young.LootTID != rat.LootTID ||
+		young.Flags&(sim.MobMorphable|sim.MobNoAdvancement) != 0 || young.Flags&sim.MobAggressive == 0 {
+		t.Fatalf("expected a trainable first fight without changing the adult rat or morph pool")
+	}
+	// A rat can wander to the edge of its disc and see 16 m beyond it
+	// (§9.7.7). Leave room between the widest possible sight ranges.
+	const sight = 16
+	var lastEdge float64
+	for i, s := range young.Spawns {
+		if s.Count != 1 || s.Center.Z < -2 || s.Center.Z >= 3 || s.Center.X < 24 || s.Center.X >= 173 {
+			t.Fatalf("expected a single rat along the east road, got %+v", s)
+		}
+		if i == 0 && s.Center.X > 48 {
+			t.Fatalf("first rat too far from the east gate: %+v", s)
+		}
+		reach := float64(s.Radius + sight)
+		if i > 0 && s.Center.X-reach <= lastEdge {
+			t.Fatalf("sight overlaps the preceding encounter at x=%v: %+v", lastEdge, s)
+		}
+		lastEdge = s.Center.X + reach
+	}
+}
+
 func TestBestiaryRebelTroopToZombie(t *testing.T) {
 	b := bestiaryBatch(t, 1047, 1070)
 	if b[1050].Flags&sim.MobRevenant == 0 {
@@ -173,7 +206,7 @@ func TestBestiaryPopulation(t *testing.T) {
 			}
 		}
 	}
-	if len(monsters) != 70 || profiles != 66 || len(tables) != 38 || rows != 435 || len(items) != 132 || casts != 35 || innate != 2 {
+	if len(monsters) != 71 || profiles != 66 || len(tables) != 38 || rows != 435 || len(items) != 132 || casts != 35 || innate != 2 {
 		t.Fatalf("%d monsters, %d resident profiles, %d tables, %d rows, %d different drops, %d casts, %d innate", len(monsters), profiles, len(tables), rows, len(items), casts, innate)
 	}
 	observed := map[uint16]int{}

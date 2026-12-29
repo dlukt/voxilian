@@ -72,7 +72,7 @@ func TestProceduralEncounterDriftFailsBeforeSpawning(t *testing.T) {
 	}
 	mobs := c.Mobs()
 	for i, m := range mobs {
-		if m.Key == "giant_rat" {
+		if m.Key == "young_rat" {
 			mobs[i].Spawns[0].Center.X++
 		}
 	}

@@ -109,20 +109,30 @@ func (e *Engine) AddTrainer(proto uint16, pos world.Vec3, roster []AbilityRef) (
 	return s, nil
 }
 
-func (c Progression) qualified(p *entity, ref AbilityRef, spec AbilityProfile) bool {
+// LessonShortfall lets an in-range student see the same point check
+// used for admission without exposing unrelated character state.
+type LessonShortfall struct {
+	Tier, Have, Need int
+	Spell            bool
+}
+
+func (*LessonShortfall) Error() string { return "sim: insufficient lesson points" }
+func (*LessonShortfall) Unwrap() error { return ErrActionDenied }
+
+func (c Progression) checkLesson(p *entity, ref AbilityRef, spec AbilityProfile) error {
 	d := *p.durable
 	levels, ok := c.Lookup.levels(d)
 	if !ok || spec.School < 1 || spec.School > 7 || spec.Level < 1 || spec.Level > 6 || spec.Excluded || p.vitals.BaseMaxHP < spec.MinHP {
-		return false
+		return ErrActionDenied
 	}
 	// Swap needs a Riija spell above level 3 even for a Qor peer.
 	if ref.Spell && ref.ID == 55 && levels[5] <= 3 {
-		return false
+		return ErrActionDenied
 	}
 	if spec.School == 1 || spec.School == 2 {
 		eligible, err := KarmaEligible((SpellProfile{School: spec.School}).school(), spec.Level, int(d.Karma))
 		if err != nil || !eligible || levels[3-spec.School] > 0 {
-			return false
+			return ErrActionDenied
 		}
 	}
 	list := d.Skills
@@ -133,11 +143,11 @@ func (c Progression) qualified(p *entity, ref AbilityRef, spec AbilityProfile) b
 	peers := 0
 	for _, entry := range list {
 		if entry.ID == int32(ref.ID) {
-			return false
+			return ErrActionDenied
 		}
 		other, ok := c.Lookup(AbilityRef{uint16(entry.ID), ref.Spell})
 		if !ok {
-			return false
+			return ErrActionDenied
 		}
 		if other.Excluded || other.School != spec.School {
 			continue
@@ -150,18 +160,30 @@ func (c Progression) qualified(p *entity, ref AbilityRef, spec AbilityProfile) b
 		}
 	}
 	if levels[spec.School] > spec.Level || peers > 0 && (spec.Level >= 3 || peers >= 2) {
-		return true
+		return nil
 	}
 	available := 0
 	if spec.Level > 1 {
-		if len(prev) == 0 || c.Available == nil {
-			return false
+		if c.Available == nil {
+			return ErrActionDenied
 		}
 		available = c.Available(spec.School, spec.Level-1)
+		if available == 0 {
+			return ErrActionDenied
+		}
 	}
 	levels[spec.School] = spec.Level
 	gate, err := LearnPoints(levels.points(0), p.combat.Intellect, available, prev)
-	return err == nil && gate.Allowed
+	if err != nil {
+		return ErrActionDenied
+	}
+	if !gate.Allowed {
+		if spec.Level == 1 {
+			return ErrActionDenied
+		}
+		return &LessonShortfall{Tier: spec.Level - 1, Have: gate.Have, Need: gate.Need, Spell: ref.Spell}
+	}
+	return nil
 }
 
 var ErrNotTrainer = errors.New("sim: target has no lessons")
@@ -193,8 +215,11 @@ func (e *Engine) BeginLesson(in Lesson) (PlayerChange, error) {
 	}
 	spec, ok := cfg.Lookup(ref)
 	req := p.requisite(spec.Requisite)
-	if !ok || req < 1 || !cfg.qualified(p, ref, spec) {
+	if !ok || req < 1 {
 		return PlayerChange{}, ErrActionDenied
+	}
+	if err := cfg.checkLesson(p, ref, spec); err != nil {
+		return PlayerChange{}, err
 	}
 	a, err := DecodeAdvancement(p.durable.Advancement)
 	if err != nil || !a.meetsUnlock(ref, spec) {

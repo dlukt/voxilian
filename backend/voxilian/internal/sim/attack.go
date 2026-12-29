@@ -146,25 +146,29 @@ func (e *Engine) applySwing(source, target EntityID, swing SwingResult) (AttackR
 		return AttackResult{}, err
 	}
 	out := AttackResult{SwingResult: swing}
-	if swing.Proficiency != 0 && !b.bramble() {
-		use := practiceUse{ref: AbilityRef{ID: swing.Stroke}, proficiency: swing.Proficiency}
-		if b.mob != nil {
-			use.targetLevel = b.mob.slot.profile.Level
-		}
-		defer e.train(a, use)
+	// Capture the target before a lethal hit can remove it. Only a
+	// resolved attack counts, even when the hit roll already succeeded.
+	practice := swing.Proficiency != 0 && !b.bramble()
+	use := practiceUse{ref: AbilityRef{ID: swing.Stroke}, proficiency: swing.Proficiency, landed: swing.Hit.Landed}
+	if b.mob != nil {
+		use.targetLevel = b.mob.slot.profile.Level
 	}
 	out.DamageResult, err = e.routeDamage(a, b, damageIntent{amount: swing.Damage, miss: !swing.Hit.Landed, unlawful: swing.Unlawful})
-	if err == nil {
-		e.inheritedHit(a, b, out)
+	if err != nil {
+		return out, err
 	}
-	if err == nil && out.Applied > 0 && !out.Killed {
+	e.inheritedHit(a, b, out)
+	if out.Applied > 0 && !out.Killed {
 		if form := a.morph(e.gameTick()); form != nil && swing.Stroke == 0 {
 			e.expose(a, b, form.Exposures)
 		} else {
 			e.disarm(a, b)
 		}
 	}
-	return out, err
+	if practice {
+		e.train(a, use)
+	}
+	return out, nil
 }
 
 type attackRequest struct{ source, target EntityID }

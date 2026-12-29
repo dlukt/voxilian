@@ -4,3 +4,8 @@
 
 # Meridian59 reference copy - ignore complete directory including subdirectories
 /Meridian59/
+
+# Local desktop distribution
+/build/
+/auth/helper/voxilian-auth
+/auth/helper/voxilian-auth.exe

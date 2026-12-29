@@ -95,7 +95,7 @@ func checkSurface(t *testing.T, c *content.Catalog, w world.WorldSource) {
 			t.Error("unprotected or unreachable settlement", s)
 		}
 	}
-	var hostile, services int
+	var hostileDiscs, services int
 	for _, m := range c.Mobs() {
 		for _, s := range m.Spawns {
 			if s.Center.X < -192 {
@@ -111,7 +111,7 @@ func checkSurface(t *testing.T, c *content.Catalog, w world.WorldSource) {
 				}
 				continue
 			}
-			hostile++
+			hostileDiscs++
 			for dz := -s.Radius; dz <= s.Radius; dz++ {
 				for dx := -s.Radius; dx <= s.Radius; dx++ {
 					if dx*dx+dz*dz > s.Radius*s.Radius {
@@ -128,8 +128,8 @@ func checkSurface(t *testing.T, c *content.Catalog, w world.WorldSource) {
 			}
 		}
 	}
-	if services != 16 || hostile != 39 {
-		t.Fatal(services, hostile)
+	if services != 16 || hostileDiscs != 41 {
+		t.Fatalf("got %d services and %d hostile spawn discs", services, hostileDiscs)
 	}
 	e, err := sim.NewEngine(sim.EngineConfig{TickHz: 20}, sim.EngineDeps{Clock: sim.NewSystemClock(), RNG: lootRoll(0), Collision: w, RunGate: sim.RunGateFunc(func(sim.EntityID) bool { return true }), Progression: sim.Progression{Lookup: c.Ability}, Spells: c.CastProfile, Equipment: c.Equipment, Commerce: c.Commerce()})
 	if err != nil {
