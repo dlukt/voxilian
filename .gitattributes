@@ -1,2 +1,8 @@
 # Normalize EOL for all files that Git considers text files.
 * text=auto eol=lf
+
+# Preserve authored Unreal packages byte for byte, including on Windows.
+*.umap   binary !eol
+*.uasset binary !eol
+*.ubulk  binary !eol
+*.uexp   binary !eol

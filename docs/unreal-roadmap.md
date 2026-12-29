@@ -8,9 +8,11 @@ photorealistic medieval environments where weather changes how the
 materials look and magic stands out against the landscape. Keep Godot
 as the test client and let Go decide gameplay outcomes.
 
-Start with [U1 · Frame the reference walk](unreal-implementation-plan.md#u1-frame-the-reference-walk).
-The [World Builder](world-editor.md) already edits drafts. The Unreal
-runtime still needs its first playable level. The [Godot roadmap](client-roadmap.md)
+Start with [U2 · Walk the draft in Unreal](unreal-implementation-plan.md#u2-walk-the-draft-in-unreal).
+The [World Builder](world-editor.md) already edits drafts. Use the
+[North Gate views](north-gate.md#editor-bookmarks) and [performance
+targets](unreal-budgets.md) for the first playable level.
+The [Godot roadmap](client-roadmap.md)
 and [server plan](implementation-plan.md) keep their own release checks.
 
 ## Phases and milestones
@@ -25,7 +27,7 @@ has evidence. Pick the first open task whose dependencies are complete.
     Edit Saltwind in UE, check routes and walk the draft in Godot.
 
 - [ ] **Phase 1 · Make one place convincing**
-  - [ ] **[U1 · Frame the reference walk](unreal-implementation-plan.md#u1-frame-the-reference-walk)**
+  - [x] **[U1 · Frame the reference walk](unreal-implementation-plan.md#u1-frame-the-reference-walk)**
     Reproduce the same views, scale and collision checks before and after the art pass.
   - [ ] **[U2 · Walk the draft in Unreal](unreal-implementation-plan.md#u2-walk-the-draft-in-unreal)**
     Reach the bench in a standalone greybox build with the editor closed.
