@@ -7,6 +7,7 @@ usage() {
 tools/world_editor.sh [open]        Build and open World Builder in UE 5.9
 tools/world_editor.sh build         Build the Go helper and Unreal editor module
 tools/world_editor.sh surfaces      Install optional CC0 materials (close UE first)
+tools/world_editor.sh wall [--pan]  Compare nine wall tiles in UE, optionally record pans
 tools/world_editor.sh check [FILE]  Check routes in a draft without UE
 tools/world_editor.sh play [FILE]   Walk the draft in the offline Godot client
 tools/world_editor.sh game          Play the checked North Gate map in Unreal
@@ -25,6 +26,7 @@ action=${1:-open}
 case "$action" in
   -h|--help|help) usage; exit 0 ;;
   runtime) if (( $# > 2 )) || { (( $# == 2 )) && [[ $2 != --update ]]; }; then usage >&2; exit 2; fi ;;
+  wall) if (( $# > 2 )) || { (( $# == 2 )) && [[ $2 != --pan ]]; }; then usage >&2; exit 2; fi ;;
   check|play) if (( $# > 2 )); then usage >&2; exit 2; fi ;;
   open|build|surfaces|test|test-walk|game|package) if (( $# > 1 )); then usage >&2; exit 2; fi ;;
   *) usage >&2; exit 2 ;;
@@ -140,6 +142,28 @@ case "$action" in
   open) exec "$binaries/UnrealEditor" "$project" -VoxilianWorld -NoLiveCoding ;;
   game) exec "$binaries/UnrealEditor" "$project" -game -windowed -ResX=1280 -ResY=720 -NoLiveCoding ;;
   package) exec bash unreal/Tools/package_linux.sh "$engine" "$project" "$out" ;;
+  wall)
+    command -v magick >/dev/null || { echo "Install ImageMagick 7 to prepare the wall sample." >&2; exit 1; }
+    export VOXILIAN_WALL_PAN=0
+    if [[ ${2:-} == --pan ]]; then
+      command -v ffmpeg >/dev/null || { echo "Install FFmpeg with libx264 for the pans." >&2; exit 1; }
+      export VOXILIAN_WALL_PAN=1
+    fi
+    python3 -B unreal/Tools/saltwind_sources.py
+    wall=$(mktemp -d "$out/wall.XXXXXXXX")
+    export VOXILIAN_WALL_OUTPUT="$wall"
+    magick docs/media/saltwind/shell-limestone.png -filter Lanczos -resize 1024x1024 -strip "PNG24:$wall/Study.png"
+    run_unreal "$wall/wall.log" -RenderOffscreen -AllowCommandletRendering -vulkan \
+      -run=pythonscript -script="$root/unreal/Tools/wall_study.py"
+    grep -q 'Saltwind wall captures complete' "$wall/wall.log" || { echo "Check $wall/wall.log" >&2; exit 1; }
+    python3 -B unreal/Tools/wall_metrics.py "$wall" > "$wall/metrics.json"
+    if [[ $VOXILIAN_WALL_PAN == 1 ]]; then
+      for variant in scan image relief; do
+        ffmpeg -v error -xerror -nostdin -framerate 24 -i "$wall/$variant-%03d.png" -frames:v 96 \
+          -an -c:v libx264 -crf 15 -pix_fmt yuv420p -movflags +faststart "$wall/$variant.mp4"
+      done
+    fi
+    echo "Wall captures: $wall" ;;
   build) exit 0 ;;
   surfaces)
     python3 unreal/Tools/surfaces.py
