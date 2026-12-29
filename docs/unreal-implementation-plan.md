@@ -131,10 +131,11 @@ at (10, −31). This check used a fresh editor layout on the same machine.
   in the runtime module. Support walking, running, looking, releasing
   the pointer and resetting to A. Verify Play in Editor and standalone startup.
   ([Controls, game capture and startup checks](north-gate.md#play-in-unreal))
-- [ ] **U2-T3** Implement v1 movement from [§5.3](backend-spec.md#53-authoritative-movement-semantics-frozen-v0315).
+- [x] **U2-T3** Implement v1 movement from [§5.3](backend-spec.md#53-authoritative-movement-semantics-frozen-v0315).
   Compare fixed inputs against [Godot movement](../world/movement.gd)
   and Go for diagonals, negative coordinates, a blocked step and a cell edge.
   Keep the artistic mesh and camera clear of the player's path.
+  ([Cross-client movement checks](north-gate.md#movement-checks))
 - [ ] **U2-T4** Package a development build with the test map, runtime
   geometry and data. Launch outside the checkout with UE Editor, Go
   tools, Godot and the backend closed. Capture the route and base timings.

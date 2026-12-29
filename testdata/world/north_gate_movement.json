@@ -1,0 +1,22 @@
+[
+  {"name":"gate to bend","start":[0.5,-25.5],"held":1,"yaw":0,"run":0,"allow":true,"ticks":29,"end":[0.5,-30.575],"speed":35,"blocked":false,"cell":[0,-1]},
+  {"name":"east under roof","start":[0.5,-30.575],"held":1,"yaw":1024,"run":0,"allow":true,"ticks":40,"end":[7.5,-30.575],"speed":35,"blocked":false,"cell":[0,-1]},
+  {"name":"stop at bench","start":[7.5,-30.575],"held":1,"yaw":1024,"run":0,"allow":true,"ticks":18,"end":[9.95,-30.575],"speed":0,"blocked":true,"cell":[0,-1]},
+  {"name":"keep first half of run","start":[9.75,-30.5],"held":1,"yaw":1024,"run":1,"allow":true,"ticks":1,"end":[9.925,-30.5],"speed":0,"blocked":true,"cell":[0,-1]},
+  {"name":"blocked without sliding","start":[3.925,-27.55],"held":9,"yaw":0,"run":0,"allow":true,"ticks":1,"end":[3.925,-27.55],"speed":0,"blocked":true,"cell":[0,-1]},
+  {"name":"west to bend","start":[9.95,-30.575],"held":1,"yaw":3072,"run":0,"allow":true,"ticks":54,"end":[0.5,-30.575],"speed":35,"blocked":false,"cell":[0,-1]},
+  {"name":"south to gate","start":[0.5,-30.575],"held":1,"yaw":2048,"run":0,"allow":true,"ticks":29,"end":[0.5,-25.5],"speed":35,"blocked":false,"cell":[0,-1]},
+  {"name":"diagonal run","start":[-2.5,-30.5],"held":9,"yaw":0,"run":1,"allow":true,"ticks":3,"end":[-1.757537879754,-31.242462120246],"speed":70,"blocked":false,"cell":[-1,-1]},
+  {"name":"rotated diagonal","start":[-3.5,-28.5],"held":5,"yaw":333,"run":0,"allow":true,"ticks":4,"end":[-3.689801611669,-29.173776927631],"speed":35,"blocked":false,"cell":[-1,-1]},
+  {"name":"opposing keys still turn","start":[-0.5,-27.5],"held":15,"yaw":4095,"run":1,"allow":true,"ticks":1,"end":[-0.5,-27.5],"speed":0,"blocked":false,"cell":[-1,-1]},
+  {"name":"stop and face east","start":[0.5,-25.5],"held":0,"yaw":1024,"run":0,"allow":true,"ticks":1,"end":[0.5,-25.5],"speed":0,"blocked":false,"cell":[0,-1]},
+  {"name":"reserved bits and back","start":[-2.5,-29.5],"held":242,"yaw":4095,"run":2,"allow":true,"ticks":1,"end":[-2.499463106935,-29.150000411792],"speed":70,"blocked":false,"cell":[-1,-1]},
+  {"name":"run denied","start":[-2.5,-29.5],"held":1,"yaw":0,"run":1,"allow":false,"ticks":1,"end":[-2.5,-29.675],"speed":35,"blocked":false,"cell":[-1,-1]},
+  {"name":"strafe past zero","start":[0.05,-31.5],"held":4,"yaw":0,"run":0,"allow":true,"ticks":1,"end":[-0.125,-31.5],"speed":35,"blocked":false,"cell":[-1,-1]},
+  {"name":"negative cell edge","start":[-2.5,-31.97],"held":1,"yaw":0,"run":0,"allow":true,"ticks":1,"end":[-2.5,-32.145],"speed":35,"blocked":false,"cell":[-1,-2]},
+  {"name":"diagonal cell corner","start":[0.075,-31.94],"held":5,"yaw":0,"run":0,"allow":true,"ticks":1,"end":[-0.048743686708,-32.063743686708],"speed":35,"blocked":false,"cell":[-1,-2]},
+  {"name":"cancel only forward","start":[-1.5,-32.12],"held":11,"yaw":1024,"run":1,"allow":true,"ticks":1,"end":[-1.5,-31.77],"speed":70,"blocked":false,"cell":[-1,-1]},
+  {"name":"block before cell handoff","start":[9.95,-31.94],"held":9,"yaw":0,"run":1,"allow":true,"ticks":1,"end":[9.95,-31.94],"speed":0,"blocked":true,"cell":[0,-1]},
+  {"name":"block after cell handoff","start":[9.8,-31.94],"held":9,"yaw":0,"run":1,"allow":true,"ticks":1,"end":[9.923743686708,-32.063743686708],"speed":0,"blocked":true,"cell":[0,-2]},
+  {"name":"negative voxel collision","start":[0.05,-5.5],"held":4,"yaw":0,"run":0,"allow":true,"ticks":1,"end":[0.05,-5.5],"speed":0,"blocked":true,"cell":[0,-1]}
+]

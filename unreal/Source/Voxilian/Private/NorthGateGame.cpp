@@ -188,6 +188,7 @@ void ANorthGatePawn::ReleasePointer()
 {
     if (APlayerController* PC = Cast<APlayerController>(GetController()))
     {
+        Walk.Reset(Walk.Current().Feet);
         PC->SetShowMouseCursor(true);
         PC->SetInputMode(FInputModeGameAndUI().SetHideCursorDuringCapture(false)
             .SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock));
@@ -197,7 +198,8 @@ void ANorthGatePawn::ReleasePointer()
 void ANorthGatePawn::ResetAtGate()
 {
     if (!GetController()) { return; }
-    SetActorLocation(Voxilian::ToUnreal(FVector(Gate) + FVector(.5, 0, .5)));
+    Walk.Reset(FVector(Gate) + FVector(.5, 0, .5));
+    SetActorLocation(Voxilian::ToUnreal(Walk.Current().Feet));
     GetController()->SetControlRotation(FRotator::ZeroRotator);
     UE_LOG(LogNorthGate, Display, TEXT("Ready at north gate (0, -26), facing north."));
 }
@@ -220,24 +222,23 @@ void ANorthGatePawn::Tick(float DeltaSeconds)
     auto* PC = Cast<APlayerController>(GetController());
     auto* Controls = Cast<UEnhancedInputComponent>(InputComponent);
     if (!PC || PC->bShowMouseCursor || !Controls || !Move || !Run) { return; }
-    const FVector2D Axes = Controls->GetBoundActionValue(Move).Get<FVector2D>();
-    if (Axes.IsNearlyZero()) { return; }
     const auto* Mode = GetWorld()->GetAuthGameMode<ANorthGateGameMode>();
     if (!Mode || !Mode->GetLoadError().IsEmpty()) { return; }
+    const FVector2D Axes = Controls->GetBoundActionValue(Move).Get<FVector2D>();
     const bool bRun = Controls->GetBoundActionValue(Run).Get<bool>();
-    const FVector Direction = FRotator(0, PC->GetControlRotation().Yaw, 0)
-        .RotateVector(FVector(Axes.Y, Axes.X, 0).GetSafeNormal());
-    const double Distance = (bRun ? 700. : 350.) * FMath::Min(DeltaSeconds, .1f);
-    const int32 Count = FMath::Max(1, FMath::CeilToInt(Distance / 25.));
-    const FVector Step = Direction * (Distance / Count);
-    FVector Position = GetActorLocation();
-    for (int32 I = 0; I < Count; ++I)
+    const auto Intent = Voxilian::FWalkInput::FromControls(Axes, PC->GetControlRotation().Yaw, bRun);
+    Walk.Advance(Mode->GetTerrain(), Intent, DeltaSeconds);
+    SetActorLocation(Voxilian::ToUnreal(Walk.Current().Feet));
+}
+
+void ANorthGatePawn::CalcCamera(float DeltaTime, FMinimalViewInfo& OutResult)
+{
+    Super::CalcCamera(DeltaTime, OutResult);
+    if (const auto* Mode = GetWorld()->GetAuthGameMode<ANorthGateGameMode>())
     {
-        const FVector Next = Voxilian::FromUnreal(Position + Step);
-        if (Mode->GetTerrain().MaterialAt({FMath::FloorToInt32(Next.X), 0, FMath::FloorToInt32(Next.Z)}) != 0) { break; }
-        Position += Step;
+        OutResult.Location = Voxilian::ToUnreal(Walk.ViewEye(Mode->GetTerrain(), EyeHeight / 100.));
+        OutResult.PerspectiveNearClipPlane = 1.f;
     }
-    SetActorLocation(Position);
 }
 
 void ANorthGateHUD::DrawHUD()

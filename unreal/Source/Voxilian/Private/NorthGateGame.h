@@ -4,6 +4,7 @@
 #include "GameFramework/GameModeBase.h"
 #include "GameFramework/HUD.h"
 #include "GameFramework/Pawn.h"
+#include "MovementV1.h"
 #include "NorthGateWorld.h"
 #include "NorthGateGame.generated.h"
 
@@ -44,6 +45,7 @@ public:
     virtual void PawnClientRestart() override;
     virtual void SetupPlayerInputComponent(UInputComponent* Input) override;
     virtual void Tick(float DeltaSeconds) override;
+    virtual void CalcCamera(float DeltaTime, FMinimalViewInfo& OutResult) override;
     virtual void UnPossessed() override;
     virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 
@@ -55,6 +57,7 @@ private:
     UPROPERTY(Transient)
     TObjectPtr<UInputAction> Run;
     TWeakObjectPtr<UEnhancedInputLocalPlayerSubsystem> InputOwner;
+    Voxilian::FWalkClock Walk;
 
     void Look(const FInputActionValue& Value);
     void ResetAtGate();
