@@ -77,3 +77,64 @@ bash tools/world_editor.sh test-walk
 
 This command requires Go and Godot. It runs in the Godot CI job and in
 `bash tools/world_editor.sh test`. A successful run prints `North Gate OK`.
+
+## Editor bookmarks
+
+Open [both working copies](#working-copies). In World Builder enable
+**Atlas** and **Floor**, then turn off **Surfaces**. Use **Lit** in a
+perspective viewport. Leave Game View off so the draft remains visible.
+
+1. In the **Perspective** menu, set **Field of View** to 90° and
+   **Near View Plane** to 10 cm. Under **Exposure**, uncheck **Game
+   Settings** and set **EV100** to 0. These settings belong to the
+   viewport. Record your previous settings before changing them.
+2. Focus the viewport. Press **1**, **2**, **3** or **4** on the number
+   row. Holding **Ctrl** while pressing these keys overwrites the bookmark.
+3. For comparable frames use Epic quality, enter `ShowFlag.Grid 0` and
+   `r.ScreenPercentage 100` separately in the editor console, then run
+   `HighResShot 1920x1080`. Wait for the saved screenshot notification
+   before switching views. Restore the viewport settings after the session.
+
+The bookmarks use Unreal centimetres, measured at the centre of each
+square with the eye 165 cm above the floor. Rotations are in degrees.
+
+| Key | Stop | UE X, Y, Z | Pitch, yaw, roll | Sightline |
+|---|---|---|---|---|
+| 1 | A | 2550, 50, 165 | 0, 0, 0 | North along the track, shelter on the right |
+| 2 | B | 3050, 50, 165 | 0, 90, 0 | East between the posts |
+| 3 | C | 3050, 750, 165 | −6, 90, 0 | East over the bench, through the window |
+| 4 | D | 3050, 950, 165 | −6, −90, 0 | West back across the threshold |
+
+### Blockout captures
+
+| A · North gate | B · Forecourt |
+|---|---|
+| [![North-facing track and shelter eaves](media/north-gate-a.webp)](media/north-gate-a.webp) | [![Two posts framing the level entrance](media/north-gate-b.webp)](media/north-gate-b.webp) |
+| **C · Forest waystation** | **D · Reverse view from the bench** |
+| [![Bench below the opening in the east wall](media/north-gate-c.webp)](media/north-gate-c.webp) | [![West-facing opening framing the way out](media/north-gate-d.webp)](media/north-gate-d.webp) |
+
+Captured in the UE 5.9.0 Development Editor on 29 December 2026.
+The [classic draft](../worldbuilding/north_gate.json) at `4b5ed5a` uses
+world v1 with no procedural seed. The level uses the original afternoon
+sun at pitch −38°, yaw 62°, intensity 7.5 and skylight intensity 1.6.
+Linux x86-64, Vulkan SM6, i9-14900K, RTX 5080, driver 620.85.
+The images are 1920 × 1080 WebP copies of the editor screenshots.
+
+A second session loaded the saved level and draft from a clean project
+copy on the same PC, with no saved layout or optional materials. The
+four transforms matched. Comparing the original PNGs with ImageMagick
+`compare -metric RMSE` gave normalized errors of 0.0036, 0.0054,
+0.0043 and 0.0041 for A–D. The Godot round trip also passed.
+Run `bash tools/world_editor.sh test` for the
+[bookmark test](../unreal/Source/VoxilianEditor/Private/AtlasTests.cpp).
+It checks eye positions against the draft pins and verifies each direction.
+
+### Art direction for these views
+
+**Working assumption.** Keep the [concept's](media/saltwind-waystation-concept.png)
+weathered oak braces, irregular slate edge, copper ridge and patches of
+moss on damp limestone. At A, keep the roof edge readable against the
+trees. At B, let wet cobbles give way to dry planks under the eaves.
+Keep the threshold flush at Y = 0. At C, preserve the draft's broad
+window and bench. At D, leave the six-metre entrance clear of props,
+post bases and foliage.

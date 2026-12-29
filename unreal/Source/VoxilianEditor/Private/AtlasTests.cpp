@@ -4,7 +4,9 @@
 #include "AtlasScene.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Editor.h"
+#include "Engine/BookMark.h"
 #include "Engine/World.h"
+#include "GameFramework/WorldSettings.h"
 #include "HAL/FileManager.h"
 #include "Misc/AutomationTest.h"
 #include "Misc/FileHelper.h"
@@ -25,6 +27,41 @@ bool FVoxilianCoordinates::RunTest(const FString& Parameters)
     const FVector P(-33, 7, -510);
     TestEqual(TEXT("round trip"), FromUnreal(ToUnreal(P)), P);
     return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FVoxilianBookmarks, "Voxilian.Atlas.Bookmarks",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FVoxilianBookmarks::RunTest(const FString& Parameters)
+{
+    using namespace Voxilian;
+    UWorld* Map = LoadObject<UWorld>(nullptr, TEXT("/Game/Maps/NorthGate.NorthGate"));
+    if (!TestNotNull(TEXT("North Gate level"), Map)) { return false; }
+    const auto& Bookmarks = Map->GetWorldSettings()->GetBookmarks();
+    FAtlasDocument Doc;
+    if (!Doc.Open(FAtlasDocument::DraftDir() / TEXT("north_gate.json")))
+    {
+        AddError(Doc.Status);
+        return false;
+    }
+
+    // The first four draft pins are the walkthrough stops in order.
+    // Native bookmark slots 1–4 use the same eye height at square centres.
+    const FRotator Views[] = {{0, 0, 0}, {0, 90, 0}, {-6, 90, 0}, {-6, -90, 0}};
+    int32 Index = 0;
+    for (const FItem& Item : Doc.Atlas.Items)
+    {
+        if (!Item.IsPin()) { continue; }
+        const int32 Slot = Index + 1;
+        const UBookMark* Mark = Bookmarks.IsValidIndex(Slot) ? Cast<UBookMark>(Bookmarks[Slot]) : nullptr;
+        if (!TestNotNull(FString::Printf(TEXT("Bookmark %d for %s"), Slot, *Item.Name), Mark)) { return false; }
+        const FVector Eye = ToUnreal(FVector(Item.Min) + FVector(.5, 1.65, .5));
+        TestEqual(Item.Name + TEXT(" eye"), Mark->Location, Eye, .01);
+        TestTrue(Item.Name + TEXT(" direction"), Mark->Rotation.Equals(Views[Index], .01));
+        if (++Index == UE_ARRAY_COUNT(Views)) { return true; }
+    }
+    AddError(TEXT("Missing North Gate reference pins"));
+    return false;
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FVoxilianDraftTest, "Voxilian.Atlas.Draft",
