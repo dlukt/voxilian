@@ -114,5 +114,6 @@ For copper, pack white in R, `Roughness` in G and `Metalness` in B.
 For moss, pack `AmbientOcclusion` in R, `Roughness` in G and black in B.
 Keep exposed copper and patina distinct in the mask. Vary wetness with
 drainage and shelter coverage. See the [wall comparison](saltwind-wall.md)
-for the scan decision and the [U3 checklist](unreal-implementation-plan.md#u3-build-the-saltwind-materials)
-for the lighting and resolution tests.
+for the scan decision, the [moving light test](saltwind-surface-test.md)
+for the assembled finishes and the [U3 checklist](unreal-implementation-plan.md#u3-build-the-saltwind-materials)
+for the resolution comparison.
