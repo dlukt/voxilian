@@ -160,10 +160,11 @@ reference PC. The minimum hardware test remains open.
   dimensions, source, author, permitted use, source files and import settings.
   Keep prompts and references for generated work.
   ([Material board](saltwind-materials.md) and [pinned sources](../unreal/Tools/saltwind_sources.json))
-- [ ] **U3-T2** Compare a scan with a ChatGPT Images sample on the same
+- [x] **U3-T2** Compare a scan with a ChatGPT Images sample on the same
   wall. Check a 3 × 3 repeat, grazing light and a close pan for seams,
   repeated landmarks, baked shadows and inconsistent scale. Keep useful
   motifs as decals or masks if the full tile fails.
+  ([UE wall captures, edge measurements and shell mask](saltwind-wall.md))
 - [ ] **U3-T3** Author aligned base colour, DirectX normal and packed
   occlusion, roughness and metallic maps. Verify colour space, channel
   order, dry versus wet response and normal direction on the same mesh.
