@@ -28,6 +28,15 @@ class SaltwindTests(unittest.TestCase):
                     channels = {"Color", "NormalDX", "Roughness", "Displacement", mask}
                 self.assertEqual(spec["sha256"].keys(), channels)
 
+    @patch("sys.argv", ["saltwind_sources.py"])
+    @patch("builtins.print")
+    def test_fresh_download_stays_out_of_godot(self, _output):
+        with tempfile.TemporaryDirectory() as folder:
+            cache = Path(folder) / "saltwind/1k"
+            with patch.object(board, "CACHE", cache), patch.object(board, "receive", return_value=0):
+                board.main()
+            self.assertTrue((cache.parent / ".gdignore").is_file())
+
     @patch.object(board, "fetch")
     def test_offline_and_corrupt_map(self, fetch):
         with tempfile.TemporaryDirectory() as folder:

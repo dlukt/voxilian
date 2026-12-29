@@ -91,9 +91,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true", help="only verify existing files, without network access")
     args = parser.parse_args()
-    if not args.check:
-        CACHE.mkdir(parents=True, exist_ok=True)
     try:
+        if not args.check:
+            CACHE.mkdir(parents=True, exist_ok=True)
+            # The artist may run this before either project launcher creates build/.gdignore.
+            (CACHE.parent / ".gdignore").touch()
         count = sum(receive(spec, CACHE, args.check) for spec in SOURCES.values())
         images = check_references()
     except (OSError, KeyError, ValueError, zipfile.BadZipFile) as error:
