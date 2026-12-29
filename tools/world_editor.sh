@@ -9,6 +9,8 @@ tools/world_editor.sh build         Build the Go helper and Unreal editor module
 tools/world_editor.sh surfaces      Install optional CC0 materials (close UE first)
 tools/world_editor.sh check [FILE]  Check routes in a draft without UE
 tools/world_editor.sh play [FILE]   Walk the draft in the offline Godot client
+tools/world_editor.sh runtime       Rebuild the pinned North Gate runtime snapshot
+tools/world_editor.sh runtime --update   Also update the pin after a reviewed change
 tools/world_editor.sh test-walk     Walk the North Gate reference route without UE
 tools/world_editor.sh test          Run Go, Godot walkthrough and UE tests
 
@@ -20,12 +22,14 @@ HELP
 action=${1:-open}
 case "$action" in
   -h|--help|help) usage; exit 0 ;;
+  runtime) if (( $# > 2 )) || { (( $# == 2 )) && [[ $2 != --update ]]; }; then usage >&2; exit 2; fi ;;
   check|play) if (( $# > 2 )); then usage >&2; exit 2; fi ;;
   open|build|surfaces|test|test-walk) if (( $# > 1 )); then usage >&2; exit 2; fi ;;
   *) usage >&2; exit 2 ;;
 esac
 root=$(cd "$(dirname "$0")/.." && pwd)
-draft=$(realpath -- "${2:-$root/worldbuilding/saltwind.json}")
+draft="$root/worldbuilding/saltwind.json"
+if [[ $action == play || $action == check ]]; then draft=$(realpath -- "${2:-$draft}"); fi
 engine=${UE_ROOT:-/opt/unreal-engine}/Engine
 project="$root/unreal/Voxilian.uproject"
 out="$root/build/world-editor"
@@ -47,6 +51,31 @@ worldbuild() {
   "$helper" -backend "$root/backend/voxilian" -draft "${2:-$draft}" -mode "$1"
 }
 
+runtime_snapshot() (
+  local dir="$root/unreal/Content/WorldData" config="$root/unreal/Config/DefaultGame.ini"
+  local file hash expected
+  mkdir -p "$dir" || return 1
+  file=$(mktemp "$dir/.NorthGate.XXXXXXXX") || return 1
+  trap 'rm -f -- "$file"' EXIT
+  worldbuild runtime "$root/worldbuilding/north_gate.json" > "$file" || return 1
+  hash=$(sha1sum < "$file") || return 1
+  hash=${hash%% *}
+  expected=$(awk '/^\[Voxilian\.NorthGate\]$/ { getline; if (sub(/^SnapshotHash=/, "")) print }' "$config") || return 1
+  if [[ ! $expected =~ ^[0-9a-f]{40}$ ]]; then
+    echo "Missing or invalid North Gate snapshot pin in $config" >&2
+    return 1
+  fi
+  if [[ $hash != "$expected" && ${1:-} != --update ]]; then
+    echo "North Gate snapshot is stale. Review the draft, then run bash tools/world_editor.sh runtime --update." >&2
+    return 1
+  fi
+  mv -fT -- "$file" "$dir/NorthGate.vxw" || return 1
+  if [[ $hash != "$expected" ]]; then
+    sed -i "/^\[Voxilian\.NorthGate\]$/{n;s/^SnapshotHash=$expected$/SnapshotHash=$hash/;}" "$config" || return 1
+  fi
+  echo "North Gate runtime snapshot $hash"
+)
+
 verify_walk() {
   local file="$root/worldbuilding/$1.json" script=$2
   local snapshot="$out/$1.verify.json" log="$out/$1.godot.log"
@@ -62,6 +91,12 @@ verify_walk() {
 }
 
 case "$action" in
+  runtime) runtime_snapshot "${2:-}"; exit ;;
+  build|test) runtime_snapshot ;;
+  open)
+    if ! runtime_snapshot; then
+      echo "Opening World Builder without a fresh runtime export. Draft editing remains available." >&2
+    fi ;;
   check) worldbuild check; exit ;;
   test-walk)
     require_godot
@@ -114,7 +149,7 @@ case "$action" in
     verify_walk saltwind world_preview
     verify_walk north_gate north_gate_walk
     report=$(mktemp -d "$out/tests.XXXXXXXX")
-    run_unreal "$out/automation.log" -nullrhi '-ExecCmds=Automation RunTests Voxilian.Atlas;SoftQuit' \
+    run_unreal "$out/automation.log" -nullrhi '-ExecCmds=Automation RunTests Voxilian.;SoftQuit' \
       -ReportExportPath="$report"
     python3 - "$report/index.json" <<'PY'
 import json
@@ -127,6 +162,7 @@ if not path.exists():
 report = json.loads(path.read_text(encoding="utf-8-sig"))
 passed = {test["fullTestPath"] for test in report["tests"] if test["state"] == "Success"}
 required = {"Voxilian.Atlas." + test for test in ("Coordinates", "Draft", "Plan", "Scene", "Relief", "Bookmarks")}
+required.add("Voxilian.Runtime.NorthGateData")
 if required - passed or report["failed"] or len(passed) != len(report["tests"]):
     sys.exit(f"Unreal checks incomplete. See {path}")
 print(f"Unreal World Builder passed {len(passed)} tests. Report in {path}")

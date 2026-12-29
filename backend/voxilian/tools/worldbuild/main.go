@@ -4,6 +4,7 @@ package main
 
 import (
 	"bytes"
+	"crypto/sha1"
 	"encoding/json"
 	"errors"
 	"flag"
@@ -40,6 +41,7 @@ type draft struct {
 	WorldVersion uint32  `json:"world_version"`
 	Brushes      []brush `json:"brushes"`
 	Pins         []pin   `json:"pins"`
+	sourceHash   string
 }
 
 type bounds struct {
@@ -69,7 +71,7 @@ type atlas struct {
 
 func readDraft(path string) (draft, error) {
 	if path == "" {
-		return draft{1, world.Version, []brush{}, []pin{}}, nil
+		return draft{Format: 1, WorldVersion: world.Version, Brushes: []brush{}, Pins: []pin{}}, nil
 	}
 	var d draft
 	f, err := os.Open(path)
@@ -94,6 +96,8 @@ func readDraft(path string) (draft, error) {
 		d.Brushes == nil || d.Pins == nil || len(d.Brushes) > 4096 || len(d.Pins) > 512 {
 		return d, errors.New("expected one format 1 draft for world v1 with brushes (0–4096) and pins (0–512)")
 	}
+	// Match Unreal's FSHA1 content identifier on the bytes actually parsed.
+	d.sourceHash = fmt.Sprintf("%x", sha1.Sum(data))
 	return d, nil
 }
 
@@ -250,6 +254,15 @@ func run(root, path, mode string, out io.Writer) error {
 			return fmt.Errorf("procedural seed %d: %w", s, err)
 		}
 	}
+	if mode == "runtime" {
+		if path == "" {
+			return errors.New("runtime export requires a draft")
+		}
+		return writeRuntime(out, w, a, dir, data, src, runtimeSnapshot{
+			Format: 1, WorldVersion: world.Version, Mode: "classic",
+			Draft: filepath.Base(path), DraftHash: d.sourceHash, Materials: materials,
+		})
+	}
 	if mode == "layer" {
 		if len(layer) == 0 {
 			return errors.New("there are no terrain brushes to export")
@@ -264,10 +277,10 @@ func run(root, path, mode string, out io.Writer) error {
 func main() {
 	root := flag.String("backend", ".", "path to backend/voxilian")
 	path := flag.String("draft", "", "optional worldbuilding JSON file")
-	mode := flag.String("mode", "check", "route check, Unreal preview, offline Godot snapshot or checked TOML (check|preview|play|layer)")
+	mode := flag.String("mode", "check", "route check, editor preview, Godot walk, Unreal runtime or checked TOML (check|preview|play|runtime|layer)")
 	reply := flag.Bool("reply", false, "return UTF-8 output in a new <draft>.reply file for the editor")
 	flag.Parse()
-	if flag.NArg() != 0 || *reply && *path == "" || !slices.Contains([]string{"check", "preview", "play", "layer"}, *mode) {
+	if flag.NArg() != 0 || *reply && *path == "" || !slices.Contains([]string{"check", "preview", "play", "runtime", "layer"}, *mode) {
 		flag.Usage()
 		os.Exit(2)
 	}

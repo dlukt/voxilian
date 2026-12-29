@@ -12,3 +12,6 @@
 
 # Optional, reproducible Poly Haven material cache
 /Content/PreviewSurfaces/
+
+# Checked North Gate runtime export. Its expected revision is in DefaultGame.ini.
+/Content/WorldData/NorthGate.vxw

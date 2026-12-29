@@ -122,9 +122,10 @@ at (10, −31). This check used a fresh editor layout on the same machine.
 
 **Needs U1.** Build a playable greybox before committing to detailed art.
 
-- [ ] **U2-T1** Turn a checked [classic snapshot](../backend/voxilian/tools/worldbuild/playtest.go)
+- [x] **U2-T1** Turn a checked [classic snapshot](../backend/voxilian/tools/worldbuild/playtest.go)
   into versioned runtime data for the test map. Include the draft identity,
   bounds and material IDs. Reject missing, stale or incompatible data.
+  ([Runtime file contract and tests](north-gate.md#runtime-snapshot))
 - [ ] **U2-T2** Load a playable map, a first-person pawn and a safe start
   in the runtime module. Support walking, running, looking, releasing
   the pointer and resetting to A. Verify Play in Editor and standalone startup.
