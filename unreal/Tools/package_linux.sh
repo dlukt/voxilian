@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+# Called by tools/world_editor.sh after the snapshot and editor are built.
+set -euo pipefail
+engine=$(realpath "$1")
+project=$2
+out=$3
+uat="$engine/Build/BatchFiles/RunUAT.sh"
+if [[ ! -x "$uat" || $(uname -m) != x86_64 ]]; then
+  echo "Packaging requires Linux x86-64 and Unreal AutomationTool." >&2
+  exit 1
+fi
+
+# Installed builds may still write generated headers below Engine. Keep
+# the shared installation untouched when it is read-only for this user.
+runner=()
+if [[ ! -w "$engine/Intermediate/Build" || ! -w "$engine/Programs/AutomationTool/Saved" ]]; then
+  if ! command -v bwrap >/dev/null || ! grep -q -- '--overlay-src' < <(bwrap --help); then
+    echo "Use a writable UE_ROOT or install bubblewrap with overlay support." >&2
+    exit 1
+  fi
+  overlay=$(mktemp -d "$out/engine.XXXXXXXX")
+  cleanup_overlay() {
+    # OverlayFS creates this private directory with mode 000.
+    if [[ -d "$overlay/work/work" ]]; then chmod u+rwx -- "$overlay/work/work"; fi
+    rm -rf -- "$overlay"
+  }
+  trap cleanup_overlay EXIT
+  upper="$overlay/upper"
+  mkdir -p "$overlay/work" "$upper/Engine"/{Intermediate/UbtRuns,Saved,Programs/AutomationTool/Saved}
+  # Mirror only directory names, so UBT can create its own intermediates
+  # while still reading the installed engine's headers and libraries.
+  (
+    cd "$engine/.."
+    find Engine/Intermediate/Build Engine/Plugins -type d \
+      \( -path '*/Intermediate/Build' -o -path '*/Intermediate/Build/*' \) -print0
+  ) | (cd "$upper" && xargs -0 -r mkdir -p --)
+  install=$(dirname "$engine")
+  runner=(bwrap --dev-bind / / --overlay-src "$install" --overlay "$upper" "$overlay/work" "$install" --)
+fi
+
+# An empty, unique archive prevents an obsolete pak or sidecar from a
+# previous run being mistaken for part of the current package.
+archive=$(mktemp -d "$out/package.XXXXXXXX")
+"${runner[@]}" "$uat" -nocompileuat -nocompile BuildCookRun -project="$project" \
+  -noP4 -unattended -utf8output -platform=Linux -clientconfig=Development \
+  -build -skipbuildeditor -cook -map=/Game/Maps/NorthGate -stage -pak -iostore \
+  -package -archive -nodebuginfo -archivedirectory="$archive"
+
+game="$archive/Linux"
+manifest="$game/Manifest_UFSFiles_Linux.txt"
+if [[ ! -x "$game/Voxilian.sh" || ! -x "$game/Voxilian/Binaries/Linux/Voxilian" ]] ||
+    ! grep -Fq 'Voxilian/Content/Maps/NorthGate.umap' "$manifest" ||
+    ! grep -Fq 'Voxilian/Content/WorldData/NorthGate.vxw' "$manifest"; then
+  echo "Missing Linux executable, North Gate map or runtime data in $game." >&2
+  exit 1
+fi
+if grep -Eiq 'Voxilian/Content/(PreviewSurfaces/|Maps/Saltwind\.umap)' "$manifest"; then
+  echo "Unexpected editor content in $manifest." >&2
+  exit 1
+fi
+echo "Standalone Linux game: $game/Voxilian.sh"

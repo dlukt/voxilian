@@ -102,7 +102,12 @@ FVector FWalkClock::ViewEye(const FNorthGateWorld& World, double Height) const
 
 void FWalkClock::Advance(const FNorthGateWorld& World, FWalkInput Input, double Seconds)
 {
-    if (Seconds <= 0. || !FMath::IsFinite(Seconds) || Input.Yaw >= Turn) { return; }
+    if (Input.Yaw < Turn) { Advance(World, Seconds, [Input] { return Input; }); }
+}
+
+void FWalkClock::Advance(const FNorthGateWorld& World, double Seconds, TFunctionRef<FWalkInput()> NextInput)
+{
+    if (Seconds <= 0. || !FMath::IsFinite(Seconds)) { return; }
     // Limit catch-up after a stall. A long pause must not replay seconds
     // of stale keyboard input. Each accepted tick is still exactly 50 ms.
     Fraction += FMath::Min(Seconds, .25) * FWalkState::Rate;
@@ -110,7 +115,7 @@ void FWalkClock::Advance(const FNorthGateWorld& World, FWalkInput Input, double 
     while (Fraction >= 1. - 1.e-7)
     {
         Previous = State.Feet;
-        State.Step(World, Input);
+        State.Step(World, NextInput());
         Fraction = FMath::Max(0., Fraction - 1.);
     }
 }

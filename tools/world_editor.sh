@@ -10,6 +10,7 @@ tools/world_editor.sh surfaces      Install optional CC0 materials (close UE fir
 tools/world_editor.sh check [FILE]  Check routes in a draft without UE
 tools/world_editor.sh play [FILE]   Walk the draft in the offline Godot client
 tools/world_editor.sh game          Play the checked North Gate map in Unreal
+tools/world_editor.sh package       Package the standalone Linux Development game
 tools/world_editor.sh runtime       Rebuild the pinned North Gate runtime snapshot
 tools/world_editor.sh runtime --update   Also update the pin after a reviewed change
 tools/world_editor.sh test-walk     Walk the North Gate reference route without UE
@@ -25,7 +26,7 @@ case "$action" in
   -h|--help|help) usage; exit 0 ;;
   runtime) if (( $# > 2 )) || { (( $# == 2 )) && [[ $2 != --update ]]; }; then usage >&2; exit 2; fi ;;
   check|play) if (( $# > 2 )); then usage >&2; exit 2; fi ;;
-  open|build|surfaces|test|test-walk|game) if (( $# > 1 )); then usage >&2; exit 2; fi ;;
+  open|build|surfaces|test|test-walk|game|package) if (( $# > 1 )); then usage >&2; exit 2; fi ;;
   *) usage >&2; exit 2 ;;
 esac
 root=$(cd "$(dirname "$0")/.." && pwd)
@@ -95,7 +96,7 @@ verify_walk() {
 
 case "$action" in
   runtime) runtime_snapshot "${2:-}"; exit ;;
-  build|test|game) runtime_snapshot ;;
+  build|test|game|package) runtime_snapshot ;;
   open)
     if ! runtime_snapshot; then
       echo "Opening World Builder without a fresh runtime export. Draft editing remains available." >&2
@@ -138,6 +139,7 @@ run_unreal() {
 case "$action" in
   open) exec "$binaries/UnrealEditor" "$project" -VoxilianWorld -NoLiveCoding ;;
   game) exec "$binaries/UnrealEditor" "$project" -game -windowed -ResX=1280 -ResY=720 -NoLiveCoding ;;
+  package) exec bash unreal/Tools/package_linux.sh "$engine" "$project" "$out" ;;
   build) exit 0 ;;
   surfaces)
     python3 unreal/Tools/surfaces.py
@@ -149,6 +151,7 @@ case "$action" in
     fi ;;
   test)
     require_godot
+    python3 -B -m unittest discover -s unreal/Tools -p 'test_measure_linux.py'
     go -C backend/voxilian test -count=1 ./tools/worldbuild
     verify_walk saltwind world_preview
     verify_walk north_gate north_gate_walk

@@ -1,5 +1,6 @@
 #include "NorthGateGame.h"
 
+#include "NorthGateRun.h"
 #include "VoxelGeometry.h"
 #include "Camera/CameraComponent.h"
 #include "Engine/Canvas.h"
@@ -95,6 +96,15 @@ ANorthGatePawn::ANorthGatePawn()
     Camera->SetRelativeLocation(FVector(0, 0, EyeHeight));
     Camera->FieldOfView = 90.f;
     Camera->bUsePawnControlRotation = true;
+    // Match the fixed EV100 0 of the four reference views. Looking out
+    // from beneath the eaves must not wash out the sunlit track.
+    FPostProcessSettings& Settings = Camera->PostProcessSettings;
+    Settings.bOverride_AutoExposureMethod = true;
+    Settings.AutoExposureMethod = AEM_Manual;
+    Settings.bOverride_AutoExposureApplyPhysicalCameraExposure = true;
+    Settings.AutoExposureApplyPhysicalCameraExposure = false;
+    Settings.bOverride_AutoExposureBias = true;
+    Settings.AutoExposureBias = 0.f;
 }
 
 void ANorthGatePawn::SetupPlayerInputComponent(UInputComponent* Input)
@@ -155,6 +165,9 @@ void ANorthGatePawn::PawnClientRestart()
     InputOwner->AddMappingContext(Mapping, 0);
     CapturePointer();
     ResetAtGate();
+#if UE_BUILD_DEVELOPMENT
+    Route = FNorthGateRun::FromCommandLine();
+#endif
 }
 
 void ANorthGatePawn::RemoveMapping()
@@ -224,6 +237,14 @@ void ANorthGatePawn::Tick(float DeltaSeconds)
     if (!PC || PC->bShowMouseCursor || !Controls || !Move || !Run) { return; }
     const auto* Mode = GetWorld()->GetAuthGameMode<ANorthGateGameMode>();
     if (!Mode || !Mode->GetLoadError().IsEmpty()) { return; }
+#if UE_BUILD_DEVELOPMENT
+    if (Route)
+    {
+        Route->Tick(*PC, Mode->GetTerrain(), Walk, DeltaSeconds);
+        SetActorLocation(Voxilian::ToUnreal(Walk.Current().Feet));
+        return;
+    }
+#endif
     const FVector2D Axes = Controls->GetBoundActionValue(Move).Get<FVector2D>();
     const bool bRun = Controls->GetBoundActionValue(Run).Get<bool>();
     const auto Intent = Voxilian::FWalkInput::FromControls(Axes, PC->GetControlRotation().Yaw, bRun);
