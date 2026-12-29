@@ -38,13 +38,14 @@ Use the same eye height, field of view, direction, time of day and
 exposure for each before/after pair. Include a slow turn and a walk
 in addition to stills. Label concept art, editor captures and game captures.
 
-Start on Linux x86-64 at 1920 × 1080, 100% render
-scale, with VSync and frame generation off. Aim for 60 FPS. Record a
-cold start separately, then time three warm 60-second runs of the route
-in a standalone build. Aim for p95 frame time at or below 16.7 ms and
-p99 at or below 33.3 ms in each run. Record CPU and GPU times, peak RAM
-and VRAM and the worst hitch. Follow the [hardware profiles and
-measurement procedure](unreal-budgets.md#standalone-acceptance).
+Target Linux x86-64 only for the first build. Use 1920 × 1080 at 100%
+render scale with VSync and frame generation off. Aim for 60 FPS on
+Epic on the reference PC and 30 FPS on Low with 6 GB VRAM and 16 GB RAM.
+Record a cold start separately, then time three warm 60-second runs of
+the route in a standalone build. Check the [frame-time and memory limits
+for each profile](unreal-budgets.md#test-machines). Record CPU and GPU
+times, peak RAM and VRAM and the worst hitch using the
+[measurement procedure](unreal-budgets.md#standalone-acceptance).
 The [Godot measurements](client-playtest.md#performance-budget) cover a
 different renderer.
 
