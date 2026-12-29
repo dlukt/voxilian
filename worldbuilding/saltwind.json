@@ -1,0 +1,26 @@
+{
+  "format": 1,
+  "world_version": 1,
+  "brushes": [
+    {"name":"North gate · forecourt","material":"cobble","min":[0,-1,-36],"max":[14,0,-26]},
+    {"name":"North gate · threshold","material":"limestone","min":[3,-1,-35],"max":[11,0,-27]},
+    {"name":"Shelter · floor","material":"planks","min":[5,-1,-34],"max":[11,0,-28]},
+    {"name":"Shelter · back wall","material":"stone","min":[11,0,-35],"max":[12,4,-27]},
+    {"name":"Shelter · window","material":"air","min":[11,1,-33],"max":[12,3,-29]},
+    {"name":"Shelter · left post","material":"timber","min":[4,0,-35],"max":[5,4,-34]},
+    {"name":"Shelter · right post","material":"timber","min":[4,0,-28],"max":[5,4,-27]},
+    {"name":"Shelter · crossbeam","material":"timber","min":[4,3,-35],"max":[5,4,-27]},
+    {"name":"Shelter · eaves","material":"shingle","min":[3,4,-36],"max":[13,5,-26]},
+    {"name":"Shelter · roof","material":"shingle","min":[5,5,-36],"max":[11,6,-26]},
+    {"name":"Shelter · ridge","material":"copper","min":[7,6,-36],"max":[9,7,-26]},
+    {"name":"Shelter · bench","material":"planks","min":[10,0,-33],"max":[11,1,-29]}
+  ],
+  "pins": [
+    {"name":"Forest waystation","position":[7,0,-31],"note":"A sheltered stop north of Saltwind. Keep the approach from the west open. Try weathered oak, slate shingles and a copper ridge."},
+    {"name":"North gate","position":[0,0,-26],"note":"Keep the old forest track clear for travellers."},
+    {"name":"West knoll","position":[-31,0,-53],"note":"Low lookout above the forest track. Leave the fork clear.","radius":22,"rise":7},
+    {"name":"West shoulder","position":[-39,0,-60],"note":"A softer spur on the windy side.","radius":16,"rise":4},
+    {"name":"Rain hollow","position":[-20,0,-42],"note":"A shallow bowl at the foot of the slope.","radius":10,"rise":-2},
+    {"name":"Far ridge","position":[21,0,-89],"note":"Frame the northern approach beyond the fork.","radius":20,"rise":9}
+  ]
+}

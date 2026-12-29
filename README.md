@@ -37,6 +37,15 @@ The offline modes run without accounts. Live play requires a running
 world and a default browser (`xdg-open` on Linux). The editor builds the
 sign-in helper with Go 1.27 on first use. Both ZIPs include the helper.
 
+## Build a world
+
+On Linux with Unreal Engine 5.9 and Go 1.27, run
+`bash tools/world_editor.sh` to open the [World Builder](docs/world-editor.md).
+Start with the [Saltwind draft](worldbuilding/saltwind.json), sketch on
+the plan and use **Walk in Godot** to explore the result offline. For a
+walkthrough without Unreal, run `bash tools/world_editor.sh play`.
+Drafts, Unreal art and the published server world stay separate.
+
 ## Play on a second computer
 
 If the ZIP includes `lan.json`, press **3**, check the displayed server

@@ -1,0 +1,14 @@
+/.vs/
+/.vscode/
+/.idea/
+/Binaries/
+/DerivedDataCache/
+/Intermediate/
+/Saved/
+/Content/Developers/
+*.sln
+*.slnx
+*.code-workspace
+
+# Optional, reproducible Poly Haven material cache
+/Content/PreviewSurfaces/

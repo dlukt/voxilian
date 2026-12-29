@@ -1,0 +1,122 @@
+#!/usr/bin/env bash
+# Linux entry point. The check and play commands do not need Unreal Engine.
+set -euo pipefail
+
+usage() {
+  cat <<'HELP'
+tools/world_editor.sh [open]        Build and open World Builder in UE 5.9
+tools/world_editor.sh build         Build the Go helper and Unreal editor module
+tools/world_editor.sh surfaces      Install optional CC0 materials (close UE first)
+tools/world_editor.sh check [FILE]  Check routes in a draft without UE
+tools/world_editor.sh play [FILE]   Walk the draft in the offline Godot client
+tools/world_editor.sh test          Run Go, Godot walkthrough and UE tests
+
+FILE defaults to worldbuilding/saltwind.json. Override UE_ROOT or VOXILIAN_GODOT
+to use another local Unreal installation or Godot 4.8 binary.
+HELP
+}
+
+action=${1:-open}
+case "$action" in
+  -h|--help|help) usage; exit 0 ;;
+  check|play) if (( $# > 2 )); then usage >&2; exit 2; fi ;;
+  open|build|surfaces|test) if (( $# > 1 )); then usage >&2; exit 2; fi ;;
+  *) usage >&2; exit 2 ;;
+esac
+root=$(cd "$(dirname "$0")/.." && pwd)
+draft=$(realpath -- "${2:-$root/worldbuilding/saltwind.json}")
+engine=${UE_ROOT:-/opt/unreal-engine}/Engine
+project="$root/unreal/Voxilian.uproject"
+out="$root/build/world-editor"
+helper="$out/worldbuild"
+export VOXILIAN_GODOT=${VOXILIAN_GODOT:-$(command -v godot || true)}
+cd "$root"
+mkdir -p "$out"
+touch build/.gdignore
+
+require_godot() {
+  if [[ ! -x "$VOXILIAN_GODOT" || $("$VOXILIAN_GODOT" --version) != 4.8.* ]]; then
+    echo "Install Godot 4.8 or set VOXILIAN_GODOT to its absolute path." >&2
+    exit 1
+  fi
+}
+
+go -C backend/voxilian build -mod=readonly -trimpath -o "$helper" ./tools/worldbuild
+worldbuild() {
+  "$helper" -backend "$root/backend/voxilian" -draft "$draft" -mode "$1"
+}
+
+case "$action" in
+  check) worldbuild check; exit ;;
+  play)
+    require_godot
+    snapshot=$(mktemp "$out/play.XXXXXXXX")
+    trap 'rm -- "$snapshot"' EXIT
+    worldbuild play > "$snapshot"
+    "$VOXILIAN_GODOT" --path "$root" --script res://tools/world_preview.gd -- "$snapshot"
+    exit ;;
+esac
+
+build="$engine/Build/BatchFiles/Linux/Build.sh"
+binaries="$engine/Binaries/Linux"
+if [[ ! -x "$build" || ! -x "$binaries/UnrealEditor" ]]; then
+  echo "Unreal Engine 5.9 was not found. Set UE_ROOT to the directory containing Engine/." >&2
+  exit 1
+fi
+"$build" VoxilianEditor Linux Development -Project="$project" -WaitMutex -MaxParallelActions=8
+
+run_unreal() {
+  local log=$1
+  shift
+  if ! "$binaries/UnrealEditor-Cmd" "$project" -unattended -nosound -nosplash -nop4 \
+      -NoAnalytics -NoLiveCoding -stdout -FullStdOutLogOutput "$@" > "$log" 2>&1; then
+    # Exit messages can bury the failing assertion or import error.
+    grep -E 'Log[^[:space:]]+: (Error|Fatal):|Assertion failed|Fatal error|Unhandled Exception' "$log" \
+      | tail -40 >&2 || tail -10 "$log" >&2
+    echo "Full log in $log" >&2
+    exit 1
+  fi
+}
+
+case "$action" in
+  open) exec "$binaries/UnrealEditor" "$project" -VoxilianWorld -NoLiveCoding ;;
+  build) exit 0 ;;
+  surfaces)
+    python3 unreal/Tools/surfaces.py
+    run_unreal "$out/surfaces.log" -RenderOffscreen -AllowCommandletRendering -vulkan \
+      -run=pythonscript -script="$root/unreal/Tools/surfaces.py"
+    if ! grep -F 'Voxilian surfaces ready' "$out/surfaces.log"; then
+      echo "Material installation did not finish. See $out/surfaces.log." >&2
+      exit 1
+    fi ;;
+  test)
+    require_godot
+    go -C backend/voxilian test -count=1 ./tools/worldbuild
+    worldbuild check
+    worldbuild play > "$out/verify.json"
+    "$VOXILIAN_GODOT" --headless --path "$root" --script res://tools/world_preview.gd \
+      -- "$out/verify.json" --verify 2>&1 | tee "$out/godot.log"
+    if grep -Eq '^[[:space:]]*(SCRIPT ERROR|SHADER ERROR|ERROR|Parse Error):' "$out/godot.log" ||
+        ! grep -q '^World Builder walkthrough OK' "$out/godot.log"; then
+      exit 1
+    fi
+    report=$(mktemp -d "$out/tests.XXXXXXXX")
+    run_unreal "$out/automation.log" -nullrhi '-ExecCmds=Automation RunTests Voxilian.Atlas;SoftQuit' \
+      -ReportExportPath="$report"
+    python3 - "$report/index.json" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+path = Path(sys.argv[1])
+if not path.exists():
+    sys.exit("Unreal did not produce a test report. Check build/world-editor/automation.log.")
+report = json.loads(path.read_text(encoding="utf-8-sig"))
+passed = {test["fullTestPath"] for test in report["tests"] if test["state"] == "Success"}
+required = {"Voxilian.Atlas." + test for test in ("Coordinates", "Draft", "Plan", "Scene", "Relief")}
+if required - passed or report["failed"] or len(passed) != len(report["tests"]):
+    sys.exit(f"Unreal checks incomplete. See {path}")
+print(f"Unreal World Builder passed {len(passed)} tests. Report in {path}")
+PY
+    ;;
+esac

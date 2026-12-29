@@ -1,0 +1,17 @@
+{
+    "FileVersion": 3,
+    "EngineAssociation": "5.9",
+    "Category": "Games",
+    "Description": "Voxilian world building",
+    "Modules": [
+        { "Name": "Voxilian", "Type": "Runtime", "LoadingPhase": "Default" },
+        { "Name": "VoxilianEditor", "Type": "Editor", "LoadingPhase": "PostEngineInit" }
+    ],
+    "Plugins": [
+        { "Name": "AndroidFileServer", "Enabled": false },
+        { "Name": "ConsoleVariables", "Enabled": false },
+        { "Name": "PythonScriptPlugin", "Enabled": true, "TargetAllowList": ["Editor"] },
+        { "Name": "EditorScriptingUtilities", "Enabled": true, "TargetAllowList": ["Editor"] },
+        { "Name": "ModelingToolsEditorMode", "Enabled": true, "TargetAllowList": ["Editor"] }
+    ]
+}

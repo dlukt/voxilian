@@ -1,0 +1,205 @@
+{
+  "leafy_grass": {
+    "author": "Charlotte Baglioni",
+    "cm": 200.0,
+    "slots": [
+      "grass",
+      "moss"
+    ],
+    "maps": {
+      "diff": "cfa40bc9d9417d1852db8753a8d5917f110c40101179f63543c382e39bc05e4a",
+      "nor_dx": "333befd124e76c0686dfeb32d5bdfa0c80f38aa25193a12e6d6f9b5efa5bfdc8",
+      "arm": "95432451cb2693794459fe7ea339ea9ffdb5959c40373740f80a4aa1703f089d"
+    }
+  },
+  "medieval_blocks_03": {
+    "author": "Rob Tuytel",
+    "cm": 200.0,
+    "slots": [
+      "stone",
+      "limestone",
+      "slate",
+      "basalt"
+    ],
+    "maps": {
+      "diff": "3852b4a60e0f62d2914c895f884df8d58d8d12d788851d814859dae05b7620cf",
+      "nor_dx": "62e09946c83b56e4b5cf9181e2fb97cd76731b0e0bd189cad96bd2bd65c73a58",
+      "arm": "23da19a147a3425ddff969b32f6a4502600e785e06c9a0398d4f1ffc20b676db"
+    }
+  },
+  "cobblestone_floor_04": {
+    "author": "Rob Tuytel",
+    "cm": 150.0,
+    "slots": [
+      "cobble"
+    ],
+    "maps": {
+      "diff": "b0662eaec38a2056ef00abc66d1a0e8da421d704ed3ff8f9e268ad4c7b2aa58c",
+      "nor_dx": "b7c46e807999e22895a65e8d2b20eac24a6e05c01d5eeaaf9149515cae53dcd5",
+      "arm": "ad52fe50a0f756f91c87b0cb4f52809c5742fc9ec0a070f788b17350aaf81eea"
+    }
+  },
+  "medieval_red_brick": {
+    "author": "Rob Tuytel",
+    "cm": 200.0,
+    "slots": [
+      "brick"
+    ],
+    "maps": {
+      "diff": "72f9d1c0479ca5872b04e2c52cfb2074fa53f0e524c1a49afa7a033fee571d1d",
+      "nor_dx": "d5263adb282be47142e343d9e2624598c3f492f738296ecfa15dacec965de00d",
+      "arm": "dd18c17306a8fc90fbc3b4c8d4721f619e568df95cb54e0df615b02510bb9dc3"
+    }
+  },
+  "medieval_wood": {
+    "author": "Rob Tuytel",
+    "cm": 200.0,
+    "slots": [
+      "planks",
+      "timber"
+    ],
+    "maps": {
+      "diff": "66a36635dc3f2db696dbb6939b1d4f86c0b666c898c1b55c6b5d6d9f1896b43e",
+      "nor_dx": "8c067951a4a92683d25448bfe088456bfd9772cd04192a45404f734aacafdbbb",
+      "arm": "0b1f8d9cef2b2b23d1e2b4d5c2322a1e0cd62ff6193cf5a819301266cc0a5734"
+    }
+  },
+  "grey_roof_tiles": {
+    "author": "Rob Tuytel",
+    "cm": 300.0,
+    "slots": [
+      "shingle"
+    ],
+    "maps": {
+      "diff": "f61107b70cf56074c9db09384a332620c94c678ed2baabfae78029a8242e49a3",
+      "nor_dx": "eaf619495c25d8265d4e383b6efea66675ae18d066410543ba1d90a0f05c6ba1",
+      "arm": "cd00bc65d20defa8560adbe908bf9027e0e39b8ccf954eeab9fca7a3c5674281"
+    }
+  },
+  "clay_roof_tiles": {
+    "author": "Amal Kumar",
+    "cm": 400.0,
+    "slots": [
+      "terracotta"
+    ],
+    "maps": {
+      "diff": "aac0f4e742a2cce21afb5dfb523b47c720c6a8e2782a312b823608fe3f80eae6",
+      "nor_dx": "1d08fb2dbb3d91c601c612b43232c3f26977559dbe6e6ae57b17904fa0e46b60",
+      "arm": "dc86408a71ded3d94b1ff1a7bf2253647118b07b83b611fea37a528dc41791cb"
+    }
+  },
+  "gravel_road": {
+    "author": "Amal Kumar",
+    "cm": 200.0,
+    "slots": [
+      "gravel",
+      "soil"
+    ],
+    "maps": {
+      "diff": "bccbb077a825bdd0eb6f607939578a6ee549822824278fb3a828f6eed3d05d45",
+      "nor_dx": "2685806f076d8f604b5ce7640d503f7e33ea6c22b1fc135d69cea3dc16495ce7",
+      "arm": "1fa3f6f701df897975fcb2d8682acd8da949793d686b2be86320d7d3acd1858d"
+    }
+  },
+  "reed_roof_03": {
+    "author": "Rob Tuytel",
+    "cm": 250.0,
+    "slots": [
+      "reed"
+    ],
+    "maps": {
+      "diff": "be5e3d941b4c46215a2198f8b641df820b198afc6790149394299ec3c5e8d98d",
+      "nor_dx": "bd0d6b85bb9c3642358804f1d93de6254a0e111b5ff84e489ed532e10d01da9f",
+      "arm": "49f26fc7b0c2e76f2dc641386af09ae99f77df5be83a965e711df34d6123d581"
+    }
+  },
+  "cotton_jersey": {
+    "author": "colormass, Rico Cilliers",
+    "cm": 26.4,
+    "slots": [
+      "canvas",
+      "cloth"
+    ],
+    "maps": {
+      "diff": "0f1b790e4087223275aaa6fdffdd46a556a26d2af72cd811acf72ba9c21ec1f6",
+      "nor_dx": "4c758cf08a59ff888afed3f0f21a776ec3442a3ff4b2416db7a5726b02c93de2",
+      "arm": "c3d38c2d862df80f0133f895bb7142978f097d69b4507374d5a8eafd6e088d71"
+    }
+  },
+  "metal_plate_02": {
+    "author": "Rob Tuytel",
+    "cm": 200.0,
+    "slots": [
+      "iron",
+      "copper"
+    ],
+    "maps": {
+      "diff": "6e80877d0e9d5973d96298c6091df7ace906b0a6760afc4f3592e4855f3f1d4c",
+      "nor_dx": "51e1f102bd522ca51cab51effe247c3252848a1ae7e4b105c0463f246b73fea9",
+      "arm": "e099a8385d53f4a515b7e0ce94f85d88657fcac49c23979474f5394b22dd550b"
+    }
+  },
+  "clay_plaster": {
+    "author": "Amal Kumar",
+    "cm": 200.0,
+    "slots": [
+      "clay"
+    ],
+    "maps": {
+      "diff": "82e43c68bddebb55a18577ae3cb0d01c02c23f086d342a854ff8a174d9f4fd73",
+      "nor_dx": "5f2de0cf8066030802c1c0469548b1e35b69e2929ab9c06a270ce383ca80347f",
+      "arm": "f1a6f4c5aa27147b77e9b66a13d96b53814c8b4eb604074e74556ecfa9cabf7e"
+    }
+  },
+  "coast_sand_03": {
+    "author": "Rob Tuytel",
+    "cm": 300.0,
+    "slots": [
+      "sand"
+    ],
+    "maps": {
+      "diff": "83f048d3d2931f193e498e7e9e687fba116c227fba827998614003707cd27c38",
+      "nor_dx": "b2410bd3bdc6ffec208e9ae712e3e75e338aeaf0e008a552a7f55272280646fc",
+      "arm": "8fe9615ece10cce49642ff7daed6188c7db463438d8529d4a1a24a408293b2ad"
+    }
+  },
+  "snow_02": {
+    "author": "Rob Tuytel",
+    "cm": 200.0,
+    "slots": [
+      "snow",
+      "ice"
+    ],
+    "maps": {
+      "diff": "523a4e69c90b96d787dd69b897f29a2b3761a017024405c60aa630d1e8e9009a",
+      "nor_dx": "75fb1288130c35126a2ecb0f22e8a22ebef8dbe03805827d5d37c32c7027793c",
+      "arm": "1bf5380767702c1ea758f60585c1db1d655d99a2468d359b55d654e6272cc633"
+    }
+  },
+  "dark_rock": {
+    "author": "Amal Kumar",
+    "cm": 242.1,
+    "slots": [
+      "obsidian",
+      "ash",
+      "ember"
+    ],
+    "maps": {
+      "diff": "7e1148b1749b2200de463b943d4c8994bb24467c96418aa3c283bf65c30e7300",
+      "nor_dx": "bc58f2088fb4ff0adfbf9fbd486b27de2bfb003b5280d50122b7de62f2296017",
+      "arm": "face3801e899586af4868008705fcd5fe7a587aae88a13f18aadc3b2568300ca"
+    }
+  },
+  "forest_leaves_02": {
+    "author": "Rob Tuytel",
+    "cm": 300.1,
+    "slots": [
+      "leaves"
+    ],
+    "maps": {
+      "diffuse": "2bac85cdc76927fa7dc311037bbbc4dfa2633ea56eb0a24c9cabe163a68c9aa5",
+      "nor_dx": "21faac49ecb25342506a87e6f89981ce776506f4bef70e1adb81584ef25c0a21",
+      "arm": "af70dcaa5f6c8770504132b5a3c25e9b9b5b431148c8796226492c8fff2bd6eb"
+    }
+  }
+}
