@@ -101,10 +101,11 @@ preview has no gameplay collision. The offline walker uses server voxels.
   clear track on the plan. Walk A–D and back in Godot. Record the
   blocked square and one open square on either side of the entrance.
   ([Site plan](north-gate.md#site-plan) and [round trip](north-gate.md#godot-round-trip))
-- [ ] **U1-T3** Save Unreal camera bookmarks at A, B and C plus a
+- [x] **U1-T3** Save Unreal camera bookmarks at A, B and C plus a
   reverse view from D. Record the transforms, field of view and exposure.
   Capture the blockout and agree which details of the [concept](unreal-roadmap.md#what-the-first-scene-should-look-like)
   to keep. Preserve the draft opening and walkable floor.
+  ([Camera settings and blockout captures](north-gate.md#editor-bookmarks))
 - [ ] **U1-T4** Confirm the reference PC, intended minimum hardware,
   target platforms, frame-time and memory budgets. Decide which source
   assets to version and which to regenerate before adding large binaries.

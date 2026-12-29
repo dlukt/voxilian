@@ -126,7 +126,7 @@ if not path.exists():
     sys.exit("Unreal did not produce a test report. Check build/world-editor/automation.log.")
 report = json.loads(path.read_text(encoding="utf-8-sig"))
 passed = {test["fullTestPath"] for test in report["tests"] if test["state"] == "Success"}
-required = {"Voxilian.Atlas." + test for test in ("Coordinates", "Draft", "Plan", "Scene", "Relief")}
+required = {"Voxilian.Atlas." + test for test in ("Coordinates", "Draft", "Plan", "Scene", "Relief", "Bookmarks")}
 if required - passed or report["failed"] or len(passed) != len(report["tests"]):
     sys.exit(f"Unreal checks incomplete. See {path}")
 print(f"Unreal World Builder passed {len(passed)} tests. Report in {path}")

@@ -62,8 +62,8 @@ has evidence. Pick the first open task whose dependencies are complete.
 
 ![Generated design reference for the waystation just beyond Saltwind's north gate](media/saltwind-waystation-concept.png)
 
-*AI-generated concept for discussion.* Compare the [current editor view](media/world-builder.webp).
-The [draft](../worldbuilding/saltwind.json) fixes the opening, bench and
+*AI-generated concept for discussion.* Compare the [four editor views](north-gate.md#blockout-captures).
+The [draft](../worldbuilding/north_gate.json) fixes the opening, bench and
 approach. Use the picture for surface wear, scale cues and atmosphere.
 Keep the western approach open even if that changes the composition.
 
