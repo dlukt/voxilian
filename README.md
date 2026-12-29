@@ -110,8 +110,9 @@ server see [connection settings](docs/client-guide.md#connection-help).
 
 ## Develop and verify
 
-- [Client roadmap](docs/client-roadmap.md) and [implementation checklist](docs/client-implementation-plan.md)
-- [Measured routes and remaining playtest](docs/client-playtest.md)
+- [Unreal roadmap](docs/unreal-roadmap.md) and [implementation checklist](docs/unreal-implementation-plan.md)
+- [Godot roadmap](docs/client-roadmap.md) and [implementation checklist](docs/client-implementation-plan.md)
+- [Measured Godot routes and remaining playtest](docs/client-playtest.md)
 - [Server reference](docs/backend-spec.md) and [server checklist](docs/implementation-plan.md)
 
 Run these from the root with Godot 4.8, Go 1.27, Python 3 and PyYAML.

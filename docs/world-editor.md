@@ -2,6 +2,9 @@
 
 Design the map in Unreal Engine 5.9, then walk it with the existing Godot 4.8 controls. The editor loads the classic server world and applies one local draft on top. You can work without a running backend, database or account.
 
+The [Unreal roadmap](unreal-roadmap.md) and [task checklist](unreal-implementation-plan.md)
+follow the north gate draft through the first playable UE scene and into the full game.
+
 ![The World Builder panel and Saltwind in the Unreal level editor](media/world-builder.webp)
 
 ## Start on Linux
