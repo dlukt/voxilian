@@ -91,10 +91,11 @@ preview has no gameplay collision. The offline walker uses server voxels.
 
 **Needs U0.** Establish the comparison before changing the scene.
 
-- [ ] **U1-T1** Use **New or save a copy…** to create `north_gate.json`
+- [x] **U1-T1** Use **New or save a copy…** to create `north_gate.json`
   from Saltwind. Save the level as `/Game/Maps/NorthGate`. Reopen both,
   run `bash tools/world_editor.sh check worldbuilding/north_gate.json`
   and confirm the starter map and original draft are unchanged.
+  ([Working copies and verification](north-gate.md#working-copies))
 - [ ] **U1-T2** Mark the art area, approach, bench, post footprints and
   clear track on the plan. Walk A–D and back in Godot. Record the
   blocked square and one open square on either side of the entrance.
