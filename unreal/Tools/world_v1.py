@@ -57,6 +57,15 @@ def compile_layout():
                 lines.append("    " + row([*box, material[brush["material"]]]) + ",")
     lines.append("};")
 
+    # Session visibility is clipped at whole district cells.
+    lines.append("constexpr FArea Districts[] = {")
+    for _, area in sorted(data["district"].items()):
+        edges = area["min"][::2] + area["max"][::2]
+        if any(n % 32 for n in edges):
+            raise ValueError(f"Unaligned district {edges}")
+        lines.append("    " + row([n // 32 for n in edges]) + ",")
+    lines.append("};")
+
     lines.append("const FPortal Portals[] = {")
     for _, gate in sorted(data["portal"].items()):
         fields = [row(gate[k]) for k in ("min", "max", "destination")]

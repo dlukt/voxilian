@@ -26,6 +26,12 @@ struct FAddress
     int32 Offset;
 };
 
+// Cell snapshots sort by X then Z and never cross a district boundary.
+inline constexpr int32 Reach = 96 / CellSize;
+inline constexpr int32 MaxCells = (2 * Reach + 1) * (2 * Reach + 1);
+TArray<FIntPoint> Coverage(FIntPoint Center);
+bool ContainsMM(FIntPoint Cell, FIntVector Millimetres);
+
 TOptional<FAddress> Locate(FVector Position);
 TOptional<FInt64Vector> ChunkOrigin(FIntPoint Cell, uint32 Index);
 
