@@ -21,13 +21,14 @@ bool FClientSession::Update(const Wire::FMessage& Message)
         const auto& Move = P.Get<Wire::FEntityMove>();
         auto* Actor = State.Entities.Find(Move.Entity);
         if (!Actor) { return false; }
+        const FIntVector Previous = Actor->Pos;
         Actor->Pos = Move.Pos;
         Actor->Speed = Move.Speed;
         Actor->Angle = Move.Angle;
         if (Move.Entity == FWorldState::Self)
         {
             State.LastInput = Move.LastInput;
-            return Track(MovementCell(Move.Pos));
+            return Track(MovementCell(Move.Pos), Previous);
         }
         return true;
     }

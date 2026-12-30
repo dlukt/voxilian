@@ -20,7 +20,7 @@ private:
     struct FPatch
     {
         TWeakObjectPtr<UProceduralMeshComponent> Mesh, Shadow;
-        uint32 Mask = 0;
+        uint64 Mask = 0;
     };
     void Build(FPatch& Patch, AActor& Actor, const FWorldState& World, FIntPoint Cell,
         UMaterialInterface* Plain, TArrayView<UMaterialInterface*> Finishes);

@@ -82,20 +82,27 @@ TOptional<Wire::FMove> FLiveWalk::Advance(const FWorldState& World, FWalkInput I
         StepLive(State, World, Input);
         if (Moving() || Input.Held || Request)
         {
-            if (History.Num() == Capacity) { History.RemoveAt(0, 1, EAllowShrinking::No); }
+            if (History.Num() == Capacity)
+            {
+                History.RemoveAt(0, 1, EAllowShrinking::No);
+                Match.Reset();
+            }
             History.Add({Sequence, Input, State.Feet});
         }
     }
     return Request;
 }
 
-void FLiveWalk::Relocate(FVector Feet)
+void FLiveWalk::Relocate(FVector Feet, bool bPortalSnapshot)
 {
     State.Speed = 0;
     State.bBlocked = false;
     Authority = Previous = State.Feet = Feet;
     Match.Reset();
-    History.Reset();
+    // A portal 203 names the landing but lacks an input sequence. Retain
+    // the controls until the next owner 205 identifies which to replay.
+    bAwaitingLanding = bPortalSnapshot;
+    if (!bPortalSnapshot) { History.Reset(); }
 }
 
 void FLiveWalk::Snapshot(const FWorldState& World)
@@ -104,9 +111,10 @@ void FLiveWalk::Snapshot(const FWorldState& World)
     // It has no input sequence. Only settle a discontinuity here.
     const FVector Feet = ConfirmedFeet(World);
     if (FVector::Dist(Authority, Feet) < 12.) { return; }
-    if (WorldV1::MatchesPortal(Authority, Feet)) { ++Transfers; }
+    const bool bPortal = WorldV1::MatchesPortal(Authority, Feet);
+    if (bPortal) { ++Transfers; }
     else { ++Rewinds; }
-    Relocate(Feet);
+    Relocate(Feet, bPortal);
 }
 
 void FLiveWalk::Reconcile(const FWorldState& World, uint32 Tick)
@@ -118,19 +126,19 @@ void FLiveWalk::Reconcile(const FWorldState& World, uint32 Tick)
     // including an earlier retry still in flight on a slow connection.
     const uint32 Anchor = World.LastInput;
     if (StopSeq && Anchor - *StopSeq < 0x80000000u) { StopSeq.Reset(); }
-    if (WorldV1::MatchesPortal(Authority, Actual))
-    {
-        ++Transfers;
-        Relocate(Actual);
-        return;
-    }
+    const bool bDirect = WorldV1::MatchesPortal(Authority, Actual);
+    if (bDirect) { ++Transfers; }
+    const bool bLanding = bAwaitingLanding || bDirect;
+    bAwaitingLanding = false;
+    if (bLanding) { Match.Reset(); }
     Authority = Actual;
     // The four-second history cannot span a sequence wrap. Locate by
     // equality, then replay in insertion order, never numeric order.
     const int32 First = History.IndexOfByPredicate([Anchor](const FSample& S) { return S.Seq == Anchor; });
     if (First == INDEX_NONE)
     {
-        if (FVector::Dist(State.Feet, Actual) > Threshold)
+        if (bLanding) { Relocate(Actual); }
+        else if (FVector::Dist(State.Feet, Actual) > Threshold)
         {
             ++Rewinds;
             Relocate(Actual);
@@ -141,12 +149,32 @@ void FLiveWalk::Reconcile(const FWorldState& World, uint32 Tick)
     int32 Last = First;
     while (Last + 1 < History.Num() && History[Last + 1].Seq == Anchor) { ++Last; }
 
-    // One control can drive multiple server ticks. History[0] is the
-    // last matched step. Tick subtraction also works across uint32 wrap.
+    // A held run may span several identical requests. Packet timing can
+    // put the corresponding 20 Hz step on either side of a sequence
+    // boundary. Only use that step if the whole interval has the same
+    // control. Idle ticks cannot advance a fresh run.
     const uint32 Elapsed = Tick - MatchTick;
     const bool bRecent = Match.IsSet() && Elapsed <= Capacity;
-    int32 Index = bRecent ? FMath::Clamp(int32(Elapsed), First, Last) : First;
-    if (bRecent && Match->Seq == Anchor)
+    const int32 Target = bRecent && Match->Input.Held ? MatchOffset + int32(Elapsed) : INDEX_NONE;
+    bool bSteady = History.IsValidIndex(Target);
+    for (int32 I = 0; bSteady && I <= FMath::Max(First, Target); ++I)
+    {
+        const auto& A = History[I].Input;
+        const auto& B = Match->Input;
+        bSteady = A.Held == B.Held && A.Yaw == B.Yaw && A.bRun == B.bRun && A.bCanRun == B.bCanRun;
+    }
+    int32 Index = FMath::Clamp(Target, First, Last);
+    MatchOffset = 0;
+    if (bSteady)
+    {
+        // Retain every unacknowledged sample for a possible replay,
+        // even when its identical input also matched a server tick.
+        Index = FMath::Min(Target, Last);
+        MatchOffset = Target - Index;
+        Match = History[Target];
+        Match->Seq = Anchor;
+    }
+    else if (bRecent && Match->Seq == Anchor)
     {
         FWalkState Held;
         Held.Feet = Match->Feet;
@@ -159,12 +187,18 @@ void FLiveWalk::Reconcile(const FWorldState& World, uint32 Tick)
         Match->Feet = History[Index].Feet;
     }
     MatchTick = Tick;
-    const bool bRewind = FVector::Dist(Actual, Match->Feet) > Threshold;
-    if (bRewind || (!Moving() && Anchor == Sequence))
+    const bool bRewind = !bLanding && FVector::Dist(Actual, Match->Feet) > Threshold;
+    if (bLanding || bRewind || (!Moving() && Anchor == Sequence))
     {
         if (bRewind) { ++Rewinds; }
+        if (bLanding)
+        {
+            State.Speed = 0;
+            State.bBlocked = false;
+        }
         // Only inputs newer than the acknowledged sequence may replay.
         Index = Last;
+        MatchOffset = 0;
         Match->Feet = History[Index].Feet = State.Feet = Actual;
         for (int32 I = Index + 1; I < History.Num(); ++I)
         {

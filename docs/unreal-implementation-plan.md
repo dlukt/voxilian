@@ -318,12 +318,19 @@ open their own copies of the public recording.
   unchanged bystander inventory and the buyer's state after signing back in.
   ([Market visit](unreal-market.md) covers both buyers on the classic
   test world, including the other player's view during reconnection.)
-- [ ] **U8-T4** Stream classic and procedural terrain through the
+- [x] **U8-T4** Stream classic and procedural terrain through the
   [west gate journey](world-streaming.md#websocket-journey). Keep one session
   through the return, retire distant actors and preserve control under delay.
+  ([West gate](unreal-west-gate.md) covers the two-player crossings,
+  delayed terrain and both buyers on each server.)
 
 **Demo.** Swap which client buys and repeat both world modes. Each player
 sees the other exactly once and only the server-confirmed purchase persists.
+
+**Result.** Each client bought one lot on each world in separate runs.
+Only the buyer returned with 20 arrows and 300 coins. Both players
+crossed into the Western Vaults and back without reconnecting. Neither
+client showed duplicate travelers.
 
 ### U9 Walk the same hill
 

@@ -64,7 +64,7 @@ FArrowOffer FWorldState::Fletcher() const
     for (const auto& Pair : Shops)
     {
         const auto* Vendor = Entities.Find(Pair.Key);
-        if (!Vendor || Vendor->Kind != 3 || Vendor->Proto != 2022) { continue; }
+        if (!Vendor || Vendor->Kind != 3 || Vendor->Proto != 2022 || !InView(Pair.Key)) { continue; }
         const auto* Arrows = Pair.Value.FindByPredicate([](const auto& Row) { return Row.Listing == FArrowOffer::Listing; });
         if (!Arrows || !Arrows->Qty || !Arrows->Price) { continue; }
         const FVector Delta = (FVector(Vendor->Pos) - FVector(Owner->Pos)) / 1000.;

@@ -47,6 +47,12 @@ struct FWorldState
     uint16 Level = 0;
     TArray<FIntPoint> Cells;
     TMap<FIntPoint, TArray<uint8>> Chunks;
+    // A confirmed classic landing can precede its terrain. This small
+    // authored preview never contributes to readiness or received counts.
+    TMap<FIntPoint, TArray<uint8>> Landing;
+    TSet<FIntPoint> ChangedLandings;
+    void InstallChunk(FIntPoint Key, TArray<uint8> Materials);
+    const TArray<uint8>* Surface(FIntPoint Key) const;
     TMap<uint32, Wire::FEntity> Entities;
     TMap<uint32, TArray<Wire::FShopListing>> Shops;
     TMap<uint32, Wire::FInventoryEntry> Inventory;
@@ -57,6 +63,9 @@ struct FWorldState
     TMap<uint32, uint32> Travelers;
     uint32 NextTraveler = 0;
     TArray<FChatLine> Chat;
+    // Introductions and retirements can straddle the owner's change of
+    // district. Keep protocol handles until 206 but only show this view.
+    bool InView(uint32 Handle) const;
     FMarketPack Pack() const;
     FArrowOffer Fletcher() const;
     FString Speaker(uint32 Handle) const;
@@ -102,7 +111,8 @@ private:
     bool Update(const Wire::FMessage& Message);
     bool Introduce(const Wire::FCellSnapshot& Row);
     bool ReceiveChunk(const Wire::FChunkFragment& Fragment);
-    bool Track(FIntPoint Cell);
+    bool Track(FIntPoint Cell, FIntVector PreviousMM);
+    void PreviewLanding(FVector Position);
     bool FillTerrain();
     FIntPoint MovementCell(FIntVector Pos) const;
     bool ShowShop(const Wire::FShopList& Shop);

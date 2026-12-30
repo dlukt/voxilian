@@ -98,8 +98,8 @@ appeared once as **Teal traveler** on the uninterrupted connection.
 The Unreal market currently exposes local speech, the fletcher's arrow
 lot and a summary of the pack. Other vendors, chat channels and full
 equipment controls remain in the [character milestone](unreal-implementation-plan.md#u10-play-a-complete-character).
-The [western gate](world-streaming.md#websocket-journey) and the
-procedural repeat are separate checks.
+The [west gate journey](unreal-west-gate.md) includes the return trip
+and a repeat of both purchases on procedural terrain.
 
 ## Regression tests
 

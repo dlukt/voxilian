@@ -12,10 +12,10 @@ Try the [first visit](north-gate-review.md#first-visit) before looking at
 the [game captures and measurements](north-gate-review.md). That walk and
 the visual review complete [U4](unreal-implementation-plan.md#u4-finish-the-waystation).
 Both clients now [replay the same arrival](../testdata/replay/README.md#compare-the-two-clients)
-offline. [Sign in to Unreal](unreal-online.md) and
-[meet a Godot player at the fletcher](unreal-market.md).
-While the visual review is open, continue with
-[U8 · Meet across clients](unreal-implementation-plan.md#u8-meet-across-clients).
+offline. [Sign in to Unreal](unreal-online.md),
+[meet a Godot player at the fletcher](unreal-market.md) and take
+[the west road](unreal-west-gate.md) together in either world mode.
+Work is paused before [U9](unreal-implementation-plan.md#u9-walk-the-same-hill).
 
 The [World Builder](world-editor.md) already edits drafts. Use the
 [North Gate views](north-gate.md#editor-bookmarks) and [performance
@@ -53,7 +53,7 @@ has evidence. Pick the first open task whose dependencies are complete.
 - [ ] **Phase 3 · Play the same world in both clients**
   - [x] **[U7 · Replay a Saltwind arrival](unreal-implementation-plan.md#u7-replay-a-saltwind-arrival)**
     Replay the shared packets in UE, including interrupted entry and restart.
-  - [ ] **[U8 · Meet across clients](unreal-implementation-plan.md#u8-meet-across-clients)**
+  - [x] **[U8 · Meet across clients](unreal-implementation-plan.md#u8-meet-across-clients)**
     Meet a Godot player, trade with the fletcher and cross the western gate together.
   - [ ] **[U9 · Walk the same hill](unreal-implementation-plan.md#u9-walk-the-same-hill)**
     Verify slopes, blocked steps and portal landings against a versioned server world.

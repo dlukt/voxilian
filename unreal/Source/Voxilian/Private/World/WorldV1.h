@@ -19,7 +19,7 @@ struct FPortal
 // Destination only. The server decides whether to transfer an actor.
 TOptional<FIntVector> PortalAt(FVector Position);
 
-// Classification for diagnostics only. A 205 carries no teleport flag.
+// Match a server-confirmed discontinuity. A 205 carries no teleport flag.
 bool MatchesPortal(FVector Source, FVector Landing);
 
 struct FAddress
@@ -41,5 +41,7 @@ TOptional<FInt64Vector> ChunkOrigin(FIntPoint Cell, uint32 Index);
 // A successful chunk has 4,096 material bytes, X fastest, then Z, then Y.
 // An empty array indicates failure. No partially decoded chunk escapes.
 TArray<uint8> DecodeChunk(TConstArrayView<uint8> Bytes);
+// The immutable v1 layout, with no procedural growth (including seed zero).
+TArray<uint8> AuthoredChunk(FIntPoint Cell, uint32 Index);
 TArray<uint8> GenerateChunk(FIntPoint Cell, uint32 Index, uint64 Seed);
 }
