@@ -43,7 +43,16 @@ public:
     UPROPERTY(VisibleInstanceOnly, Category = "North Gate")
     TArray<TObjectPtr<UInstancedStaticMeshComponent>> Woodland;
 
+#if WITH_EDITORONLY_DATA
+    // Previous seed, exclusions and pruned slots. The game only needs the ISMs.
+    UPROPERTY(VisibleInstanceOnly, AdvancedDisplay, Category = "North Gate")
+    FString WoodlandRecipe;
+#endif
+
 #if WITH_EDITOR
+    UFUNCTION(BlueprintCallable, Category = "North Gate")
+    void RecordWoodlandRecipe(const FString& Recipe);
+
     UFUNCTION(BlueprintCallable, Category = "North Gate")
     bool PlantGroup(UStaticMesh* Mesh, const TArray<FTransform>& Poses, int32 CullDistance);
 

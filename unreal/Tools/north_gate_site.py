@@ -110,7 +110,7 @@ def main():
     if bake:
         editor.check(pieces, planned, meshes)
     inclusion(world, anchor, pieces, bake)
-    forest = woodland(world, anchor, snapshot, bake)
+    forest, replanted = woodland(world, anchor, snapshot, mode)
     clouds = daylight(actors, pieces, planned, bake)
     if mode == "--rehearse":
         from roadside import rehearsal
@@ -119,7 +119,7 @@ def main():
         rehearsal.run(actors, anchor, pieces, meshes)
         return
     changed = bake or editor.reconcile(level, anchor, pieces, meshes, target, mode)
-    if changed:
+    if changed or replanted:
         inclusion(world, anchor, pieces, False)
         if fit.read(draft.read_bytes(), snapshot.read_bytes()) != target:
             raise RuntimeError("Draft changed during import")

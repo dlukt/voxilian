@@ -92,7 +92,9 @@ that start at foot level and gold higher up. Turn the reference off to
 inspect the trees and the shelter by themselves. Select **Waystation**
 in the Outliner to inspect the instanced plant groups in Details.
 Use `bash tools/world_editor.sh site` to check the saved placements against
-the approved draft.
+the approved draft. To [replant the forest](roadside-forest.md) and
+keep individual edits, save the level, close the editor and try
+`bash tools/world_editor.sh site --plan --seed 992`.
 
 The [Landscape edit layers](https://dev.epicgames.com/documentation/en-us/unreal-engine/landscape-edit-layers-in-unreal-engine) are visual terrain. **World v1 walks on the fixed Y = 0 plane.** Hills, native props, lights and pin text cannot change server collision. Keep paths aligned with the walking plane until the server and both clients share an elevation model. Caves and overhangs can use separate meshes and the voxel reference.
 

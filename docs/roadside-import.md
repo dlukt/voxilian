@@ -74,7 +74,9 @@ level together before committing.
   Other shapes and locations require a new fit review.
 - A continuous bed sits 2 cm below the stone. The three pad positions
   share the same ground mesh and 172 trunks. A reimport never rebuilds
-  the ground. The one-time [site bake](north-gate-placement.md#play-the-saved-level)
+  the ground. The [planting report](roadside-forest.md) records edits
+  on individual forest instances alongside the assembly report.
+  The one-time [site bake](north-gate-placement.md#play-the-saved-level)
   remains a separate operation for an empty copy.
 
 ## Rehearsal

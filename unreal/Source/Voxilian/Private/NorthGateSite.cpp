@@ -19,6 +19,12 @@ ANorthGateSite::ANorthGateSite()
 }
 
 #if WITH_EDITOR
+void ANorthGateSite::RecordWoodlandRecipe(const FString& Recipe)
+{
+    Modify();
+    WoodlandRecipe = Recipe;
+}
+
 bool ANorthGateSite::PlantGroup(UStaticMesh* Mesh, const TArray<FTransform>& Poses, int32 CullDistance)
 {
     if (!IsValid(Mesh) || Poses.IsEmpty() || CullDistance < 0 ||
