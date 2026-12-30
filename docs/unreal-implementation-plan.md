@@ -213,9 +213,11 @@ matched in ten distance shots and eight assembly views on the reference PC.
 the bench and walk back without markers. Review the real-time recording
 and the frame-time change from the greybox before expanding the kit.
 
-**Demo pending.** The waystation passed its [visual review](north-gate-review.md#u4-review)
-on 30 December 2026. The automated route verified movement and collision.
-U4 remains open for the [first visit without markers](north-gate-review.md#first-visit).
+**Result.** The [visual review and first visit](north-gate-review.md#u4-review)
+passed on 30 December 2026. A player new to the route saw the entrance,
+found the wooden bench and walked back without help. The
+[market follow-up](north-gate-review.md#market-follow-up) covers missing
+corner supports and dark interiors in town.
 
 ## Phase 2 · Repeat the look at game speed
 

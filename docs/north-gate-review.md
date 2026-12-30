@@ -5,15 +5,35 @@
 ## U4 review
 
 - [x] The North Gate waystation's appearance was approved on 30 December 2026.
-- [ ] A first-time player spots the entrance from the gate, reaches the
-  bench and returns to the gate without markers or help.
+- [x] On the same day a player unfamiliar with the route spotted the
+  entrance from the gate, found the wooden bench and returned to the
+  gate without markers, help or a reset in Linux build `7476690`.
+
+The player found the bench easy to locate near the starting point. In a
+German briefing, call it a *Sitzbank*. The word *Bank* can also mean
+the bank in town.
+
+The same player tried to climb the hills. This offline build follows
+the flat v1 movement rules. Rock edges block the approach and the ground
+never rises underfoot. Walkable slopes are part of
+[U9](unreal-implementation-plan.md#u9-walk-the-same-hill).
+
+### Market follow-up
+
+The player reported unsupported roof corners and interiors too dark to
+explore comfortably. Check both fixes in the local North Gate build.
+
+- [ ] Support all four corners of each market roof. Check the posts from
+  below and walk through the aisles and entrances.
+- [ ] Add warm lights inside the inns. Check that the floor, back wall
+  and way out are visible from inside each room.
 
 ## First visit
 
 Give someone new to this scene the Linux build with the editor closed.
 Start `./Voxilian.sh` without any route options. Ask them to find the
-shelter, walk up to the bench and come back to the gate. Explain **WASD**
-and mouse look. Leave the map, pictures and route directions out of sight.
+shelter, walk up to the wooden bench and come back to the gate. Explain
+**WASD** and mouse look. Leave the map, pictures and route directions out of sight.
 Note where the player pauses, loses sight of the entrance or needs help.
 Then look at the pairs and the recording together before reusing the kit.
 
