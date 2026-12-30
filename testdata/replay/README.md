@@ -4,6 +4,29 @@ Open [project.godot](../../project.godot) in Godot 4.8, press **F5**, then
 **2**. The client reads [saltwind.hex](saltwind.hex) from disk. Press **X**
 during loading to simulate a disconnect. **R** starts a fresh session.
 
+## Play in Unreal
+
+From the repository root, run `bash tools/world_editor.sh replay` with
+[the Linux toolchain](../../docs/world-editor.md#start-on-linux).
+Add `--paused` to inspect the first tick. After
+`bash tools/world_editor.sh package`, run **Saltwind.sh** beside
+**Voxilian.sh**. The first launcher opens the bundled recording, the
+second still starts the North Gate walk. No account or network is needed.
+
+Press **Space** to pause or resume and **.** to advance one 50 ms tick
+while paused. The corresponding controller bindings are the bottom face
+button and right shoulder. For a paused start and larger labels in the
+packaged game, run `./Saltwind.sh -ArrivalPaused -ArrivalUIScale=2`.
+
+The loading screen counts chunks. At tick 4249 the market, Mira and the
+fletcher appear together. Watch for the visitor in red, Mira's mace
+and 500 coins, then the mana change from 18 to 19. At tick 4344 the
+visitor leaves and the last view stays on screen. The camera is fixed.
+The figures are temporary and the blocks come directly from the trace.
+The local North Gate draft never supplies terrain for this view.
+
+![Mira, the visiting player and the fletcher in the Linux replay](../../docs/media/saltwind-arrival.webp)
+
 ## What is in the trace
 
 Each of the 303 lines is one complete binary frame in hex. The opcode

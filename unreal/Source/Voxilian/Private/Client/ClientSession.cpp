@@ -1,0 +1,166 @@
+#include "ClientSession.h"
+#include "World/WorldV1.h"
+
+namespace Voxilian::Client
+{
+namespace
+{
+// Only use cells in the validated view around a signed millimetre position.
+FIntPoint ChunkKey(FIntPoint Cell, uint32 Index)
+{
+    return FIntPoint(Cell.X * 2 + int32(Index & 1), Cell.Y * 2 + int32(Index >> 1));
+}
+}
+
+bool FClientSession::Accept(TConstArrayView<uint8> Frame, Wire::EDirection Direction)
+{
+    const auto Message = Wire::DecodeFrame(Frame, Direction);
+    const bool bInbound = Direction == Wire::EDirection::ServerToClient;
+    TOptional<uint32>& Previous = bInbound ? ServerSeq : ClientSeq;
+    if (!Message || (Previous && Message->Seq != *Previous + 1u) || !Dispatch(*Message))
+    {
+        Close();
+        return false;
+    }
+    Previous = Message->Seq;
+    if (bInbound) { Tick = Message->Tick; }
+    return true;
+}
+
+void FClientSession::Close()
+{
+    *this = FClientSession();
+    Current = EPhase::Closed;
+}
+
+int32 FWorldState::MaterialAt(FVector Point) const
+{
+    const auto Address = WorldV1::Locate(Point);
+    if (!Address || !Cells.Contains(Address->Cell)) { return -1; }
+    const auto* Chunk = Chunks.Find(ChunkKey(Address->Cell, Address->Index));
+    return Chunk ? (*Chunk)[Address->Offset] : -1;
+}
+
+bool FClientSession::Dispatch(const Wire::FMessage& Message)
+{
+    using Wire::EOp;
+    const auto& P = Message.Payload;
+    switch (Current)
+    {
+    case EPhase::Connected:
+        if (Message.Op != EOp::Welcome) { return false; }
+        Welcome = P.Get<Wire::FWelcome>();
+        Current = EPhase::Authenticated;
+        return true;
+    case EPhase::Authenticated:
+        if (Message.Op == EOp::CharacterList) { return true; }
+        if (Message.Op == EOp::CharacterListResult)
+        {
+            Characters = P.Get<Wire::FCharacterListResult>().Characters;
+            return Characters.Num() <= 2 && !Characters.ContainsByPredicate([](const auto& Row) { return Row.Slot > 1; })
+                && (Characters.Num() < 2 || Characters[0].Slot != Characters[1].Slot);
+        }
+        if (Message.Op == EOp::EnterWorld)
+        {
+            const uint8 Slot = P.Get<Wire::FSlot>().Slot;
+            const auto* Selected = Characters.FindByPredicate([Slot](const auto& Row) { return Row.Slot == Slot; });
+            if (!Selected) { return false; }
+            State.Name = Selected->Name;
+            State.Level = Selected->Level;
+            Current = EPhase::Entering;
+            return true;
+        }
+        return false;
+    case EPhase::Entering:
+        if (Message.Op != EOp::CharacterOp) { return false; }
+        if (const auto& Result = P.Get<Wire::FCharacterOp>(); Result.Operation != 3 || Result.Ok != 1) { return false; }
+        Current = EPhase::Staging;
+        return true;
+    case EPhase::Staging:
+        return Stage(Message);
+    case EPhase::Playing:
+        return Update(Message);
+    default:
+        return false;
+    }
+}
+
+bool FClientSession::Create(const Wire::FEntity& Entity)
+{
+    if (!Entity.Entity || !Entity.Kind || State.Entities.Contains(Entity.Entity)
+        || State.Inventory.Contains(Entity.Entity) || Retired.Contains(Entity.Entity)) { return false; }
+    State.Entities.Add(Entity.Entity, Entity);
+    return true;
+}
+
+bool FClientSession::Stage(const Wire::FMessage& Message)
+{
+    using Wire::EOp;
+    const auto& P = Message.Payload;
+    if (Message.Op == EOp::CellSnapshot)
+    {
+        if (bSealed || State.Cells.Num() >= WorldV1::MaxCells) { return false; }
+        const auto& Row = P.Get<Wire::FCellSnapshot>();
+        if (State.Cells.Num())
+        {
+            const auto& Last = State.Cells.Last();
+            if (Row.Cell.X < Last.X || (Row.Cell.X == Last.X && Row.Cell.Y <= Last.Y)) { return false; }
+        }
+        State.Cells.Add(Row.Cell);
+        for (const auto& Entity : Row.Entities)
+        {
+            if (!WorldV1::ContainsMM(Row.Cell, Entity.Pos) || !Create(Entity)) { return false; }
+            if (Entity.Entity == FWorldState::Self)
+            {
+                if (Entity.Kind != 1) { return false; }
+                OwnerCell = Row.Cell;
+            }
+        }
+        return true;
+    }
+    if (!bSealed)
+    {
+        if (!OwnerCell || State.Cells != WorldV1::Coverage(*OwnerCell)) { return false; }
+        bSealed = true;
+    }
+
+    const int32 Count = State.Chunks.Num();
+    if (Message.Op == EOp::ShopList)
+    {
+        const auto& Shop = P.Get<Wire::FShopList>();
+        const auto* Vendor = State.Entities.Find(Shop.Vendor);
+        if (Count || !Vendor || Vendor->Kind != 3 || Shop.Listings.IsEmpty() || State.Shops.Contains(Shop.Vendor))
+        {
+            return false;
+        }
+        State.Shops.Add(Shop.Vendor, Shop.Listings);
+        return true;
+    }
+    if (Message.Op == EOp::ChunkFragment)
+    {
+        const auto& Fragment = P.Get<Wire::FChunkFragment>();
+        if (Welcome.Mode != 0 || !State.Cells.IsValidIndex(Count / 4) || State.Cells[Count / 4] != Fragment.Cell
+            || Fragment.Chunk != uint32(Count % 4) || Fragment.Fragment || Fragment.Count != 1) { return false; }
+        auto Materials = WorldV1::DecodeChunk(Fragment.Bytes);
+        if (Materials.IsEmpty()) { return false; }
+        State.Chunks.Add(ChunkKey(Fragment.Cell, Fragment.Chunk), MoveTemp(Materials));
+        return true;
+    }
+    if (Message.Op != EOp::WorldReady) { return false; }
+    if (Welcome.Mode == 1)
+    {
+        for (FIntPoint Cell : State.Cells)
+        {
+            for (uint32 Index = 0; Index < 4; ++Index)
+            {
+                auto Materials = WorldV1::GenerateChunk(Cell, Index, Welcome.Seed);
+                if (Materials.IsEmpty()) { return false; }
+                State.Chunks.Add(ChunkKey(Cell, Index), MoveTemp(Materials));
+            }
+        }
+    }
+    if (State.Chunks.Num() != State.Cells.Num() * 4) { return false; }
+    Current = EPhase::Playing;
+    return true;
+}
+}

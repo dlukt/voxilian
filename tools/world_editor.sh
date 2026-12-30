@@ -19,6 +19,7 @@ tools/world_editor.sh site --place  Fit the shelter and forest in a copy of the 
 tools/world_editor.sh check [FILE]  Check routes in a draft without UE
 tools/world_editor.sh play [FILE]   Walk the draft in the offline Godot client
 tools/world_editor.sh game          Play the checked North Gate map in Unreal
+tools/world_editor.sh replay [--paused]  Watch the public Saltwind arrival without a server
 tools/world_editor.sh package       Package the standalone Linux Development game
 tools/world_editor.sh runtime       Rebuild the pinned North Gate runtime snapshot
 tools/world_editor.sh runtime --update   Also update the pin after a reviewed change
@@ -34,6 +35,7 @@ action=${1:-open}
 case "$action" in
   -h|--help|help) usage; exit 0 ;;
   runtime) if (( $# > 2 )) || { (( $# == 2 )) && [[ $2 != --update ]]; }; then usage >&2; exit 2; fi ;;
+  replay) if (( $# > 2 )) || { (( $# == 2 )) && [[ $2 != --paused ]]; }; then usage >&2; exit 2; fi ;;
   wall) if (( $# > 2 )) || { (( $# == 2 )) && [[ $2 != --pan ]]; }; then usage >&2; exit 2; fi ;;
   kit) if (( $# > 2 )) || { (( $# == 2 )) && [[ ! $2 =~ ^--(turn|rebuild)$ ]]; }; then usage >&2; exit 2; fi ;;
   site) if (( $# > 2 )) || { (( $# == 2 )) && [[ $2 != --place ]]; }; then usage >&2; exit 2; fi ;;
@@ -156,6 +158,11 @@ run_unreal() {
 case "$action" in
   open) exec "$binaries/UnrealEditor" "$project" -VoxilianWorld -NoLiveCoding ;;
   game) exec "$binaries/UnrealEditor" "$project" -game -windowed -ResX=1280 -ResY=720 -NoLiveCoding ;;
+  replay)
+    options=()
+    if [[ ${2:-} == --paused ]]; then options+=(-ArrivalPaused); fi
+    exec "$binaries/UnrealEditor" "$project" '/Engine/Maps/Entry?game=Saltwind' -game \
+      -windowed -ResX=1280 -ResY=720 -NoLiveCoding "${options[@]}" ;;
   package) exec bash unreal/Tools/package_linux.sh "$engine" "$project" "$out" ;;
   site)
     site=$(mktemp -d "$out/site.XXXXXXXX")
@@ -294,6 +301,8 @@ case "$action" in
       -ReportExportPath="$report/game"
     run_unreal "$out/greybox.log" -game -nullrhi -NorthGateGreybox \
       '-ExecCmds=Automation RunTests Voxilian.Runtime.;SoftQuit' -ReportExportPath="$report/greybox"
+    run_unreal "$out/replay.log" '/Engine/Maps/Entry?game=Saltwind' -game -nullrhi -ArrivalPaused \
+      '-ExecCmds=Automation RunTests Voxilian.Saltwind.;SoftQuit' -ReportExportPath="$report/replay"
     python3 - "$report" <<'PY'
 import json
 import sys
@@ -315,11 +324,13 @@ required.update("Voxilian.Runtime.Protocol." + test for test in (
     "ArrivalFrames", "Bounds", "ClientHello", "Entries", "Fixtures", "RuntimeWelcome", "Utf8", "Welcome",
 ))
 required.update("Voxilian.Runtime.WorldV1." + test for test in ("Address", "Classic", "Portals", "Procedural"))
+required.update("Voxilian.Runtime.Arrival." + test for test in ("Baseline", "Playback", "Reject", "Coverage"))
 editor = verify(root / "index.json", required, "automation.log")
 play = {"Voxilian.Runtime.NorthGateStart", "Voxilian.Runtime.NorthGateDaylight"}
 game = verify(root / "game/index.json", play, "game.log")
 greybox = verify(root / "greybox/index.json", play, "greybox.log")
-print(f"Unreal passed {editor} editor, {game} game and {greybox} greybox tests. Reports in {root}")
+replay = verify(root / "replay/index.json", {"Voxilian.Saltwind.Scene"}, "replay.log")
+print(f"Unreal passed {editor} editor, {game} game, {greybox} greybox and {replay} replay tests. Reports in {root}")
 PY
     ;;
 esac

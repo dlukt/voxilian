@@ -116,6 +116,41 @@ void Grow(TArrayView<uint8> Voxels, int32 Start, uint32 Roll, uint8 Accent)
 }
 }
 
+TArray<FIntPoint> Coverage(FIntPoint Center)
+{
+    TArray<FIntPoint> Cells;
+    if (Center.X < MIN_int32 + Reach || Center.Y < MIN_int32 + Reach
+        || Center.X > MAX_int32 - Reach || Center.Y > MAX_int32 - Reach) { return Cells; }
+    const auto District = [](FIntPoint P)
+    {
+        for (const FArea& D : Districts)
+        {
+            if (P.X >= D.X0 && P.X < D.X1 && P.Y >= D.Z0 && P.Y < D.Z1) { return &D; }
+        }
+        return static_cast<const FArea*>(nullptr);
+    };
+    const FArea* Home = District(Center);
+    for (int32 X = -Reach; X <= Reach; ++X)
+    {
+        for (int32 Z = -Reach; Z <= Reach; ++Z)
+        {
+            const FIntPoint P(Center.X + X, Center.Y + Z);
+            if (Home == District(P)) { Cells.Add(P); }
+        }
+    }
+    return Cells;
+}
+
+bool ContainsMM(FIntPoint Cell, FIntVector Millimetres)
+{
+    // The server assigns a cell before rounding the position to millimetres.
+    // The high face can therefore appear in this cell or the next one.
+    constexpr int64 Side = CellSize * 1000;
+    const int64 X = int64(Millimetres.X) - Cell.X * Side;
+    const int64 Z = int64(Millimetres.Z) - Cell.Y * Side;
+    return X >= 0 && X <= Side && Z >= 0 && Z <= Side;
+}
+
 TOptional<FIntVector> PortalAt(FVector Position)
 {
     for (const FPortal& Portal : Portals)

@@ -9,6 +9,7 @@
     ],
     "Plugins": [
         { "Name": "EnhancedInput", "Enabled": true },
+        { "Name": "ProceduralMeshComponent", "Enabled": true },
         { "Name": "AndroidFileServer", "Enabled": false },
         { "Name": "ConsoleVariables", "Enabled": false },
         { "Name": "PythonScriptPlugin", "Enabled": true, "TargetAllowList": ["Editor"] },

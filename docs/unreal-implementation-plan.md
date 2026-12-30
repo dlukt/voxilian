@@ -279,9 +279,11 @@ Pass the agreed budgets on each target machine without obscuring the road.
   bits. Test classic chunk decoding and procedural generation separately.
   ([World checks](../testdata/world/README.md) include all 88 examples,
   both test gates and the solid outer edge of the published atlas.)
-- [ ] **U7-T3** Feed the [recorded arrival](../testdata/replay/README.md)
+- [x] **U7-T3** Feed the [recorded arrival](../testdata/replay/README.md)
   into the runtime session. Stage cells and actors until world ready,
   then display the player, fletcher, visitor and private inventory.
+  ([Play in Unreal](../testdata/replay/README.md#play-in-unreal) from
+  source or the independent Linux build, with optional single steps.)
 - [ ] **U7-T4** Interrupt before readiness and restart. Compare the order
   of introductions, movement, removals and final inventory with Godot.
   Detect any stale actor, duplicate item or leftover cell.

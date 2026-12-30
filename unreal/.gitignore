@@ -16,3 +16,5 @@
 
 # Checked North Gate runtime export. Its expected revision is in DefaultGame.ini.
 /Content/WorldData/NorthGate.vxw
+# Copied by UBT for game targets from testdata/replay/saltwind.hex.
+/Content/WorldData/Saltwind.hex

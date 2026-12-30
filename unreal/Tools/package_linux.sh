@@ -43,19 +43,28 @@ fi
 archive=$(mktemp -d "$out/package.XXXXXXXX")
 "${runner[@]}" "$uat" -nocompileuat -nocompile BuildCookRun -project="$project" \
   -noP4 -unattended -utf8output -platform=Linux -clientconfig=Development \
-  -build -skipbuildeditor -cook -map=/Game/Maps/NorthGate -stage -pak -iostore \
+  -build -skipbuildeditor -cook -map=/Game/Maps/NorthGate+/Engine/Maps/Entry -stage -pak -iostore \
   -package -archive -nodebuginfo -archivedirectory="$archive"
 
 game="$archive/Linux"
 manifest="$game/Manifest_UFSFiles_Linux.txt"
 if [[ ! -x "$game/Voxilian.sh" || ! -x "$game/Voxilian/Binaries/Linux/Voxilian" ]] ||
     ! grep -Fq 'Voxilian/Content/Maps/NorthGate.umap' "$manifest" ||
-    ! grep -Fq 'Voxilian/Content/WorldData/NorthGate.vxw' "$manifest"; then
-  echo "Missing Linux executable, North Gate map or runtime data in $game." >&2
+    ! grep -Fq 'Voxilian/Content/WorldData/NorthGate.vxw' "$manifest" ||
+    ! grep -Fq 'Engine/Content/Maps/Entry.umap' "$manifest" ||
+    ! grep -Fq 'Voxilian/Content/WorldData/Saltwind.hex' "$manifest"; then
+  echo "Missing Linux executable, map or runtime data in $game." >&2
   exit 1
 fi
 if grep -Eiq 'Voxilian/Content/(PreviewSurfaces/|Maps/Saltwind\.umap)' "$manifest"; then
   echo "Unexpected editor content in $manifest." >&2
   exit 1
 fi
+cat > "$game/Saltwind.sh" <<'REPLAY'
+#!/usr/bin/env bash
+set -eu
+exec "$(dirname "$(realpath "$0")")/Voxilian.sh" '/Engine/Maps/Entry?game=Saltwind' "$@"
+REPLAY
+chmod +x "$game/Saltwind.sh"
+echo "Recorded Saltwind arrival: $game/Saltwind.sh"
 echo "Standalone Linux game: $game/Voxilian.sh"
