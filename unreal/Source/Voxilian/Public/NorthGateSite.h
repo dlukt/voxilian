@@ -6,6 +6,7 @@
 
 class AStaticMeshActor;
 class UInstancedStaticMeshComponent;
+class UMaterialInterface;
 class UStaticMesh;
 
 // One authored patch in the North Gate level. The boxes remain authoritative
@@ -43,6 +44,10 @@ public:
     // the site so hiding the site also removes the light from the greybox.
     UFUNCTION(BlueprintCallable, Category = "North Gate")
     bool MountLantern(FName Name, FVector Location, float Lumens, float Radius);
+
+    // Let the decal travel with its cut stone, including in the editor.
+    UFUNCTION(BlueprintCallable, Category = "North Gate")
+    bool InlayShell(AStaticMeshActor* Stone, UMaterialInterface* Mineral);
 #endif
 
     bool HasGeometry() const;

@@ -50,7 +50,8 @@ checkbox. At U4-T2 the [site](../unreal/Source/Voxilian/Public/NorthGateSite.h)
 covered X = [0, 14), Z = [−36, −26), Y = [−1, 7) in world metres.
 It replaced the drawing of 19 of the original 2,734 boxes with 109 pieces
 of the shelter and four paved strips. The [planted area](north-gate-forest.md)
-now surrounds these same 113 pieces.
+surrounds these same 113 pieces. The [forest rest](roadside-kit.md)
+adds 102 pieces farther north, bringing the total to 215.
 
 The site's stored revision includes the [approved gable](waystation-kit.md#compare-the-outline)
 and the forest footprint.

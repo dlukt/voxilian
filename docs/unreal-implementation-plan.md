@@ -225,10 +225,10 @@ corner supports and dark interiors in town.
 
 **Needs U4.** Test the cost of making a second place.
 
-- [ ] **U5-T1** Turn the approved meshes, material instances and decals
+- [x] **U5-T1** Turn the approved meshes, material instances and decals
   into a kit with snapping points, dimensions and example assemblies.
   Build a different roadside feature from the same parts and record
-  which new pieces it needed.
+  which new pieces it needed. [Forest rest and kit joints](roadside-kit.md).
 - [ ] **U5-T2** Give placed art stable IDs that survive a rename or
   reorder. Record the last draft revision applied. Move a footprint,
   regenerate and report conflicts with hand-placed props. Repeating

@@ -88,8 +88,9 @@ takes its shape from the two small rings near the middle of the
 [generated study](media/saltwind/shell-limestone.png). It carries no
 photographic colour or shading. Map the whole square to 10 × 10 cm with
 linear sampling. White selects the mineral tint. Place it once on a
-single cut face clear of the mortar. The mask is a source for the art
-pass and stays outside cooked content.
+single cut face clear of the mortar. The SVG stays outside cooked
+content. The [forest rest](roadside-kit.md) uses a baked copy on one
+limestone footing.
 
 ## Repeat the comparison
 

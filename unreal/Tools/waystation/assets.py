@@ -1,10 +1,11 @@
 """Translate the independent kit geometry to native Unreal static meshes."""
 
+import math
 from pathlib import Path
 
 import unreal as ue
 
-from .layout import components
+from .layout import components, sockets
 
 PROJECT = Path(ue.Paths.convert_relative_path_to_full(ue.Paths.project_dir()))
 DEST = "/Game/Waystation"
@@ -148,6 +149,24 @@ def check(asset, part, materials):
             raise ValueError(f"{name} lost material {key} in slot {slot}")
 
 
+def joints(asset, key, build):
+    points = sockets(key)
+    if build:
+        for label, offset in points.items():
+            joint = ue.StaticMeshSocket(outer=asset)
+            joint.set_editor_property("socket_name", label)
+            joint.set_editor_property("relative_location", ue.Vector(*offset))
+            joint.set_editor_property("tag", "Saltwind")
+            asset.add_socket(joint)
+    if len(asset.get_sockets_by_tag("Saltwind")) != len(points):
+        raise ValueError(f"Check the number of sockets on {key}")
+    for label, offset in points.items():
+        joint = asset.find_socket(label)
+        if (not joint or math.dist(joint.relative_location.to_tuple(), offset) > .001
+                or joint.relative_rotation != ue.Rotator() or joint.relative_scale != ue.Vector(1, 1, 1)):
+            raise ValueError(f"Unexpected socket {key}.{label}")
+
+
 def kit(world, build=False):
     if build and (PROJECT / "Content/Waystation").exists():
         raise FileExistsError("Use a new development copy without Content/Waystation")
@@ -162,6 +181,7 @@ def kit(world, build=False):
     ue.SystemLibrary.execute_console_command(world, "Editor.AsyncAssetCompilationFinishAll")
     for name, asset in assets.items():
         check(asset, parts[name], materials)
+        joints(asset, name, build)
     if build:
         for asset in [*(materials[k] for k in ACCENTS), *assets.values()]:
             if not ue.EditorAssetLibrary.save_loaded_asset(asset, False):

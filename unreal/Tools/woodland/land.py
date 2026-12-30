@@ -12,6 +12,7 @@ LOW = (WEST, -1, NORTH)
 # south gate. Stopping at Z = 4 cuts a market stall and the temple in two.
 HIGH = (EAST, 15, 24)
 COURT = (0, 14, -36, -26)
+REST = (1, 6, -57, -49)
 ROADS = ((-5, 0, -84, -24), (-50, 0, -84, -79), (40, 44, -74, SOUTH), (44, 50, -73, -69),
          (-5, -3, -24, -20), GATE)
 
@@ -62,7 +63,8 @@ class Relief:
         edge = min(x-WEST, EAST-x, z-NORTH, SOUTH-z)
         apron = max(-x, x-14, -36-z, z+26)
         gate = max(-x, x-1, -36-z)
-        weight = smooth(min(edge, apron, gate, max(-3-x, x-3, -24-z))/.82)
+        a, b, c, d = REST
+        weight = smooth(min(edge, apron, gate, max(-3-x, x-3, -24-z), max(a-x, x-b, c-z, z-d))/.82)
         # The wheel marks stop short of the stone and fade before the fork.
         rut = .023*smooth((z+82)/3) * math.exp(-(wheel(x, z)/.16)**2) if -5 < x < 0 else 0
         rough = .015*math.sin(1.63*x+.26*z)*math.sin(z*1.35) + .009*math.cos(z*.91-x*3.4)
@@ -91,7 +93,7 @@ class Relief:
 
         for j, z in enumerate(zs[:-1]):
             for i, x in enumerate(xs[:-1]):
-                if inside(COURT, x, z) or inside(GATE, x, z):
+                if inside(COURT, x, z) or inside(GATE, x, z) or inside(REST, x, z):
                     continue
                 a, b = index(i, j), index(i+1, j)
                 c, d = index(i, j+1), index(i+1, j+1)

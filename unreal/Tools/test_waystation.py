@@ -42,7 +42,7 @@ class WaystationTest(unittest.TestCase):
                 ((-w - 31) * 100, (x - 8) * 100, y * 100), ((-z - 31) * 100, (u - 8) * 100, v * 100))
 
     def test_inventory(self):
-        self.assertEqual(set(self.parts), {p.part for p in self.fit})
+        self.assertEqual(set(self.parts), {p.part for p in self.fit + layout.rest()})
         self.assertEqual(len(self.fit), len(self.bounds), "duplicate placement")
         for p in self.fit:
             self.assertIn(p.yaw, (0, 90, 180, 270))
@@ -52,6 +52,53 @@ class WaystationTest(unittest.TestCase):
         for material in {s for part in self.parts.values() for s in part.sections}:
             local = PROJECT / f"Content/Waystation/M_SW_{material}.uasset"
             self.assertTrue(local.is_file() or (surfaces / f"MI_SW_{material}.uasset").is_file(), material)
+
+    def test_fit_by_socket(self):
+        for key in self.parts:
+            self.assertTrue(layout.sockets(key), key)
+        # A rotated assembly built away from the origin. Mate both ends
+        # of the long beam by name, starting at an arbitrary footing.
+        for yaw, direction in [(0, (1, 0)), (90, (0, 1)), (180, (-1, 0)), (270, (0, -1))]:
+            base = layout.Placement("FootingA", (310, 520, 20), yaw)
+            post = base.fit("Post", "PostA")
+            tie = post.fit("Head", "Tie", "EndA")
+            self.assertEqual(tie.point("EndB"), (310+700*direction[0], 520+700*direction[1], 370))
+            self.assertEqual(tie.yaw, yaw)
+            self.assertEqual(tie.fit("Boss", "Sun").xyz, tie.point("Boss"))
+            with self.assertRaises(KeyError):
+                tie.fit("Typo", "PostA")
+            with self.assertRaises(ValueError):
+                tie.fit("Boss", "Sun", yaw=30)
+
+    def test_open_rest(self):
+        pieces = layout.rest()
+        other = {p.part for p in pieces} - {p.part for p in self.fit}
+        self.assertEqual(other, {"ShortKing", "ShortRafter", "ShortDeck", "ShortVerge"})
+        self.assertEqual(len(set(pieces)), len(pieces))
+        # All eight metres of the through aisle are clear. The view west
+        # from the middle of the bench passes between the road-side posts.
+        posts, seats, floor = set(), set(), set()
+        for piece in pieces:
+            low, high = placed_bounds(self.parts[piece.part], piece)
+            for x in range(-350, 400, 100):
+                for y in range(-200, 201, 100):
+                    if low[0] < x < high[0] and low[1] < y < high[1]:
+                        if low[2] <= 0 <= high[2] and high[2] < 1:
+                            floor.add((x, y))
+                        if low[2] < 200 and high[2] > 20:
+                            self.assertTrue(abs(x) == 350 and abs(y) == 200 or abs(x) < 200 and y == 200)
+                            (seats if abs(x) < 200 else posts).add((x, y))
+        self.assertEqual(len(floor), 40)
+        self.assertEqual(posts, {(x, y) for x in (-350, 350) for y in (-200, 200)})
+        self.assertEqual(seats, {(x, 200) for x in range(-150, 200, 100)})
+        # The slopes meet exactly at the ridge. The copper runs over all
+        # five metres either side of the centre and rests on both slopes.
+        ridge = {p.xyz[2] for p in pieces if p.part.startswith("Ridge")}
+        self.assertEqual(len(ridge), 1)
+        for p in pieces:
+            if p.part in {"ShortDeck", "ShortRafter", "ShortVerge"}:
+                self.assertAlmostEqual(p.point("Peak")[1], 0)
+                self.assertAlmostEqual(p.point("Peak")[2], next(iter(ridge)))
 
     def test_isolate_shelter_for_the_silhouette(self):
         with TemporaryDirectory() as directory:

@@ -184,6 +184,8 @@ originally drew all 2,734 boxes. The current draft includes tree trunks
 and rock banks. The [saved waystation](north-gate-placement.md#play-the-saved-level)
 and [forest](north-gate-forest.md) now extend to the
 [street through the gate](north-gate-review.md) in the saved level.
+Continue north from B for another 22 m to reach the
+[covered seat](roadside-kit.md) on the east shoulder of the track.
 The editor preview and its optional
 materials stay out of play. The game checks for a floor and two clear
 metres at A before handing over control.

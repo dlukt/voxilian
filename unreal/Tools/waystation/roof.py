@@ -69,9 +69,9 @@ def courses(index):
     return m
 
 
-def deck():
+def deck(boards=24):
     m = Mesh(130)
-    for i in range(24):
+    for i in range(boards):
         x = HALF * (i + 0.5) / 24
         z = x * SLOPE - 5.2
         m.bar((x, -497, z), (x, 497, z), HALF * PITCH / 24 - 0.15, 4.7, 0.41,
@@ -79,17 +79,17 @@ def deck():
     return m
 
 
-def rafter():
+def rafter(run=HALF):
     m = Mesh(131)
-    m.bar((0, 0, -22), (HALF, 0, RISE - 22), 16, 26, 1.02, wear=0.84)
+    m.bar((0, 0, -22), (run, 0, run*SLOPE - 22), 16, 26, 1.02, wear=0.84)
     m.pin((25, -8, 25 * SLOPE - 22), (0, -1, 0), 2, 0.7)
     return m
 
 
-def rake():
+def rake(run=HALF):
     m = Mesh(132)
-    m.bar((-3, 0, -11), (HALF + 2, 0, RISE - 11 + 2 * SLOPE), 12, 24, 1.1, wear=0.81)
-    for x in (20, 145, 280, 415, 480):
+    m.bar((-3, 0, -11), (run + 2, 0, (run+2)*SLOPE - 11), 12, 24, 1.1, wear=0.81)
+    for x in [a for a in (20, 145, 280, 415) if a < run-20] + [run-20]:
         for s in (-1, 1):
             m.pin((x, s * 6, x * SLOPE - 11), (0, s, 0), 1.25, 0.45, sides=8)
     return m
