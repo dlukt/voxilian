@@ -7,7 +7,7 @@ from collections import Counter
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from waystation import layout
+from waystation import court, layout
 from waystation.geometry import cross, sub
 
 PROJECT = Path(__file__).resolve().parents[1]
@@ -161,6 +161,28 @@ class WaystationTest(unittest.TestCase):
                     boards.update(cells(box))
         self.assertEqual(ground, Counter(cells(self.draft["threshold"])))
         self.assertEqual(boards, Counter(cells(self.draft["floor"])))
+
+    def test_paving(self):
+        xz = set()
+        heights = bytes([0, 255]) * (court.SAMPLES ** 2 // 2)
+        for key, (x0, y0, x1, y1) in court.STRIPS.items():
+            mesh = court.paving(key, heights)
+            vertices, _ = mesh.sections["Cobbles"]
+            for (x, y, z), _, _ in vertices:
+                if z == -14:
+                    continue
+                self.assertLessEqual(abs(z), 1.31)
+                if x in (x0, x1) or y in (y0, y1):
+                    self.assertEqual(z, 0)
+            for x in range(x0, x1, 100):
+                for y in range(y0, y1, 100):
+                    self.assertNotIn((x, y), xz)
+                    xz.add((x, y))
+        low, high = self.draft["forecourt"]
+        a, b = self.draft["threshold"]
+        self.assertEqual(xz, {
+            (x, y) for x in range(low[0], high[0], 100) for y in range(low[1], high[1], 100)
+            if not (a[0] <= x < b[0] and a[1] <= y < b[1])})
 
 
 if __name__ == "__main__":

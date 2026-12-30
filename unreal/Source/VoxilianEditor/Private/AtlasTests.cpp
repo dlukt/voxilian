@@ -2,9 +2,13 @@
 #include "AtlasPlan.h"
 #include "AtlasRelief.h"
 #include "AtlasScene.h"
+#include "NorthGateSite.h"
 #include "Components/InstancedStaticMeshComponent.h"
+#include "Components/LineBatchComponent.h"
 #include "Editor.h"
 #include "Engine/BookMark.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/StaticMeshActor.h"
 #include "Engine/World.h"
 #include "GameFramework/WorldSettings.h"
 #include "HAL/FileManager.h"
@@ -224,6 +228,73 @@ bool FVoxilianSceneTest::RunTest(const FString& Parameters)
     Scene.bVisible = false;
     TestTrue(TEXT("hide"), Scene.Refresh(A) && !Scene.GetActor());
     TestEqual(TEXT("map dirty state preserved"), World->GetPackage()->IsDirty(), bDirty);
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FVoxilianSiteTest, "Voxilian.Atlas.Site",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FVoxilianSiteTest::RunTest(const FString& Parameters)
+{
+    using namespace Voxilian;
+    UWorld* World = GEditor->GetEditorWorldContext().World();
+    if (!TestNotNull(TEXT("editor level"), World)) { return false; }
+    const bool bDirty = World->GetPackage()->IsDirty();
+    FActorSpawnParameters Spawn;
+    Spawn.ObjectFlags = RF_Transient;
+    Spawn.bCreateActorPackage = false;
+    Spawn.bTemporaryEditorActor = true;
+    auto* Site = World->SpawnActor<ANorthGateSite>(Spawn);
+    auto* Part = World->SpawnActor<AStaticMeshActor>(Spawn);
+    ON_SCOPE_EXIT
+    {
+        if (Part) { World->DestroyActor(Part, false, false); }
+        if (Site) { World->DestroyActor(Site, false, false); }
+    };
+    if (!Site || !Part) { return false; }
+    Part->GetStaticMeshComponent()->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube")));
+    Site->SiteMin = {-1, -1, -2};
+    Site->SiteMax = {2, 1, 1};
+    Site->Pieces.Add(Part);
+    Site->SnapshotHash = TEXT("fixture");
+    if (!TestTrue(TEXT("authored site"), Site->HasGeometry())) { return false; }
+
+    TSet<FIntVector> Covered;
+    int32 Slabs = 0;
+    SplitAtSite(Site, {-3, -2, -3}, {3, 2, 3}, [&](FIntVector A, FIntVector B, bool bInside)
+    {
+        ++Slabs;
+        TestTrue(TEXT("positive span"), A.X < B.X && A.Y < B.Y && A.Z < B.Z);
+        for (int32 X = A.X; X < B.X; ++X)
+        for (int32 Y = A.Y; Y < B.Y; ++Y)
+        for (int32 Z = A.Z; Z < B.Z; ++Z)
+        {
+            const FIntVector P(X, Y, Z);
+            TestFalse(TEXT("no overlapping fragments"), Covered.Contains(P));
+            Covered.Add(P);
+            TestEqual(TEXT("half-open bounds"), bInside,
+                X >= -1 && X < 2 && Y >= -1 && Y < 1 && Z >= -2 && Z < 1);
+        }
+    });
+    TestEqual(TEXT("intersection plus six slabs"), Slabs, 7);
+    TestEqual(TEXT("no gaps"), Covered.Num(), 6 * 4 * 6);
+
+    FAtlas A;
+    A.Materials = {TEXT("air"), TEXT("stone")};
+    A.Blocks = {{FIntVector(-2,0,-1), FIntVector(2,1,1), 1}};
+    FAtlasScene Scene;
+    ON_SCOPE_EXIT { Scene.Clear(); };
+    Scene.bSurfaces = false;
+    if (!Scene.Refresh(A) || !Scene.GetActor()) { return false; }
+    const auto* Lines = Scene.GetActor()->FindComponentByClass<ULineBatchComponent>();
+    const auto* Boxes = Scene.GetActor()->FindComponentByClass<UInstancedStaticMeshComponent>();
+    if (!TestNotNull(TEXT("inside guides"), Lines) || !TestNotNull(TEXT("outside solids"), Boxes)) { return false; }
+    TestEqual(TEXT("one wire box"), Lines->BatchedLines.Num(), 12);
+    TestFalse(TEXT("guides have no collision"), Lines->IsCollisionEnabled());
+    TestEqual(TEXT("outside fragment"), Boxes->GetInstanceCount(), 1);
+    Scene.bVisible = false;
+    TestTrue(TEXT("hide atlas only"), Scene.Refresh(A) && !Scene.GetActor() && IsValid(Part));
+    TestEqual(TEXT("preview stays transient"), World->GetPackage()->IsDirty(), bDirty);
     return true;
 }
 

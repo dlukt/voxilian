@@ -13,7 +13,7 @@ class UInputAction;
 class UInputMappingContext;
 struct FInputActionValue;
 
-// Offline greybox only. This mode is assigned to the North Gate level.
+// Offline draft only. This mode is assigned to the North Gate level.
 UCLASS()
 class ANorthGateGameMode : public AGameModeBase
 {

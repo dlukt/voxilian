@@ -192,9 +192,10 @@ matched in ten distance shots and eight assembly views on the reference PC.
   bench, slate roof edge and copper ridge in Blender or Unreal. Check
   metre scale, pivots, bevels, UVs and silhouettes against the blockout.
   ([Kit dimensions, captures and checks](waystation-kit.md))
-- [ ] **U4-T2** Place the meshes over the draft. Inspect the route with
+- [x] **U4-T2** Place the meshes over the draft. Inspect the route with
   the atlas visible, then hide it. Remove apparent obstacles on open
   squares, invisible blockers and gaps under posts or at the threshold.
+  ([Atlas pairs and placement checks](north-gate-placement.md))
 - [ ] **U4-T3** Build the surrounding knoll, hollow, road edge and forest.
   Blend wheel tracks, grit, leaf litter and ferns into the ground. Keep
   elevated scenery off the v1 walk and protect the sightline from A.

@@ -1,6 +1,7 @@
 #include "NorthGateGame.h"
 
 #include "NorthGateRun.h"
+#include "NorthGateSite.h"
 #include "VoxelGeometry.h"
 #include "Camera/CameraComponent.h"
 #include "Engine/Canvas.h"
@@ -59,10 +60,14 @@ void ANorthGateGameMode::InitGame(const FString& MapName, const FString& Options
         return;
     }
     Voxilian::AddWorldRoot(Geometry);
+    const ANorthGateSite* Site = ANorthGateSite::SelectForPlay(GetWorld(), Terrain.GetRevision());
     TArray<FTransform> Instances[32];
     for (const Voxilian::FWorldBox& Box : Terrain.GetBoxes())
     {
-        Instances[Box.Material].Add(Voxilian::BoxTransform(Box.Min, Box.Max));
+        Voxilian::SplitAtSite(Site, Box.Min, Box.Max, [&](FIntVector Min, FIntVector Max, bool bInside)
+        {
+            if (!bInside) { Instances[Box.Material].Add(Voxilian::BoxTransform(Min, Max)); }
+        });
     }
     for (int32 Id = 1; Id < UE_ARRAY_COUNT(Instances); ++Id)
     {
@@ -72,6 +77,8 @@ void ANorthGateGameMode::InitGame(const FString& MapName, const FString& Options
         }
     }
     UE_LOG(LogNorthGate, Display, TEXT("Loaded %d North Gate boxes in %s."), Terrain.GetBoxes().Num(), *MapName);
+    UE_LOG(LogNorthGate, Display, TEXT("North Gate presentation: %s (%d placed pieces)."),
+        Site ? TEXT("matched site") : TEXT("full greybox"), Site ? Site->Pieces.Num() : 0);
 }
 
 void ANorthGateGameMode::HandleStartingNewPlayer_Implementation(APlayerController* NewPlayer)
