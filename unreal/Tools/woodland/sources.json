@@ -1,0 +1,213 @@
+{
+  "Track": {
+    "source": "https://polyhaven.com/a/grass_path_2",
+    "license": "CC0-1.0",
+    "credits": {
+      "Rob Tuytel": "All"
+    },
+    "maps": {
+      "Diffuse": [
+        "Textures/jpg/1k/grass_path_2/grass_path_2_diff_1k.jpg",
+        "7f30b163739435c11f500f3818c7bb4922bab5f2734cc9ba6dd36817f0c9a8ab"
+      ],
+      "nor_dx": [
+        "Textures/jpg/1k/grass_path_2/grass_path_2_nor_dx_1k.jpg",
+        "5d33b8767735eb4a4ac5402ade2e08b5fc8923bf9c364660dd4af5683749a33d"
+      ],
+      "arm": [
+        "Textures/jpg/1k/grass_path_2/grass_path_2_arm_1k.jpg",
+        "0fd19818f13c18ef2c3621bc91a3aeda9262a964ffed0bb20611980fceb09fe3"
+      ]
+    }
+  },
+  "Duff": {
+    "source": "https://polyhaven.com/a/forrest_ground_01",
+    "license": "CC0-1.0",
+    "credits": {
+      "Rob Tuytel": "All"
+    },
+    "maps": {
+      "Diffuse": [
+        "Textures/jpg/1k/forrest_ground_01/forrest_ground_01_diff_1k.jpg",
+        "3dd6875cb3908e022a3c45ebbffa5e84c670ff2691fbbb6dc9ea4bff88523800"
+      ],
+      "nor_dx": [
+        "Textures/jpg/1k/forrest_ground_01/forrest_ground_01_nor_dx_1k.jpg",
+        "ae64a046f3a550bdd9eab829df19069abf4d6ab9b5edf6483f8c1f75a0a7fd7c"
+      ],
+      "arm": [
+        "Textures/jpg/1k/forrest_ground_01/forrest_ground_01_arm_1k.jpg",
+        "22eb09a2ed951377f339c08be9f1665f0db7391ed9ba0b0e91e55aea2dbef315"
+      ]
+    }
+  },
+  "Bark": {
+    "source": "https://polyhaven.com/a/jolcham_oak_bark_01",
+    "license": "CC0-1.0",
+    "credits": {
+      "Charlotte Baglioni": "All"
+    },
+    "maps": {
+      "Diffuse": [
+        "Textures/jpg/1k/jolcham_oak_bark_01/jolcham_oak_bark_01_diff_1k.jpg",
+        "08c26b3ea38718dfc3902d0889ac06e2ce0ae9cddb31d8988723eee1780a71c8"
+      ],
+      "nor_dx": [
+        "Textures/jpg/1k/jolcham_oak_bark_01/jolcham_oak_bark_01_nor_dx_1k.jpg",
+        "8a10fe4b63906dd0c8ac4626fcb0024cb0e9376c6922369fcbb30c38c15f0327"
+      ],
+      "arm": [
+        "Textures/jpg/1k/jolcham_oak_bark_01/jolcham_oak_bark_01_arm_1k.jpg",
+        "db24dfda99d304a8f3d7660f838d76106259a00ac386709732cd3c9196b7667f"
+      ]
+    }
+  },
+  "Broadleaf": {
+    "source": "https://polyhaven.com/a/tree_small_02",
+    "license": "CC0-1.0",
+    "credits": {
+      "Rico Cilliers": "All"
+    },
+    "maps": {
+      "Diffuse": [
+        "Models/jpg/1k/tree_small_02/tree_small_02_leaves_diff_1k.jpg",
+        "261e7d7a5ac7d2e16ea8823ff8510be8f3f615999724232994039ad2885e5c36"
+      ],
+      "nor_dx": [
+        "Models/jpg/1k/tree_small_02/tree_small_02_leaves_nor_dx_1k.jpg",
+        "cc65af13193717f32d0c6ec1a38274061df1a37c8458c250ef5eeb674c34ce75"
+      ],
+      "arm": [
+        "Models/jpg/1k/tree_small_02/tree_small_02_leaves_arm_1k.jpg",
+        "71f81374daf5a8f3e6eb2c694264a1769fdb0bea508178e4105618eecea83c3e"
+      ],
+      "Alpha": [
+        "Models/png/1k/tree_small_02/tree_small_02_leaves_alpha_1k.png",
+        "4f143e2dda8a6a572f427ac378b92255d21761e4611de0d26e21816c01aa533b"
+      ]
+    }
+  },
+  "Fir": {
+    "source": "https://polyhaven.com/a/fir_tree_01",
+    "license": "CC0-1.0",
+    "credits": {
+      "Rob Tuytel": "photography",
+      "Rico Cilliers": "modeling"
+    },
+    "maps": {
+      "Diffuse": [
+        "Models/jpg/1k/fir_tree_01/fir_tree_01_twig_diff_1k.jpg",
+        "8c0833a10e4fd44498d848cf9e659fe250a3813984cbd679f42430eb98c61fb8"
+      ],
+      "nor_dx": [
+        "Models/jpg/1k/fir_tree_01/fir_tree_01_twig_nor_dx_1k.jpg",
+        "4c1831b2c14072ebcb61ec4604b38a947db995d6efc710b60eaf5628e6e99e17"
+      ],
+      "arm": [
+        "Models/jpg/1k/fir_tree_01/fir_tree_01_twig_arm_1k.jpg",
+        "d66c81fc073ee7ea97a76b6da2399769f16944e50ef0e007f09c95619f597c79"
+      ],
+      "Alpha": [
+        "Models/png/1k/fir_tree_01/fir_tree_01_twig_alpha_1k.png",
+        "3f399629337e7ac3af27a01b08ffb9c0d60224a9dd374a1427761a5c2eea9d6e"
+      ]
+    }
+  },
+  "Fern": {
+    "source": "https://polyhaven.com/a/fern_02",
+    "license": "CC0-1.0",
+    "credits": {
+      "Rob Tuytel": "scanning",
+      "Rico Cilliers": "modeling"
+    },
+    "maps": {
+      "Diffuse": [
+        "Models/jpg/1k/fern_02/fern_02_diff_1k.jpg",
+        "a828a6e7b4c01c826911e2eac4b3afc7457dab7b3b392a31c681ed88b7d50029"
+      ],
+      "nor_dx": [
+        "Models/jpg/1k/fern_02/fern_02_nor_dx_1k.jpg",
+        "cf8e9af7191bdd6721fb4540e4c22d10b65808e2aaef2f2615d66f51270a6bba"
+      ],
+      "arm": [
+        "Models/jpg/1k/fern_02/fern_02_arm_1k.jpg",
+        "ebfb5d76ce9cbdaec20bcd22dce9b755f0b1b8650ef29ca13555e3e6961025d7"
+      ],
+      "Alpha": [
+        "Models/png/1k/fern_02/fern_02_alpha_1k.png",
+        "ea3c64284c7ebdeedf484d2d816eae92825ec526140c3bb83859ddc7a64001f9"
+      ],
+      "mesh": [
+        "Models/gltf/1k/fern_02/fern_02_1k.gltf",
+        "33974295ee19670af4877705fc7d91f33f42d6302f0d44a625e072271223031f"
+      ],
+      "buffer": [
+        "Models/gltf/8k/fern_02/fern_02.bin",
+        "fe1abb762bcbbc7ad9e86925c8080437a62add257d9280e9142fdc85c226e64c"
+      ]
+    }
+  },
+  "Tuft": {
+    "source": "https://polyhaven.com/a/grass_medium_01",
+    "license": "CC0-1.0",
+    "credits": {
+      "Rob Tuytel": "Photography",
+      "Rico Cilliers": "Modeling"
+    },
+    "maps": {
+      "Diffuse": [
+        "Models/jpg/1k/grass_medium_01/grass_medium_01_diff_1k.jpg",
+        "71495bd6a11fddcab0aaff38246fea1a7b802a705483f1c7cbca53955daa8050"
+      ],
+      "nor_dx": [
+        "Models/jpg/1k/grass_medium_01/grass_medium_01_nor_dx_1k.jpg",
+        "1212c7739cc13b4755e9e736e5aad0bf9b9006d3145074adbdcd2a9cff07db36"
+      ],
+      "arm": [
+        "Models/jpg/1k/grass_medium_01/grass_medium_01_arm_1k.jpg",
+        "9a3a30f72bc02f4398967c5b08f2d20cce30bd423a2613b42a727034296fa3ae"
+      ],
+      "Alpha": [
+        "Models/png/1k/grass_medium_01/grass_medium_01_alpha_1k.png",
+        "711a8e49af758d6a6ce1f610db858899a27be19da6d1866bd35c13bc7b8ffeff"
+      ],
+      "mesh": [
+        "Models/gltf/1k/grass_medium_01/grass_medium_01_1k.gltf",
+        "3e5e2a314c94e16de54fd7c28e41709731fbd2b1613ab539f1544f622ddb6a85"
+      ],
+      "buffer": [
+        "Models/gltf/8k/grass_medium_01/grass_medium_01.bin",
+        "f4587cabdb96a2e96d8be644923dc954a248edfaaa717a0ff224cacb898bee1f"
+      ]
+    }
+  },
+  "Boulder": {
+    "source": "https://polyhaven.com/a/rock_moss_set_01",
+    "license": "CC0-1.0",
+    "credits": {
+      "Kless Gyzen": "All"
+    },
+    "maps": {
+      "Diffuse": [
+        "Models/jpg/1k/rock_moss_set_01/rock_moss_set_01_diff_1k.jpg",
+        "40cea65d8aa4ee73a93b04af19963834d061eee9779c3fc2c1cba76eef812ccc"
+      ],
+      "nor_dx": [
+        "Models/jpg/1k/rock_moss_set_01/rock_moss_set_01_nor_dx_1k.jpg",
+        "4f90994bcfe3bd310f79e7f231bcadcecbc05c721712a536c60c08016474b8f6"
+      ],
+      "arm": [
+        "Models/jpg/1k/rock_moss_set_01/rock_moss_set_01_arm_1k.jpg",
+        "d4d78febf5c27ab3df6f573b5881badd89ac584f09e89e0f6039c2ed6be8dc3b"
+      ],
+      "mesh": [
+        "Models/gltf/1k/rock_moss_set_01/rock_moss_set_01_1k.gltf",
+        "c36675aca9c6b2be7785c2534cf413b03ec82a5a2a5407a2b1c0cdb0346c9727"
+      ],
+      "buffer": [
+        "Models/gltf/8k/rock_moss_set_01/rock_moss_set_01.bin",
+        "de8360e6175879aaf02c171911069cf5f1852547f9ca7f10e440085dbcc3315e"
+      ]
+    }
+  }
+}

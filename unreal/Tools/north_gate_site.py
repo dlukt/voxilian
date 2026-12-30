@@ -12,13 +12,13 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).parent))
 from waystation import assets, court
 from waystation.layout import Placement, assembly
+from woodland.land import HIGH, LOW
+from woodland.place import woodland
 
 MAP = "/Game/Maps/NorthGate"
 DEST = "/Game/NorthGate"
-REVISION = "782a7c6f341e331bcb6ec66caa6e2355e8519a4f"
+REVISION = "f26abed5c70e8e6c3f4dedcc852f04bc7f041ece"
 ORIGIN = (3100, 800, 0)
-LOW = (0, -1, -36)
-HIGH = (14, 7, -26)
 FOLDER = "North Gate/Waystation"
 KEEP = ue.AttachmentRule.KEEP_WORLD
 
@@ -112,10 +112,11 @@ def main():
     meshes.update(forecourt)
     anchor = place(actors, planned, meshes) if bake else sites[0]
     check(anchor, planned, meshes)
+    forest = woodland(world, anchor, snapshot, bake)
     if bake:
-        for mesh in forecourt.values():
-            if not ue.EditorAssetLibrary.save_loaded_asset(mesh, False):
-                raise RuntimeError(f"Cannot save {mesh.get_name()}")
+        for asset in [*forecourt.values(), *forest]:
+            if not ue.EditorAssetLibrary.save_loaded_asset(asset, False):
+                raise RuntimeError(f"Cannot save {asset.get_name()}")
         if not ue.EditorLoadingAndSavingUtils.save_map(world, MAP):
             raise RuntimeError("Cannot save the North Gate level")
     ue.log(f"North Gate site verified ({len(planned)} pieces)")

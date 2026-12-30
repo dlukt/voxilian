@@ -68,9 +68,41 @@ bool FNorthGateGameTest::RunTest(const FString& Parameters)
         TestEqual(TEXT("visible blocker at ") + Cell.ToString(), bObstacle, Mode->GetTerrain().MaterialAt(Cell) > 0);
     }
 
-    // The full server snapshot is still present. Only its drawing is cut.
-    int32 Drawn = 0;
-    const FBox SiteBox(FVector(2600, 0, -100), FVector(3600, 1400, 700));
+    TestEqual(TEXT("forest minimum"), Site->SiteMin, FIntVector(-50, -1, -96));
+    TestEqual(TEXT("forest maximum"), Site->SiteMax, FIntVector(50, 15, -19));
+    TestEqual(TEXT("saved forest groups"), Site->Woodland.Num(), 24);
+    const TSet<FName> Trees{TEXT("SM_NG_Oak"), TEXT("SM_NG_Beech"), TEXT("SM_NG_Fir"),
+        TEXT("SM_NG_Spruce"), TEXT("SM_NG_Sapling")};
+    TSet<FIntPoint> Stems;
+    for (const UInstancedStaticMeshComponent* Group : Site->Woodland)
+    {
+        if (!TestNotNull(TEXT("saved forest group"), Group)) { return false; }
+        TestFalse(TEXT("foliage cannot block a walk"), Group->IsCollisionEnabled());
+        TestTrue(TEXT("visible group"), Group->IsVisible() && !Site->IsHidden());
+        if (!Trees.Contains(Group->GetFName())) { continue; }
+        for (int32 I = 0; I < Group->GetInstanceCount(); ++I)
+        {
+            FTransform T;
+            if (!Group->GetInstanceTransform(I, T, true)) { return false; }
+            const FVector P = Voxilian::FromUnreal(T.GetLocation());
+            const FIntPoint Cell(FMath::FloorToInt(P.X), FMath::FloorToInt(P.Z));
+            TestEqual(TEXT("trunk in draft"), Mode->GetTerrain().MaterialAt({Cell.X, 0, Cell.Y}), 10);
+            Stems.Add(Cell);
+        }
+    }
+    TestEqual(TEXT("occupied tree squares"), Stems.Num(), 172);
+
+    // Measure the surviving volume. A ground box crossing a boundary can
+    // produce several instances, so a change in box count is insufficient.
+    const FBox SiteBox(FVector(1900, -5000, -100), FVector(9600, 5000, 1500));
+    int64 Expected = 0, Drawn = 0;
+    for (const Voxilian::FWorldBox& Box : Mode->GetTerrain().GetBoxes())
+    {
+        const FIntVector Size = Box.Max - Box.Min;
+        const FIntVector Cut = Box.Max.ComponentMin(Site->SiteMax) - Box.Min.ComponentMax(Site->SiteMin);
+        Expected += Size.X * Size.Y * Size.Z;
+        if (Cut.GetMin() > 0) { Expected -= Cut.X * Cut.Y * Cut.Z; }
+    }
     for (TActorIterator<AActor> It(World); It; ++It)
     {
         TInlineComponentArray<UInstancedStaticMeshComponent*> Components(*It);
@@ -87,11 +119,12 @@ bool FNorthGateGameTest::RunTest(const FString& Parameters)
                     AddError(FString::Printf(TEXT("Voxel drawn through the site at %s"), *T.GetLocation().ToString()));
                     return false;
                 }
-                ++Drawn;
+                const FVector Size = T.GetScale3D();
+                Drawn += FMath::RoundToInt64(Size.X * Size.Y * Size.Z);
             }
         }
     }
-    TestEqual(TEXT("drawing around the site"), Drawn, Mode->GetTerrain().GetBoxes().Num() - 19);
+    TestEqual(TEXT("voxel volume around the forest"), Drawn, Expected);
     TestEqual(TEXT("pass between posts"), Mode->GetTerrain().MaterialAt({4, 0, -31}), 0);
     TestEqual(TEXT("stop at the bench"), Mode->GetTerrain().MaterialAt({10, 0, -31}), 9);
 

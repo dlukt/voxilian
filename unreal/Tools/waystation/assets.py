@@ -72,7 +72,7 @@ def accent(name):
     return mat
 
 
-def static_mesh(name, part, materials, dest=DEST):
+def buffers(part):
     mesh = ue.DynamicMesh()
     mesh.enable_material_i_ds()
     for slot, (vertices, triangles) in enumerate(part.sections.values()):
@@ -82,6 +82,11 @@ def static_mesh(name, part, materials, dest=DEST):
         data.uv0 = [ue.Vector2D(*uv) for _, _, uv in vertices]
         data.triangles = [ue.IntVector(*ids) for ids in triangles]
         mesh.append_buffers_to_mesh(data, slot)
+    return mesh
+
+
+def static_mesh(name, part, materials, dest=DEST):
+    mesh = buffers(part)
     mesh.weld_mesh_edges(ue.GeometryScriptWeldEdgesOptions())
     for test, ids in [("degenerate triangles", mesh.get_all_degenerate_triangle_i_ds()[1]),
                       ("missing UVs", mesh.get_all_unset_uv_triangle_i_ds(0)[1]),
@@ -100,12 +105,16 @@ def static_mesh(name, part, materials, dest=DEST):
     settings.fallback_relative_error = 0.0
     options.nanite_settings = settings
     options.enable_nanite = True
+    return create_asset(f"{dest}/SM_SW_{name}", mesh, part, materials, options)
+
+
+def create_asset(path, mesh, part, materials, options):
     options.enable_collision = False
     options.enable_recompute_tangents = True
     asset, status = ue.GeometryScript_NewAssetUtils.create_new_static_mesh_asset_from_mesh(
-        mesh, f"{dest}/SM_SW_{name}", options)
+        mesh, path, options)
     if status != ue.GeometryScriptOutcomePins.SUCCESS:
-        raise RuntimeError(f"Could not build {name}")
+        raise RuntimeError(f"Could not build {path}")
     slots = [ue.StaticMaterial(material_interface=materials[key], material_slot_name=key)
              for key in part.sections]
     asset.set_editor_property("static_materials", slots)

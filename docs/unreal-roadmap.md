@@ -9,7 +9,7 @@ materials look and magic stands out against the landscape. Keep Godot
 as the test client and let Go decide gameplay outcomes.
 
 Continue with [U4 · Finish the waystation](unreal-implementation-plan.md#u4-finish-the-waystation)
-using the [waystation kit](waystation-kit.md),
+using the [forest track](north-gate-forest.md), [waystation kit](waystation-kit.md),
 [selected materials](saltwind-resolution.md) and [reference board](saltwind-materials.md).
 The [World Builder](world-editor.md) already edits drafts. Use the
 [North Gate views](north-gate.md#editor-bookmarks) and [performance

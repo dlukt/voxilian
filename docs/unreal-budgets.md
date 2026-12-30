@@ -162,6 +162,12 @@ under `unreal/Content/Surfaces/Saltwind/`. They occupy 125.54 MiB on
 disk and the 21 textures use 66.71 MiB with all mips resident on the
 reference PC. Keep source downloads and unselected sizes local.
 
+The [North Gate forest](north-gate-forest.md#sources-and-rebuild)
+adds 59.60 MiB under `unreal/Content/Woodland/`. Its 58 packages include
+24 meshes, 25 textures and nine materials or instances. The largest
+package is the 2,048 × 2,048 ground weight map at 6.01 MiB. These
+are checkout sizes. Measure residency in the packaged scene separately.
+
 Use ordinary Git for the current small packages. The
 [binary attributes](../.gitattributes) protect Unreal packages from line
 ending conversion and text merges. Coordinate edits to the same map.

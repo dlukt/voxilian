@@ -5,6 +5,8 @@
 #include "NorthGateSite.generated.h"
 
 class AStaticMeshActor;
+class UInstancedStaticMeshComponent;
+class UStaticMesh;
 
 // One authored patch in the North Gate level. The boxes remain authoritative
 // for movement. This actor records only which part of their drawing it replaces.
@@ -28,6 +30,15 @@ public:
 
     UPROPERTY(EditInstanceOnly, Category = "North Gate")
     TArray<TObjectPtr<AStaticMeshActor>> Pieces;
+
+    // One saved component per mesh, with editable instances in the level.
+    UPROPERTY(VisibleInstanceOnly, Category = "North Gate")
+    TArray<TObjectPtr<UInstancedStaticMeshComponent>> Woodland;
+
+#if WITH_EDITOR
+    UFUNCTION(BlueprintCallable, Category = "North Gate")
+    bool PlantGroup(UStaticMesh* Mesh, const TArray<FTransform>& Poses, int32 CullDistance);
+#endif
 
     bool HasGeometry() const;
     static const ANorthGateSite* SelectForPlay(UWorld* World, const FString& Revision);

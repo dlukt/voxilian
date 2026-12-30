@@ -179,9 +179,10 @@ Gate snapshot. To walk unsaved edits, use **Walk in Godot**.
 **U2 game capture.** The 1920 × 1080 view above shows the first-person
 walk near B on the [reference PC](unreal-budgets.md#test-machines).
 The [game mode](../unreal/Source/Voxilian/Private/NorthGateGame.cpp)
-originally drew all 2,734 boxes. It now draws the
-[saved waystation and paving](north-gate-placement.md#play-the-saved-level)
-in place of 19 boxes for this draft. The editor preview and its optional
+originally drew all 2,734 boxes. The current draft includes tree trunks
+and rock banks. The [saved waystation](north-gate-placement.md#play-the-saved-level)
+and [forest](north-gate-forest.md) replace the drawing of the northern
+part of the atlas in the approved level. The editor preview and its optional
 materials stay out of play. The game checks for a floor and two clear
 metres at A before handing over control.
 
