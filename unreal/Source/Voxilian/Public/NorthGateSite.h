@@ -29,6 +29,13 @@ public:
     UPROPERTY(EditInstanceOnly, Category = "North Gate")
     FString SnapshotHash;
 
+    // The local draft file and the position used at the last successful fit.
+    UPROPERTY(EditInstanceOnly, Category = "North Gate")
+    FString AppliedDraftHash;
+
+    UPROPERTY(EditInstanceOnly, Category = "North Gate")
+    int32 RestNorth = -57;
+
     UPROPERTY(EditInstanceOnly, Category = "North Gate")
     TArray<TObjectPtr<AStaticMeshActor>> Pieces;
 

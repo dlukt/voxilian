@@ -15,6 +15,8 @@ tools/world_editor.sh materials --rebuild  Author packages in a copy without Con
 tools/world_editor.sh kit [--turn]   Verify the waystation kit and render a dry fit in UE
 tools/world_editor.sh kit --rebuild Author the meshes in a copy without Content/Waystation
 tools/world_editor.sh site          Check the saved North Gate art against the approved draft
+tools/world_editor.sh site --plan   Preview moves and report conflicts without saving
+tools/world_editor.sh site --apply  Fit the saved pieces to the pinned North Gate draft
 tools/world_editor.sh site --place  Fit the shelter and forest in a copy of the pre-art level
 tools/world_editor.sh check [FILE]  Check routes in a draft without UE
 tools/world_editor.sh play [FILE]   Walk the draft in the offline Godot client
@@ -39,7 +41,7 @@ case "$action" in
   replay) if (( $# > 2 )) || { (( $# == 2 )) && [[ $2 != --paused ]]; }; then usage >&2; exit 2; fi ;;
   wall) if (( $# > 2 )) || { (( $# == 2 )) && [[ $2 != --pan ]]; }; then usage >&2; exit 2; fi ;;
   kit) if (( $# > 2 )) || { (( $# == 2 )) && [[ ! $2 =~ ^--(turn|rebuild)$ ]]; }; then usage >&2; exit 2; fi ;;
-  site) if (( $# > 2 )) || { (( $# == 2 )) && [[ $2 != --place ]]; }; then usage >&2; exit 2; fi ;;
+  site) if (( $# > 2 )) || { (( $# == 2 )) && [[ ! $2 =~ ^--(place|plan|apply)$ ]]; }; then usage >&2; exit 2; fi ;;
   materials)
     if (( $# == 3 )) && [[ $2 == --verify && $3 == --turn ]]; then :
     elif (( $# > 2 )) || { (( $# == 2 )) && [[ ! $2 =~ ^--(turn|compare|verify|rebuild)$ ]]; }; then
@@ -120,7 +122,8 @@ verify_walk() {
 
 case "$action" in
   runtime) runtime_snapshot "${2:-}"; exit ;;
-  build|test|game|package|kit|site) runtime_snapshot ;;
+  site) if [[ ${2:-} != --plan ]]; then runtime_snapshot; fi ;;
+  build|test|game|package|kit) runtime_snapshot ;;
   open)
     if ! runtime_snapshot; then
       echo "Opening World Builder without a fresh runtime export. Draft editing remains available." >&2
@@ -178,6 +181,9 @@ case "$action" in
     export VOXILIAN_SITE_MODE="${2:---verify}"
     # Reading saved transforms and light settings needs no Vulkan device.
     rendering=(-nullrhi)
+    if [[ $VOXILIAN_SITE_MODE == --plan ]]; then
+      worldbuild runtime "$root/worldbuilding/north_gate.json" > "$site/NorthGate.vxw"
+    fi
     if [[ $VOXILIAN_SITE_MODE == --place ]]; then
       if [[ -e unreal/Content/NorthGate || -e unreal/Content/Woodland ]]; then
         echo "Forecourt or forest already present. Place only in a copy of the pre-art level." >&2
@@ -190,6 +196,9 @@ case "$action" in
     run_unreal "$site/site.log" "${rendering[@]}" \
       -run=pythonscript -script="$root/unreal/Tools/north_gate_site.py"
     grep -q "North Gate site verified" "$site/site.log" || { echo "Check $site/site.log" >&2; exit 1; }
+    if [[ -f $site/fit.json ]]; then
+      grep -F 'North Gate import:' "$site/site.log"
+    fi
     echo "North Gate site verification: $site/site.log" ;;
   kit)
     kit=$(mktemp -d "$out/waystation.XXXXXXXX")
@@ -308,6 +317,9 @@ case "$action" in
     verify_walk saltwind world_preview
     verify_walk north_gate north_gate_walk
     report=$(mktemp -d "$out/tests.XXXXXXXX")
+    VOXILIAN_SITE_OUTPUT="$report" VOXILIAN_SITE_MODE=--rehearse \
+      run_unreal "$report/import.log" -nullrhi -run=pythonscript -script="$root/unreal/Tools/north_gate_site.py"
+    grep -F 'North Gate import rehearsal passed' "$report/import.log"
     run_unreal "$out/automation.log" -nullrhi '-ExecCmds=Automation RunTests Voxilian.;SoftQuit' \
       -ReportExportPath="$report"
     run_unreal "$out/game.log" -game -nullrhi '-ExecCmds=Automation RunTests Voxilian.Runtime.;SoftQuit' \

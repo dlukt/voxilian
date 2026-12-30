@@ -5,7 +5,7 @@ import random
 from collections import defaultdict
 from typing import NamedTuple
 
-from .land import COURT, EAST, GATE, NORTH, REST, SOUTH, WEST, clear, inside
+from .land import CLEARING, COURT, EAST, GATE, NORTH, SOUTH, WEST, clear, inside
 from .library import MODELS
 
 SEED = 45171
@@ -15,8 +15,8 @@ RIM = ((0, 1), (0, -1), (-1, 0), (1, 0))
 # Select high crowns beside the eaves. Keep each trunk on its draft cell.
 REST_TREES = {
     (7, -55): ("Oak", .9, 205, 1.15),
-    (2, -47): ("Oak", .85, 140, 1.25),
-    (3, -60): ("Beech", 1., 210, 1.04),
+    (2, -47): ("Oak", .94, 295, 1.33),
+    (3, -60): ("Beech", 1., 210, 1.16),
 }
 
 
@@ -42,7 +42,7 @@ def ground_truth(snapshot):
             continue
         for i in range(max(x, WEST), min(end_x, EAST)):
             for j in range(max(z, NORTH), min(end_z, GATE[2])):
-                if inside(COURT, i, j) or inside(REST, i, j):
+                if inside(COURT, i, j) or inside(CLEARING, i, j):
                     continue
                 key = snapshot["materials"][material]
                 if key == "timber" and end_y in KINDS:
@@ -66,7 +66,7 @@ def forest(relief, snapshot, seed=SEED):
     def put(name, x, z, width, yaw, *, depth=None, tall=None, delta=0):
         # Cull after drawing the candidate to leave the rest of the
         # forest's seed sequence intact. Never omit a collision trunk.
-        if name not in KINDS.values() and name != "Spruce" and inside(REST, x, z, 1.65 if name == "Hazel" else .62):
+        if name not in KINDS.values() and name != "Spruce" and inside(CLEARING, x, z, 1.65 if name == "Hazel" else .62):
             return
         height = relief.height(x, z) + delta
         groups[name].append(Pose(x, z, height, yaw, width, depth or width, tall or width))

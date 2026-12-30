@@ -4,6 +4,7 @@ Walk north from [stop B](north-gate.md#site-plan) along the soil track.
 The open shelter on the right is **Forest rest** in the [local draft](../worldbuilding/north_gate.json).
 Enter from either end. Look west from the bench across the wheel marks,
 then continue north to the fork. The shelter has no rear wall.
+To slide the whole frame along the track, [preview the move](roadside-import.md).
 
 [![View from the road toward the open oak frame and covered seat](media/north-gate/rest-angle.webp)](media/north-gate/rest-angle.webp)
 

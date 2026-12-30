@@ -1,6 +1,5 @@
-"""Place the two roadside assemblies once, or verify their saved transforms."""
+"""Place, inspect or reconcile the two saved roadside assemblies."""
 
-import hashlib
 import math
 import os
 import sys
@@ -11,15 +10,13 @@ import unreal as ue
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).parent))
 from waystation import assets, court, fossil
-from waystation.layout import Placement, assembly, rest
-from woodland.land import HIGH, LOW, REST
+from roadside import editor, fit
+from woodland.land import HIGH, LOW
 from woodland.place import woodland
 from north_gate_daylight import daylight
 
 MAP = "/Game/Maps/NorthGate"
 DEST = "/Game/NorthGate"
-REVISION = "64708a4af21d68db490134f6950fb89a6bdaacd7"
-ORIGIN = (3100, 800, 0)
 FOLDER = "North Gate/Waystation"
 REST_FOLDER = "North Gate/Forest rest"
 KEEP = ue.AttachmentRule.KEEP_WORLD
@@ -40,29 +37,19 @@ def paving(world, bake):
     return meshes
 
 
-def origin(piece):
-    return ue.Vector(*(a + b for a, b in zip(ORIGIN, piece.xyz)))
-
-
-def rest_pieces():
-    west, east, north, south = REST
-    centre = (-50*(north+south), 50*(west+east), 0)
-    return [Placement(p.part, tuple(a+b-c for a, b, c in zip(centre, p.xyz, ORIGIN)), p.yaw) for p in rest()]
-
-
-def place(actors, planned, meshes):
-    anchor = actors.spawn_actor_from_class(ue.NorthGateSite, ue.Vector(*ORIGIN))
+def place(actors, planned, meshes, target):
+    anchor = actors.spawn_actor_from_class(ue.NorthGateSite, ue.Vector(*fit.ORIGIN))
     anchor.set_actor_label("Waystation")
     anchor.set_folder_path(FOLDER)
     anchor.set_editor_property("site_min", ue.IntVector(*LOW))
     anchor.set_editor_property("site_max", ue.IntVector(*HIGH))
-    anchor.set_editor_property("snapshot_hash", REVISION)
+    editor.record(anchor, target)
     pieces = []
-    second = set(rest_pieces())
-    for i, piece in enumerate(planned):
-        actor = actors.spawn_actor_from_class(ue.StaticMeshActor, origin(piece), ue.Rotator(yaw=piece.yaw))
+    for i, (key, piece) in enumerate(planned.items()):
+        actor = actors.spawn_actor_from_class(ue.StaticMeshActor, ue.Vector(*piece.xyz), ue.Rotator(yaw=piece.yaw))
+        actor.set_editor_property("tags", [ue.Name(editor.PREFIX + key)])
         actor.set_actor_label(f"{piece.part} {i + 1:03}")
-        actor.set_folder_path(REST_FOLDER if piece in second else FOLDER)
+        actor.set_folder_path(REST_FOLDER if key.startswith("rest.") else FOLDER)
         actor.set_actor_enable_collision(False)
         comp = actor.static_mesh_component
         comp.set_static_mesh(meshes[piece.part])
@@ -75,74 +62,72 @@ def place(actors, planned, meshes):
     return anchor
 
 
-def inclusion(world, anchor, planned, bake):
-    # One cut stone on the southwest corner facing the road.
-    stone = next(item for item in rest_pieces() if item.part == "FootingA" and origin(item).y == 150)
-    pieces = list(anchor.get_editor_property("pieces"))
-    block = pieces[planned.index(stone)]
+def inclusion(world, anchor, pieces, bake):
+    # The stone and its detail keep their identities wherever the pad moves.
+    block = pieces["rest.footing.-3500.-2000.0"]
+    socket = block.static_mesh_component.get_socket_location("Fossil")
     material = fossil.mineral(world)
     if bake and not anchor.inlay_shell(block, material):
         raise ValueError("Unable to inlay the shell on the west face")
-    shell, = [c for piece in pieces for c in piece.get_components_by_class(ue.DecalComponent)]
+    shell, = [c for piece in pieces.values() for c in piece.get_components_by_class(ue.DecalComponent)]
     if (shell.get_owner() != block or shell.decal_material != material
             or str(shell.get_attach_socket_name()) != "Fossil" or shell.decal_size != ue.Vector(1, 5, 5)
-            or math.dist(shell.get_world_location().to_tuple(), (4950, 109, 37)) > .01):
+            or math.dist(shell.get_world_location().to_tuple(), socket.to_tuple()) > .01):
         raise ValueError("Check the shell on the southwest footing")
-
-
-def check(anchor, planned, meshes):
-    if anchor.get_editor_property("snapshot_hash") != REVISION:
-        raise ValueError("Site revision does not match the approved draft")
-    for key, corner in [("site_min", LOW), ("site_max", HIGH)]:
-        if anchor.get_editor_property(key) != ue.IntVector(*corner):
-            raise ValueError(f"Wrong {key}")
-    pieces = list(anchor.get_editor_property("pieces"))
-    if len(pieces) != len(planned) or len(set(pieces)) != len(planned):
-        raise ValueError("Missing or repeated placement")
-    for actor, item in zip(pieces, planned):
-        if not actor or actor.get_attach_parent_actor() != anchor:
-            raise ValueError(f"Detached or missing {item.part}")
-        comp = actor.static_mesh_component
-        rot = actor.get_actor_rotation()
-        if (comp.static_mesh != meshes[item.part] or actor.hidden
-                or math.dist(actor.get_actor_location().to_tuple(), origin(item).to_tuple()) > 0.001
-                or math.dist(actor.get_actor_scale3d().to_tuple(), (1, 1, 1)) > 1e-6
-                or abs(math.remainder(rot.yaw - item.yaw, 360)) + abs(rot.pitch) + abs(rot.roll) > 0.001
-                or comp.mobility != ue.ComponentMobility.STATIC
-                or actor.get_actor_enable_collision() or comp.is_collision_enabled()
-                or comp.get_editor_property("can_ever_affect_navigation")):
-            raise ValueError(f"Unexpected transform or flags on {actor.get_actor_label()}")
 
 
 def main():
     if "-run=pythonscript" not in ue.SystemLibrary.get_command_line().lower():
         raise RuntimeError("Run as a standalone commandlet with the interactive editor closed")
+    mode = os.environ["VOXILIAN_SITE_MODE"]
+    bake = mode == "--place"
+    draft = assets.PROJECT.parent / "worldbuilding/north_gate.json"
     snapshot = assets.PROJECT / "Content/WorldData/NorthGate.vxw"
-    if hashlib.sha1(snapshot.read_bytes(), usedforsecurity=False).hexdigest() != REVISION:
-        raise ValueError("Check the placement against the new draft before updating the site")
+    if mode == "--plan":
+        snapshot = Path(os.environ["VOXILIAN_SITE_OUTPUT"]) / "NorthGate.vxw"
+    target = fit.read(draft.read_bytes(), snapshot.read_bytes())
+    level_path = assets.PROJECT / "Content/Maps/NorthGate.umap"
+    original = level_path.read_bytes()
     world = ue.EditorLoadingAndSavingUtils.load_map(MAP)
     if not world or world.get_path_name() != MAP + ".NorthGate":
         raise RuntimeError(f"Cannot open {MAP}")
     actors = ue.get_editor_subsystem(ue.EditorActorSubsystem)
     sites = [a for a in actors.get_all_level_actors() if isinstance(a, ue.NorthGateSite)]
-    bake = os.environ["VOXILIAN_SITE_MODE"] == "--place"
     if bake and sites:
         raise FileExistsError("North Gate already contains a site. Refusing to duplicate or replace it")
     if not bake and len(sites) != 1:
         raise ValueError(f"Expected one North Gate site, found {len(sites)}")
-    planned = assembly() + [Placement(key, (0, 0, 0)) for key in court.STRIPS] + rest_pieces()
+    planned = fit.placements(target.north)
     meshes = assets.kit(world)
     forecourt = paving(world, bake)
     meshes.update(forecourt)
-    anchor = place(actors, planned, meshes) if bake else sites[0]
-    check(anchor, planned, meshes)
-    inclusion(world, anchor, planned, bake)
-    forest = woodland(world, anchor, snapshot, bake)
-    clouds = daylight(actors, anchor, planned, bake)
+    anchor = place(actors, planned, meshes, target) if bake else sites[0]
+    for key, corner in [("site_min", LOW), ("site_max", HIGH)]:
+        if anchor.get_editor_property(key) != ue.IntVector(*corner):
+            raise ValueError(f"Wrong {key}")
+    level = list(actors.get_all_level_actors())
+    pieces = editor.index(level, anchor, planned)
     if bake:
+        editor.check(pieces, planned, meshes)
+    inclusion(world, anchor, pieces, bake)
+    forest = woodland(world, anchor, snapshot, bake)
+    clouds = daylight(actors, pieces, planned, bake)
+    if mode == "--rehearse":
+        from roadside import rehearsal
+        if editor.applied(anchor) != target:
+            raise ValueError("Check the saved level against the draft first")
+        rehearsal.run(actors, anchor, pieces, meshes)
+        return
+    changed = bake or editor.reconcile(level, anchor, pieces, meshes, target, mode)
+    if changed:
+        inclusion(world, anchor, pieces, False)
+        if fit.read(draft.read_bytes(), snapshot.read_bytes()) != target:
+            raise RuntimeError("Draft changed during import")
         for asset in [*forecourt.values(), *forest, *clouds]:
             if not ue.EditorAssetLibrary.save_loaded_asset(asset, False):
                 raise RuntimeError(f"Cannot save {asset.get_name()}")
+        if level_path.read_bytes() != original:
+            raise RuntimeError("The saved level changed during import. Reload and retry")
         if not ue.EditorLoadingAndSavingUtils.save_map(world, MAP):
             raise RuntimeError("Cannot save the North Gate level")
     ue.log(f"North Gate site verified ({len(planned)} pieces)")

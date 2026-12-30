@@ -86,6 +86,9 @@ bool FNorthGateGameTest::RunTest(const FString& Parameters)
     TestTrue(TEXT("one site"), !Sites);
     TestTrue(TEXT("waystation and rest"), Site->HasGeometry() && Site->Pieces.Num() == 113 + 102);
     TestEqual(TEXT("matching revision"), Site->SnapshotHash, Mode->GetTerrain().GetRevision());
+    TestEqual(TEXT("source draft revision"), Site->AppliedDraftHash.Len(), 40);
+    const int32 North = Site->RestNorth;
+    TestTrue(TEXT("rest in the clearing"), North >= -58 && North <= -56);
     const bool bGreybox = UE_BUILD_DEVELOPMENT && FParse::Param(FCommandLine::Get(), TEXT("NorthGateGreybox"));
     TestEqual(TEXT("forest hidden only in greybox"), Site->IsHidden(), bGreybox);
     TInlineComponentArray<URectLightComponent*> Lanterns(Site);
@@ -104,12 +107,24 @@ bool FNorthGateGameTest::RunTest(const FString& Parameters)
         TestEqual(TEXT("recess in the oak wall"), Mode->GetTerrain().MaterialAt(Room + FIntVector(1, 0, 0)), 9);
     }
     TArray<FBox> Visuals;
+    TSet<FName> Slots;
     int32 Inclusions = 0;
     for (const AStaticMeshActor* Piece : Site->Pieces)
     {
         if (!TestNotNull(TEXT("piece"), Piece)) { return false; }
         TestEqual(TEXT("piece hidden only in greybox"), Piece->IsHidden(), bGreybox);
         TestFalse(TEXT("movement belongs to the world"), Piece->GetStaticMeshComponent()->IsCollisionEnabled());
+        int32 Keys = 0;
+        for (const FName Tag : Piece->Tags)
+        {
+            if (Tag.ToString().StartsWith(TEXT("Saltwind.")))
+            {
+                ++Keys;
+                TestFalse(TEXT("unique placement"), Slots.Contains(Tag));
+                Slots.Add(Tag);
+            }
+        }
+        TestEqual(TEXT("one stable ID per piece"), Keys, 1);
         if (const UDecalComponent* Decal = Piece->FindComponentByClass<UDecalComponent>())
         {
             ++Inclusions;
@@ -124,7 +139,7 @@ bool FNorthGateGameTest::RunTest(const FString& Parameters)
 
     // Broad-phase check of every cell centre. A gap under the bench is
     // intentional. Detect the seat as well as solid walls and post bases.
-    for (const FIntRect& Pad : {FIntRect(0, -36, 14, -26), FIntRect(1, -57, 6, -49)})
+    for (const FIntRect& Pad : {FIntRect(0, -36, 14, -26), FIntRect(1, North, 6, North + 8)})
     for (int32 X = Pad.Min.X; X < Pad.Max.X; ++X)
     for (int32 Z = Pad.Min.Y; Z < Pad.Max.Y; ++Z)
     {
@@ -201,8 +216,8 @@ bool FNorthGateGameTest::RunTest(const FString& Parameters)
     TestEqual(TEXT("voxel volume around the forest"), Drawn, Expected);
     TestEqual(TEXT("pass between posts"), Mode->GetTerrain().MaterialAt({4, 0, -31}), 0);
     TestEqual(TEXT("stop at the bench"), Mode->GetTerrain().MaterialAt({10, 0, -31}), 9);
-    TestEqual(TEXT("stop at the covered seat"), Mode->GetTerrain().MaterialAt({5, 0, -53}), 9);
-    for (int32 Z = -58; Z <= -48; ++Z)
+    TestEqual(TEXT("stop at the covered seat"), Mode->GetTerrain().MaterialAt({5, 0, North + 4}), 9);
+    for (int32 Z = North - 1; Z <= North + 8; ++Z)
     for (int32 X = 2; X < 5; ++X)
     {
         TestEqual(TEXT("walk through from both ends"), Mode->GetTerrain().MaterialAt({X, 0, Z}), 0);

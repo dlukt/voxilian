@@ -42,6 +42,10 @@ The panel writes recovery copies under `unreal/Saved/WorldBuilder/Recovery/` aft
 
 ## Read and edit the plan
 
+For the North Gate draft, [move the forest rest](roadside-import.md)
+to shift all eleven brushes and the view pin together. The import
+preview reports conflicts with props in the saved Unreal level.
+
 **Big plan** opens a resizable second view. Both views share one draft, selection and zoom. North is up. Use the wheel to zoom around the pointer and drag with the right or middle button to pan. **Overview** fits the atlas. **Go to** lists destinations and **Focus** returns to the last picked location. **Eye level** looks north from that square.
 
 [![Overview of the mainland and the two separate districts](media/world-plan.webp)](media/world-plan.webp)
