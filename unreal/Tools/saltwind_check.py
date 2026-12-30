@@ -1,12 +1,13 @@
 """Check the UE captures in display space. Values are 8-bit luma, not irradiance."""
 
+import argparse
 import json
-import sys
+from itertools import pairwise
 from pathlib import Path
 
 import numpy as np
 from PIL import Image
-from saltwind_maps import FINISHES
+from saltwind_sources import FINISHES, SIZES
 
 
 def luma(folder, stem):
@@ -50,5 +51,34 @@ def check(folder):
     return results
 
 
+def detail(image):
+    # One value per horizontal pair. Interpolation also affects this number.
+    y = np.float32(image.convert("L"))
+    return round(float(np.abs(np.diff(y, axis=1)).mean()), 2)
+
+
+def resolutions(folder):
+    report = {}
+    for role, recipe in FINISHES.items():
+        for cm in recipe["views_cm"]:
+            key = f"{role}-{cm}cm"
+            samples = []
+            contrast = {}
+            for size in SIZES:
+                with Image.open(folder / size / f"{key}.png") as shot:
+                    low, high = shot.convert("L").getextrema()
+                    if shot.size != (1920, 1080) or low == high:
+                        raise ValueError(f"Bad capture {size}/{key}")
+                    contrast[size] = detail(shot)
+                    samples.append(np.asarray(shot.convert("RGB"), dtype=np.int16))
+            deltas = [round(float(np.abs(b - a).mean()), 2) for a, b in pairwise(samples)]
+            report[key] = {"horizontal_contrast": contrast, "mean_rgb_change": deltas}
+    return report
+
+
 if __name__ == "__main__":
-    print(json.dumps(check(Path(sys.argv[1])), indent=2))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("folder", type=Path)
+    parser.add_argument("--resolutions", action="store_true")
+    args = parser.parse_args()
+    print(json.dumps((resolutions if args.resolutions else check)(args.folder), indent=2))

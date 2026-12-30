@@ -110,8 +110,8 @@ views above are compressed copies of the stills.
 [The study](../unreal/Tools/saltwind_study.py) runs in a separate editor
 commandlet with a blank world. It keeps all mip levels resident for
 inspection and saves no level or Unreal assets. It uses neither the
-preview cache nor the playable map. Shipping resolution and texture
-memory are a separate [U3 decision](unreal-implementation-plan.md#u3-build-the-saltwind-materials).
+preview cache nor the playable map. See the [resolution comparison](saltwind-resolution.md)
+for the selected sizes, texture memory and verification of the saved packages.
 
 On 30 December 2026 a fresh source export on the same PC fetched all
 34 source images again. The 21 surface maps and three calibration maps

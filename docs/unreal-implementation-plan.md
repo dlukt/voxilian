@@ -170,13 +170,19 @@ reference PC. The minimum hardware test remains open.
   order, dry versus wet response and normal direction on the same mesh.
   Model details that must change the silhouette.
   ([Moving light test, seven finishes and measurements](saltwind-surface-test.md))
-- [ ] **U3-T4** Compare 1K, 2K and 4K sources at the nearest gameplay
+- [x] **U3-T4** Compare 1K, 2K and 4K sources at the nearest gameplay
   distance. Record the visible gain and texture memory cost. Keep approved
   assets in project-owned content outside the ignored [preview cache](../unreal/.gitignore).
+  ([Distance crops, memory and rebuild](saltwind-resolution.md))
 
 **Demo.** Rotate the light over the wall, beam and roof. The surface
 detail responds to the light and the joints stay continuous across tiles.
 Rebuild the material set on a clean checkout and compare the same shots.
+
+On 30 December 2026 the [moving light test](saltwind-surface-test.md)
+covered wall, beam, roof and wet paving. The selected set uses 66.71 MiB
+with all mips resident. The checked-in packages and a clean source rebuild
+matched in ten distance shots and eight assembly views on the reference PC.
 
 ### U4 Finish the waystation
 

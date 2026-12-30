@@ -9,6 +9,9 @@ tools/world_editor.sh build         Build the Go helper and Unreal editor module
 tools/world_editor.sh surfaces      Install optional CC0 materials (close UE first)
 tools/world_editor.sh wall [--pan]  Compare nine wall tiles in UE, optionally record pans
 tools/world_editor.sh materials [--turn]   Check seven materials, optionally record a moving light
+tools/world_editor.sh materials --compare  Measure native 1K, 2K and 4K samples
+tools/world_editor.sh materials --verify [--turn]   Load the checked-in Saltwind materials offline
+tools/world_editor.sh materials --rebuild  Author packages in a copy without Content/Surfaces/Saltwind
 tools/world_editor.sh check [FILE]  Check routes in a draft without UE
 tools/world_editor.sh play [FILE]   Walk the draft in the offline Godot client
 tools/world_editor.sh game          Play the checked North Gate map in Unreal
@@ -28,7 +31,11 @@ case "$action" in
   -h|--help|help) usage; exit 0 ;;
   runtime) if (( $# > 2 )) || { (( $# == 2 )) && [[ $2 != --update ]]; }; then usage >&2; exit 2; fi ;;
   wall) if (( $# > 2 )) || { (( $# == 2 )) && [[ $2 != --pan ]]; }; then usage >&2; exit 2; fi ;;
-  materials) if (( $# > 2 )) || { (( $# == 2 )) && [[ $2 != --turn ]]; }; then usage >&2; exit 2; fi ;;
+  materials)
+    if (( $# == 3 )) && [[ $2 == --verify && $3 == --turn ]]; then :
+    elif (( $# > 2 )) || { (( $# == 2 )) && [[ ! $2 =~ ^--(turn|compare|verify|rebuild)$ ]]; }; then
+      usage >&2; exit 2
+    fi ;;
   check|play) if (( $# > 2 )); then usage >&2; exit 2; fi ;;
   open|build|surfaces|test|test-walk|game|package) if (( $# > 1 )); then usage >&2; exit 2; fi ;;
   *) usage >&2; exit 2 ;;
@@ -145,24 +152,56 @@ case "$action" in
   game) exec "$binaries/UnrealEditor" "$project" -game -windowed -ResX=1280 -ResY=720 -NoLiveCoding ;;
   package) exec bash unreal/Tools/package_linux.sh "$engine" "$project" "$out" ;;
   materials)
-    python3 -B -c 'import numpy, PIL.Image' || { echo "Install NumPy and Pillow in system Python or a virtual environment." >&2; exit 1; }
+    materials=$(mktemp -d "$out/materials.XXXXXXXX")
+    export VOXILIAN_MATERIAL_OUTPUT="$materials"
     export VOXILIAN_MATERIAL_TURN=0
-    if [[ ${2:-} == --turn ]]; then
+    if [[ ${2:-} == --turn || ${3:-} == --turn ]]; then
       command -v ffmpeg >/dev/null || { echo "Install FFmpeg with libx264 to record the light." >&2; exit 1; }
       export VOXILIAN_MATERIAL_TURN=1
     fi
-    python3 -B unreal/Tools/saltwind_sources.py
-    materials=$(mktemp -d "$out/materials.XXXXXXXX")
-    export VOXILIAN_MATERIAL_OUTPUT="$materials"
-    python3 -B unreal/Tools/saltwind_maps.py "$materials"
-    run_unreal "$materials/study.log" -RenderOffscreen -AllowCommandletRendering -vulkan \
-      -run=pythonscript -script="$root/unreal/Tools/saltwind_study.py"
-    grep -q 'Saltwind material captures complete' "$materials/study.log" || { echo "Check $materials/study.log" >&2; exit 1; }
-    python3 -B unreal/Tools/saltwind_check.py "$materials" > "$materials/metrics.json"
-    if [[ $VOXILIAN_MATERIAL_TURN == 1 ]]; then
-      ffmpeg -v error -xerror -nostdin -framerate 24 -i "$materials/turn-%03d.png" \
-        -an -c:v libx264 -crf 15 -pix_fmt yuv420p -movflags +faststart "$materials/turn.mp4"
+    run_study() {
+      run_unreal "$materials/study.log" -RenderOffscreen -AllowCommandletRendering -vulkan \
+        -run=pythonscript -script="$root/unreal/Tools/saltwind_$1.py"
+      grep -q "Saltwind $2 complete" "$materials/study.log" || { echo "Check $materials/study.log" >&2; exit 1; }
+      if [[ $VOXILIAN_MATERIAL_TURN == 1 ]]; then
+        ffmpeg -v error -xerror -nostdin -framerate 24 -i "$materials/turn-%03d.png" \
+          -an -c:v libx264 -crf 15 -pix_fmt yuv420p -movflags +faststart "$materials/turn.mp4"
+      fi
+    }
+    if [[ ${2:-} == --verify ]]; then
+      export VOXILIAN_MATERIAL_MODE=verify
+      run_study assets "package verification"
+      echo "Saved material captures: $materials"
+      exit
     fi
+    python3 -B -c 'import numpy, PIL.Image' || { echo "Install NumPy and Pillow in system Python or a virtual environment." >&2; exit 1; }
+    if [[ ${2:-} == --rebuild ]]; then
+      if [[ -e unreal/Content/Surfaces/Saltwind ]]; then
+        echo "Saltwind assets already present. Rebuild only in a separate copy without this folder." >&2
+        exit 1
+      fi
+      mkdir -p unreal/Saved/Saltwind/Maps
+      python3 -B unreal/Tools/saltwind_maps.py unreal/Saved/Saltwind/Maps --size selected
+      export VOXILIAN_MATERIAL_MODE=build
+      run_study assets "package build"
+      echo "Created unreal/Content/Surfaces/Saltwind"
+      exit
+    fi
+    if [[ ${2:-} == --compare ]]; then
+      for size in 1k 2k 4k; do
+        python3 -B unreal/Tools/saltwind_sources.py --size "$size"
+        mkdir "$materials/$size"
+        python3 -B unreal/Tools/saltwind_maps.py "$materials/$size" --size "$size"
+      done
+      run_study resolution "resolution captures"
+      python3 -B unreal/Tools/saltwind_check.py "$materials" --resolutions > "$materials/metrics.json"
+      echo "Resolution captures: $materials"
+      exit
+    fi
+    python3 -B unreal/Tools/saltwind_sources.py
+    python3 -B unreal/Tools/saltwind_maps.py "$materials"
+    run_study study "material captures"
+    python3 -B unreal/Tools/saltwind_check.py "$materials" > "$materials/metrics.json"
     echo "Material captures: $materials" ;;
   wall)
     command -v magick >/dev/null || { echo "Install ImageMagick 7 to prepare the wall sample." >&2; exit 1; }

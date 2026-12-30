@@ -1,0 +1,80 @@
+{
+  "2k": {
+    "limestone": {
+      "diff": "63cc2220ed9e72c8dda620474c10fc26657552c5309c77c114b5ac725edfb902",
+      "nor_dx": "42583ebdaaec84eb94fe231a38dab37086f34b3848fc2d594dfa55d9ec4fe9c3",
+      "arm": "50b7486187a39cf92bdd27f2723b45d048458dae8eca20723f447bbfe7057b8c"
+    },
+    "oak": {
+      "diff": "ec3d2deb1fe21150ede5f987b48c691b3c7dbffe4183850a9b8717e904917a46",
+      "nor_dx": "65ae2bc2d0adf4e13a5ab6515c31cf1d2fbeefd861cfd2bb3e0dbfca31148f85",
+      "arm": "f8822f8c5d87e6408ba07207fa5c8d722f3681dc292b4bc5ca7af1d59bcf521e"
+    },
+    "slate": {
+      "diff": "6a95a3d95a8d8b96f02caf9639f5ceaa814d0faae96f351d1e594b4d4feeb6d7",
+      "nor_dx": "b36c69aacd8d213b01b2cc9cbd3e59aa313de128d1b04fe3b699cbe3d3d5b5b3",
+      "arm": "cdafc65c4cee9ca999090f2a433ed28846cf3ca625bdc26435fe807b9c15b966"
+    },
+    "copper": {
+      "Color": "be0e8af48979ca04207f1503c6e9292851157229deadb2ad6dfc0df9cbd2a30e",
+      "NormalDX": "fa28c44ad18f6698289b421b09d86eaa5ecb3ba47d738fda7901b09a671ec71c",
+      "Metalness": "5690b1d9f7764c256ef5bb9f9986037438554649b95146d6141d359c08a3de8f",
+      "Roughness": "651592a12ce69ad4e6842d8f0871de11edc43573f4ccfaa23652c053e86bd01d"
+    },
+    "cobbles": {
+      "diff": "82be42e9e666d8da3da306cd47505e0940260389394ff68f74073261577252ac",
+      "nor_dx": "06555919aa606c89ce630b7344d4ab20ec3b49b4d14c94428d8791a47abb9867",
+      "arm": "8b4d4fa4373e37e08d5e6bc624dbb2ac7290cea49289c83c3011c69c4bb8be2d"
+    },
+    "soil": {
+      "diff": "5c735b1df784ab1990f4e209c55d27fa4e7a19508e40484ed5aa783266783726",
+      "nor_dx": "137ba24d476c0c698718a3f97a761214b9cfe1284fa4e78a37f1b6716762fbdb",
+      "arm": "3a36675669ede2c2a85062b0201372acbafdfe14ae5e48efae3a2af85b039212"
+    },
+    "moss": {
+      "Color": "c3d196beb06607b456c9e9b7a6c941ffcb10a392c7719ce14743579357d67139",
+      "NormalDX": "de1209386eaff334cc6fea86e1a2d60ba1b9559d37495e1dbece58bfdef319ce",
+      "AmbientOcclusion": "a4fbc1ef5986bf183c0d06b01d004cc840094de11426a53a5a6b97f92268e1b2",
+      "Roughness": "7f0358ae44ccb227cccd3721c5c03122584a05a9e02ccc87f59f4baf718076ad"
+    }
+  },
+  "4k": {
+    "limestone": {
+      "diff": "2113b803fd1d992b1d4776c1f003105970c4c75e3741d51348c040037186349e",
+      "nor_dx": "61d44cc90b4f27eac83aae103f728f7d4ec76349954e07c90991f0e1703c4ca0",
+      "arm": "bcea9767c9b9b014692f820270e4e5f4e924d8623fd63316678ab46a4bd864e7"
+    },
+    "oak": {
+      "diff": "aadbd93033fdfd15d875e85ce7da3558a8375ea282e55d6c3a3dd4ce5272f483",
+      "nor_dx": "eb27c4d4ae8defd6293f89515c309ac0c8a76fa7202d62ef8e90b0e7ef784aac",
+      "arm": "c9d5e2e5e53a2b977ffe1421e07fb1bb6936101094ca591c3fa723d440bc54f8"
+    },
+    "slate": {
+      "diff": "ae1896eed09ec1d8007151f4f7dde3fb095592ce6dcc894f09f588ebcd029157",
+      "nor_dx": "9ef5e53bacc9b209e2452f32b9d7ca9d17a6292fa5826ab56521545c986800d2",
+      "arm": "71d6371a7966b166341e65fdcd6d4c0041ee19cbddf0689084dd5c0ef950d204"
+    },
+    "copper": {
+      "Color": "ce34a6604cc467a3732121f5c0d74ed2e86a0e3b5d41f830c10368ec2f4ce5e1",
+      "NormalDX": "c397791bc93d1eb7a22a491879a1c3af40d7af7cdee5058a78eff5b3f9d46c07",
+      "Metalness": "35ae11818e541acdac1922cb109bdf06d07f2b3c3fa333bb41cec7050876211a",
+      "Roughness": "0285fc89145511d3717fee44ecc17fef6fddeca85c3b055a2bc57dfb87767e3d"
+    },
+    "cobbles": {
+      "diff": "504d0358a0bedacea6f3c14e9bd87888b54bc5eb93b7733d0b2460a2487a2cda",
+      "nor_dx": "59013113fc00a600e81f506bc4ff82b57105870b3658cc4358f40c7fa796e938",
+      "arm": "6858f4482233ba319f9e4870d99f69c4c37806e4fbda07331c00d50f9b029869"
+    },
+    "soil": {
+      "diff": "9477cb889f26c131c411a771cf057319738f857c6b7288747430122779106da5",
+      "nor_dx": "3e7c1990617894704b4b23d06b4500c432b0fb46918cb20161b22c0d2971c9a5",
+      "arm": "c5e28a9a2f26dc2e8ff5992d336093ea213e869764433b2e9a03245c5a32f42d"
+    },
+    "moss": {
+      "Color": "651bef6d95df5e43648fcc5585fad08a1b78fefc7ec914efbdb4086b165a2ec3",
+      "NormalDX": "66aaa3632abb52a8656752a2ad58026bdf97ee31b0c2f1d6336cec493e37a46b",
+      "AmbientOcclusion": "5f7e5c7cc422dfd82a3dfa22389da32aee47bb7daf8ef74832d0fb2e8936e946",
+      "Roughness": "1204ea958b87b7d7fcc4f7c618af210aad2121bfadb9331b74b9de58acf5e879"
+    }
+  }
+}

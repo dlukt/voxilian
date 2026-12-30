@@ -1,0 +1,9 @@
+{
+  "limestone": {"size": "4k", "tint": [1.27, 1.29, 1.33], "saturation": 0.6, "slope": 0.47, "roughness_bias": -0.12, "wetness": 0.16, "views_cm": [2.5, 50]},
+  "oak": {"size": "2k", "tint": [0.86, 0.82, 0.8], "saturation": 0.52, "slope": 2.4, "roughness_bias": 0.29, "wetness": 0.0, "views_cm": [2.5, 50, 65]},
+  "slate": {"size": "1k", "tint": [0.62, 0.68, 0.76], "saturation": 0.47, "slope": 0.85, "roughness_bias": 0.08, "wetness": 0.58, "views_cm": [235]},
+  "copper": {"size": "1k", "tint": [0.58, 0.71, 0.7], "saturation": 0.62, "slope": 1.45, "roughness_bias": 0.0, "wetness": 0.38, "views_cm": [435]},
+  "cobbles": {"size": "1k", "tint": [0.94, 1.0, 1.13], "saturation": 0.72, "slope": 0.85, "roughness_bias": 0.03, "wetness": 0.85, "views_cm": [165]},
+  "soil": {"size": "1k", "tint": [1.09, 1.0, 0.93], "saturation": 0.87, "slope": 0.66, "roughness_bias": -0.06, "wetness": 0.66, "views_cm": [165]},
+  "moss": {"size": "1k", "tint": [0.66, 0.81, 0.53], "saturation": 0.82, "slope": 0.65, "roughness_bias": 0.15, "wetness": 0.46, "views_cm": [160]}
+}

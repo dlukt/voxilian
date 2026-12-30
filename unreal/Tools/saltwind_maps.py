@@ -6,19 +6,15 @@ from pathlib import Path
 
 import numpy as np
 from PIL import Image
-from saltwind_sources import CACHE, SOURCES, receive, source_files
-
-# Tint in sRGB, saturation, tangent slope gain, roughness offset, exposed wetness.
-# Keep the original UVs across all three maps. Use only the oak scan for the beam.
-FINISHES = {
-    "limestone": ((1.27, 1.29, 1.33), 0.60, 0.47, -0.12, 0.16),
-    "oak":       ((0.86, 0.82, 0.80), 0.52, 2.40,  0.29, 0.00),
-    "slate":     ((0.62, 0.68, 0.76), 0.47, 0.85,  0.08, 0.58),
-    "copper":    ((0.58, 0.71, 0.70), 0.62, 1.45,  0.00, 0.38),
-    "cobbles":   ((0.94, 1.00, 1.13), 0.72, 0.85,  0.03, 0.85),
-    "soil":      ((1.09, 1.00, 0.93), 0.87, 0.66, -0.06, 0.66),
-    "moss":      ((0.66, 0.81, 0.53), 0.82, 0.65,  0.15, 0.46),
-}
+from saltwind_sources import (
+    CACHE,
+    FINISHES,
+    SIZES,
+    SOURCES,
+    receive,
+    source_files,
+    sources_at,
+)
 
 
 def encode(values):
@@ -37,10 +33,10 @@ def normal_dx(normal, gain):
 
 
 def finish(role, colour, normal, occlusion, roughness, metal=None):
-    tint, saturation, gain, bias, _ = FINISHES[role]
+    recipe = FINISHES[role]
     grey = colour.mean(axis=2, keepdims=True)
-    colour = (grey + saturation * (colour - grey)) * np.float32(tint)
-    roughness = roughness + bias
+    colour = (grey + recipe["saturation"] * (colour - grey)) * np.float32(recipe["tint"])
+    roughness = roughness + recipe["roughness_bias"]
     if role == "oak":
         # Increase grain contrast around the weathered midtone, without borrowing
         # highlights or joints from the unrelated worn plank reference.
@@ -54,18 +50,19 @@ def finish(role, colour, normal, occlusion, roughness, metal=None):
         # Even the non-metal ARM JPEGs have a little colour leakage into blue.
         metal = np.zeros_like(occlusion)
     orm = np.stack((occlusion, roughness.clip(0.22, 0.96), metal), axis=2)
-    return {"BC": encode(colour), "N": normal_dx(normal, gain), "ORM": encode(orm)}
+    return {"BC": encode(colour), "N": normal_dx(normal, recipe["slope"]), "ORM": encode(orm)}
 
 
-def tile(role):
-    spec = SOURCES[role]
-    receive(spec, CACHE, check=True)
-    _, archive, files = source_files(spec)
+def tile(role, size):
+    spec = sources_at(size)[role]
+    cache = CACHE.parent / size
+    receive(spec, cache, check=True, size=size)
+    _, archive, files = source_files(spec, size)
     paths = dict(zip(spec["sha256"], files, strict=True))
 
     def read(key, mode="RGB"):
-        with Image.open(CACHE / paths[key]) as image:
-            if image.size != (1024, 1024):
+        with Image.open(cache / paths[key]) as image:
+            if image.size != (int(size[0]) * 1024,) * 2:
                 raise ValueError(f"Bad tile size for {paths[key]}")
             return np.asarray(image.convert(mode), dtype=np.float32) / 255
 
@@ -86,13 +83,17 @@ def calibration():
     return {"BC": np.full_like(normal, 150), "N": normal, "ORM": np.full_like(normal, [255, 215, 0])}
 
 
-def write_set(output):
+def write_set(output, size=None):
     specs = {}
-    for role in [*FINISHES, "probe"]:
-        maps = calibration() if role == "probe" else tile(role)
+    for role in ([*FINISHES, "probe"] if size is None else FINISHES):
+        if role == "probe":
+            maps = calibration()
+        else:
+            target = FINISHES[role]["size"] if size == "selected" else size or "1k"
+            maps = tile(role, target)
         spec = {"tile_cm": 100, "wetness": 0.0, "resolution": len(maps["BC"])}
         if role != "probe":
-            spec.update(tile_cm=SOURCES[role]["tile_cm"], wetness=FINISHES[role][-1])
+            spec.update(tile_cm=SOURCES[role]["tile_cm"], wetness=FINISHES[role]["wetness"])
         for kind, pixels in maps.items():
             name = f"T_SW_{role.title()}_{kind}.png"
             Image.fromarray(pixels).save(output / name, compress_level=2)
@@ -104,4 +105,13 @@ def write_set(output):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
-    write_set(parser.parse_args().output)
+    parser.add_argument("--size", choices=[*SIZES, "selected"], help="build without the calibration tile")
+    args = parser.parse_args()
+    if args.size == "selected":
+        for role, recipe in FINISHES.items():
+            size = recipe["size"]
+            cache = CACHE.parent / size
+            cache.mkdir(parents=True, exist_ok=True)
+            (cache.parent / ".gdignore").touch()
+            receive(sources_at(size)[role], cache, check=False, size=size)
+    write_set(args.output, args.size)

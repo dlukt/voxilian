@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Reproduce the 1K Saltwind material references without an Unreal installation."""
+"""Reproduce the Saltwind references and resolution samples outside Unreal."""
 
 import argparse
 import hashlib
@@ -13,9 +13,18 @@ from urllib.request import Request, urlopen
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 SOURCES = json.loads((HERE / "saltwind_sources.json").read_text())["textures"]
+FINISHES = json.loads((HERE.parent / "Art/Saltwind/finishes.json").read_text())
 CACHE = ROOT / "build/saltwind/1k"
-POLY = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k"
+POLY = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg"
 AMBIENT = "https://ambientcg.com/get?file="
+SIZES = ("1k", "2k", "4k")
+
+
+def sources_at(size):
+    if size == "1k":
+        return SOURCES
+    hashes = json.loads((HERE / "saltwind_sizes.json").read_text())[size]
+    return {role: dict(SOURCES[role], sha256=channels) for role, channels in hashes.items()}
 
 
 def fetch(url, limit):
@@ -27,17 +36,18 @@ def fetch(url, limit):
     return data
 
 
-def source_files(spec):
+def source_files(spec, size="1k"):
     source = spec["source"]
     asset = source.rsplit("/", 1)[1]
-    if not re.fullmatch(r"[A-Za-z0-9_]+", asset) or not spec["sha256"]:
+    if size not in SIZES or not re.fullmatch(r"[A-Za-z0-9_]+", asset) or not spec["sha256"]:
         raise ValueError(f"Invalid source {source}")
     if source.startswith("https://polyhaven.com/a/"):
-        pattern = asset + "_{}_1k.jpg"
+        pattern = asset + "_{}_" + size + ".jpg"
         archive = None
     elif source.startswith("https://ambientcg.com/a/"):
-        pattern = asset + "_1K-JPG_{}.jpg"
-        archive = AMBIENT + asset + "_1K-JPG.zip"
+        stem = asset + "_" + size.upper() + "-JPG"
+        pattern = stem + "_{}.jpg"
+        archive = AMBIENT + stem + ".zip"
     else:
         raise ValueError(f"Unknown source {source}")
     files = {}
@@ -48,8 +58,9 @@ def source_files(spec):
     return asset, archive, files
 
 
-def receive(spec, cache, check):
-    asset, archive, files = source_files(spec)
+def receive(spec, cache, check, size="1k"):
+    asset, archive, files = source_files(spec, size)
+    map_limit, zip_limit = {"1k": (8, 32), "2k": (16, 48), "4k": (48, 160)}[size]
     missing = {}
     for name, digest in files.items():
         path = cache / name
@@ -65,14 +76,14 @@ def receive(spec, cache, check):
 
     if missing and archive:
         # Pin the maps themselves. Ignore bundled DCC projects and other zip entries.
-        with zipfile.ZipFile(io.BytesIO(fetch(archive, 32 << 20))) as bundle:
+        with zipfile.ZipFile(io.BytesIO(fetch(archive, zip_limit << 20))) as bundle:
             for name in missing:
-                if bundle.getinfo(name).file_size > 8 << 20:
+                if bundle.getinfo(name).file_size > map_limit << 20:
                     raise ValueError(f"Oversize image {name}")
                 store(name, bundle.read(name))
     else:
         for name in missing:
-            store(name, fetch(f"{POLY}/{asset}/{name}", 8 << 20))
+            store(name, fetch(f"{POLY}/{size}/{asset}/{name}", map_limit << 20))
     return len(files)
 
 
@@ -89,18 +100,20 @@ def check_references():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--size", choices=SIZES, default="1k")
     parser.add_argument("--check", action="store_true", help="only verify existing files, without network access")
     args = parser.parse_args()
     try:
+        cache = CACHE.parent / args.size
         if not args.check:
-            CACHE.mkdir(parents=True, exist_ok=True)
+            cache.mkdir(parents=True, exist_ok=True)
             # The artist may run this before either project launcher creates build/.gdignore.
             (CACHE.parent / ".gdignore").touch()
-        count = sum(receive(spec, CACHE, args.check) for spec in SOURCES.values())
+        count = sum(receive(spec, cache, args.check, args.size) for spec in sources_at(args.size).values())
         images = check_references()
     except (OSError, KeyError, ValueError, zipfile.BadZipFile) as error:
         parser.exit(1, f"Saltwind references: {error}\n")
-    print(f"Verified {count} CC0 maps in {CACHE} and {images} generated references.")
+    print(f"Verified {count} CC0 maps in {cache} and {images} generated references.")
 
 
 if __name__ == "__main__":
