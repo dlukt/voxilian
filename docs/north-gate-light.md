@@ -7,6 +7,9 @@ and follow the dry boards inside. Press **L** with the mouse captured
 to switch between **After Rain** and **Overcast**. Both keep the wet
 ground, sun direction and exposure. Give the skylight a moment to update.
 
+These U4-T4 captures precede the changes to the window and street.
+See the [standalone comparison](north-gate-review.md) for the updated walk.
+
 | After Rain | Overcast |
 | --- | --- |
 | ![Sun on the timber entrance beside two ruts](media/north-gate/after-rain-approach.webp) | ![The same approach in diffuse light](media/north-gate/overcast-approach.webp) |

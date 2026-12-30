@@ -204,13 +204,19 @@ matched in ten distance shots and eight assembly views on the reference PC.
   the roof, contact shadows, dry boards and broken reflections on the road.
   Compare against an overcast preset and inspect the scene while turning.
   ([Two skies, captures and controls](north-gate-light.md))
-- [ ] **U4-T5** Capture A–D in the standalone build, repeat U2's movement
+- [x] **U4-T5** Capture A–D in the standalone build, repeat U2's movement
   tests and profile the same walk. Review the before/after pairs together.
   Log and fix visible clipping, flicker, obvious tiling and lost landmarks.
+  ([Game captures, corrections and frame times](north-gate-review.md))
 
 **Demo.** An unfamiliar player can see the entrance from the gate, find
 the bench and walk back without markers. Review the real-time recording
 and the frame-time change from the greybox before expanding the kit.
+
+**Demo pending.** The automated route checks movement and collision.
+Keep U4 open until a new player has tried the unmarked walk and the
+[visual review](north-gate-review.md#first-visit) is complete. U7 can
+proceed independently.
 
 ## Phase 2 · Repeat the look at game speed
 

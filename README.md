@@ -47,6 +47,8 @@ walkthrough without Unreal, run `bash tools/world_editor.sh play`.
 To [walk the checked North Gate map in Unreal](docs/north-gate.md#play-in-unreal),
 run `bash tools/world_editor.sh game`. Use `bash tools/world_editor.sh package`
 to [build a standalone Linux walkthrough](docs/north-gate.md#standalone-linux-walkthrough).
+Compare the [blockout and finished waystation](docs/north-gate-review.md)
+at the same four stops, with frame times for Epic and Low.
 Drafts, Unreal art and the published server world stay separate.
 
 ## Play on a second computer

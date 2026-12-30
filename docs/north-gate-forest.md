@@ -13,8 +13,8 @@ hidden under branches.
 
 These are UE 5.9.0 editor inspection views from 30 December 2026 on Linux.
 Temporary fill lights reveal the fit in shadow. The reference overlay is
-off, so the view beyond the town gate ends at the edge of the saved art.
-The game draws the rest of the town separately. The [first placement](north-gate-placement.md#check-the-fit)
+off, so these U4-T3 views end at the gate. The [standalone comparison](north-gate-review.md)
+adds the street behind it. The [first placement](north-gate-placement.md#check-the-fit)
 shows the same four [bookmarks](north-gate.md#editor-bookmarks) before planting.
 
 | A · Road and east turn | B · Posts and window |
@@ -71,18 +71,20 @@ bash tools/world_editor.sh test
 
 - The [snapshot](../unreal/Config/DefaultGame.ini) contains 3,192 boxes.
   [NorthGateSite](../unreal/Source/Voxilian/Private/NorthGateSite.cpp)
-  clips the drawing at X = [−50, 50), Z = [−96, −19), Y = [−1, 15).
-  The remaining 2,686 pieces draw in play. A newly pinned draft with
+  originally clipped the drawing at X = [−50, 50), Z = [−96, −19), Y = [−1, 15).
+  The [street](../unreal/Tools/woodland/street.py) extends the southern edge
+  to Z = 4, leaving 2,620 box pieces in play outside the site. A newly pinned draft with
   a different revision reverts to the full greybox.
 - The [walk check](../unreal/Tools/test_woodland.py) reaches every one of
-  the 5,257 open squares in this patch from A. It checks the two roads,
+  the 5,257 open squares in the forest patch from A. It checks the two roads,
   ground coverage, the six-metre gate, the entrance and 172 trunks.
   The original five trees remain. The draft adds 167 trunk and crown
   pairs and 37 stone strips. Compared with the gable draft, all 5,794
   changed voxels were previously air.
 - The [site check](../unreal/Tools/woodland/place.py) compares 24 saved
   groups with the seeded [placement](../unreal/Tools/woodland/layout.py)
-  and checks all 22,018 transforms. Two independent 200-seed sweeps with
+  and checks all 22,018 transforms plus a separate street group with
+  one transform. Two independent 200-seed sweeps with
   different Python hash seeds gave the same 200 distinct valid layouts.
   The [game test](../unreal/Source/Voxilian/Private/NorthGateGameTests.cpp)
   compares the instanced trees to foot-level collision and counts the
