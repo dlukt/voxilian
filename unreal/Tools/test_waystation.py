@@ -128,6 +128,17 @@ class WaystationTest(unittest.TestCase):
             if p.part == "Trestle":
                 self.assertEqual((foot[2], rest[2]), (0, seat[2]))
 
+    def test_window_reveals(self):
+        def limits(name, role):
+            heights = [p[2] for p, _, _ in self.parts[name].sections[role][0]]
+            return min(heights), max(heights)
+
+        # The core must not cover the top of the sill or fight the timber below the lintel.
+        self.assertEqual(limits("Sill", "Limestone")[1], 100)
+        self.assertLessEqual(limits("Sill", "Mortar")[1], 98)
+        self.assertEqual(limits("Lintel", "Oak")[0], 0)
+        self.assertGreaterEqual(limits("Lintel", "Mortar")[0], 2)
+
     def test_roof(self):
         # The gable faces the entrance. The copper runs into the scene along +Y.
         low, high = self.draft["ridge"]

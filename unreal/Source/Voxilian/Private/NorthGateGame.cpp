@@ -17,7 +17,9 @@
 #include "InputAction.h"
 #include "InputMappingContext.h"
 #include "InputModifiers.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
+#include "Misc/CommandLine.h"
 #include "UObject/ConstructorHelpers.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogNorthGate, Log, All);
@@ -26,6 +28,17 @@ namespace
 {
 const FIntVector Gate(0, 0, -26);
 const double EyeHeight = 165.;
+
+// The atlas uses bright swatches for editing. In daylight the unfinished
+// blocks beyond the study read as luminous strips through the gate and trees.
+UMaterialInterface* Backdrop(AActor* Owner, UMaterialInterface* Plain, int32 Id)
+{
+    FLinearColor Colour = Voxilian::Palette(Id).Desaturate(.54f) * .21f;
+    Colour.A = 1.f;
+    UMaterialInstanceDynamic* Tint = UMaterialInstanceDynamic::Create(Plain, Owner);
+    Tint->SetVectorParameterValue(TEXT("Color"), Colour);
+    return Tint;
+}
 }
 
 ANorthGateGameMode::ANorthGateGameMode()
@@ -62,7 +75,12 @@ void ANorthGateGameMode::InitGame(const FString& MapName, const FString& Options
         return;
     }
     Voxilian::AddWorldRoot(Geometry);
-    const ANorthGateSite* Site = ANorthGateSite::SelectForPlay(GetWorld(), Terrain.GetRevision());
+    // Keep the map, lighting, snapshot and pawn the same on both passes.
+    bool bForceGreybox = false;
+#if UE_BUILD_DEVELOPMENT
+    bForceGreybox = !GIsEditor && FParse::Param(FCommandLine::Get(), TEXT("NorthGateGreybox"));
+#endif
+    const ANorthGateSite* Site = ANorthGateSite::SelectForPlay(GetWorld(), Terrain.GetRevision(), bForceGreybox);
     TArray<FTransform> Instances[32];
     for (const Voxilian::FWorldBox& Box : Terrain.GetBoxes())
     {
@@ -75,12 +93,15 @@ void ANorthGateGameMode::InitGame(const FString& MapName, const FString& Options
     {
         if (!Instances[Id].IsEmpty())
         {
-            Voxilian::AddBoxInstances(Geometry, Cube, Plain, Id, Instances[Id]);
+            Voxilian::AddBoxInstances(Geometry, Cube, Plain, Id, Instances[Id],
+                Site ? Backdrop(Geometry, Plain, Id) : nullptr);
         }
     }
     UE_LOG(LogNorthGate, Display, TEXT("Loaded %d North Gate boxes in %s."), Terrain.GetBoxes().Num(), *MapName);
-    UE_LOG(LogNorthGate, Display, TEXT("North Gate presentation: %s (%d placed pieces)."),
-        Site ? TEXT("matched site") : TEXT("full greybox"), Site ? Site->Pieces.Num() : 0);
+    const TCHAR* Presentation = Site ? TEXT("matched site") :
+        (bForceGreybox ? TEXT("forced greybox") : TEXT("full greybox"));
+    UE_LOG(LogNorthGate, Display, TEXT("North Gate presentation: %s (%d placed pieces). Snapshot %s."),
+        Presentation, Site ? Site->Pieces.Num() : 0, *Terrain.GetRevision());
 }
 
 void ANorthGateGameMode::HandleStartingNewPlayer_Implementation(APlayerController* NewPlayer)

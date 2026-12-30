@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from measure_linux import summarize
+from measure_linux import check_presentation, summarize
 
 
 class MeasurementTests(unittest.TestCase):
@@ -57,3 +57,44 @@ class MeasurementTests(unittest.TestCase):
         self.rows[625][5] = 0
         with self.assertRaisesRegex(ValueError, "Run 2 lacks"):
             self.read_report()
+
+
+REVISION = "a0b1c2d3" * 5
+SKY = "LogNorthGateDaylight: Display: North Gate sky: AfterRain\n"
+
+
+def record(mode="matched site", pieces=113):
+    return (
+        f"[2026.12.30-03.21.15:533][  0]LogNorthGate: Display: North Gate presentation: "
+        f"{mode} ({pieces} placed pieces). Snapshot {REVISION}.\n"
+    )
+
+
+class PresentationTests(unittest.TestCase):
+    def test_explicit_control_and_site(self):
+        for greybox, mode, count in [(False, "matched site", 113), (True, "forced greybox", 0)]:
+            data = check_presentation(record(mode, count) + SKY, greybox)
+            self.assertEqual(data, {"presentation": mode, "pieces": count, "snapshot": REVISION, "sky": "AfterRain"})
+
+    def test_reject_fallback_or_wrong_mode(self):
+        for greybox in (True, False):
+            with self.assertRaises(ValueError):
+                check_presentation(record("full greybox", 0) + SKY, greybox)
+        for log, control in [(record(), True), (record("forced greybox", 0), False), (record(pieces=0), False)]:
+            with self.assertRaises(ValueError):
+                check_presentation(log + SKY, control)
+
+    def test_require_one_valid_snapshot(self):
+        for log in ("", record() * 2, record().replace(REVISION, "unknown")):
+            with self.assertRaises(ValueError):
+                check_presentation(log + SKY, False)
+
+    def test_reject_missing_or_changed_sky(self):
+        wrong = SKY.replace("AfterRain", "Overcast")
+        for skies in ("", wrong, SKY + wrong + SKY):
+            with self.assertRaises(ValueError):
+                check_presentation(record() + skies, False)
+
+
+if __name__ == "__main__":
+    unittest.main()

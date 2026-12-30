@@ -53,6 +53,21 @@ class Graph:
         return self.mat
 
 
+def canvas():
+    g = Graph("Canvas")
+    g.mat.set_editor_property("two_sided", True)
+    uv = g.node(ue.MaterialExpressionTextureCoordinate, -760, -80)
+    dye = g.custom("Market awning", 3, -470, -80, """
+float band = abs(frac(UV.x*1.25)-.5);
+float edge = clamp(fwidth(UV.x)*1.25,.004,.13);
+float stripe = smoothstep(.34-edge,.34+edge,band);
+float fade = .95 + .05*sin(17*UV.x+2*sin(8*UV.y));
+return lerp(float3(.51,.38,.22),float3(.12,.18,.18),stripe)*fade;
+""", UV=uv)
+    rough = g.node(ue.MaterialExpressionConstant, -340, 140, r=.87)
+    return g.finish((dye, "", PROP.MP_BASE_COLOR), (rough, "", PROP.MP_ROUGHNESS))
+
+
 def plant(defaults):
     g = Graph("Foliage")
     g.mat.set_editor_property("blend_mode", ue.BlendMode.BLEND_MASKED)
@@ -203,6 +218,7 @@ def build(world):
         result[role] = mat
     result["Ground"] = ground(images, mask)
     result["Paving"] = ground(images, mask, paving=True)
+    result["Canvas"] = canvas()
     ue.SystemLibrary.execute_console_command(world, "Editor.AsyncAssetCompilationFinishAll")
     packages = [image for role in MANIFEST for image in images[role].values()]
     return result, [*packages, mask, foliage, *result.values()]

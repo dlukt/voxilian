@@ -285,6 +285,8 @@ case "$action" in
       -ReportExportPath="$report"
     run_unreal "$out/game.log" -game -nullrhi '-ExecCmds=Automation RunTests Voxilian.Runtime.;SoftQuit' \
       -ReportExportPath="$report/game"
+    run_unreal "$out/greybox.log" -game -nullrhi -NorthGateGreybox \
+      '-ExecCmds=Automation RunTests Voxilian.Runtime.;SoftQuit' -ReportExportPath="$report/greybox"
     python3 - "$report" <<'PY'
 import json
 import sys
@@ -303,8 +305,10 @@ root = Path(sys.argv[1])
 required = {"Voxilian.Atlas." + test for test in ("Coordinates", "Draft", "Plan", "Scene", "Relief", "Bookmarks", "Site")}
 required.update("Voxilian.Runtime." + test for test in ("NorthGateData", "MovementV1", "WalkTiming"))
 editor = verify(root / "index.json", required, "automation.log")
-game = verify(root / "game/index.json", {"Voxilian.Runtime.NorthGateStart", "Voxilian.Runtime.NorthGateDaylight"}, "game.log")
-print(f"Unreal passed {editor} editor and {game} game tests. Reports in {root}")
+play = {"Voxilian.Runtime.NorthGateStart", "Voxilian.Runtime.NorthGateDaylight"}
+game = verify(root / "game/index.json", play, "game.log")
+greybox = verify(root / "greybox/index.json", play, "greybox.log")
+print(f"Unreal passed {editor} editor, {game} game and {greybox} greybox tests. Reports in {root}")
 PY
     ;;
 esac

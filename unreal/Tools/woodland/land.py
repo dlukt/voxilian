@@ -8,7 +8,8 @@ from waystation.geometry import Mesh, unit
 WEST, EAST, NORTH, SOUTH = -50, 50, -96, -19
 GATE = (-3, 3, -24, SOUTH)
 LOW = (WEST, -1, NORTH)
-HIGH = (EAST, 15, SOUTH)
+# Forest relief ends at SOUTH. The street finishes the 100 m square.
+HIGH = (EAST, 15, 4)
 COURT = (0, 14, -36, -26)
 ROADS = ((-5, 0, -84, -24), (-50, 0, -84, -79), (40, 44, -74, SOUTH), (44, 50, -73, -69),
          (-5, -3, -24, -20), GATE)

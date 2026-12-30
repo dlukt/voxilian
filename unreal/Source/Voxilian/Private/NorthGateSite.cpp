@@ -58,13 +58,13 @@ bool ANorthGateSite::HasGeometry() const
     return true;
 }
 
-const ANorthGateSite* ANorthGateSite::SelectForPlay(UWorld* World, const FString& Revision)
+const ANorthGateSite* ANorthGateSite::SelectForPlay(UWorld* World, const FString& Revision, bool bForceGreybox)
 {
     // Do not display a stale bench if a newly exported draft has moved it.
     // The usual greybox is still available for playing a revised layout.
     TArray<ANorthGateSite*, TInlineAllocator<2>> Sites;
     for (TActorIterator<ANorthGateSite> It(World); It; ++It) { Sites.Add(*It); }
-    if (Sites.Num() == 1 && !Revision.IsEmpty() && Sites[0]->SnapshotHash.Equals(Revision)
+    if (!bForceGreybox && Sites.Num() == 1 && !Revision.IsEmpty() && Sites[0]->SnapshotHash.Equals(Revision)
         && Sites[0]->HasGeometry())
     {
 #if WITH_EDITOR

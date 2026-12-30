@@ -49,11 +49,13 @@ def footing(seed):
     return m
 
 
-def wall(width, height, seed, *, lintel=False):
+def wall(width, height, seed, *, lintel=False, sill=False):
     """The back wall uses two 2 m jambs, a 4 m sill and a 4 m head."""
     m = Mesh(seed)
     half = width / 2
-    m.box((-half + 2, 2.8, 0), (half - 2, 97.2, height), "Mortar", 0.45)
+    # Recess the core at the two exposed faces of the window opening.
+    bottom, top = (2 if lintel else 0), (height - 2 if sill else height)
+    m.box((-half + 2, 2.8, bottom), (half - 2, 97.2, top), "Mortar", 0.45)
     if not lintel:
         m.box((-half, 0.9, -14), (half, 99.1, 0.9), "Mortar", 0.9)
     else:
@@ -75,7 +77,8 @@ def wall(width, height, seed, *, lintel=False):
                 x0, x1 = cuts[i - 1] + 0.33, cuts[i] - 0.33
                 setback = m.rng.uniform(0.04, 1.28)
                 front, back = (setback, 49.78) if side < 0 else (50.22, 100 - setback)
-                m.box((x0, front, z0 + 0.31), (x1, back, z1 - 0.31), "Limestone",
+                surface = z1 if sill and row == rows - 1 else z1 - 0.31
+                m.box((x0, front, z0 + 0.31), (x1, back, surface), "Limestone",
                       m.rng.uniform(0.62, 1.40), wear=0.88)
     return m
 

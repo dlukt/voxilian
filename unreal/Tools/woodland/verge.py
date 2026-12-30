@@ -2,15 +2,15 @@
 
 from waystation.geometry import Mesh
 from waystation.masonry import moss
+from .street import paving
 
 
 def approach():
     # Coordinates are already in UE centimetres. Keep all of the six-metre
-    # cobbled opening clear to 4 m. The town continues in the atlas at X=1900.
+    # cobbled opening clear to 4 m. Match the plaza's courses at X=1900.
     m = Mesh(532)
     rnd = m.rng.uniform
-    m.face("Cobbles", [(1900, -300, 0), (2400, -300, 0), (2400, 300, 0), (1900, 300, 0)],
-           [(0, 0), (500, 0), (500, 600), (0, 600)])
+    paving(m, "Cobbles", (1900, -300, -100), (2400, 300, 0))
 
     def courses(lo, hi, back, front, bottom, rows):
         m.box((back, lo+1.5, bottom+1), (front-5, hi-1.5, bottom+rows*33.333-1), "Stonework", .9)
