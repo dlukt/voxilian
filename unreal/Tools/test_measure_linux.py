@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from measure_linux import check_presentation, summarize
+from measure_linux import QUALITY_GROUPS, check_presentation, check_preset, prepare_preset, summarize
 
 
 class MeasurementTests(unittest.TestCase):
@@ -68,6 +68,42 @@ def record(mode="matched site", pieces=113):
         f"[2026.12.30-03.21.15:533][  0]LogNorthGate: Display: North Gate presentation: "
         f"{mode} ({pieces} placed pieces). Snapshot {REVISION}.\n"
     )
+
+
+class PresetTests(unittest.TestCase):
+    def test_preset_in_private_user_directory(self):
+        for quality in (0, 3):
+            with self.subTest(quality=quality), tempfile.TemporaryDirectory() as tmp:
+                out = Path(tmp)
+                prepare_preset(out, quality)
+                f = out / "Saved" / "Config" / "Linux" / "GameUserSettings.ini"
+                data = f.read_text()
+                self.assertIn("[ScalabilityGroups]\nsg.ResolutionQuality=100\n", data)
+                self.assertIn("[/Script/Engine.GameUserSettings]\nVersion=5", data)
+                for name in QUALITY_GROUPS:
+                    self.assertIn(f"sg.{name}Quality={quality}\n", data)
+                with self.assertRaises(FileExistsError):
+                    prepare_preset(out, 3 - quality)
+                self.assertEqual(f.read_text(), data)
+
+    def test_verify_boot_and_run(self):
+        for quality in (0, 3):
+            boot = "".join(
+                f"LogConfig: Applying CVar settings from Section [{name}Quality@{quality}] File [Scalability]\n"
+                for name in QUALITY_GROUPS
+            )
+            renderer = "LogVulkanRHI: Starting Vulkan Profile check\n"
+            values = {"r.ScreenPercentage": 100, "r.VSync": 0, "t.MaxFPS": 0, "r.DynamicRes.OperationMode": 0}
+            values.update({f"sg.{name}Quality": quality for name in QUALITY_GROUPS})
+            run = "".join(f'[  0]{key} = "{value}"\n' for key, value in values.items())
+            check_preset(boot + renderer + run, quality)
+            for log in (
+                renderer + boot + run, boot + run, boot + renderer, boot + renderer + run.replace("100", "75"),
+                boot.replace(f"ShadowQuality@{quality}", "ShadowQuality@1") + renderer + run,
+                boot + renderer + run + '[  1]sg.TextureQuality = "2"\n',
+            ):
+                with self.assertRaises(ValueError):
+                    check_preset(log, quality)
 
 
 class PresentationTests(unittest.TestCase):
