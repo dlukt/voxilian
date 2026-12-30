@@ -18,3 +18,5 @@
 /Content/WorldData/NorthGate.vxw
 # Copied by UBT for game targets from testdata/replay/saltwind.hex.
 /Content/WorldData/Saltwind.hex
+# Sign-in background copied from docs/media for game targets.
+/Content/WorldData/Waystation.png

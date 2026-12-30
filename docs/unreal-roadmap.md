@@ -12,7 +12,8 @@ Try the [first visit](north-gate-review.md#first-visit) before looking at
 the [game captures and measurements](north-gate-review.md). That walk and
 the visual review complete [U4](unreal-implementation-plan.md#u4-finish-the-waystation).
 Both clients now [replay the same arrival](../testdata/replay/README.md#compare-the-two-clients)
-offline. While the visual review is open, continue with
+offline. Unreal can also [sign in and show the live market](unreal-online.md).
+While the visual review is open, continue with
 [U8 · Meet across clients](unreal-implementation-plan.md#u8-meet-across-clients).
 
 The [World Builder](world-editor.md) already edits drafts. Use the

@@ -7,6 +7,7 @@ import (
 	"errors"
 	"io"
 	"os"
+	"os/exec"
 	"time"
 )
 
@@ -21,8 +22,13 @@ type event struct {
 }
 
 func main() {
+	if len(os.Args) == 3 && os.Args[1] == "--socket" {
+		streamWorld(context.Background(), os.Args[2], os.Stdin, os.Stdout)
+		return
+	}
+	browser := len(os.Args) == 3 && os.Args[2] == "--browser"
 	lan := len(os.Args) == 3 && os.Args[2] == "--lan"
-	if len(os.Args) != 2 && !lan {
+	if len(os.Args) != 2 && !lan && !browser {
 		return
 	}
 	b, err := newBroker(os.Args[1])
@@ -37,10 +43,10 @@ func main() {
 		}
 		defer srv.Close()
 	}
-	serve(b, os.Stdin, os.Stdout)
+	serve(b, os.Stdin, os.Stdout, browser)
 }
 
-func serve(b *broker, commands io.Reader, out io.Writer) {
+func serve(b *broker, commands io.Reader, out io.Writer, browser bool) {
 	enc := json.NewEncoder(out)
 	life, stop := context.WithCancel(context.Background())
 	defer stop()
@@ -70,7 +76,23 @@ func serve(b *broker, commands io.Reader, out io.Writer) {
 			var err error
 			switch cmd {
 			case "login", "remember":
-				err = b.login(ctx, cmd == "remember", func(target string) error { return enc.Encode(event{Kind: "browser", URL: target}) })
+				err = b.login(ctx, cmd == "remember", func(target string) error {
+					if !browser {
+						return enc.Encode(event{Kind: "browser", URL: target})
+					}
+					// Keep the authorization URL out of engine logs. A launcher may
+					// outlive the callback so cancelling must not kill the browser.
+					cmd := exec.Command("xdg-open", target)
+					if err := cmd.Start(); err != nil {
+						return err
+					}
+					go func() {
+						if cmd.Wait() != nil {
+							cancel()
+						}
+					}()
+					return enc.Encode(event{Kind: "browser"})
+				})
 			case "restore":
 				err = b.restore(ctx)
 			case "refresh":

@@ -50,6 +50,8 @@ to [build a standalone Linux walkthrough](docs/north-gate.md#standalone-linux-wa
 Compare the [blockout and finished waystation](docs/north-gate-review.md)
 at the same four stops, with frame times for Epic and Low.
 Drafts, Unreal art and the published server world stay separate.
+Use `bash tools/world_editor.sh online` to
+[sign in and enter Saltwind](docs/unreal-online.md) on a development server.
 
 ## Play on a second computer
 

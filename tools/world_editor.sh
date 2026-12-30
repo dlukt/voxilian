@@ -20,6 +20,7 @@ tools/world_editor.sh check [FILE]  Check routes in a draft without UE
 tools/world_editor.sh play [FILE]   Walk the draft in the offline Godot client
 tools/world_editor.sh game          Play the checked North Gate map in Unreal
 tools/world_editor.sh replay [--paused]  Watch the public Saltwind arrival without a server
+tools/world_editor.sh online        Sign in and enter the configured world
 tools/world_editor.sh package       Package the standalone Linux Development game
 tools/world_editor.sh runtime       Rebuild the pinned North Gate runtime snapshot
 tools/world_editor.sh runtime --update   Also update the pin after a reviewed change
@@ -45,7 +46,7 @@ case "$action" in
       usage >&2; exit 2
     fi ;;
   check|play) if (( $# > 2 )); then usage >&2; exit 2; fi ;;
-  open|build|surfaces|test|test-walk|game|package) if (( $# > 1 )); then usage >&2; exit 2; fi ;;
+  open|build|surfaces|test|test-walk|game|online|package) if (( $# > 1 )); then usage >&2; exit 2; fi ;;
   *) usage >&2; exit 2 ;;
 esac
 root=$(cd "$(dirname "$0")/.." && pwd)
@@ -68,6 +69,10 @@ require_godot() {
 }
 
 go -C backend/voxilian build -mod=readonly -trimpath -o "$helper" ./tools/worldbuild
+if [[ $action == online || $action == test || $action == package ]]; then
+  CGO_ENABLED=0 GOOS=linux GOARCH=amd64 GOAMD64=v1 go -C auth/helper build -mod=readonly \
+    -trimpath -buildvcs=false -ldflags="-s -w" -o "$out/voxilian-auth" .
+fi
 worldbuild() {
   "$helper" -backend "$root/backend/voxilian" -draft "${2:-$draft}" -mode "$1"
 }
@@ -158,6 +163,9 @@ run_unreal() {
 case "$action" in
   open) exec "$binaries/UnrealEditor" "$project" -VoxilianWorld -NoLiveCoding ;;
   game) exec "$binaries/UnrealEditor" "$project" -game -windowed -ResX=1280 -ResY=720 -NoLiveCoding ;;
+  online)
+    exec "$binaries/UnrealEditor" "$project" '/Engine/Maps/Entry?game=Online' -game \
+      -windowed -ResX=1280 -ResY=720 -NoLiveCoding ;;
   replay)
     options=()
     if [[ ${2:-} == --paused ]]; then options+=(-ArrivalPaused); fi
@@ -286,6 +294,7 @@ case "$action" in
     python3 -B unreal/Tools/world_v1.py --check
     python3 -B -m unittest discover -s unreal/Tools -p 'test_*.py'
     go -C backend/voxilian test -count=1 ./tools/worldbuild ./internal/world
+    go -C auth/helper test -count=1 ./...
     "$VOXILIAN_GODOT" --headless --path "$root" --script res://testdata/world/contract.gd 2>&1 | tee "$out/world-v1.log"
     if grep -Eq '^[[:space:]]*(SCRIPT ERROR|ERROR|Parse Error):' "$out/world-v1.log" ||
         ! grep -q '^world manifest, portal, chunk and 88 generated terrain vectors passed' "$out/world-v1.log"; then
@@ -305,6 +314,8 @@ case "$action" in
       > "$report/arrival.godot.log" 2>&1 || { tail -12 "$report/arrival.godot.log" >&2; exit 1; }
     run_unreal "$out/replay.log" '/Engine/Maps/Entry?game=Saltwind' -game -nullrhi -ArrivalPaused -SaltwindAudit \
       '-ExecCmds=Automation RunTests Voxilian.Saltwind.;SoftQuit' -ReportExportPath="$report/replay"
+    run_unreal "$out/online.log" '/Engine/Maps/Entry?game=Online' -game -nullrhi \
+      '-ExecCmds=Automation RunTests Voxilian.Online.;SoftQuit' -ReportExportPath="$report/online"
     python3 -B unreal/Tools/compare_arrival.py "$report/arrival.godot.log" "$out/replay.log"
     python3 - "$report" <<'PY'
 import json
@@ -328,12 +339,14 @@ required.update("Voxilian.Runtime.Protocol." + test for test in (
 ))
 required.update("Voxilian.Runtime.WorldV1." + test for test in ("Address", "Classic", "Portals", "Procedural"))
 required.update("Voxilian.Runtime.Arrival." + test for test in ("Baseline", "Playback", "Reject", "Coverage", "Recovery"))
+required.update("Voxilian.Runtime.Online." + test for test in ("Requests", "Account", "Failures", "Companion", "RenewalRetry", "Broadcasts"))
 editor = verify(root / "index.json", required, "automation.log")
 play = {"Voxilian.Runtime.NorthGateStart", "Voxilian.Runtime.NorthGateDaylight"}
 game = verify(root / "game/index.json", play, "game.log")
 greybox = verify(root / "greybox/index.json", play, "greybox.log")
 replay = verify(root / "replay/index.json", {"Voxilian.Saltwind.Scene"}, "replay.log")
-print(f"Unreal passed {editor} editor, {game} game, {greybox} greybox and {replay} replay tests. Reports in {root}")
+online = verify(root / "online/index.json", {"Voxilian.Online.Start"}, "online.log")
+print(f"Unreal passed {editor} editor, {game} game, {greybox} greybox, {replay} replay and {online} sign-in tests. Reports in {root}")
 PY
     ;;
 esac

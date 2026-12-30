@@ -99,19 +99,7 @@ if [[ -n $profile ]]; then
   python3 "$root/tools/lan/world.py" profile "$profile" > lan.json
   extras+=(lan.json)
 fi
-go_license="$(go env GOROOT)/LICENSE"
-if [[ ! -r $go_license ]]; then go_license=/usr/share/licenses/go/LICENSE; fi
-{
-  printf '\nVoxilian sign-in helper   %s\n\n' "$(go env GOVERSION)"
-  cat "$go_license"
-  go -C "$root/auth/helper" list -deps -mod=readonly \
-    -f '{{if .Module}}{{if not .Module.Main}}{{.Module.Path}} {{.Module.Version}} {{.Module.Dir}}{{end}}{{end}}' . \
-    | LC_ALL=C sort -u | while read -r name version dir; do
-      printf '\n%s %s\n\n' "$name" "$version"
-      cat "$dir/LICENSE"
-      if [[ -r $dir/NOTICE ]]; then cat "$dir/NOTICE"; fi
-    done
-} >> NOTICES.txt
+bash "$root/tools/helper_notices.sh" >> NOTICES.txt
 cp "$root/docs/client-guide.md" README.md
 install -m 755 "$game" "$helper" "$out/"
 install -m 644 Voxilian.pck README.md NOTICES.txt "${extras[@]}" "$out/"

@@ -279,6 +279,50 @@ bool FProtocolFixtureTest::RunTest(const FString& Parameters)
     return TestTrue(TEXT("one fixture per v1 opcode"), Remaining.IsEmpty());
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FOnlineRequestsTest, "Voxilian.Runtime.Online.Requests",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FOnlineRequestsTest::RunTest(const FString& Parameters)
+{
+    TArray<FString> Names;
+    IFileManager::Get().FindFiles(Names, *(Fixtures() / TEXT("1*.hex")), true, false);
+    int32 Count = 0;
+    for (const auto& Name : Names)
+    {
+        auto Bytes = Fixture(Name);
+        auto M = DecodeFixture(Bytes);
+        if (!TestTrue(*Name, M.IsSet())) { return false; }
+        switch (M->Op)
+        {
+        case EOp::Hello:
+            M->Payload.Get<FHello>().ProtoVersion = 1;
+            Bytes[16] = 1;
+            Bytes[17] = 0;
+            break;
+        case EOp::Reauth:
+        case EOp::CharacterList:
+        case EOp::CharacterCreate:
+        case EOp::EnterWorld:
+        case EOp::Ack:
+        case EOp::LeaveWorld:
+            break;
+        default: continue;
+        }
+        ++Count;
+        M->Version = 1;
+        Bytes[2] = 1;
+        TestTrue(*Name, EncodeRequest(*M) == Bytes);
+    }
+    TestEqual(TEXT("account and flow requests"), Count, 7);
+    FMessage Invalid{EOp::Hello, 1, 1, 0, {}};
+    TestTrue(TEXT("wrong payload"), EncodeRequest(Invalid).IsEmpty());
+    Invalid.Payload.Emplace<FHello>(FHello{1, 1, FString::ChrN(8193, 'a')});
+    TestTrue(TEXT("oversized access"), EncodeRequest(Invalid).IsEmpty());
+    Invalid.Payload.Get<FHello>().AccessToken = FString::ChrN(8192, 'a');
+    TestEqual(TEXT("access limit"), EncodeRequest(Invalid).Num(), 8212);
+    return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FProtocolTextTest, "Voxilian.Runtime.Protocol.Utf8",
     EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 

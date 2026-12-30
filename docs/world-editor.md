@@ -10,6 +10,8 @@ The North Gate game reads a [checked runtime snapshot](north-gate.md#runtime-sna
 of the saved draft. To see the public world instead, run
 `bash tools/world_editor.sh replay` for the
 [offline Saltwind arrival](../testdata/replay/README.md#play-in-unreal).
+The separate [online game](unreal-online.md) opens a browser sign-in
+when you ask to join a development server.
 
 ![The World Builder panel and Saltwind in the Unreal level editor](media/world-builder.webp)
 

@@ -11,10 +11,39 @@ class ASaltwindFigure;
 class UCameraComponent;
 class USkyLightComponent;
 
-// The public arrival opens the engine's empty Entry map. The North Gate
-// draft mode and its snapshot never participate in a published session.
+// Both the recording and live sessions show only the server's committed
+// state on Entry. The local North Gate export never enters this scene.
+UCLASS(Abstract)
+class AMarketGameMode : public AGameModeBase
+{
+    GENERATED_BODY()
+
+public:
+    AMarketGameMode();
+    virtual void StartPlay() override;
+    virtual void Tick(float DeltaSeconds) override;
+    const AActor* Terrain() const { return Floor; }
+    ASaltwindFigure* Figure(uint32 Handle) const;
+
+protected:
+    void PresentMarket(const Voxilian::Client::FWorldState* State, uint32 Tick);
+    UCameraComponent* Lens() const { return MarketLens; }
+
+private:
+    UPROPERTY()
+    TObjectPtr<UMaterialInterface> Plain;
+    UPROPERTY()
+    TObjectPtr<UCameraComponent> MarketLens;
+    UPROPERTY()
+    TObjectPtr<USkyLightComponent> MarketSky;
+    UPROPERTY()
+    TObjectPtr<AActor> Floor;
+    UPROPERTY()
+    TMap<uint32, TObjectPtr<ASaltwindFigure>> Figures;
+};
+
 UCLASS()
-class ASaltwindGameMode : public AGameModeBase
+class ASaltwindGameMode : public AMarketGameMode
 {
     GENERATED_BODY()
 
@@ -29,25 +58,13 @@ public:
     void RestartReplay();
     bool IsReplayPaused() const { return bReplayPaused; }
     const Voxilian::Client::FArrivalReplay& Recording() const { return Replay; }
-    const AActor* Terrain() const { return Floor; }
-    ASaltwindFigure* Figure(uint32 Handle) const;
 
 private:
     void Advance();
     void Present();
-    UPROPERTY()
-    TObjectPtr<UMaterialInterface> Plain;
-    UPROPERTY()
-    TObjectPtr<UCameraComponent> MarketLens;
-    UPROPERTY()
-    TObjectPtr<USkyLightComponent> MarketSky;
     Voxilian::Client::FArrivalReplay Replay;
     bool bReplayPaused = false;
     double Accumulator = 0;
-    UPROPERTY()
-    TObjectPtr<AActor> Floor;
-    UPROPERTY()
-    TMap<uint32, TObjectPtr<ASaltwindFigure>> Figures;
 };
 
 UCLASS()

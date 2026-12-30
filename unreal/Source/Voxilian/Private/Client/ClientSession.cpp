@@ -12,9 +12,15 @@ FIntPoint ChunkKey(FIntPoint Cell, uint32 Index)
 }
 }
 
-bool FClientSession::Accept(TConstArrayView<uint8> Frame, Wire::EDirection Direction)
+void FClientSession::OpenLive()
 {
-    const auto Message = Wire::DecodeFrame(Frame, Direction);
+    *this = FClientSession();
+    ClientSeq = ServerSeq = 0u;
+}
+
+bool FClientSession::Accept(TConstArrayView<uint8> Frame, Wire::EDirection Direction, Wire::FMessage* Received)
+{
+    auto Message = Wire::DecodeFrame(Frame, Direction);
     const bool bInbound = Direction == Wire::EDirection::ServerToClient;
     TOptional<uint32>& Previous = bInbound ? ServerSeq : ClientSeq;
     if (!Message || (Previous && Message->Seq != *Previous + 1u) || !Dispatch(*Message))
@@ -24,6 +30,7 @@ bool FClientSession::Accept(TConstArrayView<uint8> Frame, Wire::EDirection Direc
     }
     Previous = Message->Seq;
     if (bInbound) { Tick = Message->Tick; }
+    if (Received) { *Received = MoveTemp(*Message); }
     return true;
 }
 
@@ -41,24 +48,96 @@ int32 FWorldState::MaterialAt(FVector Point) const
     return Chunk ? (*Chunk)[Address->Offset] : -1;
 }
 
+void FClientSession::ClearWorld()
+{
+    State = FWorldState();
+    OwnerCell.Reset();
+    Retired.Reset();
+    NextSpells.Reset();
+    NextSkills.Reset();
+    Remaining = -1;
+    LastAbility = 0;
+    bSealed = bLeaving = false;
+    Current = EPhase::Authenticated;
+}
+
+void FClientSession::CompleteCharacterRequest()
+{
+    if (Renewal == ERenewal::AfterCharacter) { Renewal = ERenewal::Next; }
+}
+
 bool FClientSession::Dispatch(const Wire::FMessage& Message)
 {
     using Wire::EOp;
     const auto& P = Message.Payload;
-    switch (Current)
+    if (Current == EPhase::Closed) { return false; }
+    if (Message.Op == EOp::Error)
     {
-    case EPhase::Connected:
-        if (Message.Op != EOp::Welcome) { return false; }
+        if (Renewal == ERenewal::Next)
+        {
+            Renewal = ERenewal::None;
+            return true;
+        }
+        CompleteCharacterRequest();
+        if (Current == EPhase::Entering || Current == EPhase::Staging) { ClearWorld(); }
+        Operation = 0;
+        bAwaitingList = bLeaving = false;
+        return true;
+    }
+    if (Current == EPhase::Connected)
+    {
+        if (Message.Op == EOp::Hello) { return ClientSeq && *ClientSeq == 0; }
+        if (Message.Op != EOp::Welcome || (ClientSeq && *ClientSeq != 1)) { return false; }
         Welcome = P.Get<Wire::FWelcome>();
         Current = EPhase::Authenticated;
         return true;
+    }
+    if (Message.Op == EOp::Reauth)
+    {
+        if (AwaitingRenewal()) { return false; }
+        Renewal = (bAwaitingList || bLeaving || Operation || Current == EPhase::Staging)
+            ? ERenewal::AfterCharacter : ERenewal::Next;
+        return true;
+    }
+    if (Message.Op == EOp::ReauthOK)
+    {
+        if (!AwaitingRenewal()) { return false; }
+        Renewal = ERenewal::None;
+        return true;
+    }
+    if (Message.Op == EOp::CharacterList)
+    {
+        if ((Current != EPhase::Authenticated && !bLeaving) || Operation || bAwaitingList) { return false; }
+        bAwaitingList = true;
+        return true;
+    }
+    if (Message.Op == EOp::CharacterListResult)
+    {
+        if (!bAwaitingList) { return false; }
+        bAwaitingList = false;
+        CompleteCharacterRequest();
+        Characters = P.Get<Wire::FCharacterListResult>().Characters;
+        if (bLeaving) { ClearWorld(); }
+        return Characters.Num() <= 2 && !Characters.ContainsByPredicate([](const auto& Row) { return Row.Slot > 1; })
+            && (Characters.Num() < 2 || Characters[0].Slot != Characters[1].Slot);
+    }
+    if (Message.Op == EOp::CharacterOp)
+    {
+        const auto& Result = P.Get<Wire::FCharacterOp>();
+        if (!Operation || Result.Operation != Operation || Result.Ok > 1) { return false; }
+        Operation = 0;
+        if (Result.Operation == 3 && Result.Ok) { Current = EPhase::Staging; }
+        else { CompleteCharacterRequest(); ClearWorld(); }
+        return true;
+    }
+    switch (Current)
+    {
     case EPhase::Authenticated:
-        if (Message.Op == EOp::CharacterList) { return true; }
-        if (Message.Op == EOp::CharacterListResult)
+        if (Operation || bAwaitingList) { return false; }
+        if (Message.Op == EOp::CharacterCreate)
         {
-            Characters = P.Get<Wire::FCharacterListResult>().Characters;
-            return Characters.Num() <= 2 && !Characters.ContainsByPredicate([](const auto& Row) { return Row.Slot > 1; })
-                && (Characters.Num() < 2 || Characters[0].Slot != Characters[1].Slot);
+            Operation = 1;
+            return P.Get<Wire::FCharacterCreate>().Slot <= 1;
         }
         if (Message.Op == EOp::EnterWorld)
         {
@@ -67,18 +146,16 @@ bool FClientSession::Dispatch(const Wire::FMessage& Message)
             if (!Selected) { return false; }
             State.Name = Selected->Name;
             State.Level = Selected->Level;
+            Operation = 3;
             Current = EPhase::Entering;
             return true;
         }
         return false;
-    case EPhase::Entering:
-        if (Message.Op != EOp::CharacterOp) { return false; }
-        if (const auto& Result = P.Get<Wire::FCharacterOp>(); Result.Operation != 3 || Result.Ok != 1) { return false; }
-        Current = EPhase::Staging;
-        return true;
     case EPhase::Staging:
         return Stage(Message);
     case EPhase::Playing:
+        if (Message.Op == EOp::LeaveWorld && !bLeaving) { bLeaving = true; return true; }
+        if (Message.Op == EOp::Ack) { return !bLeaving; }
         return Update(Message);
     default:
         return false;
@@ -160,6 +237,7 @@ bool FClientSession::Stage(const Wire::FMessage& Message)
         }
     }
     if (State.Chunks.Num() != State.Cells.Num() * 4) { return false; }
+    CompleteCharacterRequest();
     Current = EPhase::Playing;
     return true;
 }
