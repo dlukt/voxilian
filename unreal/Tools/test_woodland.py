@@ -8,12 +8,15 @@ import sys
 import unittest
 
 from woodland import land, layout, library, street, trees, verge
+from woodland import scatter
+from test_scatter import preview
 
 DRAFT = json.loads((library.ROOT / "worldbuilding/north_gate.json").read_text())
 WORLD = json.loads((library.ROOT / "unreal/Content/WorldData/NorthGate.vxw").read_text())
 RELIEF = land.Relief(DRAFT)
 STEMS, ROCK = layout.ground_truth(WORLD)
 TREES = {*layout.KINDS.values(), "Spruce"}
+BLOCKED = scatter.reservations(preview())
 
 
 def validate(groups):
@@ -25,12 +28,12 @@ def validate(groups):
             if (not land.inside(layout.BOUNDS, p.x, p.z) or not all(map(math.isfinite, p))
                     or min(p.width, p.depth, p.tall) <= 0):
                 raise ValueError(f"{key} outside the patch or invalid transform")
+            if p.cell in BLOCKED:
+                raise ValueError(f"{key} in a protected cell at {p.cell}")
             if key in TREES:
                 trees_at.add((math.floor(p.x), math.floor(p.z)))
             elif key == "Hazel" and land.clear(p.x, p.z, 1.65):
                 raise ValueError("Tall shrub in the road or entrance")
-            elif key not in ("Grit", "Litter") and land.inside((-5, 0, -84, -24), p.x, p.z):
-                raise ValueError(f"{key} on the forest road")
             if land.inside((0, 1, -36, -24), p.x, p.z) or land.inside((0, 11, -34, -28), p.x, p.z):
                 raise ValueError(f"{key} on the walk")
             if land.inside(land.CLEARING, p.x, p.z, .5):
@@ -40,13 +43,13 @@ def validate(groups):
 
 
 def digest(seed):
-    groups = layout.forest(RELIEF, WORLD, seed)
+    groups = layout.forest(RELIEF, WORLD, BLOCKED, seed)
     validate(groups)
     checksum = hashlib.sha256()
     for name in sorted(groups):
         checksum.update(name.encode())
         for pose in groups[name]:
-            checksum.update(struct.pack("<7d", *pose))
+            checksum.update(struct.pack("<9d", *pose))
     return checksum.hexdigest()
 
 
@@ -112,7 +115,7 @@ class WoodlandTest(unittest.TestCase):
     def test_rest_clearance(self):
         # A triangle may cut an eave even when all three vertices miss it.
         # Require a separating plane for each face against both volumes.
-        groups = layout.forest(RELIEF, WORLD)
+        groups = layout.forest(RELIEF, WORLD, BLOCKED)
         for name, mesh in trees.specimens():
             for p in groups[name]:
                 if not land.inside(land.CLEARING, p.x, p.z, 7):

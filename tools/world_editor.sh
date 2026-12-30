@@ -15,8 +15,8 @@ tools/world_editor.sh materials --rebuild  Author packages in a copy without Con
 tools/world_editor.sh kit [--turn]   Verify the waystation kit and render a dry fit in UE
 tools/world_editor.sh kit --rebuild Author the meshes in a copy without Content/Waystation
 tools/world_editor.sh site          Check the saved North Gate art against the approved draft
-tools/world_editor.sh site --plan   Preview moves and report conflicts without saving
-tools/world_editor.sh site --apply  Fit the saved pieces to the pinned North Gate draft
+tools/world_editor.sh site --plan [--seed N]   Preview moves, planting and conflicts
+tools/world_editor.sh site --apply [--seed N]  Fit the pieces and forest to the draft
 tools/world_editor.sh site --place  Fit the shelter and forest in a copy of the pre-art level
 tools/world_editor.sh check [FILE]  Check routes in a draft without UE
 tools/world_editor.sh play [FILE]   Walk the draft in the offline Godot client
@@ -41,7 +41,12 @@ case "$action" in
   replay) if (( $# > 2 )) || { (( $# == 2 )) && [[ $2 != --paused ]]; }; then usage >&2; exit 2; fi ;;
   wall) if (( $# > 2 )) || { (( $# == 2 )) && [[ $2 != --pan ]]; }; then usage >&2; exit 2; fi ;;
   kit) if (( $# > 2 )) || { (( $# == 2 )) && [[ ! $2 =~ ^--(turn|rebuild)$ ]]; }; then usage >&2; exit 2; fi ;;
-  site) if (( $# > 2 )) || { (( $# == 2 )) && [[ ! $2 =~ ^--(place|plan|apply)$ ]]; }; then usage >&2; exit 2; fi ;;
+  site)
+    if (( $# == 4 )) && [[ $2 =~ ^--(plan|apply)$ && $3 == --seed && $4 =~ ^[0-9]{1,10}$ ]] &&
+       (( 10#$4 <= 4294967295 )); then :
+    elif (( $# > 2 )) || { (( $# == 2 )) && [[ ! $2 =~ ^--(place|plan|apply)$ ]]; }; then
+      usage >&2; exit 2
+    fi ;;
   materials)
     if (( $# == 3 )) && [[ $2 == --verify && $3 == --turn ]]; then :
     elif (( $# > 2 )) || { (( $# == 2 )) && [[ ! $2 =~ ^--(turn|compare|verify|rebuild)$ ]]; }; then
@@ -179,6 +184,8 @@ case "$action" in
     site=$(mktemp -d "$out/site.XXXXXXXX")
     export VOXILIAN_SITE_OUTPUT="$site"
     export VOXILIAN_SITE_MODE="${2:---verify}"
+    export VOXILIAN_SITE_SEED="${4:-}"
+    worldbuild preview "$root/worldbuilding/north_gate.json" > "$site/preview.json"
     # Reading saved transforms and light settings needs no Vulkan device.
     rendering=(-nullrhi)
     if [[ $VOXILIAN_SITE_MODE == --plan ]]; then
@@ -197,7 +204,7 @@ case "$action" in
       -run=pythonscript -script="$root/unreal/Tools/north_gate_site.py"
     grep -q "North Gate site verified" "$site/site.log" || { echo "Check $site/site.log" >&2; exit 1; }
     if [[ -f $site/fit.json ]]; then
-      grep -F 'North Gate import:' "$site/site.log"
+      grep -E 'North Gate (import|scatter):' "$site/site.log"
     fi
     echo "North Gate site verification: $site/site.log" ;;
   kit)
@@ -317,8 +324,10 @@ case "$action" in
     verify_walk saltwind world_preview
     verify_walk north_gate north_gate_walk
     report=$(mktemp -d "$out/tests.XXXXXXXX")
+    worldbuild preview "$root/worldbuilding/north_gate.json" > "$report/preview.json"
     VOXILIAN_SITE_OUTPUT="$report" VOXILIAN_SITE_MODE=--rehearse \
       run_unreal "$report/import.log" -nullrhi -run=pythonscript -script="$root/unreal/Tools/north_gate_site.py"
+    grep -F 'North Gate forest rehearsal passed' "$report/import.log"
     grep -F 'North Gate import rehearsal passed' "$report/import.log"
     run_unreal "$out/automation.log" -nullrhi '-ExecCmds=Automation RunTests Voxilian.;SoftQuit' \
       -ReportExportPath="$report"

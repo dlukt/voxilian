@@ -10,6 +10,7 @@ from .library import MODELS
 
 SEED = 45171
 KINDS = {2: "Sapling", 3: "Oak", 4: "Beech", 5: "Fir"}
+TREES = {*KINDS.values(), "Spruce"}
 BOUNDS = (WEST, EAST, NORTH, SOUTH)
 RIM = ((0, 1), (0, -1), (-1, 0), (1, 0))
 # Select high crowns beside the eaves. Keep each trunk on its draft cell.
@@ -28,6 +29,22 @@ class Pose(NamedTuple):
     width: float
     depth: float
     tall: float
+    pitch: float = 0.
+    roll: float = 0.
+
+    def rounded(self):
+        # ISMs store transforms as floats relative to the anchor. Round
+        # before baking, then use the same precision when reading them back.
+        def angle(value):
+            return (round(value*1000) + 180000) % 360000 / 1000 - 180
+
+        # UE can return either sign of zero when converting back from cm.
+        return Pose(*(round(t, 4) or 0. for t in self[:3]), angle(self.yaw),
+                    *(round(t, 5) for t in self[4:7]), angle(self.pitch), angle(self.roll))
+
+    @property
+    def cell(self):
+        return math.floor(self.x), math.floor(self.z)
 
     @property
     def location(self):
@@ -35,7 +52,7 @@ class Pose(NamedTuple):
 
 
 def ground_truth(snapshot):
-    """Read the actual v1 boxes, including the five trees from the classic world."""
+    """Read the actual v1 boxes, including trees inherited from the classic world."""
     trunks, stone = {}, set()
     for material, x, y, z, end_x, end_y, end_z in snapshot["boxes"]:
         if y != 0:
@@ -54,7 +71,7 @@ def ground_truth(snapshot):
     return trunks, stone
 
 
-def forest(relief, snapshot, seed=SEED):
+def forest(relief, snapshot, blocked, seed=SEED):
     trunks, stone = ground_truth(snapshot)
     slopes = relief.slopes
     if not trunks or stone != slopes.difference(trunks):
@@ -66,20 +83,32 @@ def forest(relief, snapshot, seed=SEED):
     def put(name, x, z, width, yaw, *, depth=None, tall=None, delta=0):
         # Cull after drawing the candidate to leave the rest of the
         # forest's seed sequence intact. Never omit a collision trunk.
-        if name not in KINDS.values() and name != "Spruce" and inside(CLEARING, x, z, 1.65 if name == "Hazel" else .62):
+        if name not in TREES and inside(CLEARING, x, z, 1.65 if name == "Hazel" else .62):
             return
         height = relief.height(x, z) + delta
-        groups[name].append(Pose(x, z, height, yaw, width, depth or width, tall or width))
+        pose = Pose(x, z, height, yaw, width, depth or width, tall or width).rounded()
+        if pose.cell in blocked:
+            if name in TREES:
+                raise ValueError(f"Move the draft trunk out of the protected cell {pose.cell}")
+            return
+        groups[name].append(pose)
 
     def model(rng, name):
         return name + str(rng.choice(MODELS[name]))
 
     rng = random.Random(seed)
+    offsets = random.Random(seed+7)
     for (i, j), n in sorted(trunks.items()):
         role = "Spruce" if n == 5 and rng.random() < .5 else KINDS[n]
         variant = role, rng.uniform(.86, 1.18), rng.uniform(-180, 180), rng.uniform(.85, 1.21)
         role, width, yaw, tall = REST_TREES.get((i, j), variant)
-        put(role, i+.5, j+.5, width, yaw, tall=tall,
+        # A roll may vary the root inside its one-metre obstacle. Preserve
+        # the three high crowns fitted to the copper roof.
+        x, z = i+.5, j+.5
+        if (i, j) not in REST_TREES:
+            x += offsets.uniform(-.08, .08)
+            z += offsets.uniform(-.08, .08)
+        put(role, x, z, width, yaw, tall=tall,
             delta=-.18 if (i, j) in slopes else -.025)
 
     rng = random.Random(seed+1)
@@ -142,8 +171,8 @@ def undergrowth(put, model, seed):
             w = rnd(.64, 1.33) if fern else rnd(.8, 2.25)
             put(name, u, v, w, rnd(-180, 180), tall=w*rnd(.65, 1.05), delta=-.038 if fern else -.012)
 
-    # Dry stems collect on both shoulders. A little grit survives in the
-    # wheel grooves and between the road and the edge of the paving.
+    # Dry stems collect on both shoulders. The final cell mask keeps
+    # grit and leaf litter off the road and the paving.
     rng = random.Random(seed+4)
     rnd = rng.uniform
     for _ in range(2400):

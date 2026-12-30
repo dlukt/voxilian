@@ -81,8 +81,9 @@ The local revision `64708a4af21d68db490134f6950fb89a6bdaacd7`
 changes 152 voxels relative to the [inn lighting pass](north-gate-review.md#market-follow-up).
 The only eight new obstacles at foot level are the four posts and
 the four seat cells. X = [2, 5) stays clear from end to end. The
-five-metre track at X = [−5, 0) stays open. All 172 trunk positions
-are unchanged. Three taller crowns clear the eaves.
+five-metre track at X = [−5, 0) stays open. This build kept all 172 trunk
+positions. Three taller crowns clear the eaves. The subsequent
+[forest pass](roadside-forest.md) moves five trunks in the east.
 
 ```sh
 bash tools/world_editor.sh runtime

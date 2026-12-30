@@ -61,6 +61,10 @@ published world and starter draft are unchanged.
 
 ## How to check it
 
+The counts below describe the U4 planting. For the current exclusion
+areas, editable instances and eastern track, see
+[Replant the forest](roadside-forest.md).
+
 ```sh
 bash tools/world_editor.sh runtime
 python3 -B unreal/Tools/test_woodland.py

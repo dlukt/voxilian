@@ -13,9 +13,9 @@ from waystation.joints import Placement
 # harmless reorder changes the draft revision, but needs no new art review.
 # Each value covers one surveyed pad position between the existing trees.
 APPROVED = {
-    -58: "6dcd94362863a897751471eb4204da1f87012223f2e9d22585530cad6079089f",
-    -57: "c51fd277153394948930a326b5e2b035ec3c5480045e4ec4ea4f1265f4d9923a",
-    -56: "f759d934872cf8d5093e6d95cdd74b19cd8402f5ccf8f686b2edbf4137c4a5f4",
+    -58: "d60065fd051f651d7c77cc765409f57029c2584f14dd2b098932d74d181b52e7",
+    -57: "69ef2f5c6f68bd5e20434745493daa7662daa92266e9c20fbb9c616d7cf9e570",
+    -56: "b5d08a528ec816f25d2e48f72e450e6ab5b7b70de701ffba91bacda39e22cf83",
 }
 ORIGIN = (3100, 800, 0)
 # The eleven local boxes, relative to the north edge of the pad in Z.

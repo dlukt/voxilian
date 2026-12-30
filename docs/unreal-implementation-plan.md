@@ -234,9 +234,10 @@ corner supports and dark interiors in town.
   regenerate and report conflicts with hand-placed props. Repeating
   an unchanged import must create no duplicate actors.
   [Move the forest rest](roadside-import.md).
-- [ ] **U5-T3** Scatter trees, shrubs, grass and rocks with seeded placement
+- [x] **U5-T3** Scatter trees, shrubs, grass and rocks with seeded placement
   and exclusion areas for roads, spawns, interaction points and portals.
   Preserve hand edits and reproduce the same layout after a reload.
+  [Replant the forest](roadside-forest.md).
 - [ ] **U5-T4** Compare Nanite, conventional mesh LODs and instancing
   on representative assets. Inspect silhouettes, masked foliage, shadows
   and frame cost in motion. Choose per asset class from the captures.
