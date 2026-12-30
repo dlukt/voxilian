@@ -125,6 +125,9 @@ bool FAccountTest::RunTest(const FString& Parameters)
     Game.Tick(8.);
     TestTrue(TEXT("safe name conflict"), Game.Screen() == EScreen::Roster && Game.Notice().Contains(TEXT("name"))
         && !Game.Notice().Contains(TEXT("oops")));
+    Game.EditName();
+    TestTrue(TEXT("editing clears only the stale rejection"), Game.Notice().IsEmpty() && Game.Session().Roster().Num() == 1
+        && Socket.Sent.Num() == 3);
     Game.Create(New);
     Socket.Inbox.Add(ServerEvent(217, 4, {1, 1}));
     Game.Tick(9.);

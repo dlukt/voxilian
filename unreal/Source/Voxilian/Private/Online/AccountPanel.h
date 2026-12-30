@@ -7,6 +7,7 @@
 class AOnlineGameMode;
 class SButton;
 class SEditableTextBox;
+class STextBlock;
 class SVerticalBox;
 class UTexture2D;
 
@@ -41,6 +42,7 @@ private:
     FButtonStyle Primary, Secondary;
     TWeakPtr<SWidget> Focus;
     TSharedPtr<SEditableTextBox> NameBox;
+    TSharedPtr<STextBlock> Notice;
     FString Status, Character;
     EScreen Page = EScreen::Home;
     int32 Slot = INDEX_NONE;

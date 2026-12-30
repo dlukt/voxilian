@@ -38,6 +38,7 @@ public:
     void Tick(double Seconds);
     void SignOut();
     void RefreshRoster();
+    void EditName() { if (Page == EScreen::Roster) { Status.Reset(); } }
     void Create(const Wire::FCharacterCreate& Character);
     void Enter(uint8 Slot);
     void Leave();

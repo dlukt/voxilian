@@ -154,7 +154,18 @@ void SAccountPanel::Sync()
 {
     const auto& Game = Mode->Account();
     const bool bNewList = Version != Game.RosterVersion();
-    if (!bDirty && !bNewList && Page == Game.Screen() && Status == Game.Notice()) { return; }
+    if (!bDirty && !bNewList && Page == Game.Screen())
+    {
+        if (Status == Game.Notice()) { return; }
+        if (NameBox)
+        {
+            // Keep the text box and caret alive while editing a rejected name.
+            Status = Game.Notice();
+            Notice->SetText(FText::FromString(Status));
+            Notice->SetVisibility(Status.IsEmpty() ? EVisibility::Collapsed : EVisibility::Visible);
+            return;
+        }
+    }
     Version = Game.RosterVersion();
     Page = Game.Screen();
     Status = Game.Notice();
@@ -173,6 +184,7 @@ void SAccountPanel::Build(const FOnlineClient& Game)
 {
     Focus.Reset();
     NameBox.Reset();
+    Notice.Reset();
     auto Layers = SNew(SOverlay);
     if (Page == EScreen::Playing)
     {
@@ -227,9 +239,10 @@ TSharedRef<SWidget> SAccountPanel::Sheet(const FOnlineClient& Game)
         Add(SNew(STextBlock).Font(Face(15)).AutoWrapText(true).ColorAndOpacity(Mint)
             .Text(FText::FromString(Endpoints.Valid() ? Location + TEXT("   /   ") + Host : TEXT("Invalid server configuration"))), 4);
     }
-    if (!Status.IsEmpty())
+    if (bNew || !Status.IsEmpty())
     {
-        Add(SNew(STextBlock).Font(Face(15)).ColorAndOpacity(Page == EScreen::Roster ? BrassLight : Parchment)
+        Add(SAssignNew(Notice, STextBlock).Visibility(Status.IsEmpty() ? EVisibility::Collapsed : EVisibility::Visible)
+            .Font(Face(15)).ColorAndOpacity(Page == EScreen::Roster ? BrassLight : Parchment)
             .AutoWrapText(true).Text(FText::FromString(Status)), 16);
     }
     if (Page == EScreen::Home)
@@ -246,7 +259,14 @@ TSharedRef<SWidget> SAccountPanel::Sheet(const FOnlineClient& Game)
             SAssignNew(NameBox, SEditableTextBox)
             .Font(Face(17)).Padding(FMargin(12, 8))
             .Text(FText::FromString(Character)).SelectAllTextWhenFocused(false).ClearKeyboardFocusOnCommit(false)
-            .OnTextChanged_Lambda([this](const FText& Value) { Character = Value.ToString(); })
+            .OnTextChanged_Lambda([this](const FText& Value)
+            {
+                if (!Character.Equals(Value.ToString(), ESearchCase::CaseSensitive) && Mode.IsValid())
+                {
+                    Mode->Account().EditName();
+                }
+                Character = Value.ToString();
+            })
             .OnTextCommitted_Lambda([this](const FText&, ETextCommit::Type How)
             {
                 if (How == ETextCommit::OnEnter) { Act(EAction::Submit); }
@@ -364,6 +384,7 @@ FReply SAccountPanel::Act(EAction Action)
         }
         else
         {
+            Game.EditName();
             Slot = Index;
             Character.Reset();
             bHealer = false;
@@ -377,6 +398,7 @@ FReply SAccountPanel::Act(EAction Action)
         bDirty = true;
         break;
     case EAction::Back:
+        Game.EditName();
         Slot = INDEX_NONE;
         bDirty = true;
         break;
