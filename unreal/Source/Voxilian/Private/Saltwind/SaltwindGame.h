@@ -27,7 +27,7 @@ public:
     ASaltwindFigure* Figure(uint32 Handle) const;
 
 protected:
-    void PresentMarket(const Voxilian::Client::FWorldState* State, uint32 Tick);
+    void PresentMarket(const Voxilian::Client::FWorldState* State, uint32 Tick, bool bLive = false);
     UCameraComponent* Lens() const { return MarketLens; }
 
 private:

@@ -65,6 +65,13 @@ void FClientSession::CompleteCharacterRequest()
     if (Renewal == ERenewal::AfterCharacter) { Renewal = ERenewal::Next; }
 }
 
+bool FClientSession::ExpireAmbiguousRenewal()
+{
+    if (Renewal != ERenewal::Ambiguous) { return false; }
+    Renewal = ERenewal::None;
+    return true;
+}
+
 bool FClientSession::Dispatch(const Wire::FMessage& Message)
 {
     using Wire::EOp;
@@ -72,7 +79,22 @@ bool FClientSession::Dispatch(const Wire::FMessage& Message)
     if (Current == EPhase::Closed) { return false; }
     if (Message.Op == EOp::Error)
     {
-        if (Renewal == ERenewal::Next)
+        const uint16 Code = P.Get<Wire::FError>().Code;
+        if (Current == EPhase::Playing)
+        {
+            // A prior gameplay rejection may be in flight when we send
+            // 101. Neither invalid handle nor action denied can answer it.
+            if (Code == 12 || Code == 13) { return true; }
+            // Both gameplay and auth can return retry/rate limited. Keep
+            // accepting 201 until the usual timeout without extending the
+            // confirmed expiry. A missing 201 then triggers a fresh token.
+            if ((Renewal == ERenewal::Next || Renewal == ERenewal::Ambiguous) && (Code == 6 || Code == 11))
+            {
+                Renewal = ERenewal::Ambiguous;
+                return true;
+            }
+        }
+        if (Renewal == ERenewal::Next || Renewal == ERenewal::Ambiguous)
         {
             Renewal = ERenewal::None;
             return true;
@@ -154,7 +176,8 @@ bool FClientSession::Dispatch(const Wire::FMessage& Message)
         return Stage(Message);
     case EPhase::Playing:
         if (Message.Op == EOp::LeaveWorld && !bLeaving) { bLeaving = true; return true; }
-        if (Message.Op == EOp::Ack || Message.Op == EOp::Move) { return !bLeaving; }
+        if (Message.Op == EOp::Ack || Message.Op == EOp::Move ||
+            Message.Op == EOp::Buy || Message.Op == EOp::Say) { return !bLeaving; }
         return Update(Message);
     default:
         return false;
@@ -166,6 +189,10 @@ bool FClientSession::Create(const Wire::FEntity& Entity)
     if (!Entity.Entity || !Entity.Kind || State.Entities.Contains(Entity.Entity)
         || State.Inventory.Contains(Entity.Entity) || Retired.Contains(Entity.Entity)) { return false; }
     State.Entities.Add(Entity.Entity, Entity);
+    if (Entity.Kind == 1 && Entity.Entity != FWorldState::Self)
+    {
+        State.Travelers.Add(Entity.Entity, State.NextTraveler++);
+    }
     return true;
 }
 

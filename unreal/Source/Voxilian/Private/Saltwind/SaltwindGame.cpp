@@ -151,7 +151,7 @@ void ASaltwindGameMode::Present()
     PresentMarket(State, Replay.Tick());
 }
 
-void AMarketGameMode::PresentMarket(const Voxilian::Client::FWorldState* State, uint32 Stamp)
+void AMarketGameMode::PresentMarket(const Voxilian::Client::FWorldState* State, uint32 Stamp, bool bLive)
 {
     for (auto It = Figures.CreateIterator(); It; ++It)
     {
@@ -176,10 +176,16 @@ void AMarketGameMode::PresentMarket(const Voxilian::Client::FWorldState* State, 
     for (const auto& Row : State->Entities)
     {
         ASaltwindFigure* Person = Figure(Row.Key);
+        const uint32 Traveler = bLive ? State->Coat(Row.Key) : 0;
+        if (Person && Person->TravelerCoat() != Traveler)
+        {
+            Person->Destroy();
+            Person = nullptr;
+        }
         if (!Person)
         {
             Person = GetWorld()->SpawnActor<ASaltwindFigure>();
-            Person->Dress(Row.Value, Plain);
+            Person->Dress(Row.Value, Plain, Traveler);
             Figures.Add(Row.Key, Person);
         }
         Person->Pose(Row.Value);

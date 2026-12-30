@@ -66,6 +66,12 @@ bool FEndpoints::Valid() const
 
 const FString& FOnlineClient::Notice() const
 {
+    if (Playing() && Delivery && Status.IsEmpty())
+    {
+        static const FString Waiting = TEXT("Waiting for your pack to update…");
+        static const FString Check = TEXT("Order unconfirmed. Re-enter via Characters to check your pack.");
+        return Now < Delivery->CheckAfter ? Waiting : Check;
+    }
     static const FString Retrying = TEXT("Cannot renew the session. Retrying…");
     return bRetrying && Status.IsEmpty() ? Retrying : Status;
 }
@@ -232,6 +238,7 @@ void FOnlineClient::Tick(double Seconds, TOptional<FWalkInput> Control)
         if (Page == EScreen::Home) { return; }
     }
     if (Page == EScreen::Browser || Page == EScreen::SigningOut) { return; }
+    if (ReauthLimit && Now >= ReauthLimit && Client.ExpireAmbiguousRenewal()) { RetryRenewal(); }
     if ((ResponseLimit && Now >= ResponseLimit) || (ReauthLimit && Now >= ReauthLimit))
     {
         Finish(TEXT("The world server did not respond. Sign in again."));

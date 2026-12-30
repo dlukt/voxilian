@@ -385,6 +385,22 @@ struct FWriter
             Number(V->Yaw);
             return true;
         }
+        case EOp::Buy:
+        {
+            const auto* V = P.TryGet<FBuy>();
+            if (!V || !V->Vendor || !V->Listing || !V->Qty) { return false; }
+            Number(V->Vendor);
+            Number(V->Listing);
+            Number(V->Qty);
+            return true;
+        }
+        case EOp::Say:
+        {
+            const auto* V = P.TryGet<FSay>();
+            if (!V) { return false; }
+            Number(V->Channel);
+            return Text(V->Text, ChatLimit);
+        }
         case EOp::CharacterList:
         case EOp::LeaveWorld:
             return P.IsType<FEmpty>();

@@ -13,10 +13,12 @@ class ASaltwindFigure : public AActor
 
 public:
     ASaltwindFigure();
-    void Dress(const Voxilian::Wire::FEntity& Entity, UMaterialInterface* Plain);
+    void Dress(const Voxilian::Wire::FEntity& Entity, UMaterialInterface* Plain, uint32 Traveler = 0);
+    uint32 TravelerCoat() const { return LiveCoat; }
     void Pose(const Voxilian::Wire::FEntity& Entity);
 
 private:
+    uint32 LiveCoat = 0;
     UPROPERTY()
     TObjectPtr<USceneComponent> LeftLeg;
     UPROPERTY()

@@ -1,4 +1,5 @@
 #include "OnlineClient.h"
+#include "Containers/StringConv.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogOnlineMovement, Log, All);
 
@@ -22,6 +23,8 @@ const TCHAR* Declined(uint16 Code)
     case 9: return TEXT("Check your attribute points.");
     case 10: return TEXT("Check your starting abilities.");
     case 11: return TEXT("Wait a moment and try again.");
+    case 12: return TEXT("That person has left. Look nearby again.");
+    case 13: return TEXT("Action declined. Check your distance, view and pack.");
     default: return TEXT("The server declined this request.");
     }
 }
@@ -45,8 +48,65 @@ bool FOnlineClient::SendFrame(Wire::FMessage& Frame)
         return true;
     }
     if (Frame.Op == Wire::EOp::Reauth) { ReauthLimit = Now + 15.; }
-    else if (Frame.Op != Wire::EOp::Ack) { ResponseLimit = Now + 15.; }
+    else if (Frame.Op != Wire::EOp::Ack && Frame.Op != Wire::EOp::Say && Frame.Op != Wire::EOp::Buy)
+    {
+        ResponseLimit = Now + 15.;
+    }
     return true;
+}
+
+bool FOnlineClient::Say(const FString& Text)
+{
+    if (!Playing() || bLeaveRequested) { return false; }
+    const FString Trimmed = Text.TrimStartAndEnd();
+    bool bValid = !Trimmed.IsEmpty() && !Trimmed.StartsWith(TEXT("/")) && Text.Len() <= 512;
+    for (const TCHAR Ch : Text)
+    {
+        if (Ch < 32 || (Ch >= 127 && Ch < 160)) { bValid = false; break; }
+    }
+    if (!bValid || FTCHARToUTF8(*Text, Text.Len()).Length() > 512)
+    {
+        Status = TEXT("Use a single line of speech up to 512 bytes. No commands.");
+        return false;
+    }
+    DismissNotice();
+    return Send(Wire::EOp::Say, Wire::FSay{1, Text});
+}
+
+FString FOnlineClient::PurchaseBlock(const FArrowOffer& Seen) const
+{
+    if (!Playing() || bLeaveRequested || Delivery) { return TEXT("Wait for the server."); }
+    const auto& State = *Client.Visible();
+    const auto NowOffered = State.Fletcher();
+    if (!NowOffered.Matches(Seen)) { return TEXT("Check the nearby fletcher and price again."); }
+    if (!NowOffered.InReach()) { return TEXT("Move within 3 m to buy."); }
+    if (State.Pack().Coins < NowOffered.Price) { return TEXT("Not enough coins in your pack."); }
+    return {};
+}
+
+bool FOnlineClient::BuyArrows(const FArrowOffer& Offer)
+{
+    if (!Playing() || bLeaveRequested || Delivery) { return false; }
+    Status = PurchaseBlock(Offer);
+    if (!Status.IsEmpty()) { return false; }
+    auto After = Client.Visible()->Pack();
+    // This is a receipt to look for, never an update to inventory. A
+    // single lot may be delivered in several 206/211 frames.
+    After.Coins -= Offer.Price;
+    After.Arrows += Offer.Quantity;
+    Delivery = FOrder{After, Now + 15.};
+    return Send(Wire::EOp::Buy, Wire::FBuy{Offer.Vendor, FArrowOffer::Listing, 1});
+}
+
+void FOnlineClient::CheckOrder()
+{
+    if (!Delivery || !Playing()) { return; }
+    const auto Pack = Client.Visible()->Pack();
+    if (Pack.Coins == Delivery->Expected.Coins && Pack.Arrows == Delivery->Expected.Arrows)
+    {
+        Delivery.Reset();
+        Status = TEXT("Purchase confirmed. Pack updated.");
+    }
 }
 
 void FOnlineClient::Acknowledge()
@@ -77,6 +137,7 @@ void FOnlineClient::Handle(const Wire::FMessage& Frame)
     case EOp::Error:
     {
         const uint16 Code = Frame.Payload.Get<Wire::FError>().Code;
+        if (Page == EScreen::Leaving && (Code == 12 || Code == 13)) { return; }
         if (ReauthLimit && !Client.AwaitingRenewal())
         {
             if (Code == 6 || Code == 11) { RetryRenewal(); }
@@ -86,6 +147,15 @@ void FOnlineClient::Handle(const Wire::FMessage& Frame)
         if (Code == 3 || Code == 4 || Client.Phase() == EPhase::Connected || Page == EScreen::Leaving)
         {
             Finish(Declined(Code));
+            return;
+        }
+        // A v1 error has no request ID and may belong to earlier speech,
+        // movement or renewal. Only a matching receipt or leaving this
+        // world can retire a pending order.
+        if (Delivery)
+        {
+            Delivery->CheckAfter = Now;
+            Status.Reset();
             return;
         }
         Status = Declined(Code);
@@ -118,6 +188,10 @@ void FOnlineClient::Handle(const Wire::FMessage& Frame)
     }
     case EOp::ChunkFragment:
         if (Client.Phase() == EPhase::Staging) { ResponseLimit = Now + 15.; }
+        break;
+    case EOp::EntityRemove:
+    case EOp::InventoryDelta:
+        CheckOrder();
         break;
     case EOp::EntityMove:
         if (Frame.Payload.Get<Wire::FEntityMove>().Entity == FWorldState::Self && Playing())
@@ -185,6 +259,7 @@ void FOnlineClient::Enter(uint8 Slot)
 void FOnlineClient::ClearMotion()
 {
     Prediction = FLiveWalk();
+    Delivery.Reset();
     bLeaveRequested = false;
 }
 

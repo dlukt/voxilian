@@ -190,11 +190,12 @@ ASaltwindFigure::ASaltwindFigure()
     SetRootComponent(CreateDefaultSubobject<USceneComponent>(TEXT("Feet")));
 }
 
-void ASaltwindFigure::Dress(const Voxilian::Wire::FEntity& Entity, UMaterialInterface* Plain)
+void ASaltwindFigure::Dress(const Voxilian::Wire::FEntity& Entity, UMaterialInterface* Plain, uint32 Traveler)
 {
     const bool bMira = Entity.Entity == 1;
     const bool bFletcher = Entity.Kind == 3 && Entity.Proto == 2022;
-    const uint32 Coat = bMira ? 0x266474 : bFletcher ? 0x50724a : 0xb84533;
+    LiveCoat = Traveler;
+    const uint32 Coat = bMira ? 0x266474 : bFletcher ? 0x50724a : Traveler ? Traveler : 0xb84533;
     FMiniature Body;
     const auto O = FVector::ZeroVector;
     Body.Shape(Coat, O, {{67, 18, 22}, {94, 13, 16}, {109, 13, 16}, {130, 16, 21}, {139, 13, 19}, {144, 9, 10}});
@@ -204,9 +205,9 @@ void ASaltwindFigure::Dress(const Voxilian::Wire::FEntity& Entity, UMaterialInte
     Body.Shape(Linen, O, {{139, 12, 14}, {144, 11, 12}, {148, 10, 10}});
     Body.Shape(Hide, {4, -18, 86}, {{-5, 6, 3}, {6, 8, 5}, {12, 8, 4}});
     Body.Rod(Hide, {9, -15, 99}, {12, 12, 140}, 3., 3.);
-    if (bMira)
+    if (bMira || Traveler)
     {
-        Body.Shape(0x224055, O, {{44, 5, 30, -23}, {82, 6, 24, -16}, {126, 5, 21, -14}, {141, 9, 20, -8}});
+        Body.Shape(Traveler ? Traveler : 0x224055, O, {{44, 5, 30, -23}, {82, 6, 24, -16}, {126, 5, 21, -14}, {141, 9, 20, -8}});
         Body.Shape(Brass, O, {{45, 5.2, 30.5, -23}, {47, 5.2, 30.5, -23}});
         Body.Shape(Coat, O, {{122, 18, 26, -3}, {138, 19, 24, -2}, {146, 10, 12}});
         Body.Shape(Brass, O, {{122, 18.5, 26.4, -3}, {124, 18.4, 26.3, -3}});

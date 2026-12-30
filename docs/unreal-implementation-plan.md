@@ -313,9 +313,11 @@ open their own copies of the public recording.
   recording corrections separately from intentional portal transfers.
   ([Movement checks](unreal-movement.md) include a blocked sprint, a new
   connection and the counters on a westbound crossing.)
-- [ ] **U8-T3** Run the [two-player fletcher route](client-roadmap.md#the-first-online-playtest)
+- [x] **U8-T3** Run the [two-player fletcher route](client-roadmap.md#the-first-online-playtest)
   with one client of each type. Verify identities, chat, purchase,
   unchanged bystander inventory and the buyer's state after signing back in.
+  ([Market visit](unreal-market.md) covers both buyers on the classic
+  test world, including the other player's view during reconnection.)
 - [ ] **U8-T4** Stream classic and procedural terrain through the
   [west gate journey](world-streaming.md#websocket-journey). Keep one session
   through the return, retire distant actors and preserve control under delay.

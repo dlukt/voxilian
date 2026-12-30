@@ -1,9 +1,11 @@
 # Enter Saltwind online
 
 Use the Linux x86-64 Development game to create a character,
-[walk through the market](#walk-through-saltwind) and switch characters
-on one account. The figures are temporary and the server supplies the terrain. The [local waystation](north-gate-review.md)
-appears as concept art on the sign-in screen only.
+[walk through the market](#walk-through-saltwind),
+[meet a Godot player](unreal-market.md) and switch characters on one
+account. The figures are temporary and the server supplies the terrain.
+The [local waystation](north-gate-review.md) appears as concept art on
+the sign-in screen only.
 
 ![The Unreal sign-in screen showing the world address](media/online/login.webp)
 
@@ -58,8 +60,11 @@ and abilities.
 | **W A S D** | Walk forward, left, back and right. |
 | **Shift** | Request a run. At less than 10 vigor the server switches to walking. |
 | Mouse or arrow keys | Turn or look up and down, including while standing still. |
-| **Tab** or **Esc** | Stop and open the menu. The rest of the world keeps moving. |
-| **Resume** or **Esc** in the menu | Capture the pointer and return to the game. |
+| **Enter** | Stop and open local chat. Type a line, then press **Enter** again to say it. |
+| **M** | Show or hide the direction and distance to the fletcher. |
+| **E** or **N** | Aim at the green coat and interact, or open the nearby fletcher directly. Within 3 m, select **Buy one lot** to request arrows. |
+| **Tab** or **Esc** | Stop and check your pack. The rest of the world keeps moving. |
+| **Resume** or **Esc** in a panel | Close the panel, capture the pointer and return to the game. |
 | **F3** while walking | Show or hide position, heading and movement counters. |
 
 Switching windows releases the pointer and stops movement. Return to
