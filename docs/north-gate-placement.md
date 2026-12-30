@@ -60,7 +60,8 @@ exported revision has been pinned but the site has not been fitted to
 it, play hides these meshes and draws the entire current greybox. This
 also applies to edits elsewhere in the draft. Inspect the new fit
 before changing the site revision. A check of the stored pin alone
-cannot detect a hand-moved actor.
+cannot detect a hand-moved actor. Use the [import preview](roadside-import.md)
+to check placement IDs, manual edits and conflicts before moving the rest.
 
 ```sh
 bash tools/world_editor.sh site

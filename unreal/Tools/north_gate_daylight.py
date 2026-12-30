@@ -38,7 +38,7 @@ def layer(name, settings, bake):
     return mat
 
 
-def daylight(actors, anchor, planned, bake):
+def daylight(actors, pieces, planned, bake):
     lights = [actor for actor in actors.get_all_level_actors()
               if isinstance(actor, (*ORIGINAL, ue.VolumetricCloud, ue.NorthGateDaylight))]
     if bake:
@@ -64,9 +64,9 @@ def daylight(actors, anchor, planned, bake):
             or abs(get("sun").intensity - 11.) > 1e-5 or not get("sky").get_editor_property("real_time_capture")):
         raise ValueError("North Gate must start in After Rain")
     paving = assets.load("/Game/Woodland/M_NG_Paving")
-    for actor, item in zip(anchor.get_editor_property("pieces"), planned):
+    for key, item in planned.items():
         if item.part in court.STRIPS:
-            comp = actor.static_mesh_component
+            comp = pieces[key].static_mesh_component
             if bake:
                 comp.set_material(0, paving)
             if comp.get_material(0) != paving:

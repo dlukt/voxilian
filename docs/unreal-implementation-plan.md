@@ -229,10 +229,11 @@ corner supports and dark interiors in town.
   into a kit with snapping points, dimensions and example assemblies.
   Build a different roadside feature from the same parts and record
   which new pieces it needed. [Forest rest and kit joints](roadside-kit.md).
-- [ ] **U5-T2** Give placed art stable IDs that survive a rename or
+- [x] **U5-T2** Give placed art stable IDs that survive a rename or
   reorder. Record the last draft revision applied. Move a footprint,
   regenerate and report conflicts with hand-placed props. Repeating
   an unchanged import must create no duplicate actors.
+  [Move the forest rest](roadside-import.md).
 - [ ] **U5-T3** Scatter trees, shrubs, grass and rocks with seeded placement
   and exclusion areas for roads, spawns, interaction points and portals.
   Preserve hand edits and reproduce the same layout after a reload.
