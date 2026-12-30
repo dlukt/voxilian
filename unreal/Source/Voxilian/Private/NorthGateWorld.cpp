@@ -122,7 +122,9 @@ bool FNorthGateWorld::LoadSnapshot(const FString& Path, const FString& Expected,
     }
     FString Text;
     FFileHelper::BufferToString(Text, Bytes.GetData(), Bytes.Num());
-    return Decode(Text, DraftHash, Error);
+    if (!Decode(Text, DraftHash, Error)) { return false; }
+    Revision = Expected;
+    return true;
 }
 
 bool FNorthGateWorld::Decode(const FString& Text, const FString& DraftHash, FString& Error)

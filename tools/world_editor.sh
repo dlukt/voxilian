@@ -14,6 +14,8 @@ tools/world_editor.sh materials --verify [--turn]   Load the checked-in Saltwind
 tools/world_editor.sh materials --rebuild  Author packages in a copy without Content/Surfaces/Saltwind
 tools/world_editor.sh kit [--turn]   Verify the waystation kit and render a dry fit in UE
 tools/world_editor.sh kit --rebuild Author the meshes in a copy without Content/Waystation
+tools/world_editor.sh site          Check the saved North Gate art against the approved draft
+tools/world_editor.sh site --place  Add the first site in a copy of the pre-art North Gate level
 tools/world_editor.sh check [FILE]  Check routes in a draft without UE
 tools/world_editor.sh play [FILE]   Walk the draft in the offline Godot client
 tools/world_editor.sh game          Play the checked North Gate map in Unreal
@@ -34,6 +36,7 @@ case "$action" in
   runtime) if (( $# > 2 )) || { (( $# == 2 )) && [[ $2 != --update ]]; }; then usage >&2; exit 2; fi ;;
   wall) if (( $# > 2 )) || { (( $# == 2 )) && [[ $2 != --pan ]]; }; then usage >&2; exit 2; fi ;;
   kit) if (( $# > 2 )) || { (( $# == 2 )) && [[ ! $2 =~ ^--(turn|rebuild)$ ]]; }; then usage >&2; exit 2; fi ;;
+  site) if (( $# > 2 )) || { (( $# == 2 )) && [[ $2 != --place ]]; }; then usage >&2; exit 2; fi ;;
   materials)
     if (( $# == 3 )) && [[ $2 == --verify && $3 == --turn ]]; then :
     elif (( $# > 2 )) || { (( $# == 2 )) && [[ ! $2 =~ ^--(turn|compare|verify|rebuild)$ ]]; }; then
@@ -110,7 +113,7 @@ verify_walk() {
 
 case "$action" in
   runtime) runtime_snapshot "${2:-}"; exit ;;
-  build|test|game|package|kit) runtime_snapshot ;;
+  build|test|game|package|kit|site) runtime_snapshot ;;
   open)
     if ! runtime_snapshot; then
       echo "Opening World Builder without a fresh runtime export. Draft editing remains available." >&2
@@ -154,6 +157,21 @@ case "$action" in
   open) exec "$binaries/UnrealEditor" "$project" -VoxilianWorld -NoLiveCoding ;;
   game) exec "$binaries/UnrealEditor" "$project" -game -windowed -ResX=1280 -ResY=720 -NoLiveCoding ;;
   package) exec bash unreal/Tools/package_linux.sh "$engine" "$project" "$out" ;;
+  site)
+    site=$(mktemp -d "$out/site.XXXXXXXX")
+    export VOXILIAN_SITE_OUTPUT="$site"
+    export VOXILIAN_SITE_MODE="${2:---verify}"
+    if [[ $VOXILIAN_SITE_MODE == --place ]]; then
+      if [[ -e unreal/Content/NorthGate ]]; then
+        echo "Forecourt already present. Place only in a copy of the pre-art level." >&2
+        exit 1
+      fi
+      python3 -B unreal/Tools/prepare_court.py "$site/court.bin"
+    fi
+    run_unreal "$site/site.log" -RenderOffscreen -AllowCommandletRendering -vulkan \
+      -run=pythonscript -script="$root/unreal/Tools/north_gate_site.py"
+    grep -q "North Gate site verified" "$site/site.log" || { echo "Check $site/site.log" >&2; exit 1; }
+    echo "North Gate site verification: $site/site.log" ;;
   kit)
     kit=$(mktemp -d "$out/waystation.XXXXXXXX")
     export VOXILIAN_KIT_OUTPUT="$kit"
@@ -278,7 +296,7 @@ def verify(path, required, log):
     return len(passed)
 
 root = Path(sys.argv[1])
-required = {"Voxilian.Atlas." + test for test in ("Coordinates", "Draft", "Plan", "Scene", "Relief", "Bookmarks")}
+required = {"Voxilian.Atlas." + test for test in ("Coordinates", "Draft", "Plan", "Scene", "Relief", "Bookmarks", "Site")}
 required.update("Voxilian.Runtime." + test for test in ("NorthGateData", "MovementV1", "WalkTiming"))
 editor = verify(root / "index.json", required, "automation.log")
 game = verify(root / "game/index.json", {"Voxilian.Runtime.NorthGateStart"}, "game.log")

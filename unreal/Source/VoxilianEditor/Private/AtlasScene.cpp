@@ -1,6 +1,8 @@
 #include "AtlasScene.h"
 #include "AtlasRelief.h"
+#include "NorthGateSite.h"
 
+#include "Components/LineBatchComponent.h"
 #include "Editor.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
@@ -73,11 +75,22 @@ bool FAtlasScene::Refresh(const FAtlas& Atlas)
     }
     TArray<TArray<FTransform>> ByMaterial;
     ByMaterial.SetNum(Atlas.Materials.Num());
+    const ANorthGateSite* Site = nullptr;
+    for (TActorIterator<ANorthGateSite> It(World); It; ++It)
+    {
+        if (It->HasGeometry()) { Site = *It; break; }
+    }
+    TArray<FBlock> Guides;
     auto Append = [&](int32 Id, FIntVector Min, FIntVector Max)
     {
         if (Min.X >= Max.X) { return; }
-        // Lift the reference paths just enough to avoid coplanar flicker.
-        ByMaterial[Id].Add(BoxTransform(Min, Max, bHasLandscape && Max.Y == 0 ? 2. : 0.));
+        SplitAtSite(Site, Min, Max, [&](FIntVector A, FIntVector B, bool bInside)
+        {
+            // Inside an authored area, wire boxes let us see the art and
+            // inspect new draft edits without two sets of coplanar floors.
+            if (bInside) { Guides.Add({A, B, Id}); }
+            else { ByMaterial[Id].Add(BoxTransform(A, B, bHasLandscape && B.Y == 0 ? 2. : 0.)); }
+        });
     };
     for (const FBlock& Box : Atlas.Blocks)
     {
@@ -111,6 +124,22 @@ bool FAtlasScene::Refresh(const FAtlas& Atlas)
     Actor->bIsEditorOnlyActor = true;
     Actor->SetActorLabel(TEXT("Voxilian atlas preview"), false);
     AddWorldRoot(Actor);
+    if (!Guides.IsEmpty())
+    {
+        auto* Lines = NewObject<ULineBatchComponent>(Actor, NAME_None, RF_Transient);
+        Lines->SetupAttachment(Actor->GetRootComponent());
+        Lines->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        Lines->SetCanEverAffectNavigation(false);
+        Lines->bSelectable = false;
+        Lines->RegisterComponent();
+        for (const FBlock& Box : Guides)
+        {
+            const FTransform T = BoxTransform(Box.Min, Box.Max);
+            const FLinearColor Color = Box.Max.Y == 0 ? FLinearColor(.08f, .8f, .7f)
+                : Box.Min.Y == 0 ? FLinearColor(1.f, .26f, .04f) : FLinearColor(1.f, .76f, .19f);
+            Lines->DrawBox(T.GetLocation(), T.GetScale3D() * 50. + FVector(.8), Color, -1.f, SDPG_World, 1.4f);
+        }
+    }
     for (int32 Id = 1; Id < ByMaterial.Num(); ++Id)
     {
         if (ByMaterial[Id].IsEmpty()) { continue; }

@@ -72,7 +72,7 @@ def accent(name):
     return mat
 
 
-def static_mesh(name, part, materials):
+def static_mesh(name, part, materials, dest=DEST):
     mesh = ue.DynamicMesh()
     mesh.enable_material_i_ds()
     for slot, (vertices, triangles) in enumerate(part.sections.values()):
@@ -103,7 +103,7 @@ def static_mesh(name, part, materials):
     options.enable_collision = False
     options.enable_recompute_tangents = True
     asset, status = ue.GeometryScript_NewAssetUtils.create_new_static_mesh_asset_from_mesh(
-        mesh, f"{DEST}/SM_SW_{name}", options)
+        mesh, f"{dest}/SM_SW_{name}", options)
     if status != ue.GeometryScriptOutcomePins.SUCCESS:
         raise RuntimeError(f"Could not build {name}")
     slots = [ue.StaticMaterial(material_interface=materials[key], material_slot_name=key)

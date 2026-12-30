@@ -47,6 +47,7 @@ void AddBoxInstances(AActor* Actor, UStaticMesh* Cube, UMaterialInterface* Plain
     Mesh->SetupAttachment(Actor->GetRootComponent());
     Mesh->SetMobility(EComponentMobility::Static);
     Mesh->SetStaticMesh(Cube);
+    Mesh->ComponentTags.Add(TEXT("Voxilian.Voxel"));
     Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     Mesh->SetCanEverAffectNavigation(false);
 #if WITH_EDITOR

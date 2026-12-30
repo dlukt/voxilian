@@ -144,6 +144,9 @@ the gable toward the entrance. The older blockout and packaged baseline
 here show the original transverse ridge. The ground plan and camera
 marks are unchanged.
 
+See the [placed level with and without atlas outlines](north-gate-placement.md#check-the-fit)
+for the current entrance, floor and bench.
+
 ## Play in Unreal
 
 On Linux x86-64 with Go and UE 5.9, run this from the repository root.
@@ -173,10 +176,12 @@ Gate snapshot. To walk unsaved edits, use **Walk in Godot**.
 
 [![Unreal game view at the forecourt looking east through the posts](media/north-gate-play.webp)](media/north-gate-play.webp)
 
-**Game capture.** The 1920 × 1080 view above shows the first-person
+**U2 game capture.** The 1920 × 1080 view above shows the first-person
 walk near B on the [reference PC](unreal-budgets.md#test-machines).
 The [game mode](../unreal/Source/Voxilian/Private/NorthGateGame.cpp)
-builds the greybox from 2,734 boxes. The editor preview and its optional
+originally drew all 2,734 boxes. It now draws the
+[saved waystation and paving](north-gate-placement.md#play-the-saved-level)
+in place of 19 boxes for this draft. The editor preview and its optional
 materials stay out of play. The game checks for a floor and two clear
 metres at A before handing over control.
 
