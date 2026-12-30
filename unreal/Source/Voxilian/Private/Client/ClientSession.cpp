@@ -3,13 +3,10 @@
 
 namespace Voxilian::Client
 {
-namespace
-{
 // Only use cells in the validated view around a signed millimetre position.
 FIntPoint ChunkKey(FIntPoint Cell, uint32 Index)
 {
     return FIntPoint(Cell.X * 2 + int32(Index & 1), Cell.Y * 2 + int32(Index >> 1));
-}
 }
 
 void FClientSession::OpenLive()
@@ -52,6 +49,8 @@ void FClientSession::ClearWorld()
 {
     State = FWorldState();
     OwnerCell.Reset();
+    Incoming.Reset();
+    PendingChunks.Reset();
     Retired.Reset();
     NextSpells.Reset();
     NextSkills.Reset();
@@ -155,7 +154,7 @@ bool FClientSession::Dispatch(const Wire::FMessage& Message)
         return Stage(Message);
     case EPhase::Playing:
         if (Message.Op == EOp::LeaveWorld && !bLeaving) { bLeaving = true; return true; }
-        if (Message.Op == EOp::Ack) { return !bLeaving; }
+        if (Message.Op == EOp::Ack || Message.Op == EOp::Move) { return !bLeaving; }
         return Update(Message);
     default:
         return false;
@@ -167,6 +166,22 @@ bool FClientSession::Create(const Wire::FEntity& Entity)
     if (!Entity.Entity || !Entity.Kind || State.Entities.Contains(Entity.Entity)
         || State.Inventory.Contains(Entity.Entity) || Retired.Contains(Entity.Entity)) { return false; }
     State.Entities.Add(Entity.Entity, Entity);
+    return true;
+}
+
+bool FClientSession::FillTerrain()
+{
+    for (FIntPoint Cell : State.Cells)
+    {
+        for (uint32 Index = 0; Index < 4; ++Index)
+        {
+            const FIntPoint Key = ChunkKey(Cell, Index);
+            if (State.Chunks.Contains(Key)) { continue; }
+            auto Materials = WorldV1::GenerateChunk(Cell, Index, Welcome.Seed);
+            if (Materials.IsEmpty()) { return false; }
+            State.Chunks.Add(Key, MoveTemp(Materials));
+        }
+    }
     return true;
 }
 
@@ -204,14 +219,7 @@ bool FClientSession::Stage(const Wire::FMessage& Message)
     const int32 Count = State.Chunks.Num();
     if (Message.Op == EOp::ShopList)
     {
-        const auto& Shop = P.Get<Wire::FShopList>();
-        const auto* Vendor = State.Entities.Find(Shop.Vendor);
-        if (Count || !Vendor || Vendor->Kind != 3 || Shop.Listings.IsEmpty() || State.Shops.Contains(Shop.Vendor))
-        {
-            return false;
-        }
-        State.Shops.Add(Shop.Vendor, Shop.Listings);
-        return true;
+        return !Count && ShowShop(P.Get<Wire::FShopList>());
     }
     if (Message.Op == EOp::ChunkFragment)
     {
@@ -224,18 +232,7 @@ bool FClientSession::Stage(const Wire::FMessage& Message)
         return true;
     }
     if (Message.Op != EOp::WorldReady) { return false; }
-    if (Welcome.Mode == 1)
-    {
-        for (FIntPoint Cell : State.Cells)
-        {
-            for (uint32 Index = 0; Index < 4; ++Index)
-            {
-                auto Materials = WorldV1::GenerateChunk(Cell, Index, Welcome.Seed);
-                if (Materials.IsEmpty()) { return false; }
-                State.Chunks.Add(ChunkKey(Cell, Index), MoveTemp(Materials));
-            }
-        }
-    }
+    if (Welcome.Mode == 1 && !FillTerrain()) { return false; }
     if (State.Chunks.Num() != State.Cells.Num() * 4) { return false; }
     CompleteCharacterRequest();
     Current = EPhase::Playing;

@@ -60,6 +60,10 @@ func readWorldFrame(in io.Reader) ([]byte, error) {
 // the private pipe. The game owns sequences, acknowledgements and retries.
 // Never follow a redirect with the waiting Hello or relay close reasons.
 func streamWorld(parent context.Context, address string, in io.Reader, out io.Writer) {
+	relayWorld(parent, address, in, out, 15*time.Second, 10*time.Second)
+}
+
+func relayWorld(parent context.Context, address string, in io.Reader, out io.Writer, interval, timeout time.Duration) {
 	if !worldEndpoint(address) {
 		return
 	}
@@ -75,6 +79,27 @@ func streamWorld(parent context.Context, address string, in io.Reader, out io.Wr
 	}
 	defer socket.CloseNow()
 	socket.SetReadLimit(maxWorldFrame)
+	// A silent network loss may never deliver the gateway's own ping or
+	// close frame. Probe transport connectivity even on an idle character.
+	// The read loop processes pongs without consuming a game sequence.
+	go func() {
+		defer stop()
+		pulse := time.NewTicker(interval)
+		defer pulse.Stop()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-pulse.C:
+				check, finish := context.WithTimeout(ctx, timeout)
+				err := socket.Ping(check)
+				finish()
+				if err != nil {
+					return
+				}
+			}
+		}
+	}()
 	// An input EOF also interrupts a blocked network read. On remote
 	// disconnect main exits even if stdin is still waiting for a command.
 	go func() {

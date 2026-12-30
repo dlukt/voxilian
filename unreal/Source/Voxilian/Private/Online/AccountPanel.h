@@ -25,7 +25,7 @@ public:
 private:
     enum class EAction : uint8
     {
-        Login, Exit, Cancel, Slot0, Slot1, Refresh, Warden, Healer, Submit, Back, Characters
+        Login, Exit, Cancel, Slot0, Slot1, Refresh, Warden, Healer, Submit, Back, Resume, Characters
     };
     void Build(const FOnlineClient& Game);
     TSharedRef<SWidget> Sheet(const FOnlineClient& Game);
@@ -34,6 +34,7 @@ private:
     FReply Act(EAction Action);
     float Scale() const;
     FText Details() const;
+    FText Motion() const;
     FText Progress() const;
 
     TWeakObjectPtr<AOnlineGameMode> Mode;
@@ -47,6 +48,7 @@ private:
     EScreen Page = EScreen::Home;
     int32 Slot = INDEX_NONE;
     uint32 Version = 0;
+    bool bWalking = false, bMotion = false;
     bool bHealer = false;
     bool bDirty = true;
 };

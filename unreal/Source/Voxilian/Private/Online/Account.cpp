@@ -184,6 +184,7 @@ void FOnlineClient::Revoke(const FString& Notice)
 {
     World.Stop();
     Client.Close();
+    ClearMotion();
     Page = EScreen::SigningOut;
     Status = TEXT("Signing out…");
     ReturnNotice = Notice;
@@ -195,6 +196,7 @@ void FOnlineClient::Finish(const FString& Notice)
     Auth.Stop();
     World.Stop();
     Client.Close();
+    ClearMotion();
     Page = EScreen::Home;
     Status = Notice;
     Server.Reset();
@@ -206,7 +208,7 @@ void FOnlineClient::Finish(const FString& Notice)
     bRetrying = false;
 }
 
-void FOnlineClient::Tick(double Seconds)
+void FOnlineClient::Tick(double Seconds, TOptional<FWalkInput> Control)
 {
     Now = Seconds;
     if (Page == EScreen::Home) { return; }
@@ -257,6 +259,13 @@ void FOnlineClient::Tick(double Seconds)
         if (Page == EScreen::Home || Page == EScreen::SigningOut) { return; }
         if (Playing() && (++Unacked >= 64 || Frame.Op == Wire::EOp::WorldReady)) { Acknowledge(); }
         if (Page == EScreen::Home) { return; }
+    }
+    if (Playing())
+    {
+        const FWalkInput Stop{0, Prediction.Current().Yaw};
+        const auto Move = Prediction.Advance(*Client.Visible(), bLeaveRequested ? Stop : Control.Get(Stop), Now);
+        if (Move && !Send(Wire::EOp::Move, *Move)) { return; }
+        if (bLeaveRequested && !Prediction.Moving()) { Leave(); }
     }
     if (Now - LastAck >= .05) { Acknowledge(); }
 }

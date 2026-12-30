@@ -5,6 +5,7 @@
 #include "GameFramework/HUD.h"
 #include "GameFramework/PlayerController.h"
 #include "Client/ArrivalReplay.h"
+#include "MarketTerrain.h"
 #include "SaltwindGame.generated.h"
 
 class ASaltwindFigure;
@@ -38,6 +39,7 @@ private:
     TObjectPtr<USkyLightComponent> MarketSky;
     UPROPERTY()
     TObjectPtr<AActor> Floor;
+    Voxilian::Client::FMarketTerrain Ground;
     UPROPERTY()
     TMap<uint32, TObjectPtr<ASaltwindFigure>> Figures;
 };

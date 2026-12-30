@@ -13,6 +13,21 @@ class AOnlineController : public APlayerController
 
 public:
     AOnlineController();
+    virtual void SetupInputComponent() override;
+    void Enter(uint16 Yaw);
+    void Capture(bool bEnable);
+    Voxilian::FWalkInput Sample(float Seconds);
+    FRotator View() const { return Rotation; }
+    bool Walking() const { return bWalking; }
+    bool ShowingMotion() const { return bMotion; }
+
+private:
+    void Menu();
+    void ToggleMotion();
+    uint8 Directions() const;
+    FRotator Rotation = FRotator::ZeroRotator;
+    uint8 Suppressed = 0;
+    bool bWalking = false, bMotion = false;
 };
 
 UCLASS()
@@ -25,7 +40,10 @@ public:
     virtual void StartPlay() override;
     virtual void EndPlay(const EEndPlayReason::Type Reason) override;
     virtual void Tick(float DeltaSeconds) override;
+    virtual void CalcCamera(float DeltaTime, FMinimalViewInfo& OutResult) override;
+    void Resume() { bResume = true; }
 
+    AOnlineController* Controls() const;
     bool HasLoginPanel() const { return Panel.IsValid() && Background != nullptr; }
     Voxilian::Client::FOnlineClient& Account() { return Connection; }
 
@@ -37,5 +55,6 @@ private:
 
     UPROPERTY()
     TObjectPtr<UTexture2D> Background;
+    bool bResume = false;
     uint32 Presented = 0;
 };

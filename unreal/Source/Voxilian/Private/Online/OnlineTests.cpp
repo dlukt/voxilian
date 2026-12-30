@@ -178,6 +178,115 @@ bool FAccountTest::RunTest(const FString& Parameters)
     return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FOnlineMovementTest, "Voxilian.Runtime.Online.Movement.Connection",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FOnlineMovementTest::RunTest(const FString& Parameters)
+{
+    using Wire::EOp;
+    const auto Frames = ReadArrival();
+    if (Frames.Num() < 252) { return false; }
+    FTestChannel Broker, Socket;
+    FOnlineClient Game(Broker, Socket);
+    const FWalkInput Run{FWalkInput::Forward, 1024, true};
+    auto Join = [&](double At)
+    {
+        Game.SignIn(Loopback, At - 3.);
+        Broker.Event(R"({"kind":"token","access":"example","seconds":300})");
+        Socket.Inbox.Add(Frames[0]);
+        Socket.Inbox.Add(Frames[2]);
+        Game.Tick(At - 2., Run);
+        Game.Enter(0);
+        for (int32 I = 4; I <= 250; ++I) { Socket.Inbox.Add(Frames[I]); }
+        Game.Tick(At - 1., Run);
+        TestTrue(TEXT("no intent during staging"), Socket.Packet(EOp::EnterWorld, 3));
+        Socket.Inbox.Add(Frames[251]);
+        Game.Tick(At, Run);
+        return Socket.Packet(EOp::Ack, 4) && Game.Walk().InputSeq() == 0;
+    };
+    if (!TestTrue(TEXT("first arrival"), Join(5.))) { return false; }
+    Game.Tick(5.05, Run);
+    const auto First = Wire::DecodeFrame(Socket.Sent.Last(), Wire::EDirection::ClientToServer);
+    TestTrue(TEXT("independent sequence and sample tick"), First && First->Op == EOp::Move && First->Seq == 5
+        && First->Tick == 4250 && First->Payload.Get<Wire::FMove>().InputSeq == 1);
+    Game.Tick(5.1, Run);
+    const auto At = Game.Walk().Current().Feet;
+    TestTrue(TEXT("predict ahead of unchanged owner"), At.Equals(FVector(.7, 0, 0), 1.e-6)
+        && Game.Session().Visible() && Game.Session().Visible()->Entities[1].Pos == FIntVector::ZeroValue);
+
+    Socket.Inbox.Add(ServerEvent(205, 251, {2,0,0,0, 4,0,0,0, 0,0,0,0, 0,0,0,0, 0,0, 0, 0,0,0,0}));
+    Game.Tick(5.11, Run);
+    TestTrue(TEXT("bystander never moves the camera"), Game.Walk().Current().Feet == At && !Game.Walk().Corrections());
+    Socket.Inbox.Add(ServerEvent(205, 252, {1,0,0,0, 0xe8,3,0,0, 0,0,0,0, 0,0,0,0, 0,4, 0, 1,0,0,0}));
+    Game.Tick(5.12, Run);
+    TestTrue(TEXT("owner reconciles on receipt"), Game.Walk().Corrections() == 1
+        && Game.Walk().Current().Feet == FVector(1, 0, 0));
+    Socket.Closed = true;
+    Game.Tick(5.13, Run);
+    TestTrue(TEXT("loss drops prediction and world"), !Game.Session().Visible() && Game.Screen() == EScreen::Home
+        && Game.Walk().InputSeq() == 0 && !Game.Walk().Moving() && Game.Walk().Current().Feet.IsZero());
+    if (!TestTrue(TEXT("full baseline on reconnect"), Join(9.))) { return false; }
+    Game.Tick(9.1);
+    TestTrue(TEXT("no stale input after reconnect"), Game.Walk().Current().Feet.IsZero()
+        && !Game.Walk().Corrections() && Socket.Packet(EOp::Ack, 4));
+    Game.Tick(9.15, Run);
+    Game.Leave();
+    TestTrue(TEXT("allow time to release before leave"), Socket.Packet(EOp::Move, 5));
+    Game.Tick(9.26, Run);
+    if (!TestTrue(TEXT("release, leave, list"), Socket.Packet(EOp::CharacterList, 8))) { return false; }
+    const auto Stop = Wire::DecodeFrame(Socket.Sent.Last(2), Wire::EDirection::ClientToServer);
+    TestTrue(TEXT("leave sent a real zero control"), Stop && Stop->Op == EOp::Move
+        && !Stop->Payload.Get<Wire::FMove>().HeldDirs && !Stop->Payload.Get<Wire::FMove>().RunFlag);
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FMarketBoundaryTest, "Voxilian.Runtime.Online.Movement.Crossing",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FMarketBoundaryTest::RunTest(const FString& Parameters)
+{
+    const auto Frames = ReadArrival();
+    if (Frames.Num() < 252) { return false; }
+    FClientSession Session;
+    for (int32 I = 0; I <= 251; ++I)
+    {
+        if (!Session.Accept(Frames[I], Frames[I][0] < 200 ? Wire::EDirection::ClientToServer
+                                                          : Wire::EDirection::ServerToClient)) { return false; }
+    }
+    uint32 Seq = Session.LastServerSeq();
+    auto Push = [&](uint8 Op, const TArray<uint8>& Bytes)
+    {
+        return Session.Accept(ServerEvent(Op, ++Seq, Bytes), Wire::EDirection::ServerToClient);
+    };
+    // First step north from (0,0). A snapshot of the outer row and an
+    // entire chunk can both beat the coalescible owner movement.
+    const TArray<uint8> Cell{0,0,0,0, 252,255,255,255};
+    auto Row = Cell;
+    Row.Append({0,0});
+    auto Chunk = Cell;
+    Chunk.Append({0,0,0,0, 0,0, 1,0, 4,0, 1,0,16,2});
+    const FVector North(0, 0, -128);
+    if (!TestTrue(TEXT("hold incoming chunk"), Push(203, Row) && Push(218, Chunk))) { return false; }
+    TestTrue(TEXT("wait for owner"), Session.Visible()->Chunks.Num() == 196
+        && Session.Visible()->MaterialAt(North) == -1);
+    // Zero after millimetre rounding is ambiguous. The new row identifies the side.
+    TArray<uint8> Owner{1,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0, 35, 1,0,0,0};
+    if (!TestTrue(TEXT("enter north cell"), Push(205, Owner))) { return false; }
+    TestTrue(TEXT("publish entered row and retire southern edge"), Session.Visible()->MaterialAt(North) == 2
+        && Session.Visible()->Chunks.Num() == 169 && Session.Visible()->MaterialAt({0, 0, 97}) == -1);
+    Chunk[8] = 1;
+    if (!TestTrue(TEXT("late second chunk"), Push(218, Chunk) && Push(218, Chunk))) { return false; }
+    TestTrue(TEXT("duplicates idempotent"), Session.Visible()->Chunks.Num() == 170
+        && Session.Visible()->MaterialAt({16, 0, -128}) == 2);
+    Row[4] = 3;
+    Row[5] = Row[6] = Row[7] = 0;
+    if (!TestTrue(TEXT("step back south"), Push(203, Row) && Push(205, Owner) && Push(218, Chunk))) { return false; }
+    TestTrue(TEXT("delayed data cannot resurrect terrain"), Session.Visible()->Chunks.Num() == 168
+        && Session.Visible()->MaterialAt(North) == -1 && Session.Visible()->Entities.Num() == 2);
+    TestFalse(TEXT("invalid chunk index"), Push(218, {0,0,0,0, 0,0,0,0, 4,0,0,0, 0,0, 1,0, 4,0, 1,0,16,2}));
+    return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FOnlineBroadcastTest, "Voxilian.Runtime.Online.Broadcasts",
     EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 
@@ -341,6 +450,10 @@ bool FAccountFailureTest::RunTest(const FString& Parameters)
 
 #if WITH_DEV_AUTOMATION_TESTS
 #include "OnlineGame.h"
+#include "Materials/Material.h"
+#include "ProceduralMeshComponent.h"
+#include "Saltwind/MarketTerrain.h"
+#include "World/WorldV1.h"
 #include "Engine/Engine.h"
 #include "Engine/World.h"
 #include "Misc/AutomationTest.h"
@@ -364,4 +477,49 @@ bool FOnlineStartTest::RunTest(const FString& Parameters)
     }
     return false;
 }
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FMarketTerrainTest, "Voxilian.Online.Terrain",
+    EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter)
+
+bool FMarketTerrainTest::RunTest(const FString& Parameters)
+{
+    using namespace Voxilian::Client;
+    UWorld* World = nullptr;
+    for (const auto& Context : GEngine->GetWorldContexts())
+    {
+        if (Context.WorldType == EWorldType::Game) { World = Context.World(); break; }
+    }
+    if (!World) { return false; }
+    AActor* Floor = World->SpawnActor<AActor>();
+    FMarketTerrain Terrain;
+    FWorldState State;
+    auto* Plain = UMaterial::GetDefaultMaterial(MD_Surface);
+    auto Introduce = [&](int32 X)
+    {
+        State.Cells.Add(FIntPoint(X, 0));
+        auto& Materials = State.Chunks.FindOrAdd(FIntPoint(2 * X, 0));
+        Materials.Init(0, Voxilian::WorldV1::Volume);
+        Materials[0] = 7;
+        Materials[256] = 4;
+        ++State.TerrainRevision;
+        Terrain.Sync(*Floor, State, Plain);
+    };
+    Introduce(0);
+    TInlineComponentArray<UProceduralMeshComponent*> First(Floor);
+    TestEqual(TEXT("visible face and shadow"), First.Num(), 2);
+    Introduce(-3);
+    TestEqual(TEXT("two independent cells"), TInlineComponentArray<UProceduralMeshComponent*>(Floor).Num(), 4);
+    State.Cells.Remove(FIntPoint(-3, 0));
+    State.Chunks.Remove(FIntPoint(-6, 0));
+    ++State.TerrainRevision;
+    Terrain.Sync(*Floor, State, Plain);
+    const TInlineComponentArray<UProceduralMeshComponent*> Kept(Floor);
+    TestEqual(TEXT("departed cell releases both meshes"), Kept.Num(), 2);
+    for (const auto* Component : First)
+    {
+        TestTrue(TEXT("retained mesh does not churn"), Component->IsRegistered() && Kept.Contains(Component));
+    }
+    Floor->Destroy();
+    return true;
+}
+
 #endif

@@ -19,6 +19,9 @@ struct FPortal
 // Destination only. The server decides whether to transfer an actor.
 TOptional<FIntVector> PortalAt(FVector Position);
 
+// Classification for diagnostics only. A 205 carries no teleport flag.
+bool MatchesPortal(FVector Source, FVector Landing);
+
 struct FAddress
 {
     FIntPoint Cell;

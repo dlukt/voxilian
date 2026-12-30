@@ -308,9 +308,11 @@ open their own copies of the public recording.
   where practical. Check cancellation, expired sessions and sanitized errors.
   ([Online play](unreal-online.md) includes the Linux launcher, two
   starting profiles and session checks.)
-- [ ] **U8-T2** Send movement intent to Go. Predict and reconcile motion
+- [x] **U8-T2** Send movement intent to Go. Predict and reconcile motion
   in UE. Test turns, a blocked run, lost connectivity and reconnect,
   recording corrections separately from intentional portal transfers.
+  ([Movement checks](unreal-movement.md) include a blocked sprint, a new
+  connection and the counters on a westbound crossing.)
 - [ ] **U8-T3** Run the [two-player fletcher route](client-roadmap.md#the-first-online-playtest)
   with one client of each type. Verify identities, chat, purchase,
   unchanged bystander inventory and the buyer's state after signing back in.

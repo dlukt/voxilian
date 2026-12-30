@@ -345,8 +345,8 @@ play = {"Voxilian.Runtime.NorthGateStart", "Voxilian.Runtime.NorthGateDaylight"}
 game = verify(root / "game/index.json", play, "game.log")
 greybox = verify(root / "greybox/index.json", play, "greybox.log")
 replay = verify(root / "replay/index.json", {"Voxilian.Saltwind.Scene"}, "replay.log")
-online = verify(root / "online/index.json", {"Voxilian.Online.Start"}, "online.log")
-print(f"Unreal passed {editor} editor, {game} game, {greybox} greybox, {replay} replay and {online} sign-in tests. Reports in {root}")
+online = verify(root / "online/index.json", {"Voxilian.Online.Start", "Voxilian.Online.Terrain"}, "online.log")
+print(f"Unreal passed {editor} editor, {game} game, {greybox} greybox, {replay} replay and {online} online tests. Reports in {root}")
 PY
     ;;
 esac

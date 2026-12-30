@@ -8,6 +8,12 @@ bool FClientSession::Update(const Wire::FMessage& Message)
     const auto& P = Message.Payload;
     switch (Message.Op)
     {
+    case EOp::CellSnapshot:
+        return Introduce(P.Get<Wire::FCellSnapshot>());
+    case EOp::ChunkFragment:
+        return ReceiveChunk(P.Get<Wire::FChunkFragment>());
+    case EOp::ShopList:
+        return ShowShop(P.Get<Wire::FShopList>());
     case EOp::EntityCreate:
         return Create(P.Get<Wire::FEntity>());
     case EOp::EntityMove:
@@ -18,7 +24,11 @@ bool FClientSession::Update(const Wire::FMessage& Message)
         Actor->Pos = Move.Pos;
         Actor->Speed = Move.Speed;
         Actor->Angle = Move.Angle;
-        if (Move.Entity == FWorldState::Self) { State.LastInput = Move.LastInput; }
+        if (Move.Entity == FWorldState::Self)
+        {
+            State.LastInput = Move.LastInput;
+            return Track(MovementCell(Move.Pos));
+        }
         return true;
     }
     case EOp::EntityRemove:

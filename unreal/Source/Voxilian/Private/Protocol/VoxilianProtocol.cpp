@@ -375,6 +375,16 @@ struct FWriter
         }
         case EOp::Reauth:
             return P.IsType<FReauth>() && Text(P.Get<FReauth>().AccessToken, TokenLimit);
+        case EOp::Move:
+        {
+            const auto* V = P.TryGet<FMove>();
+            if (!V || V->Yaw >= 4096) { return false; }
+            Number(V->InputSeq);
+            Number(V->HeldDirs);
+            Number(V->RunFlag);
+            Number(V->Yaw);
+            return true;
+        }
         case EOp::CharacterList:
         case EOp::LeaveWorld:
             return P.IsType<FEmpty>();

@@ -5,6 +5,8 @@
 
 namespace Voxilian::Client
 {
+FIntPoint ChunkKey(FIntPoint Cell, uint32 Index);
+
 enum class EPhase : uint8 { Connected, Authenticated, Entering, Staging, Playing, Closed };
 
 // The session owns this data. No actor, input handler or UI is allowed to
@@ -22,6 +24,7 @@ struct FWorldState
     TMap<uint32, TMap<uint8, Wire::FStatEntry>> Stats;
     TMap<uint16, Wire::FStatEntry> Spells, Skills;
     uint32 LastInput = 0;
+    uint32 TerrainRevision = 0;
 
     // -1 outside the visible terrain. Positions here are game metres.
     int32 MaterialAt(FVector Point) const;
@@ -58,6 +61,12 @@ private:
     bool Create(const Wire::FEntity& Entity);
 
     bool Update(const Wire::FMessage& Message);
+    bool Introduce(const Wire::FCellSnapshot& Row);
+    bool ReceiveChunk(const Wire::FChunkFragment& Fragment);
+    bool Track(FIntPoint Cell);
+    bool FillTerrain();
+    FIntPoint MovementCell(FIntVector Pos) const;
+    bool ShowShop(const Wire::FShopList& Shop);
     bool ApplyStats(uint32 Entity, TConstArrayView<Wire::FStatEntry> Rows, bool bGroup);
     bool Learn(TConstArrayView<Wire::FStatEntry> Rows);
 
@@ -69,6 +78,9 @@ private:
     Wire::FWelcome Welcome{};
     TArray<Wire::FCharacterSummary> Characters;
     TOptional<FIntPoint> OwnerCell;
+    // At most one field of view of announced cells awaiting an owner 205.
+    TArray<FIntPoint> Incoming;
+    TMap<FIntPoint, TArray<uint8>> PendingChunks;
     uint8 Operation = 0;
     bool bSealed = false, bLeaving = false, bAwaitingList = false;
     EPhase Current = EPhase::Connected;

@@ -153,6 +153,12 @@ TSharedRef<SWidget> SAccountPanel::Button(FString Text, EAction Action, bool bAc
 void SAccountPanel::Sync()
 {
     const auto& Game = Mode->Account();
+    const auto* PC = Mode->Controls();
+    const bool bControl = PC && PC->Walking();
+    const bool bReport = PC && PC->ShowingMotion();
+    bDirty |= bWalking != bControl || bMotion != bReport;
+    bWalking = bControl;
+    bMotion = bReport;
     const bool bNewList = Version != Game.RosterVersion();
     if (!bDirty && !bNewList && Page == Game.Screen())
     {
@@ -323,6 +329,22 @@ FText SAccountPanel::Details() const
     return FText::FromString(FString::Printf(TEXT("%s    /    %d coins"), *State->Name, Coins));
 }
 
+FText SAccountPanel::Motion() const
+{
+    if (!Mode.IsValid()) { return {}; }
+    const auto& Game = Mode->Account();
+    const auto* World = Game.Session().Visible();
+    if (!World) { return {}; }
+    const auto& Walk = Game.Walk();
+    const auto& Step = Walk.Current();
+    const auto At = FVector(World->Entities.FindChecked(World->Self).Pos) / 1000.;
+    const TCHAR* Action = Step.bBlocked ? TEXT("Blocked") : Step.Speed == 70 ? TEXT("Running") :
+        Step.Speed == 35 ? TEXT("Walking") : TEXT("Still");
+    return FText::FromString(FString::Printf(
+        TEXT("%s    /    %.0f°\nLocal     %.2f,  %.2f m\nServer   %.2f,  %.2f m\nCorrections   %u      Portals   %u"),
+        Action, Step.Yaw * (360. / 4096.), Step.Feet.X, Step.Feet.Z, At.X, At.Z, Walk.Corrections(), Walk.Portals()));
+}
+
 TSharedRef<SWidget> SAccountPanel::InWorld(const FOnlineClient& Game)
 {
     auto Rows = SNew(SVerticalBox);
@@ -339,21 +361,51 @@ TSharedRef<SWidget> SAccountPanel::InWorld(const FOnlineClient& Game)
             .Text(FText::FromString(Game.Notice()))
         ];
     }
-    Rows->AddSlot().AutoHeight().Padding(0, 12, 0, 0)
-    [
-        SNew(SHorizontalBox)
-        + SHorizontalBox::Slot().Padding(0, 0, 4, 0)[Button(TEXT("Characters"), EAction::Characters)]
-        + SHorizontalBox::Slot().Padding(4, 0, 0, 0)[Button(TEXT("Sign out"), EAction::Cancel)]
-    ];
-    return SNew(SOverlay)
-        + SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(25)
-        [
-            SNew(SBox).WidthOverride(353)
+    if (bWalking)
+    {
+        if (bMotion)
+        {
+            Rows->AddSlot().AutoHeight().Padding(0, 12, 0, 0)
             [
-                SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush(TEXT("WhiteBrush")))
-                .BorderBackgroundColor(Night.CopyWithNewOpacity(.94f)).Padding(18)[Rows]
-            ]
+                SNew(STextBlock).Font(Face(14)).ColorAndOpacity(BrassLight).Text(this, &SAccountPanel::Motion)
+            ];
+        }
+    }
+    else
+    {
+        Rows->AddSlot().AutoHeight().Padding(0, 16, 0, 0)[Button(TEXT("Resume"), EAction::Resume, true)];
+        Rows->AddSlot().AutoHeight().Padding(0, 10, 0, 0)
+        [
+            SNew(SHorizontalBox)
+            + SHorizontalBox::Slot().Padding(0, 0, 4, 0)[Button(TEXT("Characters"), EAction::Characters)]
+            + SHorizontalBox::Slot().Padding(4, 0, 0, 0)[Button(TEXT("Sign out"), EAction::Cancel)]
         ];
+    }
+    const auto* White = FCoreStyle::Get().GetBrush(TEXT("WhiteBrush"));
+    auto Layers = SNew(SOverlay);
+    Layers->AddSlot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(25)
+    [
+        SNew(SBox).WidthOverride(bWalking ? 307 : 353)
+        [
+            SNew(SBorder).BorderImage(White)
+            .BorderBackgroundColor(Night.CopyWithNewOpacity(bWalking ? .81f : .96f)).Padding(17)[Rows]
+        ]
+    ];
+    if (bWalking)
+    {
+        Layers->SetVisibility(EVisibility::HitTestInvisible);
+        Layers->AddSlot().HAlign(HAlign_Center).VAlign(VAlign_Center)
+        [
+            SNew(SBox).WidthOverride(6).HeightOverride(6)
+            [ SNew(SBorder).BorderImage(White).BorderBackgroundColor(Parchment).Padding(0) ]
+        ];
+        Layers->AddSlot().HAlign(HAlign_Left).VAlign(VAlign_Bottom).Padding(25)
+        [
+            SNew(SBorder).BorderImage(White).BorderBackgroundColor(Night.CopyWithNewOpacity(.83f)).Padding(15, 9)
+            [ Label(TEXT("WASD   Move     Shift   Run     Tab   Menu     F3   Motion"), 13, Parchment) ]
+        ];
+    }
+    return Layers;
 }
 
 FReply SAccountPanel::Act(EAction Action)
@@ -411,6 +463,9 @@ FReply SAccountPanel::Act(EAction Action)
         Game.Create(New);
         break;
     }
+    case EAction::Resume:
+        Mode->Resume();
+        break;
     case EAction::Characters:
         Game.Leave();
         break;
@@ -423,6 +478,7 @@ FReply SAccountPanel::OnKeyDown(const FGeometry& Geometry, const FKeyEvent& Key)
     if (Key.GetKey() == EKeys::Escape || Key.GetKey() == EKeys::Gamepad_FaceButton_Right)
     {
         if (Page == EScreen::Roster && Slot != INDEX_NONE) { return Act(EAction::Back); }
+        if (Page == EScreen::Playing && !bWalking) { return Act(EAction::Resume); }
         if (Page == EScreen::Browser) { return Act(EAction::Cancel); }
     }
     return SCompoundWidget::OnKeyDown(Geometry, Key);

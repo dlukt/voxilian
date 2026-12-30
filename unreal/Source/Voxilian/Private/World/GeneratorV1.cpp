@@ -160,6 +160,23 @@ TOptional<FIntVector> PortalAt(FVector Position)
     return {};
 }
 
+bool MatchesPortal(FVector Source, FVector Landing)
+{
+    // Allow a few coalesced movement updates on either side of the
+    // crossing. A long jump elsewhere is still a correction.
+    constexpr double Margin = 3.;
+    for (const FPortal& Portal : Portals)
+    {
+        const FBox Mouth(FVector(Portal.Min), FVector(Portal.Max));
+        if (Mouth.ComputeSquaredDistanceToPoint(Source) <= Margin * Margin
+            && FVector::DistSquared(Landing, FVector(Portal.Destination)) <= Margin * Margin)
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
 TArray<uint8> GenerateChunk(FIntPoint Cell, uint32 Index, uint64 Seed)
 {
     const auto Corner = ChunkOrigin(Cell, Index);
