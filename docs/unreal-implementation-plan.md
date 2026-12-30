@@ -200,9 +200,10 @@ matched in ten distance shots and eight assembly views on the reference PC.
   Blend wheel tracks, grit, leaf litter and ferns into the ground. Keep
   elevated scenery off the v1 walk and protect the sightline from A.
   ([Forest views, route checks and sources](north-gate-forest.md))
-- [ ] **U4-T4** Light the shelter after rain. Check Lumen bounce under
+- [x] **U4-T4** Light the shelter after rain. Check Lumen bounce under
   the roof, contact shadows, dry boards and broken reflections on the road.
   Compare against an overcast preset and inspect the scene while turning.
+  ([Two skies, captures and controls](north-gate-light.md))
 - [ ] **U4-T5** Capture A–D in the standalone build, repeat U2's movement
   tests and profile the same walk. Review the before/after pairs together.
   Log and fix visible clipping, flicker, obvious tiling and lost landmarks.

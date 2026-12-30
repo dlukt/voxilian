@@ -14,6 +14,7 @@ from waystation import assets, court
 from waystation.layout import Placement, assembly
 from woodland.land import HIGH, LOW
 from woodland.place import woodland
+from north_gate_daylight import daylight
 
 MAP = "/Game/Maps/NorthGate"
 DEST = "/Game/NorthGate"
@@ -113,8 +114,9 @@ def main():
     anchor = place(actors, planned, meshes) if bake else sites[0]
     check(anchor, planned, meshes)
     forest = woodland(world, anchor, snapshot, bake)
+    clouds = daylight(actors, anchor, planned, bake)
     if bake:
-        for asset in [*forecourt.values(), *forest]:
+        for asset in [*forecourt.values(), *forest, *clouds]:
             if not ue.EditorAssetLibrary.save_loaded_asset(asset, False):
                 raise RuntimeError(f"Cannot save {asset.get_name()}")
         if not ue.EditorLoadingAndSavingUtils.save_map(world, MAP):

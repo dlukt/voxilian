@@ -26,7 +26,8 @@ shows the same four [bookmarks](north-gate.md#editor-bookmarks) before planting.
 The Linux x86-64 package loaded all 3,192 boxes and returned to A after
 400 simulation ticks on the reference PC. In this [game capture at B](media/north-gate/forest-before-light.webp),
 the original sun and skylight leave the bench nearly black under the
-new canopy. U4-T4 addresses lighting before the standalone comparison.
+new canopy. See [the two daylight settings](north-gate-light.md)
+for the same view after lighting the shelter.
 
 ## Where the terrain ends
 

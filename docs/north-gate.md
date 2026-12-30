@@ -169,6 +169,7 @@ Gate snapshot. To walk unsaved edits, use **Walk in Godot**.
 | Walk or strafe | W A S D |
 | Run | Hold either Shift key while moving |
 | Look | Move the mouse |
+| Switch between [After Rain and Overcast](north-gate-light.md) | L |
 | Return to A facing north | R |
 | Free the pointer and stop walking | Tab |
 | Resume | Click inside the view |
@@ -264,8 +265,10 @@ world data with no login, server, engine installation or build tools.
 
 From the copied `Linux` directory, use a display with enough room for a
 1920 × 1080 game window and its borders. Leave the controls alone until
-the game returns to A and closes. Each capture waits one second at its
-stop. The HUD stays hidden. Look for four numbered PNGs in
+the game returns to A and closes. At each stop the camera holds for at
+least one second and 60 frames. A shader stall can use up the first
+second before the sky or the track has settled. The HUD stays hidden.
+Look for four numbered PNGs in
 `Saved/Screenshots/Linux` under the printed output directory.
 
 ```sh
@@ -274,6 +277,11 @@ echo "$out"
 ./Voxilian.sh -UserDir="$out" -NorthGateRun=Capture -windowed -ForceRes \
   -ResX=1920 -ResY=1080 -ExecCmds="r.ScreenPercentage 100,t.MaxFPS 60"
 ```
+
+For a real-time screen recording, use `-NorthGateRun=Tour` in the same
+command. This keeps the stops without requesting screenshots. Reading
+back each PNG can interrupt presentation. Add `-NorthGateSky=Overcast`
+to repeat either pass under the second sky.
 
 The [route driver](../unreal/Source/Voxilian/Private/NorthGateRun.cpp)
 feeds walk and turn inputs to the same fixed-step simulation. It checks

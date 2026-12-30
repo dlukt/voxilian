@@ -75,9 +75,16 @@ return saturate(Leaf * Tone.rgb * float3(1+warm*.74,1+warm*.35,1-warm*.21));
                     (orm, "R", PROP.MP_AMBIENT_OCCLUSION), (normal, "RGB", PROP.MP_NORMAL))
 
 
-def ground(images, mask):
-    g = Graph("Ground")
-    uv = g.node(ue.MaterialExpressionTextureCoordinate, -1900, -80)
+def ground(images, mask, paving=False):
+    g = Graph("Paving" if paving else "Ground")
+    local = g.node(ue.MaterialExpressionTextureCoordinate, -2200, 35)
+    pos = g.node(ue.MaterialExpressionWorldPosition, -2200, -535)
+    if paving:
+        # UV0 follows the bent stone courses. Carry the track and water
+        # continuously across the four strips in the terrain's (X, Z+40) metres.
+        uv = g.custom("Road metres", 2, -1900, -410, "return float2(P.y,-P.x)*.01+float2(0,40);", P=pos)
+    else:
+        uv = local
     weights = g.custom("North Gate extent", 2, -1620, -500,
                        "return (UV + float2(50,56)) / float2(100,77);", UV=uv)
 
@@ -90,7 +97,7 @@ def ground(images, mask):
 
     coverage = sample(mask, "ORM", weights, -1320, -920)
     rain = g.node(ue.MaterialExpressionScalarParameter, -905, -840, parameter_name="Rain",
-                  default_value=.68, slider_min=0., slider_max=1.)
+                  default_value=.90, slider_min=0., slider_max=1.)
     # Slight shared distortion keeps the normals registered to the colour.
     warp = g.custom("Break regular courses", 2, -1650, 40, """
 return UV + .12*sin(UV.yx*1.12+UV*.24)+.19*sin(UV.yx*.47);
@@ -101,22 +108,59 @@ return UV + .12*sin(UV.yx*1.12+UV*.24)+.19*sin(UV.yx*.47);
         for j, kind in enumerate(("BC", "N", "ORM")):
             samples[role, kind] = sample(images[role][kind], kind, coords, -1050+260*i, -550+j*455)
 
-    def mix(kind, size, y, code):
-        return g.custom(kind+" blend", size, -295, y, """
+    if paving:
+        coords = g.custom("Stone courses", 2, -1360, 780, "return P / 1.5;", P=local)
+        for j, kind in enumerate(("BC", "N", "ORM")):
+            samples["Cobbles", kind] = sample(images["Cobbles"][kind], kind, coords, -275, -815+j*450)
+        margin = g.custom("Silt at the edge", 1, -621, 755, """
+float2 inset = min(P-float2(0,4),float2(14,14)-P);
+float edge = min(inset.x,inset.y);
+float wear = saturate(.72 - Noise*.55 + (Gravel.g-.12)*1.6 + (Stone.g-.2)*.7);
+return smoothstep(.015,.205,edge-wear*.84);
+""", P=uv, Noise=(coverage, "A"), Gravel=(samples["Track", "BC"], "RGB"),
+                          Stone=(samples["Cobbles", "BC"], "RGB"))
+
+    # Z is the interpolated surface in cm. Water collects in low stretches
+    # of each wheel mark. Vary the edge with small gravel and a wider swale.
+    film = g.custom("Collected rain", 2, -546, -1140, """
 float wet = saturate(M.b*RainAmount);
+float hollow = smoothstep(.18,1.9,-P.z);
+float edge = saturate(1.12-Gravel.g*1.95);
+float pool = smoothstep(.49,.74,wet*(.32+.71*hollow+.3*Macro)*edge);
+return float2(wet,pool);
+""", M=(coverage, "RGB"), Macro=(coverage, "A"), RainAmount=rain, P=pos,
+                    Gravel=(samples["Track", "BC"], "RGB"))
+
+    def mix(kind, size, y, code):
+        extra = {}
+        if paving:
+            extra = dict(Stone=(samples["Cobbles", kind], "RGB"), Cover=margin)
+        return g.custom(kind+" blend", size, 45, y, """
+float wet = Film.x;
+float pool = Film.y;
 float3 v = lerp(Duff, lerp(Grit, Mud, M.g), M.r);
-""" + code, M=(coverage, "RGB"), Macro=(coverage, "A"), RainAmount=rain,
+""" + code, M=(coverage, "RGB"), Macro=(coverage, "A"), RainAmount=rain, Film=film, **extra,
                         Duff=(samples["Duff", kind], "RGB"), Grit=(samples["Track", kind], "RGB"),
                         Mud=(samples["Soil", kind], "RGB"))
 
     colour = mix("BC", 3, -500, """
-float3 tint = lerp(float3(.39,.52,.33),float3(.64,.64,.65),M.r);
-return v*tint*(.61+Macro*.62)*(1-wet*.32);
-""")
-    normal = mix("N", 3, 0, "return normalize(lerp(v,float3(0,0,1),.16+.42*wet));")
-    packed = mix("ORM", 3, 340, "return float3(v.r,lerp(v.g,.14,wet),0);")
-    rough = g.node(ue.MaterialExpressionComponentMask, -46, 303, r=False, g=True)
-    ao = g.node(ue.MaterialExpressionComponentMask, -46, 470, r=True, g=False)
+float3 tint = lerp(float3(.39,.52,.33),float3(.41,.39,.395),M.r);
+v = v*tint*(.5+Macro*.75)*(1-wet*.48);
+""" + ("return lerp(v,Stone*float3(1,.93,.8)*(.31+.45*Macro)*(1-wet*.28),Cover);" if paving else "return v;"))
+    # Paver tangent axes point north and west. Track axes point east and south.
+    normal = mix("N", 3, 0, """
+v = lerp(v,float3(0,0,1),lerp(.13+.33*wet,.964,pool));
+""" + ("""
+v = lerp(float3(-v.y,-v.x,v.z),lerp(Stone,float3(0,0,1),.17*wet),Cover);
+""" if paving else "") + "return normalize(v);")
+    packed = mix("ORM", 3, 340, """
+v.g = lerp(lerp(v.g,.24,wet),.079,pool);
+""" + ("""
+Stone.g = lerp(Stone.g,.115,saturate(.71*RainAmount+.37*wet+.34*(.5-Macro)));
+v = lerp(v,Stone,Cover);
+""" if paving else "") + "return float3(v.rg,0);")
+    rough = g.node(ue.MaterialExpressionComponentMask, 271, 303, r=False, g=True)
+    ao = g.node(ue.MaterialExpressionComponentMask, 271, 470, r=True, g=False)
     for pin in (rough, ao):
         if not EDIT.connect_material_expressions(packed, "", pin, "Input"):
             raise ValueError("Ground channel mask")
@@ -142,7 +186,8 @@ def build(world):
     mask, = task.get_objects()
     mask.set_editor_property("srgb", False)
     mask.set_editor_property("compression_settings", SLOTS["ORM"][0])
-    images["Soil"] = {k: assets.load(f"{assets.SURFACES}/Textures/T_SW_Soil_{k}") for k in SLOTS}
+    for role in ("Soil", "Cobbles"):
+        images[role] = {k: assets.load(f"{assets.SURFACES}/Textures/T_SW_{role}_{k}") for k in SLOTS}
     parent = assets.load(f"{assets.SURFACES}/M_SW_Surface")
     result = {k: instance(DEST, k, parent, images[k], 100, .1) for k in ("Bark", "Boulder")}
     foliage = plant(images["Fern"])
@@ -157,6 +202,7 @@ def build(world):
         EDIT.update_material_instance(mat)
         result[role] = mat
     result["Ground"] = ground(images, mask)
+    result["Paving"] = ground(images, mask, paving=True)
     ue.SystemLibrary.execute_console_command(world, "Editor.AsyncAssetCompilationFinishAll")
     packages = [image for role in MANIFEST for image in images[role].values()]
     return result, [*packages, mask, foliage, *result.values()]

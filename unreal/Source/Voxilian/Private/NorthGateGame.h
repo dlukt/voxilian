@@ -63,6 +63,7 @@ private:
 #endif
 
     void Look(const FInputActionValue& Value);
+    void ToggleDaylight();
     void ResetAtGate();
     void ReleasePointer();
     void CapturePointer();
