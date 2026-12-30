@@ -157,6 +157,11 @@ set. Leave `build/world-editor/textures/` and
 under `unreal/Content/Surfaces/`. A shared map must reopen with the preview
 cache absent. Run the clean-checkout test before promoting an asset.
 
+The [Saltwind surface set](saltwind-resolution.md) uses 29 packages
+under `unreal/Content/Surfaces/Saltwind/`. They occupy 125.54 MiB on
+disk and the 21 textures use 66.71 MiB with all mips resident on the
+reference PC. Keep source downloads and unselected sizes local.
+
 Use ordinary Git for the current small packages. The
 [binary attributes](../.gitattributes) protect Unreal packages from line
 ending conversion and text merges. Coordinate edits to the same map.

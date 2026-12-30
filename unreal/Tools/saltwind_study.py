@@ -35,8 +35,8 @@ def compile_tiles(world):
             materials[role, state] = instance(DEST, role.title() + state.title(), parent,
                                               maps, spec["tile_cm"], wetness)
     ue.SystemLibrary.execute_console_command(world, "Editor.AsyncAssetCompilationFinishAll")
-    for maps in tiles.values():
-        check_tile(maps)
+    for role, maps in tiles.items():
+        check_tile(maps, specs[role]["resolution"])
     return materials
 
 

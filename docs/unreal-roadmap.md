@@ -8,8 +8,9 @@ photorealistic medieval environments where weather changes how the
 materials look and magic stands out against the landscape. Keep Godot
 as the test client and let Go decide gameplay outcomes.
 
-Start with [U3 · Build the Saltwind materials](unreal-implementation-plan.md#u3-build-the-saltwind-materials)
-and the [seven-surface reference board](saltwind-materials.md).
+Continue with [U4 · Finish the waystation](unreal-implementation-plan.md#u4-finish-the-waystation)
+using the [selected materials](saltwind-resolution.md) and
+[reference board](saltwind-materials.md).
 The [World Builder](world-editor.md) already edits drafts. Use the
 [North Gate views](north-gate.md#editor-bookmarks) and [performance
 targets](unreal-budgets.md) for the first playable level.
@@ -32,7 +33,7 @@ has evidence. Pick the first open task whose dependencies are complete.
     Reproduce the same views, scale and collision checks before and after the art pass.
   - [x] **[U2 · Walk the draft in Unreal](unreal-implementation-plan.md#u2-walk-the-draft-in-unreal)**
     Reach the bench in a standalone greybox build with the editor closed.
-  - [ ] **[U3 · Build the Saltwind materials](unreal-implementation-plan.md#u3-build-the-saltwind-materials)**
+  - [x] **[U3 · Build the Saltwind materials](unreal-implementation-plan.md#u3-build-the-saltwind-materials)**
     Inspect stone, oak, slate, copper and ground up close in changing light.
   - [ ] **[U4 · Finish the waystation](unreal-implementation-plan.md#u4-finish-the-waystation)**
     Walk the finished scene in real time and compare the same shots with the concept.

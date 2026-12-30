@@ -42,6 +42,7 @@ class Section:
         buffers.normals, buffers.uv0 = self.normals, self.uv
         mesh.get_dynamic_mesh().append_buffers_to_mesh(buffers)
         mesh.set_material(0, material)
+        return mesh
 
 
 def roof(slate, copper, rng):
