@@ -161,6 +161,8 @@ case "$action" in
     site=$(mktemp -d "$out/site.XXXXXXXX")
     export VOXILIAN_SITE_OUTPUT="$site"
     export VOXILIAN_SITE_MODE="${2:---verify}"
+    # Reading saved transforms and light settings needs no Vulkan device.
+    rendering=(-nullrhi)
     if [[ $VOXILIAN_SITE_MODE == --place ]]; then
       if [[ -e unreal/Content/NorthGate || -e unreal/Content/Woodland ]]; then
         echo "Forecourt or forest already present. Place only in a copy of the pre-art level." >&2
@@ -168,8 +170,9 @@ case "$action" in
       fi
       python3 -B unreal/Tools/prepare_court.py "$site/court.bin"
       python3 -B unreal/Tools/prepare_woodland.py
+      rendering=(-RenderOffscreen -AllowCommandletRendering -vulkan)
     fi
-    run_unreal "$site/site.log" -RenderOffscreen -AllowCommandletRendering -vulkan \
+    run_unreal "$site/site.log" "${rendering[@]}" \
       -run=pythonscript -script="$root/unreal/Tools/north_gate_site.py"
     grep -q "North Gate site verified" "$site/site.log" || { echo "Check $site/site.log" >&2; exit 1; }
     echo "North Gate site verification: $site/site.log" ;;
@@ -300,7 +303,7 @@ root = Path(sys.argv[1])
 required = {"Voxilian.Atlas." + test for test in ("Coordinates", "Draft", "Plan", "Scene", "Relief", "Bookmarks", "Site")}
 required.update("Voxilian.Runtime." + test for test in ("NorthGateData", "MovementV1", "WalkTiming"))
 editor = verify(root / "index.json", required, "automation.log")
-game = verify(root / "game/index.json", {"Voxilian.Runtime.NorthGateStart"}, "game.log")
+game = verify(root / "game/index.json", {"Voxilian.Runtime.NorthGateStart", "Voxilian.Runtime.NorthGateDaylight"}, "game.log")
 print(f"Unreal passed {editor} editor and {game} game tests. Reports in {root}")
 PY
     ;;

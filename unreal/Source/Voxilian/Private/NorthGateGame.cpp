@@ -1,5 +1,6 @@
 #include "NorthGateGame.h"
 
+#include "NorthGateDaylight.h"
 #include "NorthGateRun.h"
 #include "NorthGateSite.h"
 #include "VoxelGeometry.h"
@@ -9,6 +10,7 @@
 #include "Engine/LocalPlayer.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
 #include "EnhancedInputComponent.h"
 #include "EnhancedInputSubsystems.h"
 #include "GameFramework/PlayerController.h"
@@ -152,6 +154,9 @@ void ANorthGatePawn::SetupPlayerInputComponent(UInputComponent* Input)
     auto* Restart = Action(TEXT("ReturnToGate"), EInputActionValueType::Boolean);
     Mapping->MapKey(Restart, EKeys::R);
     Controls->BindAction(Restart, ETriggerEvent::Started, this, &ANorthGatePawn::ResetAtGate);
+    auto* Light = Action(TEXT("ToggleDaylight"), EInputActionValueType::Boolean);
+    Mapping->MapKey(Light, EKeys::L);
+    Controls->BindAction(Light, ETriggerEvent::Started, this, &ANorthGatePawn::ToggleDaylight);
     auto* Release = Action(TEXT("ReleasePointer"), EInputActionValueType::Boolean);
     Mapping->MapKey(Release, EKeys::Escape);
     Mapping->MapKey(Release, EKeys::Tab);
@@ -213,6 +218,13 @@ void ANorthGatePawn::ReleasePointer()
         PC->SetInputMode(FInputModeGameAndUI().SetHideCursorDuringCapture(false)
             .SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock));
     }
+}
+
+void ANorthGatePawn::ToggleDaylight()
+{
+    const auto* PC = Cast<APlayerController>(GetController());
+    if (!PC || PC->bShowMouseCursor) { return; }
+    for (TActorIterator<ANorthGateDaylight> Light(GetWorld()); Light; ++Light) { Light->Toggle(); }
 }
 
 void ANorthGatePawn::ResetAtGate()
@@ -288,7 +300,7 @@ void ANorthGateHUD::DrawHUD()
     const FString Location = FString::Printf(TEXT("NORTH GATE     /     X %d    Z %d"),
         FMath::FloorToInt32(Point.X), FMath::FloorToInt32(Point.Z));
     const bool bFree = PlayerOwner->bShowMouseCursor;
-    const FString Controls = bFree ? TEXT("Click to resume") : TEXT("WASD walk     Shift run     R reset     Tab cursor");
+    const FString Controls = bFree ? TEXT("Click to resume") : TEXT("WASD walk    Shift run    R reset    L sky    Tab cursor");
     UFont* Font = GEngine->GetMediumFont();
     float W, H, LabelWidth, LabelHeight;
     GetTextSize(Controls, W, H, Font, Scale);

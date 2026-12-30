@@ -89,6 +89,8 @@ bash tools/world_editor.sh site --place
 bash tools/world_editor.sh site
 ```
 
+The [daylight step](north-gate-light.md) replaces the four blockout lights,
+adds cloud materials and applies the wet paving along the track.
 The placement command refuses an existing site, forecourt or forest directory.
 Keep the interactive editor closed when authoring packages.
 

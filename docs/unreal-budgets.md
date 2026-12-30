@@ -5,6 +5,11 @@ The [Linux greybox baseline](#linux-greybox-baseline) covers the first
 standalone build on the reference PC. Repeat the walk with art at U4
 and with weather and streaming at U6.
 
+Since [U4-T4](north-gate-light.md), the [Low profile](../unreal/Config/DefaultScalability.ini)
+keeps direct shadows and reduces the contribution of the unoccluded sky.
+Use that same configuration for the lit scene and its greybox control.
+The historical U2 measurements below used the original engine defaults.
+
 ## Test machines
 
 The first build targets **Linux x86-64 only**, using Vulkan SM6. Measure

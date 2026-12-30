@@ -15,12 +15,14 @@ public:
     void Tick(APlayerController& PC, const Voxilian::FNorthGateWorld& World, Voxilian::FWalkClock& Walk, double Seconds);
 
 private:
-    bool bCapture = false;
+    enum class EMode { Capture, Tour, Profile };
+    EMode Mode = EMode::Profile;
     bool bFailed = false;
     bool bReady = false;
     bool bStarted = false;
     int32 Steps = 0;
     int32 Shot = 0;
+    int32 HeldFrames = 0;
     double Hold = 0.;
     TSharedFuture<FString> Saving;
 };

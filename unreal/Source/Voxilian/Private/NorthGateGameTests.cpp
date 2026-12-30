@@ -1,10 +1,15 @@
 #include "NorthGateGame.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
+#include "NorthGateDaylight.h"
 #include "NorthGateSite.h"
 #include "VoxelGeometry.h"
 #include "Camera/CameraComponent.h"
+#include "Components/DirectionalLightComponent.h"
+#include "Components/ExponentialHeightFogComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
+#include "Components/SkyLightComponent.h"
+#include "Components/VolumetricCloudComponent.h"
 #include "Engine/Engine.h"
 #include "Engine/StaticMeshActor.h"
 #include "Engine/World.h"
@@ -12,20 +17,58 @@
 #include "EnhancedInputComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/PlayerStart.h"
+#include "Materials/MaterialInterface.h"
 #include "Misc/AutomationTest.h"
+
+static UWorld* NorthGateGameWorld()
+{
+    // Let -game load the configured map and possess a player before the test.
+    // Opening the map here would mask a broken GameDefaultMap on a fresh install.
+    for (const FWorldContext& Context : GEngine->GetWorldContexts())
+    {
+        if (Context.WorldType == EWorldType::Game) { return Context.World(); }
+    }
+    return nullptr;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FNorthGateDaylightTest, "Voxilian.Runtime.NorthGateDaylight",
+    EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter)
+
+bool FNorthGateDaylightTest::RunTest(const FString& Parameters)
+{
+    UWorld* World = NorthGateGameWorld();
+    if (!TestNotNull(TEXT("game world"), World)) { return false; }
+    TActorIterator<ANorthGateDaylight> Lights(World);
+    if (!TestTrue(TEXT("daylight in playable map"), !!Lights)) { return false; }
+    ANorthGateDaylight* Light = *Lights;
+    ++Lights;
+    TestTrue(TEXT("one rig"), !Lights);
+    TestTrue(TEXT("both cloud layers"), Light->BrokenCloud && Light->LowCloud && Light->LowCloud != Light->BrokenCloud);
+    TestTrue(TEXT("contact shadows in cm"), Light->Sun->ContactShadowLengthInWS && Light->Sun->ContactShadowLength == 5.f);
+    TestTrue(TEXT("dynamic sky"), Light->Sky->bRealTimeCapture && Light->Haze->bEnableVolumetricFog);
+    const FRotator Angle(-20.75, 61.5, 0.);
+    auto Check = [&](bool bOvercast)
+    {
+        TestTrue(TEXT("fixed sun"), Light->Sun->GetComponentRotation().Equals(Angle, .01));
+        TestEqual(TEXT("direct light"), Light->Sun->Intensity, bOvercast ? 3.25f : 11.f);
+        TestEqual(TEXT("sky light"), Light->Sky->Intensity, bOvercast ? 9.25f : 6.25f);
+        TestEqual(TEXT("cloud material"), Light->Clouds->GetMaterial(),
+            bOvercast ? Light->LowCloud.Get() : Light->BrokenCloud.Get());
+    };
+    Check(false);
+    Light->Toggle();
+    Check(true);
+    Light->Toggle();
+    Check(false);
+    return true;
+}
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FNorthGateGameTest, "Voxilian.Runtime.NorthGateStart",
     EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter)
 
 bool FNorthGateGameTest::RunTest(const FString& Parameters)
 {
-    // Let -game load the configured map and possess a player before the test.
-    // Opening the map here would mask a broken GameDefaultMap on a fresh install.
-    UWorld* World = nullptr;
-    for (const FWorldContext& Context : GEngine->GetWorldContexts())
-    {
-        if (Context.WorldType == EWorldType::Game) { World = Context.World(); break; }
-    }
+    UWorld* World = NorthGateGameWorld();
     if (!TestNotNull(TEXT("game world"), World)) { return false; }
     TestEqual(TEXT("default map"), World->GetMapName(), FString(TEXT("NorthGate")));
     const ANorthGateGameMode* Mode = World->GetAuthGameMode<ANorthGateGameMode>();
@@ -144,6 +187,10 @@ bool FNorthGateGameTest::RunTest(const FString& Parameters)
     const auto* Camera = Pawn->FindComponentByClass<UCameraComponent>();
     if (!TestNotNull(TEXT("first person"), Camera)) { return false; }
     TestEqual(TEXT("field of view"), Camera->FieldOfView, 90.f);
+    const FPostProcessSettings& Settings = Camera->PostProcessSettings;
+    TestTrue(TEXT("fixed exposure"), Settings.bOverride_AutoExposureMethod && Settings.AutoExposureMethod == AEM_Manual
+        && Settings.bOverride_AutoExposureBias && Settings.AutoExposureBias == 0.f
+        && Settings.bOverride_AutoExposureApplyPhysicalCameraExposure && !Settings.AutoExposureApplyPhysicalCameraExposure);
     FVector Eye;
     FRotator View;
     PC->GetPlayerViewPoint(Eye, View);

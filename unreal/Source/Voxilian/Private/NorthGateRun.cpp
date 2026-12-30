@@ -46,10 +46,11 @@ TSharedPtr<FNorthGateRun> FNorthGateRun::FromCommandLine()
     FString Mode;
     if (GIsEditor || !FParse::Value(FCommandLine::Get(), TEXT("NorthGateRun="), Mode)) { return {}; }
     auto Route = MakeShared<FNorthGateRun>();
-    Route->bCapture = Mode == TEXT("Capture");
-    if (!Route->bCapture && Mode != TEXT("Profile"))
+    if (Mode == TEXT("Capture")) { Route->Mode = EMode::Capture; }
+    else if (Mode == TEXT("Tour")) { Route->Mode = EMode::Tour; }
+    else if (Mode != TEXT("Profile"))
     {
-        UE_LOG(LogNorthGateRun, Error, TEXT("Use -NorthGateRun=Capture or -NorthGateRun=Profile."));
+        UE_LOG(LogNorthGateRun, Error, TEXT("Use -NorthGateRun=Capture, Tour or Profile."));
         FPlatformMisc::RequestExitWithStatus(false, 1, TEXT("Invalid North Gate run"));
         return {};
     }
@@ -76,7 +77,8 @@ void FNorthGateRun::Tick(APlayerController& PC, const Voxilian::FNorthGateWorld&
         UE_LOG(LogNorthGateRun, Display, TEXT("First view at A, %d x %d."), Width, Height);
         bReady = true;
     }
-    if (bCapture)
+    const bool bSingleLap = Mode != EMode::Profile;
+    if (bSingleLap)
     {
         if (AHUD* HUD = PC.GetHUD()) { HUD->bShowHUD = false; }
         if (Shot < UE_ARRAY_COUNT(Shots) && Steps == Shots[Shot])
@@ -84,11 +86,22 @@ void FNorthGateRun::Tick(APlayerController& PC, const Voxilian::FNorthGateWorld&
             PC.SetControlRotation(View(Steps));
             if (Hold == 0.) { Walk.Reset(Walk.Current().Feet); }
             Hold += Seconds;
-            if (Hold >= 1.)
+            // A cold pipeline stall can consume the whole first second.
+            // Give the sky capture, Lumen history and texture streaming
+            // actual frames to settle on the two visual passes.
+            ++HeldFrames;
+            if (Hold >= 1. && HeldFrames >= 60)
             {
-                const FString File = FString::Printf(TEXT("NorthGate-%c.png"), 'A' + Shot);
-                FScreenshotRequest::RequestScreenshot(FPaths::ScreenShotDir() / File, false, true);
+                UE_LOG(LogNorthGateRun, Display, TEXT("View %c after %d frames (%.2f s)."), 'A' + Shot, HeldFrames, Hold);
+                // Keep the screenshot readback and PNG write out of the
+                // real-time screen recording. Tour only holds the view.
+                if (Mode == EMode::Capture)
+                {
+                    const FString File = FString::Printf(TEXT("NorthGate-%c.png"), 'A' + Shot);
+                    FScreenshotRequest::RequestScreenshot(FPaths::ScreenShotDir() / File, false, true);
+                }
                 Hold = 0.;
+                HeldFrames = 0;
                 ++Shot;
             }
             return;
@@ -114,10 +127,10 @@ void FNorthGateRun::Tick(APlayerController& PC, const Voxilian::FNorthGateWorld&
         CSV_CUSTOM_STAT_MINIMAL_GLOBAL(GateZ, float(Walk.Current().Feet.Z), ECsvCustomStatOp::Set);
     }
 
-    const int32 Total = bCapture ? Lap : Lap + 3 * Run;
+    const int32 Total = bSingleLap ? Lap : Lap + 3 * Run;
     Walk.Advance(World, Seconds, [&]
     {
-        if (Steps >= Total || (bCapture && Shot < UE_ARRAY_COUNT(Shots) && Steps == Shots[Shot]))
+        if (Steps >= Total || (bSingleLap && Shot < UE_ARRAY_COUNT(Shots) && Steps == Shots[Shot]))
         {
             return Voxilian::FWalkInput{};
         }
@@ -136,7 +149,7 @@ void FNorthGateRun::Tick(APlayerController& PC, const Voxilian::FNorthGateWorld&
     if (Steps == Total)
     {
         UE_LOG(LogNorthGateRun, Display, TEXT("Route complete. Back at A after %d ticks."), Total);
-        if (bCapture) { FPlatformMisc::RequestExit(false, TEXT("North Gate captures")); }
+        if (bSingleLap) { FPlatformMisc::RequestExit(false, TEXT("North Gate walkthrough")); }
         else { Saving = FCsvProfiler::Get()->EndCapture(); }
     }
 }
