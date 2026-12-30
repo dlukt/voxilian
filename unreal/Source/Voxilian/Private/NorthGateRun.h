@@ -17,6 +17,7 @@ public:
 private:
     enum class EMode { Capture, Tour, Profile };
     EMode Mode = EMode::Profile;
+    bool bForest = false;
     bool bFailed = false;
     bool bReady = false;
     bool bStarted = false;

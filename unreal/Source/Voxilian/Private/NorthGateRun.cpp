@@ -1,6 +1,7 @@
 #include "NorthGateRun.h"
 
 #if UE_BUILD_DEVELOPMENT
+#include "NorthGateForestRun.h"
 #include "GameFramework/HUD.h"
 #include "GameFramework/PlayerController.h"
 #include "Misc/CommandLine.h"
@@ -12,9 +13,9 @@ DEFINE_LOG_CATEGORY_STATIC(LogNorthGateRun, Log, All);
 
 namespace
 {
-constexpr int32 Lap = 20 * Voxilian::FWalkState::Rate;
-constexpr int32 Run = 3 * Lap;
-constexpr int32 Shots[] = {0, 65, 105, 209};
+constexpr int32 GateLap = 20 * Voxilian::FWalkState::Rate;
+constexpr int32 Run = 60 * Voxilian::FWalkState::Rate;
+constexpr int32 GateShots[] = {0, 65, 105, 209};
 
 // Each leg uses an integer number of walk ticks. Turn in place at the
 // forecourt, beside the bench and back at the gate. Face north at 20 s.
@@ -22,7 +23,7 @@ FRotator View(double T)
 {
     auto Ramp = [T](double A, double B) { return FMath::Clamp((T - A) / (B - A), 0., 1.); };
     const double Yaw = 90. * Ramp(29, 65) + 180. * Ramp(137, 209) - 90. * Ramp(263, 299)
-        + 180. * Ramp(328, Lap);
+        + 180. * Ramp(328, GateLap);
     return FRotator(-6. * (Ramp(75, 105) - Ramp(209, 250)), Yaw, 0.);
 }
 
@@ -46,6 +47,7 @@ TSharedPtr<FNorthGateRun> FNorthGateRun::FromCommandLine()
     FString Mode;
     if (GIsEditor || !FParse::Value(FCommandLine::Get(), TEXT("NorthGateRun="), Mode)) { return {}; }
     auto Route = MakeShared<FNorthGateRun>();
+    Route->bForest = FParse::Param(FCommandLine::Get(), TEXT("NorthGateForest"));
     if (Mode == TEXT("Capture")) { Route->Mode = EMode::Capture; }
     else if (Mode == TEXT("Tour")) { Route->Mode = EMode::Tour; }
     else if (Mode != TEXT("Profile"))
@@ -77,13 +79,17 @@ void FNorthGateRun::Tick(APlayerController& PC, const Voxilian::FNorthGateWorld&
         UE_LOG(LogNorthGateRun, Display, TEXT("First view at A, %d x %d."), Width, Height);
         bReady = true;
     }
+    const int32 Lap = bForest ? Voxilian::ForestRun::Lap : GateLap;
+    const TConstArrayView<int32> Shots = bForest ? MakeArrayView(Voxilian::ForestRun::Shots) : MakeArrayView(GateShots);
+    const auto Look = bForest ? Voxilian::ForestRun::View : View;
+    const auto OnCourse = bForest ? Voxilian::ForestRun::OnCourse : AtStop;
     const bool bSingleLap = Mode != EMode::Profile;
     if (bSingleLap)
     {
         if (AHUD* HUD = PC.GetHUD()) { HUD->bShowHUD = false; }
-        if (Shot < UE_ARRAY_COUNT(Shots) && Steps == Shots[Shot])
+        if (Shot < Shots.Num() && Steps == Shots[Shot])
         {
-            PC.SetControlRotation(View(Steps));
+            PC.SetControlRotation(Look(Steps));
             if (Hold == 0.) { Walk.Reset(Walk.Current().Feet); }
             Hold += Seconds;
             // A cold pipeline stall can consume the whole first second.
@@ -92,12 +98,14 @@ void FNorthGateRun::Tick(APlayerController& PC, const Voxilian::FNorthGateWorld&
             ++HeldFrames;
             if (Hold >= 1. && HeldFrames >= 60)
             {
-                UE_LOG(LogNorthGateRun, Display, TEXT("View %c after %d frames (%.2f s)."), 'A' + Shot, HeldFrames, Hold);
+                const FString Label = bForest ? FString::Printf(TEXT("Forest-%02d"), Shot)
+                                              : FString::Printf(TEXT("%c"), 'A' + Shot);
+                UE_LOG(LogNorthGateRun, Display, TEXT("View %s after %d frames (%.2f s)."), *Label, HeldFrames, Hold);
                 // Keep the screenshot readback and PNG write out of the
                 // real-time screen recording. Tour only holds the view.
                 if (Mode == EMode::Capture)
                 {
-                    const FString File = FString::Printf(TEXT("NorthGate-%c.png"), 'A' + Shot);
+                    const FString File = FString::Printf(TEXT("NorthGate-%s.png"), *Label);
                     FScreenshotRequest::RequestScreenshot(FPaths::ScreenShotDir() / File, false, true);
                 }
                 Hold = 0.;
@@ -130,17 +138,18 @@ void FNorthGateRun::Tick(APlayerController& PC, const Voxilian::FNorthGateWorld&
     const int32 Total = bSingleLap ? Lap : Lap + 3 * Run;
     Walk.Advance(World, Seconds, [&]
     {
-        if (Steps >= Total || (bSingleLap && Shot < UE_ARRAY_COUNT(Shots) && Steps == Shots[Shot]))
+        if (Steps >= Total || (bSingleLap && Shot < Shots.Num() && Steps == Shots[Shot]))
         {
             return Voxilian::FWalkInput{};
         }
         const int32 T = Steps++ % Lap;
-        if (!AtStop(T, Walk.Current())) { bFailed = true; }
+        if (!OnCourse(T, Walk.Current())) { bFailed = true; }
+        if (bForest) { return Voxilian::ForestRun::Input(T); }
         const bool bWalk = T < 29 || (T >= 65 && T < 123) || (T >= 209 && T < 263) || (T >= 299 && T < 328);
         return Voxilian::FWalkInput::FromControls({0., bWalk ? 1. : 0.}, View(T).Yaw, false);
     });
-    PC.SetControlRotation(View(Steps % Lap + Walk.FrameFraction()));
-    if (bFailed || (Steps == Total && !AtStop(0, Walk.Current())))
+    PC.SetControlRotation(Look(Steps % Lap + Walk.FrameFraction()));
+    if (bFailed || (Steps == Total && !OnCourse(0, Walk.Current())))
     {
         UE_LOG(LogNorthGateRun, Error, TEXT("Route diverged near tick %d at %s."), Steps, *Walk.Current().Feet.ToString());
         FPlatformMisc::RequestExitWithStatus(false, 1, TEXT("North Gate route failed"));
@@ -148,7 +157,8 @@ void FNorthGateRun::Tick(APlayerController& PC, const Voxilian::FNorthGateWorld&
     }
     if (Steps == Total)
     {
-        UE_LOG(LogNorthGateRun, Display, TEXT("Route complete. Back at A after %d ticks."), Total);
+        UE_LOG(LogNorthGateRun, Display, TEXT("%s complete. Back at A after %d ticks."),
+            bForest ? TEXT("Forest route") : TEXT("Route"), Total);
         if (bSingleLap) { FPlatformMisc::RequestExit(false, TEXT("North Gate walkthrough")); }
         else { Saving = FCsvProfiler::Get()->EndCapture(); }
     }

@@ -117,7 +117,14 @@ def check_preset(log, quality):
             raise ValueError(f"Expected {key} = {value}. Check game.log")
 
 
-def launch(binary, out, low, gpu, greybox):
+def check_route(log, forest):
+    expected = ("Forest route complete. Back at A after 4800 ticks." if forest
+                else "Route complete. Back at A after 4000 ticks.")
+    if expected not in log:
+        raise ValueError(f"Missing completed route. Expected {expected}")
+
+
+def launch(binary, out, low, gpu, greybox, forest=False):
     quality = 0 if low else 3
     prepare_preset(out, quality)
     commands = [f"sg.{name}Quality {quality}" for name in QUALITY_GROUPS]
@@ -160,6 +167,8 @@ def launch(binary, out, low, gpu, greybox):
     ]
     if greybox:
         args.append("-NorthGateGreybox")
+    if forest:
+        args.append("-NorthGateForest")
 
     # Keep the user's existing shader cache intact. The first run in this
     # directory can still benefit from OS file caches.
@@ -203,13 +212,15 @@ def launch(binary, out, low, gpu, greybox):
     first = re.search(
         r"^\[([\d.\-:]+)\].*LogNorthGateRun: Display: First view at A, 1920 x 1080\.", log, re.MULTILINE
     )
-    if not first or "Route complete. Back at A after 4000 ticks." not in log:
-        raise ValueError(f"Missing 1080p start or completed route. See {out / 'game.log'}")
+    if not first:
+        raise ValueError(f"Missing 1080p start. See {out / 'game.log'}")
+    check_route(log, forest)
     stamp = datetime.datetime.strptime(first[1] + "+0000", "%Y.%m.%d-%H.%M.%S:%f%z")
     readings = [int(x) for x in (out / "gpu-mib.txt").read_text().splitlines() if x.isdecimal()]
     (profile,) = (out / "Saved/Profiling/CSV").glob("*.csv")
     return {
         **check_presentation(log, greybox),
+        "route": "forest" if forest else "forecourt",
         "quality": "Low" if low else "Epic",
         "launch_seconds": round(stamp.timestamp() - start, 3),
         "peak_rss_kib": peak or None,
@@ -225,6 +236,7 @@ def main():
     parser.add_argument("package", type=Path, help="directory containing Voxilian.sh")
     parser.add_argument("--low", action="store_true", help="use Low instead of Epic")
     parser.add_argument("--greybox", action="store_true", help="show all snapshot boxes with the same lighting")
+    parser.add_argument("--forest", action="store_true", help="walk through the forest rest to the fork and back")
     parser.add_argument("--gpu", type=int, default=0, help="NVIDIA device number for sampling VRAM")
     parser.add_argument("--out", type=Path, help="new directory for logs and measurements")
     args = parser.parse_args()
@@ -237,7 +249,7 @@ def main():
     else:
         out = Path(tempfile.mkdtemp(prefix="north-gate-", dir=args.package.resolve().parent))
     print(f"Saving measurements in {out}", flush=True)
-    result = json.dumps(launch(binary, out, args.low, args.gpu, args.greybox), indent=2)
+    result = json.dumps(launch(binary, out, args.low, args.gpu, args.greybox, args.forest), indent=2)
     (out / "summary.json").write_text(result + "\n")
     print(result)
 

@@ -13,6 +13,11 @@ A new player found the wooden bench and returned to the gate without
 markers. See [U4](unreal-implementation-plan.md#u4-finish-the-waystation)
 for the [game captures and measurements](north-gate-review.md#measurements).
 
+Follow the track north to the [open forest rest](roadside-kit.md).
+The same kit now supports a second covered bench with entrances at both
+ends. [Walk to the fork](roadside-geometry.md#compare-the-same-walk)
+or [replant the forest](roadside-forest.md) around the road.
+
 Both clients now [replay the same arrival](../testdata/replay/README.md#compare-the-two-clients)
 offline. [Sign in to Unreal](unreal-online.md),
 [meet a Godot player at the fletcher](unreal-market.md) and take
@@ -47,7 +52,7 @@ has evidence. Pick the first open task whose dependencies are complete.
     Check whether a new player can find the bench and get back without markers.
 
 - [ ] **Phase 2 · Repeat the look at game speed**
-  - [ ] **[U5 · Reuse the kit along the road](unreal-implementation-plan.md#u5-reuse-the-kit-along-the-road)**
+  - [x] **[U5 · Reuse the kit along the road](unreal-implementation-plan.md#u5-reuse-the-kit-along-the-road)**
     Build a second stretch from reusable architecture, terrain and vegetation.
   - [ ] **[U6 · Change weather within budget](unreal-implementation-plan.md#u6-change-weather-within-budget)**
     Watch rain begin and clear through a day and night cycle on measured hardware.

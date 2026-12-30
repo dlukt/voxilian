@@ -200,6 +200,22 @@ v = lerp(v,Stone,Cover);
                     (rough, "", PROP.MP_ROUGHNESS), (ao, "", PROP.MP_AMBIENT_OCCLUSION))
 
 
+def rock_surface(parent):
+    # The scan atlas includes large occluded patches even on exposed faces
+    # of the individual rocks. Keep a little cavity detail and let the scene
+    # supply the shadows. Do not change the timber or paving shader.
+    rock = TOOLS.duplicate_asset("M_NG_Boulder", DEST, parent)
+    sample = EDIT.get_material_property_input_node(rock, PROP.MP_AMBIENT_OCCLUSION)
+    strength = EDIT.create_material_expression(rock, ue.MaterialExpressionLinearInterpolate, -215, 475)
+    strength.set_editor_property("const_a", .82)
+    strength.set_editor_property("const_b", 1.)
+    if (not EDIT.connect_material_expressions(sample, "R", strength, "Alpha")
+            or not EDIT.connect_material_property(strength, "", PROP.MP_AMBIENT_OCCLUSION)):
+        raise ValueError("Check the rock occlusion channel")
+    EDIT.recompile_material(rock)
+    return rock
+
+
 def build(world):
     folder = assets.PROJECT / "Saved/Saltwind/Woodland"
     ue.SystemLibrary.execute_console_command(world, "Interchange.FeatureFlags.Import.PNG 0")
@@ -221,7 +237,9 @@ def build(world):
     for role in ("Soil", "Cobbles"):
         images[role] = {k: assets.load(f"{assets.SURFACES}/Textures/T_SW_{role}_{k}") for k in SLOTS}
     parent = assets.load(f"{assets.SURFACES}/M_SW_Surface")
-    result = {k: instance(DEST, k, parent, images[k], 100, .1) for k in ("Bark", "Boulder")}
+    rock = rock_surface(parent)
+    result = {"Bark": instance(DEST, "Bark", parent, images["Bark"], 100, .1),
+              "Boulder": instance(DEST, "Boulder", rock, images["Boulder"], 100, .1)}
     foliage = plant(images["Fern"])
     for role, tint in TINTS.items():
         tile = images["Broadleaf" if role == "Litter" else role]
@@ -239,4 +257,4 @@ def build(world):
     result["LanternGlass"] = lantern_glass()
     ue.SystemLibrary.execute_console_command(world, "Editor.AsyncAssetCompilationFinishAll")
     packages = [image for role in MANIFEST for image in images[role].values()]
-    return result, [*packages, mask, foliage, *result.values()]
+    return result, [*packages, mask, rock, foliage, *result.values()]
