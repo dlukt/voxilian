@@ -30,7 +30,7 @@ private:
         FWalkInput Input;
         FVector Feet;
     };
-    void Relocate(FVector Feet);
+    void Relocate(FVector Feet, bool bPortalSnapshot = false);
     static constexpr int32 Capacity = FWalkState::Rate * 4;
     TArray<FSample> History;
     TOptional<FSample> Match;
@@ -43,6 +43,7 @@ private:
     double Fraction = 0, Time = 0, NextSend = 0;
     uint32 Sequence = 0;
     bool bUnsentStep = false;
+    bool bAwaitingLanding = false;
     TOptional<uint32> StopSeq;
     double RetryStop = 0;
 };

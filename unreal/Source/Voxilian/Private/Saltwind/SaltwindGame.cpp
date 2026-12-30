@@ -155,7 +155,7 @@ void AMarketGameMode::PresentMarket(const Voxilian::Client::FWorldState* State, 
 {
     for (auto It = Figures.CreateIterator(); It; ++It)
     {
-        if (!State || !State->Entities.Contains(It.Key()))
+        if (!State || !State->InView(It.Key()))
         {
             It.Value()->Destroy();
             It.RemoveCurrent();
@@ -175,6 +175,7 @@ void AMarketGameMode::PresentMarket(const Voxilian::Client::FWorldState* State, 
     Ground.Sync(*Floor, *State, Plain);
     for (const auto& Row : State->Entities)
     {
+        if (!State->InView(Row.Key)) { continue; }
         ASaltwindFigure* Person = Figure(Row.Key);
         const uint32 Traveler = bLive ? State->Coat(Row.Key) : 0;
         if (Person && Person->TravelerCoat() != Traveler)

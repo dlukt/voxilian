@@ -148,6 +148,7 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FMarketReachTest, "Voxilian.Runtime.Online.Mark
 bool FMarketReachTest::RunTest(const FString& Parameters)
 {
     FWorldState World;
+    World.Cells = {{0, 0}, {0, -1}};
     World.Entities.Add(1, Wire::FEntity{1,1,0,{0,0,0},0,0});
     World.Entities.Add(2, Wire::FEntity{2,3,2021,{0,0,-1},0,0});
     World.Shops.Add(2, TArray<Wire::FShopListing>{{2201, 200, 20}});

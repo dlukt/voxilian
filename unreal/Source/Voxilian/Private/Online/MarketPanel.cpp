@@ -59,16 +59,18 @@ FText SAccountPanel::Company() const
 {
     const auto* State = World();
     if (!State) { return {}; }
-    const int32 Count = State->Travelers.Num();
-    if (Count == 0) { return FText::FromString(TEXT("No other players in view")); }
+    int32 Count = 0;
     const auto& Self = State->Entities.FindChecked(State->Self);
     double Nearest = TNumericLimits<double>::Max();
     uint32 Who = 0;
     for (const auto& Pair : State->Travelers)
     {
+        if (!State->InView(Pair.Key)) { continue; }
+        ++Count;
         const double D = FVector::Dist(FVector(Self.Pos), FVector(State->Entities.FindChecked(Pair.Key).Pos)) / 1000.;
         if (D < Nearest || (D == Nearest && Pair.Key < Who)) { Nearest = D; Who = Pair.Key; }
     }
+    if (!Count) { return FText::FromString(TEXT("No other players in view")); }
     const FString Others = Count > 1 ? FString::Printf(TEXT("    +%d more"), Count - 1) : TEXT("");
     return FText::FromString(FString::Printf(TEXT("%s    %.1f m%s"), *State->Speaker(Who), Nearest, *Others));
 }
@@ -99,9 +101,12 @@ FText SAccountPanel::Motion() const
     const auto At = FVector(State->Entities.FindChecked(State->Self).Pos) / 1000.;
     const TCHAR* Action = Step.bBlocked ? TEXT("Blocked") : Step.Speed == 70 ? TEXT("Running") :
         Step.Speed == 35 ? TEXT("Walking") : TEXT("Still");
+    const FString Preview = State->Landing.IsEmpty() ? FString()
+        : FString::Printf(TEXT("    +%d preview"), State->Landing.Num());
     return FText::FromString(FString::Printf(
-        TEXT("%s    /    %.0f°\nLocal     %.2f,  %.2f m\nServer   %.2f,  %.2f m\nCorrections   %u      Portals   %u"),
-        Action, Step.Yaw * (360. / 4096.), Step.Feet.X, Step.Feet.Z, At.X, At.Z, Walk.Corrections(), Walk.Portals()));
+        TEXT("%s    /    %.0f°\nLocal     %.2f,  %.2f m\nServer   %.2f,  %.2f m\nCorrections   %u      Portals   %u\nChunks   %d / %d%s"),
+        Action, Step.Yaw * (360. / 4096.), Step.Feet.X, Step.Feet.Z, At.X, At.Z, Walk.Corrections(), Walk.Portals(),
+        State->Chunks.Num(), State->Cells.Num() * 4, *Preview));
 }
 
 

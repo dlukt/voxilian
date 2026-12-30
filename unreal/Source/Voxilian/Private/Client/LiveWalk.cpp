@@ -89,13 +89,16 @@ TOptional<Wire::FMove> FLiveWalk::Advance(const FWorldState& World, FWalkInput I
     return Request;
 }
 
-void FLiveWalk::Relocate(FVector Feet)
+void FLiveWalk::Relocate(FVector Feet, bool bPortalSnapshot)
 {
     State.Speed = 0;
     State.bBlocked = false;
     Authority = Previous = State.Feet = Feet;
     Match.Reset();
-    History.Reset();
+    // A portal 203 names the landing but lacks an input sequence. Retain
+    // the controls until the next owner 205 identifies which to replay.
+    bAwaitingLanding = bPortalSnapshot;
+    if (!bPortalSnapshot) { History.Reset(); }
 }
 
 void FLiveWalk::Snapshot(const FWorldState& World)
@@ -104,9 +107,10 @@ void FLiveWalk::Snapshot(const FWorldState& World)
     // It has no input sequence. Only settle a discontinuity here.
     const FVector Feet = ConfirmedFeet(World);
     if (FVector::Dist(Authority, Feet) < 12.) { return; }
-    if (WorldV1::MatchesPortal(Authority, Feet)) { ++Transfers; }
+    const bool bPortal = WorldV1::MatchesPortal(Authority, Feet);
+    if (bPortal) { ++Transfers; }
     else { ++Rewinds; }
-    Relocate(Feet);
+    Relocate(Feet, bPortal);
 }
 
 void FLiveWalk::Reconcile(const FWorldState& World, uint32 Tick)
@@ -118,19 +122,19 @@ void FLiveWalk::Reconcile(const FWorldState& World, uint32 Tick)
     // including an earlier retry still in flight on a slow connection.
     const uint32 Anchor = World.LastInput;
     if (StopSeq && Anchor - *StopSeq < 0x80000000u) { StopSeq.Reset(); }
-    if (WorldV1::MatchesPortal(Authority, Actual))
-    {
-        ++Transfers;
-        Relocate(Actual);
-        return;
-    }
+    const bool bDirect = WorldV1::MatchesPortal(Authority, Actual);
+    if (bDirect) { ++Transfers; }
+    const bool bLanding = bAwaitingLanding || bDirect;
+    bAwaitingLanding = false;
+    if (bLanding) { Match.Reset(); }
     Authority = Actual;
     // The four-second history cannot span a sequence wrap. Locate by
     // equality, then replay in insertion order, never numeric order.
     const int32 First = History.IndexOfByPredicate([Anchor](const FSample& S) { return S.Seq == Anchor; });
     if (First == INDEX_NONE)
     {
-        if (FVector::Dist(State.Feet, Actual) > Threshold)
+        if (bLanding) { Relocate(Actual); }
+        else if (FVector::Dist(State.Feet, Actual) > Threshold)
         {
             ++Rewinds;
             Relocate(Actual);
@@ -159,10 +163,15 @@ void FLiveWalk::Reconcile(const FWorldState& World, uint32 Tick)
         Match->Feet = History[Index].Feet;
     }
     MatchTick = Tick;
-    const bool bRewind = FVector::Dist(Actual, Match->Feet) > Threshold;
-    if (bRewind || (!Moving() && Anchor == Sequence))
+    const bool bRewind = !bLanding && FVector::Dist(Actual, Match->Feet) > Threshold;
+    if (bLanding || bRewind || (!Moving() && Anchor == Sequence))
     {
         if (bRewind) { ++Rewinds; }
+        if (bLanding)
+        {
+            State.Speed = 0;
+            State.bBlocked = false;
+        }
         // Only inputs newer than the acknowledged sequence may replay.
         Index = Last;
         Match->Feet = History[Index].Feet = State.Feet = Actual;

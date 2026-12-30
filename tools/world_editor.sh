@@ -341,6 +341,7 @@ required.update("Voxilian.Runtime.WorldV1." + test for test in ("Address", "Clas
 required.update("Voxilian.Runtime.Arrival." + test for test in ("Baseline", "Playback", "Reject", "Coverage", "Recovery"))
 required.update("Voxilian.Runtime.Online." + test for test in ("Requests", "Account", "Failures", "Companion", "RenewalRetry", "Broadcasts"))
 required.update("Voxilian.Runtime.Online.Market." + test for test in ("Company", "Purchase", "Reach", "Renewal"))
+required.add("Voxilian.Runtime.Online.Gate.Journey")
 editor = verify(root / "index.json", required, "automation.log")
 play = {"Voxilian.Runtime.NorthGateStart", "Voxilian.Runtime.NorthGateDaylight"}
 game = verify(root / "game/index.json", play, "game.log")

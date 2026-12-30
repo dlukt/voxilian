@@ -470,6 +470,30 @@ bool FMarketTerrainTest::RunTest(const FString& Parameters)
     {
         TestTrue(TEXT("retained mesh does not churn"), Component->IsRegistered() && Kept.Contains(Component));
     }
+    // Cover a just-confirmed landing right away. Authoritative data can
+    // change geometry without changing the set of occupied chunk keys.
+    State.Cells = {{-7, 0}};
+    State.Chunks.Reset();
+    const FIntPoint Key(-14, 0);
+    auto& Preview = State.Landing.Add(Key);
+    Preview.Init(0, Voxilian::WorldV1::Volume);
+    Preview[0] = 7;
+    ++State.TerrainRevision;
+    Terrain.Sync(*Floor, State, Plain);
+    TInlineComponentArray<UProceduralMeshComponent*> Landing(Floor);
+    if (!TestEqual(TEXT("visible floor before 218"), Landing.Num(), 1)) { Floor->Destroy(); return false; }
+    State.InstallChunk(Key, Preview);
+    Terrain.Sync(*Floor, State, Plain);
+    TestTrue(TEXT("keep the mesh for an identical delivery"), Landing[0]->IsRegistered());
+    const FIntPoint Next(-13, 0);
+    State.Landing.Add(Next, State.Chunks.FindChecked(Key));
+    ++State.TerrainRevision;
+    Terrain.Sync(*Floor, State, Plain);
+    auto Received = State.Landing.FindChecked(Next);
+    Received[256] = 4;
+    State.InstallChunk(Next, MoveTemp(Received));
+    Terrain.Sync(*Floor, State, Plain);
+    TestEqual(TEXT("replace preview with wall and shadow"), TInlineComponentArray<UProceduralMeshComponent*>(Floor).Num(), 2);
     Floor->Destroy();
     return true;
 }

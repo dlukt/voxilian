@@ -14,6 +14,15 @@ FIntPoint CellOfChunk(FIntPoint Key)
 }
 }
 
+bool FWorldState::InView(uint32 Handle) const
+{
+    const auto* Entity = Entities.Find(Handle);
+    return Entity && Cells.ContainsByPredicate([Entity](FIntPoint Cell)
+    {
+        return WorldV1::ContainsMM(Cell, Entity->Pos);
+    });
+}
+
 bool FClientSession::Introduce(const Wire::FCellSnapshot& Row)
 {
     // Reject impossible addresses before scaling a cell to its four
@@ -21,6 +30,7 @@ bool FClientSession::Introduce(const Wire::FCellSnapshot& Row)
     constexpr int32 Bound = MAX_int32 / CellMM + 1 + WorldV1::Reach;
     if (Row.Cell.X < -Bound || Row.Cell.X > Bound || Row.Cell.Y < -Bound || Row.Cell.Y > Bound) { return false; }
 
+    const FIntVector Previous = State.Entities.FindChecked(FWorldState::Self).Pos;
     TSet<uint32> Seen;
     for (const auto& Entry : Row.Entities)
     {
@@ -33,7 +43,7 @@ bool FClientSession::Introduce(const Wire::FCellSnapshot& Row)
         }
         else if (!Create(Entry)) { return false; }
     }
-    if (Seen.Contains(FWorldState::Self)) { return Track(Row.Cell); }
+    if (Seen.Contains(FWorldState::Self)) { return Track(Row.Cell, Previous); }
     if (!State.Cells.Contains(Row.Cell) && !Incoming.Contains(Row.Cell))
     {
         if (Incoming.Num() == WorldV1::MaxCells)
@@ -46,6 +56,15 @@ bool FClientSession::Introduce(const Wire::FCellSnapshot& Row)
     return true;
 }
 
+void FWorldState::InstallChunk(FIntPoint Key, TArray<uint8> Materials)
+{
+    const auto* Preview = Landing.Find(Key);
+    if (Preview && *Preview != Materials) { ChangedLandings.Add(Key); }
+    Landing.Remove(Key);
+    Chunks.Add(Key, MoveTemp(Materials));
+    ++TerrainRevision;
+}
+
 bool FClientSession::ReceiveChunk(const Wire::FChunkFragment& Fragment)
 {
     if (Welcome.Mode != 0 || Fragment.Chunk >= 4 || Fragment.Fragment || Fragment.Count != 1) { return false; }
@@ -56,8 +75,8 @@ bool FClientSession::ReceiveChunk(const Wire::FChunkFragment& Fragment)
     if (Materials.IsEmpty()) { return false; }
     auto& Chunks = bActive ? State.Chunks : PendingChunks;
     if (const auto* Present = Chunks.Find(Key)) { return *Present == Materials; }
-    Chunks.Add(Key, MoveTemp(Materials));
-    if (bActive) { ++State.TerrainRevision; }
+    if (bActive) { State.InstallChunk(Key, MoveTemp(Materials)); }
+    else { PendingChunks.Add(Key, MoveTemp(Materials)); }
     return true;
 }
 
@@ -81,14 +100,37 @@ FIntPoint FClientSession::MovementCell(FIntVector Pos) const
     return {Axis(Pos.X, 0), Axis(Pos.Z, 1)};
 }
 
-bool FClientSession::Track(FIntPoint Cell)
+void FClientSession::PreviewLanding(FVector Position)
+{
+    // Match Godot's 6 x 6 chunk window, clipped to this district. Unknown
+    // terrain beyond the landing remains solid even while moving.
+    State.Landing.Reset();
+    const int32 X = FMath::RoundToInt32(Position.X / WorldV1::Edge);
+    const int32 Z = FMath::RoundToInt32(Position.Z / WorldV1::Edge);
+    for (FIntPoint Cell : State.Cells)
+    {
+        for (uint32 Index = 0; Index < 4; ++Index)
+        {
+            const FIntPoint Key = ChunkKey(Cell, Index);
+            if (Key.X < X - 3 || Key.X >= X + 3 || Key.Y < Z - 3 || Key.Y >= Z + 3
+                || State.Chunks.Contains(Key)) { continue; }
+            State.Landing.Add(Key, WorldV1::AuthoredChunk(Cell, Index));
+        }
+    }
+}
+
+bool FClientSession::Track(FIntPoint Cell, FIntVector PreviousMM)
 {
     if (Cell == *OwnerCell) { return true; }
     OwnerCell = Cell;
     State.Cells = WorldV1::Coverage(Cell);
     for (auto It = State.Chunks.CreateIterator(); It; ++It)
     {
-        if (!State.Cells.Contains(CellOfChunk(It.Key()))) { It.RemoveCurrent(); }
+        if (!State.Cells.Contains(CellOfChunk(It.Key())))
+        {
+            State.ChangedLandings.Remove(It.Key());
+            It.RemoveCurrent();
+        }
     }
     for (auto& Pair : PendingChunks)
     {
@@ -97,7 +139,21 @@ bool FClientSession::Track(FIntPoint Cell)
     Incoming.Reset();
     PendingChunks.Reset();
     ++State.TerrainRevision;
-    return Welcome.Mode == 0 || FillTerrain();
+    if (Welcome.Mode != 0) { return FillTerrain(); }
+
+    const FVector Position = FVector(State.Entities.FindChecked(FWorldState::Self).Pos) / 1000.;
+    if (WorldV1::MatchesPortal(FVector(PreviousMM) / 1000., Position))
+    {
+        PreviewLanding(Position);
+    }
+    else
+    {
+        for (auto It = State.Landing.CreateIterator(); It; ++It)
+        {
+            if (!State.Cells.Contains(CellOfChunk(It.Key())) || State.Chunks.Contains(It.Key())) { It.RemoveCurrent(); }
+        }
+    }
+    return true;
 }
 
 bool FClientSession::ShowShop(const Wire::FShopList& Shop)

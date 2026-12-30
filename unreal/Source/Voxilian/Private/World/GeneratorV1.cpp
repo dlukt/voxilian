@@ -177,7 +177,7 @@ bool MatchesPortal(FVector Source, FVector Landing)
     return false;
 }
 
-TArray<uint8> GenerateChunk(FIntPoint Cell, uint32 Index, uint64 Seed)
+static TArray<uint8> MakeV1Chunk(FIntPoint Cell, uint32 Index, TOptional<uint64> Seed)
 {
     const auto Corner = ChunkOrigin(Cell, Index);
     if (!Corner) { return {}; }
@@ -191,7 +191,8 @@ TArray<uint8> GenerateChunk(FIntPoint Cell, uint32 Index, uint64 Seed)
 
     const int32 X = int32(Corner->X), Z = int32(Corner->Z);
     TArray<uint8> Voxels = Authored(X, Z);
-    const uint32 Base = Mix(Mix(uint32(Seed) ^ 0x9e3779b9u) ^ uint32(Seed >> 32));
+    if (!Seed) { return Voxels; }
+    const uint32 Base = Mix(Mix(uint32(*Seed) ^ 0x9e3779b9u) ^ uint32(*Seed >> 32));
     const auto Draw = [Base](int32 A, int32 B, uint32 Salt)
     {
         return Mix(Mix(Base ^ Salt ^ uint32(A)) ^ uint32(B));
@@ -210,5 +211,15 @@ TArray<uint8> GenerateChunk(FIntPoint Cell, uint32 Index, uint64 Seed)
         }
     }
     return Voxels;
+}
+
+TArray<uint8> AuthoredChunk(FIntPoint Cell, uint32 Index)
+{
+    return MakeV1Chunk(Cell, Index, {});
+}
+
+TArray<uint8> GenerateChunk(FIntPoint Cell, uint32 Index, uint64 Seed)
+{
+    return MakeV1Chunk(Cell, Index, Seed);
 }
 }

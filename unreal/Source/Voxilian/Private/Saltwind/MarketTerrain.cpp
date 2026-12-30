@@ -75,11 +75,12 @@ void FMarketTerrain::Build(FPatch& Patch, AActor& Actor, const FWorldState& Worl
     FSurface Faces[32];
     FSurface Blockers;
     const FIntVector Directions[] = {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}};
-    for (const auto& Pair : World.Chunks)
+    for (uint32 Index = 0; Index < 4; ++Index)
     {
-        const FIntPoint Key = Pair.Key;
-        if (Key.X >> 1 != Cell.X || Key.Y >> 1 != Cell.Y) { continue; }
-        const auto& Bytes = Pair.Value;
+        const FIntPoint Key = ChunkKey(Cell, Index);
+        const auto* Surface = World.Surface(Key);
+        if (!Surface) { continue; }
+        const auto& Bytes = *Surface;
         for (int32 I = 0; I < Volume; ++I)
         {
             const uint8 Id = Bytes[I];
@@ -142,21 +143,24 @@ void FMarketTerrain::Sync(AActor& Actor, const FWorldState& World, UMaterialInte
     if (!Revision) { AddWorldRoot(&Actor); }
     Revision = World.TerrainRevision;
 
-    // V1 terrain is immutable during a visit. Four presence bits per
-    // cell tell us when to expose new geometry or cover a shared face.
-    TMap<FIntPoint, uint32> Loaded;
-    for (const auto& Pair : World.Chunks)
+    // Low four bits mark available chunks, high four mark a replacement
+    // that changed the bytes. A matching 218 can keep the landing mesh.
+    // Changed boundaries refresh adjacent faces as well.
+    TMap<FIntPoint, uint64> Loaded;
+    auto Mark = [&](FIntPoint Key, uint32 Shift)
     {
-        const FIntPoint K = Pair.Key;
-        Loaded.FindOrAdd({K.X >> 1, K.Y >> 1}) |= 1u << ((K.X & 1) + 2 * (K.Y & 1));
-    }
+        Loaded.FindOrAdd({Key.X >> 1, Key.Y >> 1}) |= 1ull << (Shift + (Key.X & 1) + 2 * (Key.Y & 1));
+    };
+    for (const auto& Pair : World.Chunks) { Mark(Pair.Key, 0); }
+    for (const auto& Pair : World.Landing) { Mark(Pair.Key, 0); }
+    for (FIntPoint Key : World.ChangedLandings) { Mark(Key, 4); }
     auto Mask = [&](FIntPoint Cell)
     {
         return Loaded.FindRef(Cell)
-            | Loaded.FindRef(Cell + FIntPoint(-1, 0)) << 4
-            | Loaded.FindRef(Cell + FIntPoint(1, 0)) << 8
-            | Loaded.FindRef(Cell + FIntPoint(0, -1)) << 12
-            | Loaded.FindRef(Cell + FIntPoint(0, 1)) << 16;
+            | Loaded.FindRef(Cell + FIntPoint(-1, 0)) << 8
+            | Loaded.FindRef(Cell + FIntPoint(1, 0)) << 16
+            | Loaded.FindRef(Cell + FIntPoint(0, -1)) << 24
+            | Loaded.FindRef(Cell + FIntPoint(0, 1)) << 32;
     };
     for (auto It = Patches.CreateIterator(); It; ++It)
     {

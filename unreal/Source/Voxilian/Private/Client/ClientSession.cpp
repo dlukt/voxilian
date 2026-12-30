@@ -37,11 +37,17 @@ void FClientSession::Close()
     Current = EPhase::Closed;
 }
 
+const TArray<uint8>* FWorldState::Surface(FIntPoint Key) const
+{
+    if (const auto* Chunk = Chunks.Find(Key)) { return Chunk; }
+    return Landing.Find(Key);
+}
+
 int32 FWorldState::MaterialAt(FVector Point) const
 {
     const auto Address = WorldV1::Locate(Point);
     if (!Address || !Cells.Contains(Address->Cell)) { return -1; }
-    const auto* Chunk = Chunks.Find(ChunkKey(Address->Cell, Address->Index));
+    const auto* Chunk = Surface(ChunkKey(Address->Cell, Address->Index));
     return Chunk ? (*Chunk)[Address->Offset] : -1;
 }
 
