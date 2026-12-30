@@ -12,17 +12,18 @@ starting at foot level and gold marks higher shapes, including the
 roof. Use **Collision** on the plan for the exact blocked squares.
 The colours here indicate height. They do not change the simulation.
 
-Turn **Atlas** off to see just the placed meshes. The town and distant
-tree proxies disappear from the viewport because they belong to the
-reference. The [kit](waystation-kit.md) and the paved forecourt stay
-in the level. Turn **Atlas** back on after the check. Press **G** to
+Turn **Atlas** off to see just the placed meshes. The town beyond the
+gate disappears from the viewport because it belongs to the reference.
+The [kit](waystation-kit.md), paved forecourt and [forest](north-gate-forest.md)
+stay in the level. Turn **Atlas** back on after the check. Press **G** to
 exit Game View if the guides are still missing.
 
 ## Check the fit
 
 Use [bookmarks 1–4 at fixed exposure](north-gate.md#editor-bookmarks)
 with **Surfaces** off. These pairs were captured in the UE 5.9.0 editor
-on Linux on 30 December 2026. Open a frame to inspect it at 1920 × 1080.
+on Linux on 30 December 2026, before planting the forest at U4-T3.
+Open a frame to inspect it at 1920 × 1080.
 
 | Stop | Atlas on | Atlas off |
 |---|---|---|
@@ -44,13 +45,15 @@ shade. Light and terrain still have separate review steps.
 
 Run `bash tools/world_editor.sh game` or use **Play** in the NorthGate
 level. The [game mode](../unreal/Source/Voxilian/Private/NorthGateGame.cpp)
-loads all 2,734 boxes for the world. The [site](../unreal/Source/Voxilian/Public/NorthGateSite.h)
-covers X = [0, 14), Z = [−36, −26), Y = [−1, 7) in world metres.
-It replaces the drawing of 19 boxes with 109 pieces of the shelter and
-four paved strips. The surrounding 2,715 boxes still render in play,
-independently of the editor checkbox.
+loads the complete snapshot for movement independently of the editor
+checkbox. At U4-T2 the [site](../unreal/Source/Voxilian/Public/NorthGateSite.h)
+covered X = [0, 14), Z = [−36, −26), Y = [−1, 7) in world metres.
+It replaced the drawing of 19 of the original 2,734 boxes with 109 pieces
+of the shelter and four paved strips. The [planted area](north-gate-forest.md)
+now surrounds these same 113 pieces.
 
-The site's stored revision is the [approved gable snapshot](waystation-kit.md#compare-the-outline).
+The site's stored revision includes the [approved gable](waystation-kit.md#compare-the-outline)
+and the forest footprint.
 An unexported edit still fails the normal snapshot check. If a newly
 exported revision has been pinned but the site has not been fitted to
 it, play hides these meshes and draws the entire current greybox. This
@@ -71,21 +74,22 @@ compares visual bounds at every square centre with foot-level occupancy.
 This catches a missing post or an extra barrier. Bounds cannot detect
 every gap within a square, so inspect the pairs as well.
 
-To reproduce the **initial** placement only, start from this task's
-revision in a disposable copy. Use the level immediately before placement.
-This rebuild needs Pillow, the [pinned displacement map](../unreal/Tools/saltwind_sources.json)
-and network access on the first fetch. The site check above is offline.
+To reproduce the **current** placement, use the level immediately before
+placement in a disposable copy. The rebuild needs NumPy, Pillow, the
+[pinned displacement map](../unreal/Tools/saltwind_sources.json) and
+[forest inputs](../unreal/Tools/woodland/sources.json). It uses the network
+on the first fetch. The site check above is offline.
 
 ```sh
 scratch=$(mktemp -d)
-git archive HEAD -- . ':(exclude)unreal/Content/NorthGate' | tar -x -C "$scratch"
+git archive HEAD -- . ':(exclude)unreal/Content/NorthGate' ':(exclude)unreal/Content/Woodland' | tar -x -C "$scratch"
 git show 41b2ebe:unreal/Content/Maps/NorthGate.umap > "$scratch/unreal/Content/Maps/NorthGate.umap"
 cd "$scratch"
 bash tools/world_editor.sh site --place
 bash tools/world_editor.sh site
 ```
 
-The placement command refuses an existing site or forecourt directory.
+The placement command refuses an existing site, forecourt or forest directory.
 Keep the interactive editor closed when authoring packages.
 
 ## What the game draws

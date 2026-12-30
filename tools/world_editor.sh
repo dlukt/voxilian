@@ -15,7 +15,7 @@ tools/world_editor.sh materials --rebuild  Author packages in a copy without Con
 tools/world_editor.sh kit [--turn]   Verify the waystation kit and render a dry fit in UE
 tools/world_editor.sh kit --rebuild Author the meshes in a copy without Content/Waystation
 tools/world_editor.sh site          Check the saved North Gate art against the approved draft
-tools/world_editor.sh site --place  Add the first site in a copy of the pre-art North Gate level
+tools/world_editor.sh site --place  Fit the shelter and forest in a copy of the pre-art level
 tools/world_editor.sh check [FILE]  Check routes in a draft without UE
 tools/world_editor.sh play [FILE]   Walk the draft in the offline Godot client
 tools/world_editor.sh game          Play the checked North Gate map in Unreal
@@ -162,11 +162,12 @@ case "$action" in
     export VOXILIAN_SITE_OUTPUT="$site"
     export VOXILIAN_SITE_MODE="${2:---verify}"
     if [[ $VOXILIAN_SITE_MODE == --place ]]; then
-      if [[ -e unreal/Content/NorthGate ]]; then
-        echo "Forecourt already present. Place only in a copy of the pre-art level." >&2
+      if [[ -e unreal/Content/NorthGate || -e unreal/Content/Woodland ]]; then
+        echo "Forecourt or forest already present. Place only in a copy of the pre-art level." >&2
         exit 1
       fi
       python3 -B unreal/Tools/prepare_court.py "$site/court.bin"
+      python3 -B unreal/Tools/prepare_woodland.py
     fi
     run_unreal "$site/site.log" -RenderOffscreen -AllowCommandletRendering -vulkan \
       -run=pythonscript -script="$root/unreal/Tools/north_gate_site.py"

@@ -1,6 +1,8 @@
 #include "NorthGateSite.h"
 
+#include "Components/InstancedStaticMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
 #include "Engine/StaticMeshActor.h"
 #include "EngineUtils.h"
 #include "Materials/MaterialInterface.h"
@@ -14,6 +16,31 @@ ANorthGateSite::ANorthGateSite()
     SetActorEnableCollision(false);
 }
 
+#if WITH_EDITOR
+bool ANorthGateSite::PlantGroup(UStaticMesh* Mesh, const TArray<FTransform>& Poses, int32 CullDistance)
+{
+    if (!IsValid(Mesh) || Poses.IsEmpty() || CullDistance < 0 ||
+        !GetWorld() || GetWorld()->WorldType != EWorldType::Editor ||
+        FindObjectFast<UObject>(this, Mesh->GetFName()))
+    {
+        return false;
+    }
+    Modify();
+    auto* Group = NewObject<UInstancedStaticMeshComponent>(this, Mesh->GetFName(), RF_Transactional);
+    Group->SetMobility(EComponentMobility::Static);
+    Group->SetupAttachment(GetRootComponent());
+    Group->SetStaticMesh(Mesh);
+    Group->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    Group->SetCanEverAffectNavigation(false);
+    Group->SetCullDistances(0, CullDistance);
+    AddInstanceComponent(Group);
+    Group->RegisterComponent();
+    Group->AddInstances(Poses, false, true, false);
+    Woodland.Add(Group);
+    return Group->GetInstanceCount() == Poses.Num();
+}
+#endif
+
 bool ANorthGateSite::HasGeometry() const
 {
     if (Pieces.IsEmpty() || SiteMin.X >= SiteMax.X || SiteMin.Y >= SiteMax.Y || SiteMin.Z >= SiteMax.Z)
@@ -23,6 +50,10 @@ bool ANorthGateSite::HasGeometry() const
     for (const AStaticMeshActor* Piece : Pieces)
     {
         if (!IsValid(Piece) || !Piece->GetStaticMeshComponent()->GetStaticMesh()) { return false; }
+    }
+    for (const UInstancedStaticMeshComponent* Group : Woodland)
+    {
+        if (!IsValid(Group) || !Group->GetStaticMesh() || Group->GetInstanceCount() == 0) { return false; }
     }
     return true;
 }
@@ -42,9 +73,8 @@ const ANorthGateSite* ANorthGateSite::SelectForPlay(UWorld* World, const FString
         if (FApp::CanEverRender())
         {
             TSet<UMaterialInterface*> Ready;
-            for (AStaticMeshActor* Piece : Sites[0]->Pieces)
+            auto FinishMaterials = [&Ready](UStaticMeshComponent* Mesh)
             {
-                UStaticMeshComponent* Mesh = Piece->GetStaticMeshComponent();
                 for (int32 I = 0; I < Mesh->GetNumMaterials(); ++I)
                 {
                     if (UMaterialInterface* Material = Mesh->GetMaterial(I); Material && !Ready.Contains(Material))
@@ -53,13 +83,16 @@ const ANorthGateSite* ANorthGateSite::SelectForPlay(UWorld* World, const FString
                         Ready.Add(Material);
                     }
                 }
-            }
+            };
+            for (AStaticMeshActor* Piece : Sites[0]->Pieces) { FinishMaterials(Piece->GetStaticMeshComponent()); }
+            for (UInstancedStaticMeshComponent* Group : Sites[0]->Woodland) { FinishMaterials(Group); }
         }
 #endif
         return Sites[0];
     }
     for (ANorthGateSite* Site : Sites)
     {
+        Site->SetActorHiddenInGame(true);
         for (AStaticMeshActor* Piece : Site->Pieces)
         {
             if (IsValid(Piece)) { Piece->SetActorHiddenInGame(true); }

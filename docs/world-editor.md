@@ -77,7 +77,14 @@ Use **Ctrl+S**, **Ctrl+Z** and **Ctrl+Y** with the plan focused. Text fields com
 
 **Atlas** toggles the transient voxel reference. **Floor** hides the reference ground. With a Landscape in place, authored paths and plazas remain as flat alignment guides. Turn **Atlas** off to inspect the art by itself. If the reference disappears, exit Unreal's Game View with **G**. The reference meshes stay out of saved levels and have no Unreal physics collision.
 
-In the [North Gate forecourt](north-gate-placement.md#check-the-fit), **Atlas** draws coloured outlines over the saved architecture. Look for turquoise at the ground, orange on shapes that start at foot level and gold higher up. Turning the reference off leaves the saved level visible. Use `bash tools/world_editor.sh site` to check the placements against the approved draft.
+At the [North Gate forecourt](north-gate-placement.md#check-the-fit) and
+in the [forest](north-gate-forest.md), **Atlas** draws coloured outlines
+over the saved level. Look for turquoise at the ground, orange on shapes
+that start at foot level and gold higher up. Turn the reference off to
+inspect the trees and the shelter by themselves. Select **Waystation**
+in the Outliner to inspect the instanced plant groups in Details.
+Use `bash tools/world_editor.sh site` to check the saved placements against
+the approved draft.
 
 The [Landscape edit layers](https://dev.epicgames.com/documentation/en-us/unreal-engine/landscape-edit-layers-in-unreal-engine) are visual terrain. **World v1 walks on the fixed Y = 0 plane.** Hills, native props, lights and pin text cannot change server collision. Keep paths aligned with the walking plane until the server and both clients share an elevation model. Caves and overhangs can use separate meshes and the voxel reference.
 

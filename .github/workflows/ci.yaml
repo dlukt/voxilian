@@ -47,6 +47,10 @@ jobs:
           python-version: '3.13'
       - name: Check the waystation meshes against the North Gate draft
         run: python3 -B unreal/Tools/test_waystation.py
+      - name: Verify the forest footprint and road in the North Gate snapshot
+        run: |
+          bash tools/world_editor.sh runtime
+          python3 -B unreal/Tools/test_woodland.py
       - name: Check the catalog and run the packed client
         run: |
           python3 -m pip install PyYAML==6.0.3
