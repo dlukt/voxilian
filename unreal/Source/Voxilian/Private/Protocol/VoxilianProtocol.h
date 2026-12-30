@@ -135,6 +135,9 @@ struct FMessage
 // Failure produces no message and never changes the active world.
 TOptional<FMessage> DecodeFrame(TConstArrayView<uint8> Bytes, EDirection Direction);
 
+// Empty on unknown, mismatched or out-of-range client requests.
+TArray<uint8> EncodeRequest(const FMessage& Message);
+
 #if WITH_DEV_AUTOMATION_TESTS && WITH_EDITOR
 // Only the shared test vectors use version 0 and sample world descriptors.
 TOptional<FMessage> DecodeFixture(TConstArrayView<uint8> Bytes);

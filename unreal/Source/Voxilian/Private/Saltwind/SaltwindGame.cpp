@@ -18,29 +18,33 @@ DEFINE_LOG_CATEGORY_STATIC(LogSaltwind, Log, All);
 
 ASaltwindGameMode::ASaltwindGameMode()
 {
-    DefaultPawnClass = nullptr;
     HUDClass = ASaltwindHUD::StaticClass();
     PlayerControllerClass = ASaltwindController::StaticClass();
+}
+
+AMarketGameMode::AMarketGameMode()
+{
+    DefaultPawnClass = nullptr;
     PrimaryActorTick.bCanEverTick = true;
     static ConstructorHelpers::FObjectFinder<UMaterialInterface> Color(
         TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
     Plain = Color.Object;
 }
 
-void ASaltwindGameMode::StartPlay()
+void AMarketGameMode::StartPlay()
 {
     Super::StartPlay();
     auto* PC = GetWorld()->GetFirstPlayerController();
     auto* Camera = GetWorld()->SpawnActor<ACameraActor>(FVector(-313, 210, 192), FRotator(-13.75, -16, 0));
     if (PC && Camera)
     {
-        auto* Lens = Camera->GetCameraComponent();
-        MarketLens = Lens;
-        Lens->SetConstraintAspectRatio(false);
-        Lens->FieldOfView = 72.f;
-        Lens->bOverrideAspectRatioAxisConstraint = true;
-        Lens->SetAspectRatioAxisConstraint(AspectRatio_MaintainXFOV);
-        auto& Exposure = Lens->PostProcessSettings;
+        auto* CameraLens = Camera->GetCameraComponent();
+        MarketLens = CameraLens;
+        CameraLens->SetConstraintAspectRatio(false);
+        CameraLens->FieldOfView = 72.f;
+        CameraLens->bOverrideAspectRatioAxisConstraint = true;
+        CameraLens->SetAspectRatioAxisConstraint(AspectRatio_MaintainXFOV);
+        auto& Exposure = CameraLens->PostProcessSettings;
         Exposure.bOverride_AutoExposureMethod = true;
         Exposure.AutoExposureMethod = AEM_Manual;
         Exposure.bOverride_AutoExposureApplyPhysicalCameraExposure = true;
@@ -58,11 +62,16 @@ void ASaltwindGameMode::StartPlay()
         Sky->Sun->SetTemperature(4900.f);
         MarketSky = Sky->Sky;
     }
+}
+
+void ASaltwindGameMode::StartPlay()
+{
+    Super::StartPlay();
     bReplayPaused = FParse::Param(FCommandLine::Get(), TEXT("ArrivalPaused"));
     RestartReplay();
 }
 
-void ASaltwindGameMode::Tick(float DeltaSeconds)
+void AMarketGameMode::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
     // Low reduces the skylight to 1/8 for the open North Gate landscape.
@@ -77,6 +86,11 @@ void ASaltwindGameMode::Tick(float DeltaSeconds)
         const float Wider = H > 0 ? FMath::Max(1.f, (W * 9.f) / (H * 16.f)) : 1.f;
         MarketLens->FieldOfView = FMath::RadiansToDegrees(2.f * FMath::Atan(Wider * FMath::Tan(FMath::DegreesToRadians(36.f))));
     }
+}
+
+void ASaltwindGameMode::Tick(float DeltaSeconds)
+{
+    Super::Tick(DeltaSeconds);
     if (bReplayPaused || Replay.Status() != Voxilian::Client::EPlayback::Running) { return; }
     Accumulator += DeltaSeconds;
     constexpr double Interval = 1. / 20.;
@@ -122,7 +136,7 @@ void ASaltwindGameMode::Advance()
     if (Replay.Consumed() != Before || Replay.Status() == Voxilian::Client::EPlayback::Failed) { Present(); }
 }
 
-ASaltwindFigure* ASaltwindGameMode::Figure(uint32 Handle) const
+ASaltwindFigure* AMarketGameMode::Figure(uint32 Handle) const
 {
     return Figures.FindRef(Handle).Get();
 }
@@ -134,6 +148,11 @@ void ASaltwindGameMode::Present()
     {
         if (auto* HUD = Cast<ASaltwindHUD>(PC->GetHUD())) { HUD->Refresh(State); }
     }
+    PresentMarket(State, Replay.Tick());
+}
+
+void AMarketGameMode::PresentMarket(const Voxilian::Client::FWorldState* State, uint32 Stamp)
+{
     for (auto It = Figures.CreateIterator(); It; ++It)
     {
         if (!State || !State->Entities.Contains(It.Key()))
@@ -152,7 +171,7 @@ void ASaltwindGameMode::Present()
         Floor = GetWorld()->SpawnActor<AActor>();
         Voxilian::Client::BuildMarket(*Floor, *State, Plain);
         UE_LOG(LogSaltwind, Display, TEXT("World ready at %u with %d cells and %d chunks."),
-            Replay.Tick(), State->Cells.Num(), State->Chunks.Num());
+            Stamp, State->Cells.Num(), State->Chunks.Num());
     }
     for (const auto& Row : State->Entities)
     {

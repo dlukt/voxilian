@@ -330,12 +330,99 @@ TOptional<FMessage> Parse(TConstArrayView<uint8> Bytes)
     return Message;
 }
 
+struct FWriter
+{
+    TArray<uint8> Data;
+
+    template <typename T>
+    void Number(T Value)
+    {
+        static_assert(std::is_unsigned_v<T>);
+        for (SIZE_T I = 0; I < sizeof(T); ++I) { Data.Add(uint8(Value >> (8 * I))); }
+    }
+
+    bool Text(const FString& Value, int32 Limit)
+    {
+        if (Value.IsEmpty() || Value.Len() > Limit) { return false; }
+        const FTCHARToUTF8 Utf8(*Value, Value.Len());
+        const TConstArrayView<uint8> Bytes(reinterpret_cast<const uint8*>(Utf8.Get()), Utf8.Length());
+        if (Bytes.Num() > Limit || !ValidText(Bytes)) { return false; }
+        Number(uint16(Bytes.Num()));
+        Data.Append(Bytes.GetData(), Bytes.Num());
+        return true;
+    }
+
+    bool Numbers(TConstArrayView<uint16> Values)
+    {
+        if (Values.Num() > MaxCount) { return false; }
+        Number(uint16(Values.Num()));
+        for (uint16 Value : Values) { Number(Value); }
+        return true;
+    }
+
+    bool WritePayload(const FMessage& M)
+    {
+        const auto& P = M.Payload;
+        switch (M.Op)
+        {
+        case EOp::Hello:
+        {
+            const auto* V = P.TryGet<FHello>();
+            if (!V || V->ProtoVersion != 1) { return false; }
+            Number(V->ClientVersion);
+            Number(V->ProtoVersion);
+            return Text(V->AccessToken, TokenLimit);
+        }
+        case EOp::Reauth:
+            return P.IsType<FReauth>() && Text(P.Get<FReauth>().AccessToken, TokenLimit);
+        case EOp::CharacterList:
+        case EOp::LeaveWorld:
+            return P.IsType<FEmpty>();
+        case EOp::CharacterCreate:
+        {
+            const auto* V = P.TryGet<FCharacterCreate>();
+            if (!V || V->Slot > 1) { return false; }
+            Number(V->Slot);
+            if (!Text(V->Name, 1024)) { return false; }
+            Number(V->Gender);
+            Number(V->HairStyle);
+            Number(V->HairColor);
+            Number(V->SkinTone);
+            Data.Append(V->Parts, UE_ARRAY_COUNT(V->Parts));
+            Data.Append(V->Stats, UE_ARRAY_COUNT(V->Stats));
+            return Numbers(V->Spells) && Numbers(V->Skills);
+        }
+        case EOp::EnterWorld:
+            if (!P.IsType<FSlot>() || P.Get<FSlot>().Slot > 1) { return false; }
+            Number(P.Get<FSlot>().Slot);
+            return true;
+        case EOp::Ack:
+            if (!P.IsType<FAck>()) { return false; }
+            Number(P.Get<FAck>().AckSeq);
+            return true;
+        default: return false;
+        }
+    }
+};
+
 bool Supported(const FWelcome& World)
 {
     return World.ServerTimeMs != 0 && World.Chunk == 16 && World.AoiRadius == 96
         && World.TickRates.Num() == 1 && World.TickRates[0] == 20
         && World.WorldVersion == 1 && (World.Mode == 1 || (World.Mode == 0 && World.Seed == 0));
 }
+}
+
+TArray<uint8> EncodeRequest(const FMessage& Message)
+{
+    if (Message.Version != 1) { return {}; }
+    FWriter Out;
+    Out.Number(uint16(Message.Op));
+    Out.Number(Message.Version);
+    Out.Number(Message.Seq);
+    Out.Number(Message.Tick);
+    if (!Out.WritePayload(Message) || Out.Data.Num() > MaxFrameSize) { return {}; }
+    return MoveTemp(Out.Data);
 }
 
 TOptional<FMessage> DecodeFrame(TConstArrayView<uint8> Bytes, EDirection Direction)

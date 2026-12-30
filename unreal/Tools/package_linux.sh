@@ -52,6 +52,7 @@ if [[ ! -x "$game/Voxilian.sh" || ! -x "$game/Voxilian/Binaries/Linux/Voxilian" 
     ! grep -Fq 'Voxilian/Content/Maps/NorthGate.umap' "$manifest" ||
     ! grep -Fq 'Voxilian/Content/WorldData/NorthGate.vxw' "$manifest" ||
     ! grep -Fq 'Engine/Content/Maps/Entry.umap' "$manifest" ||
+    ! grep -Fq 'Voxilian/Content/WorldData/Waystation.png' "$manifest" ||
     ! grep -Fq 'Voxilian/Content/WorldData/Saltwind.hex' "$manifest"; then
   echo "Missing Linux executable, map or runtime data in $game." >&2
   exit 1
@@ -60,6 +61,16 @@ if grep -Eiq 'Voxilian/Content/(PreviewSurfaces/|Maps/Saltwind\.umap)' "$manifes
   echo "Unexpected editor content in $manifest." >&2
   exit 1
 fi
+install -m 755 "$out/voxilian-auth" "$game/Voxilian/Binaries/Linux/voxilian-auth"
+CGO_ENABLED=0 GOOS=linux GOARCH=amd64 GOAMD64=v1 bash "$(dirname "$project")/../tools/helper_notices.sh" \
+  > "$game/Helper-Notices.txt"
+cat > "$game/Online.sh" <<'ONLINE'
+#!/usr/bin/env bash
+set -eu
+exec "$(dirname "$(realpath "$0")")/Voxilian.sh" '/Engine/Maps/Entry?game=Online' "$@"
+ONLINE
+chmod +x "$game/Online.sh"
+echo "Online game: $game/Online.sh"
 cat > "$game/Saltwind.sh" <<'REPLAY'
 #!/usr/bin/env bash
 set -eu

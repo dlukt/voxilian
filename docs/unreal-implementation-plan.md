@@ -303,9 +303,11 @@ open their own copies of the public recording.
 
 **Needs U7.** Use a disposable development world and different test accounts.
 
-- [ ] **U8-T1** Integrate browser sign-in, character creation, selection,
+- [x] **U8-T1** Integrate browser sign-in, character creation, selection,
   re-authentication and sign-out. Reuse the [desktop helper](../auth/helper/)
   where practical. Check cancellation, expired sessions and sanitized errors.
+  ([Online play](unreal-online.md) includes the Linux launcher, two
+  starting profiles and session checks.)
 - [ ] **U8-T2** Send movement intent to Go. Predict and reconcile motion
   in UE. Test turns, a blocked run, lost connectivity and reconnect,
   recording corrections separately from intentional portal transfers.

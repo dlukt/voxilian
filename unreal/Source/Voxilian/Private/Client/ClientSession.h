@@ -30,17 +30,24 @@ struct FWorldState
 class FClientSession
 {
 public:
-    bool Accept(TConstArrayView<uint8> Frame, Wire::EDirection Direction);
+    // A replay starts at Welcome. A live socket starts at sequence 1 in
+    // both directions, including the client's Hello.
+    void OpenLive();
+    bool Accept(TConstArrayView<uint8> Frame, Wire::EDirection Direction, Wire::FMessage* Received = nullptr);
     void Close();
 
     EPhase Phase() const { return Current; }
     const FWorldState* Visible() const { return Current == EPhase::Playing ? &State : nullptr; }
     int32 StagedCells() const { return Current == EPhase::Staging ? State.Cells.Num() : 0; }
     int32 StagedChunks() const { return Current == EPhase::Staging ? State.Chunks.Num() : 0; }
+    TConstArrayView<Wire::FCharacterSummary> Roster() const { return Characters; }
+    uint32 NextClientSeq() const { return ClientSeq.Get(0) + 1u; }
+    uint32 LastServerSeq() const { return ServerSeq.Get(0); }
     uint32 ServerTick() const { return Tick; }
 
 private:
     bool Dispatch(const Wire::FMessage& Message);
+    void ClearWorld();
     bool Stage(const Wire::FMessage& Message);
     bool Create(const Wire::FEntity& Entity);
 
@@ -56,7 +63,8 @@ private:
     Wire::FWelcome Welcome{};
     TArray<Wire::FCharacterSummary> Characters;
     TOptional<FIntPoint> OwnerCell;
-    bool bSealed = false;
+    uint8 Operation = 0;
+    bool bSealed = false, bLeaving = false, bAwaitingList = false;
     EPhase Current = EPhase::Connected;
     uint32 Tick = 0;
     FWorldState State;
