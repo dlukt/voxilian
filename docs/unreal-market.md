@@ -56,6 +56,14 @@ checks reach, sight, price and inventory. The pack changes only on
 inventory messages from the server. An unconfirmed purchase is never
 resubmitted automatically.
 
+An error in v1 has no request ID. A late speech or movement error can
+arrive between ordering and receiving the arrows. Unreal keeps the
+order locked until the pack shows both the payment and the delivery.
+If the outcome is unclear or no receipt arrives within 15 seconds,
+choose **Tab → Characters** and enter with the same character. Check
+the freshly loaded pack before deciding whether to order again.
+Closing and reopening the shop alone keeps the lock.
+
 ## Linux rehearsal
 
 The development builds ran on one Linux x86-64 machine in separate
@@ -97,6 +105,7 @@ procedural repeat are separate checks.
 
 Run `bash tools/world_editor.sh test`. The `Voxilian.Runtime.Online.Market`
 tests cover arrivals and departures, chat history and UTF-8 limits,
-the 3 m boundary, changed offers, rejected orders, split updates,
+the 3 m boundary, changed offers, missing receipts, delayed errors
+before and during split inventory updates, safe exit to the roster
 and a rejection arriving while the access token renews. These tests
 run offline. Repeat the two-client visit for the live checks above.

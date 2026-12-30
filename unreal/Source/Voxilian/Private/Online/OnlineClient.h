@@ -44,7 +44,7 @@ public:
     void Enter(uint8 Slot);
     void Leave();
     bool Say(const FString& Text);
-    void DismissNotice() { if (Playing() && !Delivery) { Status.Reset(); } }
+    void DismissNotice() { if (Playing()) { Status.Reset(); } }
     FString PurchaseBlock(const FArrowOffer& Seen) const;
     bool BuyArrows(const FArrowOffer& Seen);
     bool OrderPending() const { return Delivery.IsSet(); }
@@ -83,7 +83,12 @@ private:
     IChannel& World;
     FClientSession Client;
     FLiveWalk Prediction;
-    TOptional<FMarketPack> Delivery;
+    struct FOrder
+    {
+        FMarketPack Expected;
+        double CheckAfter;
+    };
+    TOptional<FOrder> Delivery;
     bool bLeaveRequested = false;
     EScreen Page = EScreen::Home;
     ECommand Pending = ECommand::None;

@@ -95,6 +95,7 @@ bool FMarketPurchaseTest::RunTest(const FString& Parameters)
     Stale = Offer;
     ++Stale.Price;
     TestFalse(TEXT("do not accept a changed price"), Game.BuyArrows(Stale));
+    TestTrue(TEXT("speech in flight"), Game.Say(TEXT("Hi")));
     const int32 Count = Socket.Sent.Num();
     if (!TestTrue(TEXT("request one lot"), Game.BuyArrows(Offer))) { return false; }
     Game.DismissNotice();
@@ -106,25 +107,38 @@ bool FMarketPurchaseTest::RunTest(const FString& Parameters)
     TestTrue(TEXT("lot count, not item count"), Order && Order->Vendor == 2 && Order->Listing == 2201 && Order->Qty == 1);
     TestTrue(TEXT("no optimistic change"), Game.OrderPending() && State->Pack().Coins == 500 && !State->Pack().Arrows);
 
-    // Rejection while the window is open. Do not copy peer error strings into the UI.
+    // A delayed rejection of the earlier speech has no request ID.
+    // Reopening the shop must not unlock another purchase.
     Socket.Inbox.Add(ServerEvent(202, 254, {13,0,3,0,'b','a','d'}));
     Game.Tick(6.);
-    TestTrue(TEXT("can retry declined request"), !Game.OrderPending() && !Game.Notice().IsEmpty() &&
-        !Game.Notice().Contains(TEXT("bad")) && Game.BuyArrows(Offer));
+    Game.DismissNotice();
+    TestTrue(TEXT("ambiguous error keeps the order locked"), Game.OrderPending() &&
+        !Game.PurchaseBlock(Offer).IsEmpty() && !Game.BuyArrows(Offer));
+    TestTrue(TEXT("offer safe recovery without copying remote text"), Game.Notice().Contains(TEXT("Characters")) &&
+        !Game.Notice().Contains(TEXT("bad")));
     Socket.Inbox.Add(ServerEvent(211, 255, {1,0,23,0,5,0,0,0,2,0,44,1,0,0,0,0,0,0,0,0,0,4,0,'p','a','c','k'}));
     Game.Tick(7.);
     if (!TestTrue(TEXT("partial delivery"), Game.OrderPending() && Game.Session().Visible() &&
         State->Pack().Coins == 300 && !State->Pack().Arrows)) { return false; }
-    Socket.Inbox.Add(ServerEvent(211, 256, {1,0,23,0,6,0,0,0,0x99,8,20,0,0,0,0,0,0,0,0,0,0,4,0,'p','a','c','k'}));
+    Socket.Inbox.Add(ServerEvent(202, 256, {11,0,0,0}));
+    Game.Tick(7.5);
+    TestTrue(TEXT("rate limit during split delivery"), Game.OrderPending() && !Game.BuyArrows(Offer));
+    Socket.Inbox.Add(ServerEvent(211, 257, {1,0,23,0,6,0,0,0,0x99,8,20,0,0,0,0,0,0,0,0,0,0,4,0,'p','a','c','k'}));
     Game.Tick(8.);
     Game.Tick(25.);
     if (!TestTrue(TEXT("neither action inherits a roster timeout"), Game.Screen() == EScreen::Playing)) { return false; }
     const auto Now = State->Pack();
-    TestTrue(TEXT("confirmed coins, arrows and hand"), !Game.OrderPending() && Now.Coins == 300 &&
+    TestTrue(TEXT("confirmed coins, arrows and hand"), !Game.OrderPending() &&
+        Game.Notice().Contains(TEXT("confirmed")) && Now.Coins == 300 &&
         Now.Arrows == 20 && Now.bMace);
-    Socket.Inbox.Add(ServerEvent(206, 257, {2,0,0,0}));
-    Game.Tick(26.);
-    TestTrue(TEXT("withdraw stale offer"), Game.Session().Visible() && !State->Fletcher().Vendor && !Game.BuyArrows(Offer));
+    TestTrue(TEXT("explicit new order after confirmation"), Game.BuyArrows(Offer));
+    Game.Tick(41.);
+    TestTrue(TEXT("missing receipt gives advice without unlocking"), Game.OrderPending() &&
+        Game.Notice().Contains(TEXT("Characters")) && !Game.BuyArrows(Offer));
+    Socket.Inbox.Add(ServerEvent(206, 258, {2,0,0,0}));
+    Game.Tick(42.);
+    TestTrue(TEXT("withdraw stale offer without clearing order"), Game.Session().Visible() && !State->Fletcher().Vendor &&
+        Game.OrderPending() && !Game.BuyArrows(Offer));
     return true;
 }
 
@@ -174,7 +188,15 @@ bool FMarketRenewalTest::RunTest(const FString& Parameters)
         Socket.Inbox.Add(ServerEvent(201, 255));
         Game.Tick(245.);
         TestTrue(TEXT("denial before renewal confirmation"), Game.Screen() == EScreen::Playing &&
-            Game.Renewals() == 1 && !Game.OrderPending() && Game.Session().Visible()->Pack().Coins == 500);
+            Game.Renewals() == 1 && Game.OrderPending() && Game.Session().Visible()->Pack().Coins == 500);
+        Game.Tick(265.);
+        TestTrue(TEXT("elapsed time cannot prove rejection"), Game.OrderPending() &&
+            !Game.BuyArrows(Game.Session().Visible()->Fletcher()));
+        Game.Leave();
+        Socket.Inbox.Add(ServerEvent(216, 256, {0,0}));
+        Game.Tick(266.);
+        TestTrue(TEXT("returning to Characters retires the old pack and order"),
+            Game.Screen() == EScreen::Roster && !Game.Session().Visible() && !Game.OrderPending());
     }
     FTestChannel Broker, Socket;
     FOnlineClient Game(Broker, Socket);

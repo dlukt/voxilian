@@ -94,8 +94,7 @@ bool FOnlineClient::BuyArrows(const FArrowOffer& Offer)
     // single lot may be delivered in several 206/211 frames.
     After.Coins -= Offer.Price;
     After.Arrows += Offer.Quantity;
-    Delivery = After;
-    Status = TEXT("Waiting for your pack to update…");
+    Delivery = FOrder{After, Now + 15.};
     return Send(Wire::EOp::Buy, Wire::FBuy{Offer.Vendor, FArrowOffer::Listing, 1});
 }
 
@@ -103,7 +102,7 @@ void FOnlineClient::CheckOrder()
 {
     if (!Delivery || !Playing()) { return; }
     const auto Pack = Client.Visible()->Pack();
-    if (Pack.Coins == Delivery->Coins && Pack.Arrows == Delivery->Arrows)
+    if (Pack.Coins == Delivery->Expected.Coins && Pack.Arrows == Delivery->Expected.Arrows)
     {
         Delivery.Reset();
         Status = TEXT("Purchase confirmed. Pack updated.");
@@ -150,7 +149,15 @@ void FOnlineClient::Handle(const Wire::FMessage& Frame)
             Finish(Declined(Code));
             return;
         }
-        Delivery.Reset();
+        // A v1 error has no request ID and may belong to earlier speech,
+        // movement or renewal. Only a matching receipt or leaving this
+        // world can retire a pending order.
+        if (Delivery)
+        {
+            Delivery->CheckAfter = Now;
+            Status.Reset();
+            return;
+        }
         Status = Declined(Code);
         if (Client.Phase() == EPhase::Authenticated)
         {
