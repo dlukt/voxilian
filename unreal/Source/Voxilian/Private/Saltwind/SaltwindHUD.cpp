@@ -11,7 +11,7 @@
 
 namespace
 {
-const FLinearColor Ink(.008f, .021f, .026f, .94f);
+const FLinearColor PanelInk(.008f, .021f, .026f, .94f);
 const FLinearColor Paper(.98f, .92f, .78f);
 const FLinearColor Gilt(.97f, .66f, .26f);
 const FLinearColor Sea(.42f, .83f, .76f);
@@ -34,7 +34,7 @@ struct FDisplay
     float Scale;
     float W, H;
 
-    void Box(float X, float Y, float Width, float Height, FLinearColor Color = Ink) const
+    void Box(float X, float Y, float Width, float Height, FLinearColor Color = PanelInk) const
     {
         HUD.DrawRect(Color, X * Scale, Y * Scale, Width * Scale, Height * Scale);
     }
@@ -80,7 +80,7 @@ struct FDisplay
             Stroke(X + 72 * I, Y - 180, X + 72 * I, Y + 180, Faint, 1);
             Stroke(X - 288, Y + 45 * I, X + 288, Y + 45 * I, Faint, 1);
         }
-        Box(X - 236, Y - 144, 472, 288, Ink);
+        Box(X - 236, Y - 144, 472, 288, PanelInk);
         Rose(X, Y - 82, 36);
         Text(X, Y - 8, TEXT("Saltwind"), 50, Paper, true, .5);
         if (Recording.Status() == Voxilian::Client::EPlayback::Failed)
