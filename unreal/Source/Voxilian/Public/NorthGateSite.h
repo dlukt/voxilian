@@ -38,6 +38,11 @@ public:
 #if WITH_EDITOR
     UFUNCTION(BlueprintCallable, Category = "North Gate")
     bool PlantGroup(UStaticMesh* Mesh, const TArray<FTransform>& Poses, int32 CullDistance);
+
+    // Each recessed lantern faces west into its room. Save its light on
+    // the site so hiding the site also removes the light from the greybox.
+    UFUNCTION(BlueprintCallable, Category = "North Gate")
+    bool MountLantern(FName Name, FVector Location, float Lumens, float Radius);
 #endif
 
     bool HasGeometry() const;

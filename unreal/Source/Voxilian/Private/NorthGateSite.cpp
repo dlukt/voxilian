@@ -1,6 +1,7 @@
 #include "NorthGateSite.h"
 
 #include "Components/InstancedStaticMeshComponent.h"
+#include "Components/RectLightComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/StaticMeshActor.h"
@@ -38,6 +39,33 @@ bool ANorthGateSite::PlantGroup(UStaticMesh* Mesh, const TArray<FTransform>& Pos
     Group->AddInstances(Poses, false, true, false);
     Woodland.Add(Group);
     return Group->GetInstanceCount() == Poses.Num();
+}
+
+bool ANorthGateSite::MountLantern(FName Name, FVector Location, float Lumens, float Radius)
+{
+    if (!GetWorld() || GetWorld()->WorldType != EWorldType::Editor || Name.IsNone() ||
+        FindObjectFast<UObject>(this, Name) || Location.ContainsNaN() ||
+        !FMath::IsFinite(Lumens) || Lumens <= 0.f || !FMath::IsFinite(Radius) || Radius <= 0.f)
+    {
+        return false;
+    }
+    Modify();
+    auto* Light = NewObject<URectLightComponent>(this, Name, RF_Transactional);
+    Light->SetMobility(EComponentMobility::Movable);
+    Light->SetupAttachment(GetRootComponent());
+    // Let the hood direct most of the light below the low oak ceilings.
+    Light->SetWorldLocationAndRotation(Location, FRotator(-15., -90., 0.));
+    Light->SetSourceWidth(26.f);
+    Light->SetSourceHeight(38.f);
+    Light->SetIntensityUnits(ELightUnits::Lumens);
+    Light->SetIntensity(Lumens);
+    Light->SetAttenuationRadius(Radius);
+    Light->SetUseTemperature(true);
+    Light->SetTemperature(3100.f);
+    Light->SetCastShadows(true);
+    AddInstanceComponent(Light);
+    Light->RegisterComponent();
+    return Light->IsRegistered();
 }
 #endif
 

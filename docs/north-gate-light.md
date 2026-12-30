@@ -115,3 +115,45 @@ instances and paving offline. `bash tools/world_editor.sh test` exercises
 both presets, the camera and the shared movement cases. The
 [placement recipe](north-gate-placement.md) also rebuilds the two cloud
 instances from the engine sky in a separate working copy.
+
+## Inn lanterns
+
+Walk south through the gate and take either side of the market. Each
+side has two inns. Walk to the far wall and turn back towards the door.
+Look for the [stone floor leading outside](media/north-gate/inn-nw-exit.webp)
+and press **L** to try both skies.
+
+| Before | With lanterns |
+| --- | --- |
+| [![Northwest room with only the entrance floor visible](media/north-gate/inn-nw-before.webp)](media/north-gate/inn-nw-before.webp) | [![A lamp lights the floor and the oak boards at the back](media/north-gate/inn-nw-final.webp)](media/north-gate/inn-nw-final.webp) |
+| [![The far end of the northeast room disappears in shadow](media/north-gate/inn-ne-before.webp)](media/north-gate/inn-ne-before.webp) | [![Two lamps pick out courses of cobbles along the long wall](media/north-gate/inn-ne-final.webp)](media/north-gate/inn-ne-final.webp) |
+
+The two long rooms each use two 66 lm lanterns at 1.90 m above the
+floor. Each low room has one 38 lm lantern at 1.42 m. The
+[glass, iron guard and copper hood](media/north-gate/inn-lamp.webp) fit
+inside the timber, keeping every walkable square clear. Each opening
+has a 26 × 38 cm rectangular light 9 cm in front of the wall, tilted
+15° down. All six lights use 3100 K and cast shadows. The sun, skylight and
+camera exposure are unchanged.
+
+The comparisons use the [market draft](north-gate-review.md#corner-posts)
+before and after installing the lanterns and adjusting the grain on the
+plank walls. A temporary script positioned the camera in Unreal's Linux
+`-game` mode at 1920 × 1080 on the reference PC. Both passes used a
+1.65 m eye height and 90° horizontal field of view. The table
+gives the median of the [encoded values](#check-the-light) in the PNGs,
+before → after. It excludes the first 108 rows to skip the HUD. Coordinates
+are metres in the draft. Yaw starts at north and increases towards east.
+
+| Room | X, Z | Yaw, pitch | Epic · After Rain | Low · Overcast |
+| --- | --- | --- | ---: | ---: |
+| Northwest | −15.60, −11.63 | 19°, −6° | 1.4 → 45.4 | 36.1 → 66.1 |
+| Southwest | −15.42, 11.63 | 157°, −7° | 0.9 → 42.9 | 37.2 → 58.9 |
+| Northeast | 13.55, −15.32 | 160°, −6° | 11.0 → 57.6 | 39.5 → 55.7 |
+| Southeast | 13.62, 15.26 | 18°, −5° | 6.0 → 66.4 | 39.7 → 79.9 |
+
+Run `bash tools/world_editor.sh site` to check the saved lights against
+the [placement list](../unreal/Tools/woodland/lanterns.py).
+`Voxilian.Runtime.NorthGateStart` checks the air and oak on either side
+of the fittings and verifies that the lights disappear in the
+[greybox](north-gate.md#standalone-linux-walkthrough).

@@ -8,6 +8,7 @@ from waystation import assets
 import unreal as ue
 
 from . import craft, land, layout, surfaces
+from .lanterns import LAMPS
 
 
 def distance(name):
@@ -40,6 +41,32 @@ def check(comp, name, group):
             raise ValueError(f"Unexpected transform for {name} instance {i}")
 
 
+def lanterns(site, bake):
+    if bake:
+        for i, lamp in enumerate(LAMPS):
+            if not site.mount_lantern(f"InnLantern{i+1}", ue.Vector(*lamp.location), lamp.lumens, lamp.radius):
+                raise ValueError(f"Unable to install lantern {i+1}")
+    saved = site.get_components_by_class(ue.RectLightComponent)
+    if len(saved) != len(LAMPS):
+        raise ValueError("Missing or repeated inn lanterns")
+    tilt = math.radians(15)
+    direction = (0, -math.cos(tilt), -math.sin(tilt))
+    for lamp in LAMPS:
+        light, = [c for c in saved if math.dist(c.get_world_location().to_tuple(), lamp.location) < .01]
+        if (light.mobility != ue.ComponentMobility.MOVABLE or not light.is_visible()
+                or not light.get_editor_property("cast_shadows")
+                or not light.get_editor_property("use_temperature")
+                or light.get_editor_property("temperature") != 3100
+                or light.get_editor_property("intensity_units") != ue.LightUnits.LUMENS
+                or light.get_editor_property("intensity") != lamp.lumens
+                or light.get_editor_property("attenuation_radius") != lamp.radius
+                or light.get_editor_property("source_width") != 26
+                or light.get_editor_property("source_height") != 38
+                or math.dist(light.get_forward_vector().to_tuple(), direction) > .001):
+            raise ValueError(f"Unexpected lantern settings at {lamp.location}")
+    ue.log(f"North Gate inn lights verified ({len(saved)} lanterns)")
+
+
 def woodland(world, site, snapshot, bake):
     draft = json.loads((assets.PROJECT.parent / "worldbuilding/north_gate.json").read_text())
     relief = land.Relief(draft)
@@ -60,5 +87,6 @@ def woodland(world, site, snapshot, bake):
         raise ValueError("Incorrect number of forest groups")
     for comp, key in zip(saved, sorted(groups)):
         check(comp, key, groups[key])
+    lanterns(site, bake)
     ue.log(f"North Gate forest verified ({len(saved)} groups, {sum(map(len, groups.values()))} instances)")
     return packages
