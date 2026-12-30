@@ -165,10 +165,11 @@ reference PC. The minimum hardware test remains open.
   repeated landmarks, baked shadows and inconsistent scale. Keep useful
   motifs as decals or masks if the full tile fails.
   ([UE wall captures, edge measurements and shell mask](saltwind-wall.md))
-- [ ] **U3-T3** Author aligned base colour, DirectX normal and packed
+- [x] **U3-T3** Author aligned base colour, DirectX normal and packed
   occlusion, roughness and metallic maps. Verify colour space, channel
   order, dry versus wet response and normal direction on the same mesh.
   Model details that must change the silhouette.
+  ([Moving light test, seven finishes and measurements](saltwind-surface-test.md))
 - [ ] **U3-T4** Compare 1K, 2K and 4K sources at the nearest gameplay
   distance. Record the visible gain and texture memory cost. Keep approved
   assets in project-owned content outside the ignored [preview cache](../unreal/.gitignore).
