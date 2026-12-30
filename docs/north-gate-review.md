@@ -2,6 +2,12 @@
 
 [Run the Linux build](north-gate.md#standalone-linux-walkthrough) · [Check movement](north-gate.md#movement-checks) · [Repeat the measurements](unreal-budgets.md#repeat-the-measurement)
 
+## U4 review
+
+- [x] The North Gate waystation's appearance was approved on 30 December 2026.
+- [ ] A first-time player spots the entrance from the gate, reaches the
+  bench and returns to the gate without markers or help.
+
 ## First visit
 
 Give someone new to this scene the Linux build with the editor closed.
@@ -54,7 +60,7 @@ used a smaller package, different sky, earlier roof and fewer obstacles.
   and keyboard events in a 1920 × 1080 X11 window reached the four HUD
   squares and returned to (0, −26). R restored the north view. Tab
   stopped movement and disabled L. After a click, L switched to Overcast
-  and back to After Rain. The first-visit check above still needs a player.
+  and back to After Rain.
 
 ### Beyond the path
 

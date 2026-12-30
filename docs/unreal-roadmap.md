@@ -8,9 +8,11 @@ photorealistic medieval environments where weather changes how the
 materials look and magic stands out against the landscape. Keep Godot
 as the test client and let Go decide gameplay outcomes.
 
-Try the [first visit](north-gate-review.md#first-visit) before looking at
-the [game captures and measurements](north-gate-review.md). That walk and
-the visual review complete [U4](unreal-implementation-plan.md#u4-finish-the-waystation).
+The waystation passed its [visual review](north-gate-review.md#u4-review).
+[U4](unreal-implementation-plan.md#u4-finish-the-waystation) still needs
+a [first visit without markers](north-gate-review.md#first-visit).
+Let the new player walk before showing them the [game captures and measurements](north-gate-review.md).
+
 Both clients now [replay the same arrival](../testdata/replay/README.md#compare-the-two-clients)
 offline. [Sign in to Unreal](unreal-online.md),
 [meet a Godot player at the fletcher](unreal-market.md) and take
