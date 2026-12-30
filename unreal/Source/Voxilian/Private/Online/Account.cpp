@@ -64,6 +64,21 @@ bool FEndpoints::Valid() const
         Endpoint(Server, bLocal ? TEXT("ws://") : TEXT("wss://"), TEXT("/ws"), bLocal);
 }
 
+const FString& FOnlineClient::Notice() const
+{
+    static const FString Retrying = TEXT("Cannot renew the session. Retrying…");
+    return bRetrying && Status.IsEmpty() ? Retrying : Status;
+}
+
+void FOnlineClient::RetryRenewal()
+{
+    // Keep the deadline of the last server-confirmed token. An
+    // unaccepted replacement cannot extend the 90-second grace.
+    ReauthLimit = ProposedExpiry = ProposedRenewal = 0;
+    Renew = Now + FMath::Clamp((Expires + 90. - Now) / 2., 1., 10.);
+    bRetrying = true;
+}
+
 void FOnlineClient::SignIn(const FEndpoints& Target, double Seconds)
 {
     if (Page != EScreen::Home) { return; }
@@ -124,12 +139,7 @@ void FOnlineClient::Event(TConstArrayView<uint8> Bytes)
     }
     if (Action == ECommand::Refresh && (Kind == TEXT("unavailable") || Kind == TEXT("timeout")))
     {
-        Renew = Now + 10.;
-        if (Page == EScreen::Playing || (Page == EScreen::Roster && Status.IsEmpty()))
-        {
-            Status = TEXT("Cannot renew the session. Retrying…");
-            bRetrying = true;
-        }
+        RetryRenewal();
         return;
     }
     if (Action == ECommand::Refresh) { Finish(Expired); }
@@ -144,16 +154,17 @@ void FOnlineClient::Token(FString Access, double Lifetime)
         Finish(Expired);
         return;
     }
-    const bool bRenewal = Expires > 0;
-    Expires = Now + Lifetime;
-    Renew = Expires - FMath::Min(60., Lifetime / 3.);
-    if (bRenewal)
+    const double Expiry = Now + Lifetime;
+    const double Refresh = Expiry - FMath::Min(60., Lifetime / 3.);
+    if (Expires > 0)
     {
-        if (bRetrying && (Page == EScreen::Playing || Page == EScreen::Roster)) { Status.Reset(); }
-        bRetrying = false;
+        ProposedExpiry = Expiry;
+        ProposedRenewal = Refresh;
         Send(Wire::EOp::Reauth, Wire::FReauth{MoveTemp(Access)});
         return;
     }
+    Expires = Expiry;
+    Renew = Refresh;
     if (!World.Start(Server)) { Revoke(TEXT("Could not start the world connection.")); return; }
     Sample = Now;
     Client.OpenLive();
@@ -190,6 +201,7 @@ void FOnlineClient::Finish(const FString& Notice)
     ReturnNotice.Reset();
     Pending = ECommand::None;
     Expires = Renew = LastAck = AuthLimit = ResponseLimit = ReauthLimit = 0;
+    ProposedExpiry = ProposedRenewal = 0;
     Renewed = Unacked = 0;
     bRetrying = false;
 }

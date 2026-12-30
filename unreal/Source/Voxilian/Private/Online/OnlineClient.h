@@ -43,7 +43,7 @@ public:
     void Leave();
 
     EScreen Screen() const { return Page; }
-    const FString& Notice() const { return Status; }
+    const FString& Notice() const;
     const FClientSession& Session() const { return Client; }
     uint32 RosterVersion() const { return Lists; }
     uint32 Renewals() const { return Renewed; }
@@ -55,6 +55,7 @@ private:
     void Command(ECommand Action);
     void Event(TConstArrayView<uint8> Bytes);
     void Token(FString Access, double Lifetime);
+    void RetryRenewal();
     void Handle(const Wire::FMessage& Frame);
     void Acknowledge();
     bool Playing() const { return Page == EScreen::Playing; }
@@ -76,6 +77,7 @@ private:
     FString Status, Server, ReturnNotice;
     double Now = 0, Sample = 0, LastAck = 0;
     double Expires = 0, Renew = 0, AuthLimit = 0, ResponseLimit = 0, ReauthLimit = 0;
+    double ProposedExpiry = 0, ProposedRenewal = 0;
     uint32 Unacked = 0, Renewed = 0, Lists = 0;
     bool bRetrying = false;
 };

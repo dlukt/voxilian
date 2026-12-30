@@ -36,6 +36,7 @@ public:
     bool Accept(TConstArrayView<uint8> Frame, Wire::EDirection Direction, Wire::FMessage* Received = nullptr);
     void Close();
 
+    bool AwaitingRenewal() const { return Renewal != ERenewal::None; }
     EPhase Phase() const { return Current; }
     const FWorldState* Visible() const { return Current == EPhase::Playing ? &State : nullptr; }
     int32 StagedCells() const { return Current == EPhase::Staging ? State.Cells.Num() : 0; }
@@ -46,6 +47,11 @@ public:
     uint32 ServerTick() const { return Tick; }
 
 private:
+    // A v1 error has no request ID. The gateway handles account
+    // requests serially, through 219 for an accepted character.
+    enum class ERenewal : uint8 { None, AfterCharacter, Next };
+    ERenewal Renewal = ERenewal::None;
+    void CompleteCharacterRequest();
     bool Dispatch(const Wire::FMessage& Message);
     void ClearWorld();
     bool Stage(const Wire::FMessage& Message);

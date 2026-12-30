@@ -61,6 +61,11 @@ void FClientSession::ClearWorld()
     Current = EPhase::Authenticated;
 }
 
+void FClientSession::CompleteCharacterRequest()
+{
+    if (Renewal == ERenewal::AfterCharacter) { Renewal = ERenewal::Next; }
+}
+
 bool FClientSession::Dispatch(const Wire::FMessage& Message)
 {
     using Wire::EOp;
@@ -68,6 +73,12 @@ bool FClientSession::Dispatch(const Wire::FMessage& Message)
     if (Current == EPhase::Closed) { return false; }
     if (Message.Op == EOp::Error)
     {
+        if (Renewal == ERenewal::Next)
+        {
+            Renewal = ERenewal::None;
+            return true;
+        }
+        CompleteCharacterRequest();
         if (Current == EPhase::Entering || Current == EPhase::Staging) { ClearWorld(); }
         Operation = 0;
         bAwaitingList = bLeaving = false;
@@ -81,7 +92,19 @@ bool FClientSession::Dispatch(const Wire::FMessage& Message)
         Current = EPhase::Authenticated;
         return true;
     }
-    if (Message.Op == EOp::Reauth || Message.Op == EOp::ReauthOK) { return true; }
+    if (Message.Op == EOp::Reauth)
+    {
+        if (AwaitingRenewal()) { return false; }
+        Renewal = (bAwaitingList || bLeaving || Operation || Current == EPhase::Staging)
+            ? ERenewal::AfterCharacter : ERenewal::Next;
+        return true;
+    }
+    if (Message.Op == EOp::ReauthOK)
+    {
+        if (!AwaitingRenewal()) { return false; }
+        Renewal = ERenewal::None;
+        return true;
+    }
     if (Message.Op == EOp::CharacterList)
     {
         if ((Current != EPhase::Authenticated && !bLeaving) || Operation || bAwaitingList) { return false; }
@@ -92,6 +115,7 @@ bool FClientSession::Dispatch(const Wire::FMessage& Message)
     {
         if (!bAwaitingList) { return false; }
         bAwaitingList = false;
+        CompleteCharacterRequest();
         Characters = P.Get<Wire::FCharacterListResult>().Characters;
         if (bLeaving) { ClearWorld(); }
         return Characters.Num() <= 2 && !Characters.ContainsByPredicate([](const auto& Row) { return Row.Slot > 1; })
@@ -103,7 +127,7 @@ bool FClientSession::Dispatch(const Wire::FMessage& Message)
         if (!Operation || Result.Operation != Operation || Result.Ok > 1) { return false; }
         Operation = 0;
         if (Result.Operation == 3 && Result.Ok) { Current = EPhase::Staging; }
-        else { ClearWorld(); }
+        else { CompleteCharacterRequest(); ClearWorld(); }
         return true;
     }
     switch (Current)
@@ -213,6 +237,7 @@ bool FClientSession::Stage(const Wire::FMessage& Message)
         }
     }
     if (State.Chunks.Num() != State.Cells.Num() * 4) { return false; }
+    CompleteCharacterRequest();
     Current = EPhase::Playing;
     return true;
 }

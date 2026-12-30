@@ -93,7 +93,12 @@ Unreal owns the session, sequencing, acknowledgements and world state.
 helper with no browser or network, a simulated account and failure cases,
 and a separate game start on the empty Entry map. The tests interrupt
 loading with renewal, handle a late update during a character switch and
-check sign-out while a refresh is pending. They never open a player login.
+check sign-out while a refresh is pending. They also feed nearby speech,
+combat effects and death events through the live receive loop. An outage
+test covers a temporarily unavailable access check, a rate limit and both
+orders of renewal and roster requests. The last confirmed expiry remains
+in force until the gateway accepts a new token. These automated tests
+never open a player login.
 
 For a live check, use a throwaway copy of the development realm.
 

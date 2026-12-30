@@ -33,6 +33,12 @@ bool FClientSession::Update(const Wire::FMessage& Message)
         Retired.Add(Handle);
         return true;
     }
+    case EOp::Said:
+    case EOp::Effect:
+    case EOp::Death:
+        // Nearby broadcasts are valid even without a chat or combat
+        // overlay. Entity removal is an independent server message.
+        return true;
     case EOp::Stat:
     {
         const auto& Row = P.Get<Wire::FStat>();

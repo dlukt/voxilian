@@ -60,11 +60,20 @@ void FOnlineClient::Handle(const Wire::FMessage& Frame)
     case EOp::ReauthOK:
         if (!ReauthLimit) { Finish(TEXT("Unexpected renewal response.")); return; }
         ++Renewed;
-        ReauthLimit = 0;
+        Expires = ProposedExpiry;
+        Renew = ProposedRenewal;
+        ReauthLimit = ProposedExpiry = ProposedRenewal = 0;
+        bRetrying = false;
         break;
     case EOp::Error:
     {
         const uint16 Code = Frame.Payload.Get<Wire::FError>().Code;
+        if (ReauthLimit && !Client.AwaitingRenewal())
+        {
+            if (Code == 6 || Code == 11) { RetryRenewal(); }
+            else { Finish(Declined(Code)); }
+            return;
+        }
         if (Code == 3 || Code == 4 || Client.Phase() == EPhase::Connected || Page == EScreen::Leaving)
         {
             Finish(Declined(Code));

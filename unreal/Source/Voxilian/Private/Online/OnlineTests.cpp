@@ -175,6 +175,107 @@ bool FAccountTest::RunTest(const FString& Parameters)
     return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FOnlineBroadcastTest, "Voxilian.Runtime.Online.Broadcasts",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FOnlineBroadcastTest::RunTest(const FString& Parameters)
+{
+    const auto Frames = ReadArrival();
+    if (Frames.Num() < 252) { return false; }
+    FTestChannel Broker, Socket;
+    FOnlineClient Game(Broker, Socket);
+    Game.SignIn(Loopback, 2.);
+    Broker.Event(ShortLogin);
+    Socket.Inbox.Add(Frames[0]);
+    Socket.Inbox.Add(Frames[2]);
+    Game.Tick(3.);
+    Game.Enter(0);
+    for (int32 I = 4; I <= 251; ++I) { Socket.Inbox.Add(Frames[I]); }
+    Game.Tick(5.);
+    if (!TestTrue(TEXT("market ready"), Socket.Packet(Wire::EOp::Ack, 4))) { return false; }
+    Socket.Inbox.Add(ServerEvent(209, 251, {2,0,0,0,0,3,0,'h',0xc3,0xa9}));
+    Socket.Inbox.Add(ServerEvent(210, 252, {6,0,2,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0}));
+    Socket.Inbox.Add(ServerEvent(214, 253, {2,0,0,0}));
+    Game.Tick(6.);
+    TestTrue(TEXT("nearby speech, effect and death preserve the world"), Game.Screen() == EScreen::Playing &&
+        Game.Session().Visible() && Game.Session().Visible()->Name == TEXT("Mira"));
+    const auto Ack = Wire::DecodeFrame(Socket.Sent.Last(), Wire::EDirection::ClientToServer);
+    TestTrue(TEXT("acknowledge through the broadcasts"), Socket.Packet(Wire::EOp::Ack, 5) && Ack &&
+        Ack->Payload.Get<Wire::FAck>().AckSeq == 253);
+    Socket.Inbox.Add(ServerEvent(209, 254, {2,0,0,0,0,5,0,'x'}));
+    Game.Tick(7.);
+    TestFalse(TEXT("truncated broadcast still fails closed"), Socket.Open);
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRenewalRetryTest, "Voxilian.Runtime.Online.RenewalRetry",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FRenewalRetryTest::RunTest(const FString& Parameters)
+{
+    const auto Frames = ReadArrival();
+    if (Frames.Num() < 3) { return false; }
+    // A replacement token with a much longer lifetime is unusable until
+    // the gateway confirms it, including after a long machine suspend.
+    {
+        FTestChannel Broker, Socket;
+        FOnlineClient Game(Broker, Socket);
+        Game.SignIn(Loopback, 2.);
+        Broker.Event(ShortLogin);
+        Socket.Inbox.Add(Frames[0]);
+        Socket.Inbox.Add(Frames[2]);
+        Game.Tick(3.);
+        Game.Tick(23.);
+        Broker.Event(R"({"kind":"token","access":"unconfirmed","seconds":300})");
+        Socket.Inbox.Add(ServerEvent(202, 3, {6,0,0,0}));
+        Game.Tick(24.);
+        TestTrue(TEXT("old session still valid"), Socket.Open && Game.Screen() == EScreen::Roster);
+        Game.Tick(123.);
+        TestTrue(TEXT("unconfirmed token cannot extend grace"), !Socket.Open && Game.Notice().Contains(TEXT("expired")));
+    }
+    for (const uint8 Code : {6, 11})
+    {
+        FTestChannel Broker, Socket;
+        FOnlineClient Game(Broker, Socket);
+        Game.SignIn(Loopback, 2.);
+        Broker.Event(ShortLogin);
+        Socket.Inbox.Add(Frames[0]);
+        Socket.Inbox.Add(Frames[2]);
+        Game.Tick(3.);
+        Game.Tick(23.);
+        Broker.Event(R"({"kind":"token","access":"unconfirmed","seconds":300})");
+        Game.Tick(24.);
+        TestTrue(TEXT("first renewal"), Socket.Packet(Wire::EOp::Reauth, 3));
+        Game.RefreshRoster();
+        Socket.Inbox.Add(ServerEvent(202, 3, {Code,0,0,0}));
+        Socket.Inbox.Add(ServerEvent(216, 4, {0,0}));
+        Game.Tick(25.);
+        TestTrue(TEXT("retry preserves later list request"), Game.Screen() == EScreen::Roster &&
+            Game.RosterVersion() == 2 && Game.Renewals() == 0);
+        Game.Tick(35.);
+        TestTrue(TEXT("try another token before old grace ends"), Broker.Sent.Num() == 3 && Broker.Verb("refresh"));
+        Broker.Event(ShortLogin);
+        Game.Tick(36.);
+        TestTrue(TEXT("second renewal"), Socket.Packet(Wire::EOp::Reauth, 5));
+        Socket.Inbox.Add(ServerEvent(201, 5));
+        Game.Tick(37.);
+        Game.Tick(42.);
+        TestTrue(TEXT("accepted renewal outlives first timeout"), Socket.Open && Game.Renewals() == 1);
+
+        // A retry for an earlier character request must not consume
+        // the response to a subsequent refresh.
+        Game.Tick(56.);
+        Game.RefreshRoster();
+        Broker.Event(ShortLogin);
+        Game.Tick(57.);
+        Socket.Inbox.Add(ServerEvent(202, 6, {6,0,0,0}));
+        Socket.Inbox.Add(ServerEvent(201, 7));
+        Game.Tick(58.);
+        TestTrue(TEXT("ordered error routing"), Game.Screen() == EScreen::Roster && Game.Renewals() == 2);
+    }
+    return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FAccountFailureTest, "Voxilian.Runtime.Online.Failures",
     EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 
