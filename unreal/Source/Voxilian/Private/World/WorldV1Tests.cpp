@@ -197,9 +197,9 @@ bool FWorldProceduralTest::RunTest(const FString& Parameters)
     for (const FIntPoint& Cell : {FIntPoint(-19, 0), FIntPoint(18, 0), FIntPoint(0, 8), FIntPoint(0, -9),
         FIntPoint(MIN_int32, MAX_int32)})
     {
-        const auto Stone = GenerateChunk(Cell, 0, MAX_uint64);
-        TestTrue(TEXT("solid atlas exterior"), Stone.Num() == Volume
-            && !Stone.ContainsByPredicate([](uint8 M) { return M != 4; }));
+        const auto ExteriorChunk = GenerateChunk(Cell, 0, MAX_uint64);
+        TestTrue(TEXT("solid atlas exterior"), ExteriorChunk.Num() == Volume
+            && !ExteriorChunk.ContainsByPredicate([](uint8 M) { return M != 4; }));
     }
     TestTrue(TEXT("invalid index"), GenerateChunk({0, 0}, 4, 0).IsEmpty());
     TestEqual(TEXT("first corner"), GenerateChunk({-18, -8}, 0, 0).Num(), Volume);
