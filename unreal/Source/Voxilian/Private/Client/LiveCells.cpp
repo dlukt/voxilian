@@ -17,10 +17,17 @@ FIntPoint CellOfChunk(FIntPoint Key)
 bool FWorldState::InView(uint32 Handle) const
 {
     const auto* Entity = Entities.Find(Handle);
-    return Entity && Cells.ContainsByPredicate([Entity](FIntPoint Cell)
-    {
-        return WorldV1::ContainsMM(Cell, Entity->Pos);
-    });
+    if (!Entity) { return false; }
+    // A snapshot can introduce distant figures before their terrain.
+    // Positions at a seam may round to it from either side. Surface()
+    // only includes the active district, never pending fragments.
+    constexpr int32 EdgeMM = WorldV1::Edge * 1000;
+    const int32 X = FMath::FloorToInt32(double(Entity->Pos.X) / EdgeMM);
+    const int32 Z = FMath::FloorToInt32(double(Entity->Pos.Z) / EdgeMM);
+    const bool bSeamX = Entity->Pos.X % EdgeMM == 0;
+    const bool bSeamZ = Entity->Pos.Z % EdgeMM == 0;
+    return Surface({X, Z}) || (bSeamX && Surface({X - 1, Z}))
+        || (bSeamZ && Surface({X, Z - 1})) || (bSeamX && bSeamZ && Surface({X - 1, Z - 1}));
 }
 
 bool FClientSession::Introduce(const Wire::FCellSnapshot& Row)

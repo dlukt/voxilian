@@ -3,6 +3,7 @@
 #if WITH_DEV_AUTOMATION_TESTS && WITH_EDITOR
 #include "Client/ArrivalReplay.h"
 #include "Misc/AutomationTest.h"
+#include "World/WorldV1.h"
 
 namespace Voxilian::Client
 {
@@ -149,6 +150,7 @@ bool FMarketReachTest::RunTest(const FString& Parameters)
 {
     FWorldState World;
     World.Cells = {{0, 0}, {0, -1}};
+    World.Chunks.Add({0, -1}, WorldV1::AuthoredChunk({0, -1}, 2));
     World.Entities.Add(1, Wire::FEntity{1,1,0,{0,0,0},0,0});
     World.Entities.Add(2, Wire::FEntity{2,3,2021,{0,0,-1},0,0});
     World.Shops.Add(2, TArray<Wire::FShopListing>{{2201, 200, 20}});

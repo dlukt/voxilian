@@ -142,6 +142,23 @@ bool FGateJourneyTest::RunTest(const FString& Parameters)
         if (!Move(-80000, 4)) { return false; }
         Walk.Reconcile(*World, 72);
         if (!bProcedural && !Push(218, Floor)) { return false; }
+        // A traveler in town can be announced before the distant floor.
+        TArray<uint8> Visitor{7,0,0,0,1,0,0};
+        Visitor.Append(OnRoad(0));
+        if (!TestTrue(TEXT("receive town traveler"), Push(204, Visitor))) { return false; }
+        TestTrue(TEXT("wait for a surface before showing the traveler"),
+            World->Travelers.Contains(7) && World->InView(7) == bProcedural);
+        if (!bProcedural)
+        {
+            // Position (0,0) can be on the upper edge of chunk (-1,-1)
+            // after rounding to wire millimetres.
+            TArray<uint8> Town;
+            AppendSigned(Town, -1);
+            AppendSigned(Town, -1);
+            Town.Append({3,0,0,0, 0,0, 1,0, 7,0, 1,0,1,7,0,15,0});
+            if (!TestTrue(TEXT("receive town floor"), Push(218, Town))) { return false; }
+            TestTrue(TEXT("town traveler visible on arrival of the floor"), World->InView(7));
+        }
         TestTrue(TEXT("return on one session"), Session.Visible() == World && Walk.Portals() == 2
             && World->Cells == WorldV1::Coverage({-3, 0}) && World->MaterialAt({-80, 0, 0}) == 0
             && World->MaterialAt({-224, 0, 0}) == -1 && World->MaterialAt({-225, 0, 0}) == -1
