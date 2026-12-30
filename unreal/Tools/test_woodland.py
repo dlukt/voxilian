@@ -124,6 +124,40 @@ class WoodlandTest(unittest.TestCase):
                     if min(side) < 300 and max(side) > -300 and min(v[2] for v in vertices) < 399.99:
                         self.fail(f"{material} in the opening of the north gate")
 
+    def test_market_corners(self):
+        # Inspect the exported volumes before the art boundary can clip a roof.
+        stalls = []
+        cells = {}
+        for material, x, y, z, end_x, end_y, end_z in WORLD["boxes"]:
+            name = WORLD["materials"][material]
+            if name == "canvas" and -19 <= x < 19 and -19 <= z < 19:
+                stalls.append((x, z, end_x, end_z))
+            if end_z <= -19 or z >= 19:
+                continue
+            for i in range(max(-19, x), min(19, end_x)):
+                for j in range(max(-19, z), min(19, end_z)):
+                    for h in range(max(0, y), end_y):
+                        cells[i, h, j] = name
+        self.assertEqual(len(stalls), 7)
+        roofs = [(rect, 3, "timber", "canvas") for rect in stalls]
+        roofs += [((-7, -6, 0, 0), 3, "slate", "slate"),  # bank
+                  ((-7, 3, 1, 11), 5, "limestone", "copper")]  # temple
+        for (x, z, end_x, end_z), height, base, roof in roofs:
+            with self.subTest(roof=roof, origin=(x, z)):
+                for i in (x, end_x-1):
+                    for j in (z, end_z-1):
+                        self.assertEqual([cells.get((i, h, j)) for h in range(height+1)],
+                                         [base]*height + [roof], (i, j))
+                self.assertLessEqual(end_z, land.HIGH[2])
+        # The armorer and the adjacent aisle must remain under the same awning.
+        for i in (7, 8):
+            self.assertIsNone(cells.get((i, 0, -6)))
+            self.assertEqual(cells[i, 3, -6], "canvas")
+        # Walk the east aisle from the gate past both inn entrances.
+        for i in (10, 11):
+            for j in range(-17, 17):
+                self.assertIsNone(cells.get((i, 0, j)), (i, j))
+
     def test_street_at_the_gate(self):
         mesh = street.build(WORLD)
         def join(part):
@@ -152,15 +186,15 @@ class WoodlandTest(unittest.TestCase):
                         ends.append(tuple(a[j]+t*(b[j]-a[j]) for j in (0, 1)))
                 if ends:
                     edges.append(ends)
-        self.assertEqual(floor, {(x, z): 2 for x in range(-50, 50) for z in range(-19, 4)})
+        self.assertEqual(floor, {(x, z): 2 for x in range(-50, 50) for z in range(-19, 24)})
         expected = {(x, z) for _, i, y, j, u, v, w in WORLD["boxes"] if y == 0
-                    for x in range(max(-50, i), min(50, u)) for z in range(max(-19, j), min(4, w))}
+                    for x in range(max(-50, i), min(50, u)) for z in range(max(-19, j), min(24, w))}
         visible = set()
         for x in range(-50, 50):
             y = x*100 + 50
             crossings = [u+(y-a)*(v-u)/(b-a) for (u, a), (v, b) in edges if (a > y) != (b > y)]
             self.assertEqual(len(crossings) % 2, 0)
-            for z in range(-19, 4):
+            for z in range(-19, 24):
                 if sum(d > -100*z-50 for d in crossings) % 2:
                     visible.add((x, z))
         self.assertEqual(visible, expected)

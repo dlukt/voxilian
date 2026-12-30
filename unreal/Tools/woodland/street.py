@@ -1,4 +1,4 @@
-"""Finish the return sightline through the gate, up to the study boundary."""
+"""Draw the street and market from North Gate to the south wall."""
 
 import math
 
@@ -6,14 +6,13 @@ from waystation.geometry import Mesh
 
 from .land import EAST, HIGH, SOUTH, WEST
 
-# Only the portions of the existing v1 structures inside the southern 23 m.
 WALL = {
     "stone": "Stonework", "brick": "Stonework", "limestone": "Stonework",
     "slate": "Slate", "shingle": "Slate", "terracotta": "Slate",
-    "glass": "Split", "copper": "Copper", "planks": "Oak", "timber": "Oak",
+    "glass": "Split", "copper": "Copper", "ember": "Copper", "planks": "Oak", "timber": "Oak",
 }
 FLOOR = {"cobble": "Cobbles", "limestone": "Stonework", "grass": "Soil",
-         "soil": "Soil", "gravel": "Soil"}
+         "soil": "Soil", "gravel": "Soil", "copper": "Copper"}
 
 
 def boxes(snapshot):
@@ -47,26 +46,40 @@ def post(mesh, lo, hi):
 
 
 def canopy(mesh, lo, hi):
-    # Stay above the existing three-metre clearance. Crossbars tie the
-    # diagonally opposite market posts together. UVs follow the canvas.
     x, y, z = lo
     end, right, top = hi
-    for u in (x+50, end-50):
+    centre = (y+right)/2
+    # Seat each tie on a pair of posts. Carry the ridge on two short
+    # uprights and brace both faces of each corner above head height.
+    for u, along in ((x+50, 1), (end-50, -1)):
         mesh.bar((u, y+3, z+12), (u, right-3, z+12), 21, 24, 1.3)
+        mesh.bar((u, centre, z+20), (u, centre, top-17), 16, 16, 1)
+        for v, across in ((y+50, 1), (right-50, -1)):
+            mesh.bar((u, v+across*16, z-57), (u, v+across*91, z+9), 13, 14, .9)
+            mesh.bar((u+along*16, v, z-57), (u+along*98, v, z+21), 13, 14, .9)
+            mesh.bolt((u-along*10.5, v, z+12), (-along, 0, 0), 2.4)
     for v in (y+50, right-50):
         mesh.bar((x+3, v, z+23), (end-3, v, z+23), 18, 19, 1)
-    centre = (y+right)/2
     mesh.bar((x+1, centre, top-13), (end-1, centre, top-13), 14, 17, .7)
 
+    ridge = 7  # Half the ridge beam width.
+    outer, inner = 50-9, 50+9  # Rail edges from either side of the awning.
+    half = right-centre
+
     def cloth(u, v):
-        distance = abs((v-centre)/(right-centre))
-        sag = 7*math.sin(math.pi*(u-x)/(end-x)) + 6*math.sin(math.pi*distance)
-        return u, v, top - 4 - 63*distance - sag
+        # The cloth rests on the ridge and eave rails. Sag only in the
+        # unsupported spans so the ridge cannot cut through the canvas.
+        offset = abs(v-centre)
+        distance = min(1., max(0., (offset-ridge)/(half-inner-ridge)))
+        sag = (6 + 7*math.sin(math.pi*(u-x)/(end-x))) * math.sin(math.pi*distance)
+        return u, v, top - 4 - 63*distance - sag - .16*max(0., offset-half+outer)
 
     step = 25
+    folds = sorted({*range(y, right+1, step), y+outer, y+inner, centre-ridge,
+                    centre+ridge, right-inner, right-outer})
     for u in range(x, end, step):
-        for v in range(y, right, step):
-            corners = [(u, v), (u+step, v), (u+step, v+step), (u, v+step)]
+        for v, w in zip(folds, folds[1:]):
+            corners = [(u, v), (u+step, v), (u+step, w), (u, w)]
             mesh.face("Canvas", [cloth(i, j) for i, j in corners], [(i, j-centre) for i, j in corners])
         for v in (y, right):
             a, b = cloth(u, v), cloth(u+step, v)

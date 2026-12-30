@@ -69,11 +69,12 @@ bash tools/world_editor.sh site
 bash tools/world_editor.sh test
 ```
 
-- The [snapshot](../unreal/Config/DefaultGame.ini) contains 3,192 boxes.
+- The [snapshot](../unreal/Config/DefaultGame.ini) contains 3,209 boxes.
   [NorthGateSite](../unreal/Source/Voxilian/Private/NorthGateSite.cpp)
   originally clipped the drawing at X = [−50, 50), Z = [−96, −19), Y = [−1, 15).
-  The [street](../unreal/Tools/woodland/street.py) extends the southern edge
-  to Z = 4, leaving 2,620 box pieces in play outside the site. A newly pinned draft with
+  The [street](../unreal/Tools/woodland/street.py) first reached Z = 4.
+  The [market fixes](north-gate-review.md#corner-posts) extend it to
+  Z = 24, leaving 2,549 box pieces outside the site. A newly pinned draft with
   a different revision reverts to the full greybox.
 - The [walk check](../unreal/Tools/test_woodland.py) reaches every one of
   the 5,257 open squares in the forest patch from A. It checks the two roads,

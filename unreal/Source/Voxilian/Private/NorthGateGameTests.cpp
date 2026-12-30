@@ -115,7 +115,7 @@ bool FNorthGateGameTest::RunTest(const FString& Parameters)
     }
 
     TestEqual(TEXT("site minimum"), Site->SiteMin, FIntVector(-50, -1, -96));
-    TestEqual(TEXT("site maximum"), Site->SiteMax, FIntVector(50, 15, 4));
+    TestEqual(TEXT("site maximum"), Site->SiteMax, FIntVector(50, 15, 24));
     TestEqual(TEXT("saved landscape groups"), Site->Woodland.Num(), 25);
     const TSet<FName> Trees{TEXT("SM_NG_Oak"), TEXT("SM_NG_Beech"), TEXT("SM_NG_Fir"),
         TEXT("SM_NG_Spruce"), TEXT("SM_NG_Sapling")};
@@ -140,7 +140,7 @@ bool FNorthGateGameTest::RunTest(const FString& Parameters)
 
     // Measure the surviving volume. A ground box crossing a boundary can
     // produce several instances, so a change in box count is insufficient.
-    const FBox SiteBox(FVector(-400, -5000, -100), FVector(9600, 5000, 1500));
+    const FBox SiteBox(FVector(-2400, -5000, -100), FVector(9600, 5000, 1500));
     int64 Expected = 0, Drawn = 0;
     for (const Voxilian::FWorldBox& Box : Mode->GetTerrain().GetBoxes())
     {

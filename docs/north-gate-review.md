@@ -23,10 +23,38 @@ never rises underfoot. Walkable slopes are part of
 The player reported unsupported roof corners and interiors too dark to
 explore comfortably. Check both fixes in the local North Gate build.
 
-- [ ] Support all four corners of each market roof. Check the posts from
-  below and walk through the aisles and entrances.
+- [x] Support [all four corners](#corner-posts) of each market roof. Check
+  the posts from below and walk through the aisles and entrances.
 - [ ] Add warm lights inside the inns. Check that the floor, back wall
   and way out are visible from inside each room.
+
+### Corner posts
+
+| First visit | Four posts, braces and a supported ridge |
+|---|---|
+| [![A beam ends in midair at the armorer's stall](media/north-gate/market-before.webp)](media/north-gate/market-before.webp) | [![A stone footing and an oak post now carry the end of the beam](media/north-gate/market-corners.webp)](media/north-gate/market-corners.webp) |
+
+These are Linux game captures from the same camera at X 9.40, Z −13.55,
+facing south and slightly west. Step into the [east aisle](media/north-gate/market-aisle.webp)
+to see the rear post behind the new one. The armorer stands at (8, −6),
+exactly where the old roof needed a post. The local [draft](../worldbuilding/north_gate.json)
+extends the canvas one metre east and moves the inset post from (7, −6)
+to (9, −6). The merchant stays under cover with two metres of clear
+paving between the stall and the inn.
+
+All seven awnings have four oak posts. The bank gained its two missing
+slate corners. The temple already had four limestone columns. The
+[street mesh](../unreal/Tools/woodland/street.py) now reaches the south
+gate at Z = 24 so the apothecary's stall and temple render in full.
+The [reference square](north-gate.md#site-plan) and walk are unchanged.
+
+Only 59 voxels changed since the first visit. The [corner test](../unreal/Tools/test_woodland.py)
+checks each support from the ground to the roof. All 1,258 open plaza
+squares in X and Z = [−19, 19) were reachable from the north entrance.
+Repeating the [movement check](#beyond-the-path) across the full
+100 × 120 m site gave identical materials at all 9,437,184 positions
+and identical results on all 36,488 attempts, including 1,444 blocks.
+These counts apply to draft snapshot `b127b5dc9b47f8c450702379fe93930736b75892`.
 
 ## First visit
 
@@ -62,14 +90,14 @@ passes use the same level with the same assets loaded. Switching
 presentations compares the cost of rendering each version. The [historical U2 game](north-gate.md#packaged-captures)
 used a smaller package, different sky, earlier roof and fewer obstacles.
 
-- The local [classic draft](../worldbuilding/north_gate.json) has SHA-256
+- At `7476690`, the classic draft (`worldbuilding/north_gate.json`) had SHA-256
   `23ca38488fee18f1282021f4f5df16772adee7ab39880e832ce3754baf3da045`.
   Both starts reported `f26abed5c70e8e6c3f4dedcc852f04bc7f041ece`,
   3,192 boxes and the same sky. The forest seed is 45171.
 - The [site](../unreal/Source/Voxilian/Private/NorthGateSite.cpp)
-  replaces the drawing of the 100 × 100 m square. It has 113 attached
+  replaced the drawing of the 100 × 100 m square. It had 113 attached
   pieces and 25 groups with 22,019 instances. Outside it the renderer
-  draws 2,620 remaining box pieces. The gameplay simulation always
+  drew 2,620 remaining box pieces. The gameplay simulation always
   sees the full snapshot, including the 172 tree trunks and rock banks.
 - The [movement checks](north-gate.md#movement-checks) passed for all
   20 cases in Go, Godot 4.8 and UE 5.9.0. The game test checked both
@@ -106,7 +134,7 @@ The [starter world](../worldbuilding/saltwind.json) has no such edits.
 | --- | --- |
 | The [old sill](media/north-gate/after-rain-c.webp) looked like one smooth dark slab. | The mortar covered the stone by 3.1 mm. Recessed it by 2 cm at the opening and brought the cap stones up to 1 m. C now shows their joints. |
 | The two faces under the lintel shared a plane. | Recessed the core behind the continuous beams. The [geometry test](../unreal/Tools/test_waystation.py) checks both clearances. |
-| Uniform paving at the gate ended abruptly at the town. Bright boxes drew the eye away from the return path. | Continued the same courses through the gate and matched UVs at all seven points along the join. The [street](../unreal/Tools/woodland/street.py) uses 87 clipped boxes from the southern 23 m for the market, arcade and road. The rest of the town remains simplified with muted colours when the site is visible. |
+| Uniform paving at the gate ended abruptly at the town. Bright boxes drew the eye away from the return path. | Continued the same courses through the gate and matched UVs at all seven points along the join. The first street pass used 87 clipped boxes from the southern 23 m for the market, arcade and road. The [market follow-up](#corner-posts) extended this treatment to the south gate. |
 | The return view needed to stay open. | A slice at 20 cm through the new triangles matches all 176 blocked cell centres. The [test](../unreal/Tools/test_woodland.py) also checks coverage of 2,300 floor squares and 3 m clearance under the awnings. No new gameplay obstacles were added. |
 | A window recording briefly showed an old frame during motion. | Kept PNG readback out of Tour and repeated the recording with a warm cache and other tests closed. Inspected both turns, the approach and the return. The selected 24-second takes each contain 1,440 frames. A clean recording alone cannot establish the cause of the earlier flash. |
 
