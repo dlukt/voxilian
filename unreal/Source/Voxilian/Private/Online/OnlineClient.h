@@ -43,6 +43,11 @@ public:
     void Create(const Wire::FCharacterCreate& Character);
     void Enter(uint8 Slot);
     void Leave();
+    bool Say(const FString& Text);
+    void DismissNotice() { if (Playing() && !Delivery) { Status.Reset(); } }
+    FString PurchaseBlock(const FArrowOffer& Seen) const;
+    bool BuyArrows(const FArrowOffer& Seen);
+    bool OrderPending() const { return Delivery.IsSet(); }
 
     const FLiveWalk& Walk() const { return Prediction; }
     EScreen Screen() const { return Page; }
@@ -62,6 +67,7 @@ private:
     void Handle(const Wire::FMessage& Frame);
     void Acknowledge();
     void ClearMotion();
+    void CheckOrder();
     bool Playing() const { return Page == EScreen::Playing; }
     bool Free(uint8 Slot) const;
     bool SendFrame(Wire::FMessage& Frame);
@@ -77,6 +83,7 @@ private:
     IChannel& World;
     FClientSession Client;
     FLiveWalk Prediction;
+    TOptional<FMarketPack> Delivery;
     bool bLeaveRequested = false;
     EScreen Page = EScreen::Home;
     ECommand Pending = ECommand::None;

@@ -26,18 +26,23 @@ void AOnlineController::SetupInputComponent()
     {
         InputComponent->BindKey(Key, IE_Pressed, this, &AOnlineController::Menu);
     }
+    InputComponent->BindKey(EKeys::Enter, IE_Pressed, this, &AOnlineController::Talk);
+    InputComponent->BindKey(EKeys::M, IE_Pressed, this, &AOnlineController::TrackFletcher);
+    InputComponent->BindKey(EKeys::N, IE_Pressed, this, &AOnlineController::Nearby);
+    InputComponent->BindKey(EKeys::E, IE_Pressed, this, &AOnlineController::Interact);
     InputComponent->BindKey(EKeys::F3, IE_Pressed, this, &AOnlineController::ToggleMotion);
 }
 
 void AOnlineController::Enter(uint16 Yaw)
 {
     Rotation = FRotator(-7., Yaw * (360. / 4096.), 0.);
-    bMotion = false;
+    bMotion = bTracking = false;
     Capture(FSlateApplication::Get().IsActive());
 }
 
 void AOnlineController::Capture(bool bEnable)
 {
+    bTalking = bShopping = false;
     bWalking = bEnable;
     SetShowMouseCursor(!bEnable);
     if (bEnable)
@@ -56,11 +61,45 @@ void AOnlineController::Capture(bool bEnable)
 void AOnlineController::Menu()
 {
     if (bWalking) { Capture(false); }
+    else if (bTalking || bShopping)
+    {
+        // Clicking outside a sheet or on a disabled button gives key
+        // events back to the viewport. Keep Escape available there too.
+        if (auto* Mode = GetWorld()->GetAuthGameMode<AOnlineGameMode>()) { Mode->Resume(); }
+    }
 }
 
 void AOnlineController::ToggleMotion()
 {
     if (bWalking) { bMotion = !bMotion; }
+}
+
+void AOnlineController::Talk()
+{
+    if (!bWalking) { return; }
+    Capture(false);
+    bTalking = true;
+}
+
+void AOnlineController::TrackFletcher()
+{
+    if (bWalking) { bTracking = !bTracking; }
+}
+
+void AOnlineController::Nearby()
+{
+    if (!bWalking) { return; }
+    Capture(false);
+    bShopping = true;
+}
+
+void AOnlineController::Interact()
+{
+    if (!bWalking) { return; }
+    auto* Mode = GetWorld()->GetAuthGameMode<AOnlineGameMode>();
+    const auto* World = Mode ? Mode->Account().Session().Visible() : nullptr;
+    if (World && World->Fletcher().Facing(View())) { Nearby(); }
+    else { bTracking = true; }
 }
 
 uint8 AOnlineController::Directions() const
@@ -160,7 +199,7 @@ void AOnlineGameMode::Tick(float DeltaSeconds)
     if ((State && (!Terrain() || Session.LastServerSeq() != Presented)) || (!State && Terrain()))
     {
         Presented = Session.LastServerSeq();
-        PresentMarket(State, Session.ServerTick());
+        PresentMarket(State, Session.ServerTick(), true);
     }
     if (PC && State && !bInWorld)
     {
@@ -170,7 +209,11 @@ void AOnlineGameMode::Tick(float DeltaSeconds)
     // then the button still owns focus and the viewport would release it.
     if (bResume)
     {
-        if (PC && State && FSlateApplication::Get().IsActive()) { PC->Capture(true); }
+        if (PC && State && FSlateApplication::Get().IsActive())
+        {
+            Connection.DismissNotice();
+            PC->Capture(true);
+        }
         bResume = false;
     }
     if (PC && PC->Walking() && Connection.Screen() != Voxilian::Client::EScreen::Playing) { PC->Capture(false); }

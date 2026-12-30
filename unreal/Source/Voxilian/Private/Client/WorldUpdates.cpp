@@ -38,15 +38,24 @@ bool FClientSession::Update(const Wire::FMessage& Message)
         {
             return false;
         }
+        State.Travelers.Remove(Handle);
         State.Shops.Remove(Handle);
         State.Stats.Remove(Handle);
         Retired.Add(Handle);
         return true;
     }
     case EOp::Said:
+    {
+        const auto& Said = P.Get<Wire::FSaid>();
+        // Copy the label while the sender is visible. A later departure
+        // or a new traveler must not rename old messages.
+        if (State.Chat.Num() == 32) { State.Chat.RemoveAt(0); }
+        State.Chat.Add({Message.Seq, Said.Channel, State.Speaker(Said.From), Said.Text});
+        return true;
+    }
     case EOp::Effect:
     case EOp::Death:
-        // Nearby broadcasts are valid even without a chat or combat
+        // Nearby broadcasts are valid even without a combat
         // overlay. Entity removal is an independent server message.
         return true;
     case EOp::Stat:

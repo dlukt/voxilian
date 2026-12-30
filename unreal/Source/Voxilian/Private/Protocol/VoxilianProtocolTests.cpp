@@ -301,6 +301,8 @@ bool FOnlineRequestsTest::RunTest(const FString& Parameters)
             break;
         case EOp::Reauth:
         case EOp::Move:
+        case EOp::Buy:
+        case EOp::Say:
         case EOp::CharacterList:
         case EOp::CharacterCreate:
         case EOp::EnterWorld:
@@ -314,7 +316,17 @@ bool FOnlineRequestsTest::RunTest(const FString& Parameters)
         Bytes[2] = 1;
         TestTrue(*Name, EncodeRequest(*M) == Bytes);
     }
-    TestEqual(TEXT("outgoing requests"), Count, 8);
+    TestEqual(TEXT("outgoing requests"), Count, 10);
+    FMessage Buy{EOp::Buy, 1, 21, 503, {}};
+    Buy.Payload.Emplace<FBuy>(FBuy{42, 2201, 0});
+    TestTrue(TEXT("empty order"), EncodeRequest(Buy).IsEmpty());
+    Buy.Payload.Get<FBuy>().Qty = 1;
+    TestEqual(TEXT("vendor, listing, lots and header only"), EncodeRequest(Buy).Num(), 20);
+    FMessage Say{EOp::Say, 1, 22, 504, {}};
+    Say.Payload.Emplace<FSay>(FSay{1, FString::ChrN(256, TCHAR(0xe9))});
+    TestEqual(TEXT("512 bytes of speech"), EncodeRequest(Say).Num(), 527);
+    Say.Payload.Get<FSay>().Text += TEXT("!");
+    TestTrue(TEXT("limit applies to encoded bytes"), EncodeRequest(Say).IsEmpty());
     FMessage Movement{EOp::Move, 1, 21, 503, {}};
     Movement.Payload.Emplace<FMove>(FMove{9, 1, 0, 4096});
     TestTrue(TEXT("yaw must fit 12 bits"), EncodeRequest(Movement).IsEmpty());

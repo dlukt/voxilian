@@ -1,6 +1,7 @@
 #include "AccountPanel.h"
 
 #include "OnlineGame.h"
+#include "PanelStyle.h"
 #include "Brushes/SlateColorBrush.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/Texture2D.h"
@@ -24,24 +25,9 @@
 
 namespace Voxilian::Client
 {
+using namespace PanelStyle;
 namespace
 {
-const FLinearColor Night(.005f, .016f, .023f);
-const FLinearColor Parchment(.98f, .94f, .83f);
-const FLinearColor BrassLight(.96f, .66f, .29f);
-const FLinearColor Mint(.44f, .84f, .75f);
-const FLinearColor Haze(.65f, .76f, .77f);
-
-FSlateFontInfo Face(int32 Size, bool bBold = false)
-{
-    return FCoreStyle::GetDefaultFontStyle(bBold ? TEXT("Bold") : TEXT("Regular"), Size);
-}
-
-TSharedRef<STextBlock> Label(const FString& Text, int32 Size, FLinearColor Color, bool bBold = false)
-{
-    return SNew(STextBlock).Font(Face(Size, bBold)).Text(FText::FromString(Text)).ColorAndOpacity(Color);
-}
-
 FButtonStyle ButtonColors(FLinearColor Normal, FLinearColor Hover, FLinearColor Down)
 {
     return FButtonStyle().SetNormal(FSlateColorBrush(Normal)).SetHovered(FSlateColorBrush(Hover))
@@ -147,6 +133,7 @@ TSharedRef<SWidget> SAccountPanel::Button(FString Text, EAction Action, bool bAc
         ]
     ];
     if (!Focus.IsValid()) { Focus = Control; }
+    if (bShopping && Action == EAction::Resume) { CloseShop = Control; }
     return Row;
 }
 
@@ -156,12 +143,26 @@ void SAccountPanel::Sync()
     const auto* PC = Mode->Controls();
     const bool bControl = PC && PC->Walking();
     const bool bReport = PC && PC->ShowingMotion();
+    const bool bTrack = PC && PC->Tracking();
+    const bool bSpeak = PC && PC->Talking();
+    const bool bShop = PC && PC->Shopping();
+    bDirty |= bTracking != bTrack || bTalking != bSpeak || bShopping != bShop;
+    bTracking = bTrack;
+    bTalking = bSpeak;
+    bShopping = bShop;
     bDirty |= bWalking != bControl || bMotion != bReport;
     bWalking = bControl;
     bMotion = bReport;
     const bool bNewList = Version != Game.RosterVersion();
     if (!bDirty && !bNewList && Page == Game.Screen())
     {
+        if (Page == EScreen::Playing)
+        {
+            // Incoming lines and confirmations must leave the edit field
+            // and its keyboard focus intact.
+            UpdateChat();
+            return;
+        }
         if (Status == Game.Notice()) { return; }
         if (NameBox)
         {
@@ -189,12 +190,18 @@ void SAccountPanel::Sync()
 void SAccountPanel::Build(const FOnlineClient& Game)
 {
     Focus.Reset();
+    CloseShop.Reset();
     NameBox.Reset();
+    Speech.Reset();
+    History.Reset();
+    Displayed.Reset();
+    bSubmitted = false;
     Notice.Reset();
     auto Layers = SNew(SOverlay);
     if (Page == EScreen::Playing)
     {
-        Layers->AddSlot()[InWorld(Game)];
+        Layers->AddSlot()[InWorld()];
+        UpdateChat();
     }
     else
     {
@@ -316,98 +323,6 @@ FText SAccountPanel::Progress() const
         Session.StagedCells(), Session.StagedChunks()));
 }
 
-FText SAccountPanel::Details() const
-{
-    const auto* State = Mode.IsValid() ? Mode->Account().Session().Visible() : nullptr;
-    if (!State) { return {}; }
-    int32 Coins = 0;
-    for (const auto& Pair : State->Inventory)
-    {
-        const auto& Item = Pair.Value;
-        if (Item.Proto == 2 && Item.Location == 0 && Item.Slot == TEXT("pack")) { Coins += Item.Qty; }
-    }
-    return FText::FromString(FString::Printf(TEXT("%s    /    %d coins"), *State->Name, Coins));
-}
-
-FText SAccountPanel::Motion() const
-{
-    if (!Mode.IsValid()) { return {}; }
-    const auto& Game = Mode->Account();
-    const auto* World = Game.Session().Visible();
-    if (!World) { return {}; }
-    const auto& Walk = Game.Walk();
-    const auto& Step = Walk.Current();
-    const auto At = FVector(World->Entities.FindChecked(World->Self).Pos) / 1000.;
-    const TCHAR* Action = Step.bBlocked ? TEXT("Blocked") : Step.Speed == 70 ? TEXT("Running") :
-        Step.Speed == 35 ? TEXT("Walking") : TEXT("Still");
-    return FText::FromString(FString::Printf(
-        TEXT("%s    /    %.0f°\nLocal     %.2f,  %.2f m\nServer   %.2f,  %.2f m\nCorrections   %u      Portals   %u"),
-        Action, Step.Yaw * (360. / 4096.), Step.Feet.X, Step.Feet.Z, At.X, At.Z, Walk.Corrections(), Walk.Portals()));
-}
-
-TSharedRef<SWidget> SAccountPanel::InWorld(const FOnlineClient& Game)
-{
-    auto Rows = SNew(SVerticalBox);
-    Rows->AddSlot().AutoHeight()[Label(TEXT("SALTWIND    /    ONLINE"), 12, Mint, true)];
-    Rows->AddSlot().AutoHeight().Padding(0, 5, 0, 0)
-    [
-        SNew(STextBlock).Font(Face(17, true)).ColorAndOpacity(Parchment).AutoWrapText(true).Text(this, &SAccountPanel::Details)
-    ];
-    if (!Game.Notice().IsEmpty())
-    {
-        Rows->AddSlot().AutoHeight().Padding(0, 8, 0, 0)
-        [
-            SNew(STextBlock).Font(Face(14)).ColorAndOpacity(BrassLight).AutoWrapText(true)
-            .Text(FText::FromString(Game.Notice()))
-        ];
-    }
-    if (bWalking)
-    {
-        if (bMotion)
-        {
-            Rows->AddSlot().AutoHeight().Padding(0, 12, 0, 0)
-            [
-                SNew(STextBlock).Font(Face(14)).ColorAndOpacity(BrassLight).Text(this, &SAccountPanel::Motion)
-            ];
-        }
-    }
-    else
-    {
-        Rows->AddSlot().AutoHeight().Padding(0, 16, 0, 0)[Button(TEXT("Resume"), EAction::Resume, true)];
-        Rows->AddSlot().AutoHeight().Padding(0, 10, 0, 0)
-        [
-            SNew(SHorizontalBox)
-            + SHorizontalBox::Slot().Padding(0, 0, 4, 0)[Button(TEXT("Characters"), EAction::Characters)]
-            + SHorizontalBox::Slot().Padding(4, 0, 0, 0)[Button(TEXT("Sign out"), EAction::Cancel)]
-        ];
-    }
-    const auto* White = FCoreStyle::Get().GetBrush(TEXT("WhiteBrush"));
-    auto Layers = SNew(SOverlay);
-    Layers->AddSlot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(25)
-    [
-        SNew(SBox).WidthOverride(bWalking ? 307 : 353)
-        [
-            SNew(SBorder).BorderImage(White)
-            .BorderBackgroundColor(Night.CopyWithNewOpacity(bWalking ? .81f : .96f)).Padding(17)[Rows]
-        ]
-    ];
-    if (bWalking)
-    {
-        Layers->SetVisibility(EVisibility::HitTestInvisible);
-        Layers->AddSlot().HAlign(HAlign_Center).VAlign(VAlign_Center)
-        [
-            SNew(SBox).WidthOverride(6).HeightOverride(6)
-            [ SNew(SBorder).BorderImage(White).BorderBackgroundColor(Parchment).Padding(0) ]
-        ];
-        Layers->AddSlot().HAlign(HAlign_Left).VAlign(VAlign_Bottom).Padding(25)
-        [
-            SNew(SBorder).BorderImage(White).BorderBackgroundColor(Night.CopyWithNewOpacity(.83f)).Padding(15, 9)
-            [ Label(TEXT("WASD   Move     Shift   Run     Tab   Menu     F3   Motion"), 13, Parchment) ]
-        ];
-    }
-    return Layers;
-}
-
 FReply SAccountPanel::Act(EAction Action)
 {
     if (!Mode.IsValid() || Mode->Account().Screen() != Page) { return FReply::Handled(); }
@@ -463,6 +378,16 @@ FReply SAccountPanel::Act(EAction Action)
         Game.Create(New);
         break;
     }
+    case EAction::Speak:
+        if (Speech && Game.Say(Speech->GetText().ToString())) { Mode->Resume(); }
+        break;
+    case EAction::Buy:
+        if (bShopping && !bSubmitted)
+        {
+            bSubmitted = Game.BuyArrows(Offer);
+            if (bSubmitted && CloseShop.IsValid()) { return FReply::Handled().SetUserFocus(CloseShop.Pin().ToSharedRef()); }
+        }
+        break;
     case EAction::Resume:
         Mode->Resume();
         break;
@@ -471,6 +396,15 @@ FReply SAccountPanel::Act(EAction Action)
         break;
     }
     return FReply::Handled();
+}
+
+FReply SAccountPanel::OnPreviewKeyDown(const FGeometry& Geometry, const FKeyEvent& Key)
+{
+    if (Key.GetKey() == EKeys::Escape && Page == EScreen::Playing && !bWalking)
+    {
+        return Act(EAction::Resume);
+    }
+    return SCompoundWidget::OnPreviewKeyDown(Geometry, Key);
 }
 
 FReply SAccountPanel::OnKeyDown(const FGeometry& Geometry, const FKeyEvent& Key)

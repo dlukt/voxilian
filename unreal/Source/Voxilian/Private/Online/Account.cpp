@@ -232,6 +232,7 @@ void FOnlineClient::Tick(double Seconds, TOptional<FWalkInput> Control)
         if (Page == EScreen::Home) { return; }
     }
     if (Page == EScreen::Browser || Page == EScreen::SigningOut) { return; }
+    if (ReauthLimit && Now >= ReauthLimit && Client.ExpireAmbiguousRenewal()) { RetryRenewal(); }
     if ((ResponseLimit && Now >= ResponseLimit) || (ReauthLimit && Now >= ReauthLimit))
     {
         Finish(TEXT("The world server did not respond. Sign in again."));

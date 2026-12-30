@@ -19,15 +19,23 @@ public:
     Voxilian::FWalkInput Sample(float Seconds);
     FRotator View() const { return Rotation; }
     bool Walking() const { return bWalking; }
+    bool Talking() const { return bTalking; }
+    bool Shopping() const { return bShopping; }
+    bool Tracking() const { return bTracking; }
     bool ShowingMotion() const { return bMotion; }
 
 private:
     void Menu();
     void ToggleMotion();
+    void Talk();
+    void TrackFletcher();
+    void Nearby();
+    void Interact();
     uint8 Directions() const;
     FRotator Rotation = FRotator::ZeroRotator;
     uint8 Suppressed = 0;
     bool bWalking = false, bMotion = false;
+    bool bTalking = false, bShopping = false, bTracking = false;
 };
 
 UCLASS()

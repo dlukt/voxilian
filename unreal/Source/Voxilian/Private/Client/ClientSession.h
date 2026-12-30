@@ -9,6 +9,35 @@ FIntPoint ChunkKey(FIntPoint Cell, uint32 Index);
 
 enum class EPhase : uint8 { Connected, Authenticated, Entering, Staging, Playing, Closed };
 
+struct FMarketPack
+{
+    int64 Coins = 0, Arrows = 0;
+    bool bMace = false;
+};
+
+struct FArrowOffer
+{
+    static constexpr uint16 Listing = 2201;
+    uint32 Vendor = 0, Price = 0;
+    uint16 Quantity = 0;
+    // From the last server-confirmed feet to the vendor, in UE axes, metres.
+    FVector Offset = FVector::ZeroVector;
+
+    bool InReach() const { return Vendor && Offset.SizeSquared() <= 9.; }
+    bool Facing(FRotator View) const;
+    bool Matches(const FArrowOffer& Seen) const
+    {
+        return Vendor && Vendor == Seen.Vendor && Price == Seen.Price && Quantity == Seen.Quantity;
+    }
+};
+
+struct FChatLine
+{
+    uint32 Sequence;
+    uint8 Channel;
+    FString Speaker, Text;
+};
+
 // The session owns this data. No actor, input handler or UI is allowed to
 // see the staging copy before the server publishes the world with 219.
 struct FWorldState
@@ -23,6 +52,15 @@ struct FWorldState
     TMap<uint32, Wire::FInventoryEntry> Inventory;
     TMap<uint32, TMap<uint8, Wire::FStatEntry>> Stats;
     TMap<uint16, Wire::FStatEntry> Spells, Skills;
+    // The wire carries no remote player names. Number arrivals locally,
+    // like Godot, and retire the association with the handle.
+    TMap<uint32, uint32> Travelers;
+    uint32 NextTraveler = 0;
+    TArray<FChatLine> Chat;
+    FMarketPack Pack() const;
+    FArrowOffer Fletcher() const;
+    FString Speaker(uint32 Handle) const;
+    uint32 Coat(uint32 Handle) const;
     uint32 LastInput = 0;
     uint32 TerrainRevision = 0;
 
@@ -39,6 +77,7 @@ public:
     bool Accept(TConstArrayView<uint8> Frame, Wire::EDirection Direction, Wire::FMessage* Received = nullptr);
     void Close();
 
+    bool ExpireAmbiguousRenewal();
     bool AwaitingRenewal() const { return Renewal != ERenewal::None; }
     EPhase Phase() const { return Current; }
     const FWorldState* Visible() const { return Current == EPhase::Playing ? &State : nullptr; }
@@ -52,7 +91,7 @@ public:
 private:
     // A v1 error has no request ID. The gateway handles account
     // requests serially, through 219 for an accepted character.
-    enum class ERenewal : uint8 { None, AfterCharacter, Next };
+    enum class ERenewal : uint8 { None, AfterCharacter, Next, Ambiguous };
     ERenewal Renewal = ERenewal::None;
     void CompleteCharacterRequest();
     bool Dispatch(const Wire::FMessage& Message);
