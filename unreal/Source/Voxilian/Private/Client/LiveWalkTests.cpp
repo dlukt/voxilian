@@ -82,6 +82,43 @@ bool FLiveRewindTest::RunTest(const FString& Parameters)
     const FWalkInput Run{FWalkInput::Forward, 1024, true};
     const FWalkInput North{FWalkInput::Forward, 0};
 
+    // A turn at rest can be followed by many idle server ticks and then
+    // one slow frame with three local steps. Only the first step has
+    // run on the server when this reply arrives.
+    Walk.Start(World, 0.);
+    Walk.Advance(World, {0, 1024}, .05);
+    World.LastInput = 1;
+    Walk.Reconcile(World, 50);
+    Walk.Advance(World, Run, .20);
+    World.LastInput = 2;
+    Owner.Pos.X = 10350;
+    Walk.Reconcile(World, 60);
+    TestTrue(TEXT("idle time does not advance a fresh run"), !Walk.Corrections()
+        && Walk.Current().Feet.Equals(FVector(11.05, 0, 10), 1.e-6));
+
+    // Uneven packet delivery changes the acknowledged sequence without
+    // changing the held direction. Three steps per packet locally.
+    for (const int32 Late : {0, 2})
+    {
+        auto Lane = EmptyLane(1000);
+        Walk.Start(Lane, 0.);
+        for (int32 I = 1; I <= 5; ++I) { Walk.Advance(Lane, Run, I * .15); }
+        for (int32 I = 0; I <= 4; ++I)
+        {
+            Lane.LastInput = FMath::Max(1, I + 1 - Late);
+            Lane.Entities[1].Pos.X = 1350 + 700 * I;
+            Walk.Reconcile(Lane, 100 + 2 * I);
+        }
+        TestTrue(TEXT("steady run through early or late acknowledgements"), !Walk.Corrections()
+            && Walk.Current().Feet.Equals(FVector(6.25, 0, 10), 1.e-6));
+        // A genuine denial must still rewind to 4.15 m. Only the 3 * Late
+        // samples *after* the acknowledged sequence can be reapplied.
+        Walk.Reconcile(Lane, 110);
+        TestTrue(TEXT("denied steps still count"), Walk.Corrections() == 1
+            && Walk.Current().Feet.Equals(FVector(4.15 + 1.05 * Late, 0, 10), 1.e-6));
+    }
+
+    Owner.Pos.X = 10000;
     World.LastInput = MAX_uint32 - 1;
     Walk.Start(World, 0.);
     Walk.Advance(World, Run, .05);

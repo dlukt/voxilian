@@ -82,7 +82,11 @@ TOptional<Wire::FMove> FLiveWalk::Advance(const FWorldState& World, FWalkInput I
         StepLive(State, World, Input);
         if (Moving() || Input.Held || Request)
         {
-            if (History.Num() == Capacity) { History.RemoveAt(0, 1, EAllowShrinking::No); }
+            if (History.Num() == Capacity)
+            {
+                History.RemoveAt(0, 1, EAllowShrinking::No);
+                Match.Reset();
+            }
             History.Add({Sequence, Input, State.Feet});
         }
     }
@@ -145,12 +149,32 @@ void FLiveWalk::Reconcile(const FWorldState& World, uint32 Tick)
     int32 Last = First;
     while (Last + 1 < History.Num() && History[Last + 1].Seq == Anchor) { ++Last; }
 
-    // One control can drive multiple server ticks. History[0] is the
-    // last matched step. Tick subtraction also works across uint32 wrap.
+    // A held run may span several identical requests. Packet timing can
+    // put the corresponding 20 Hz step on either side of a sequence
+    // boundary. Only use that step if the whole interval has the same
+    // control. Idle ticks cannot advance a fresh run.
     const uint32 Elapsed = Tick - MatchTick;
     const bool bRecent = Match.IsSet() && Elapsed <= Capacity;
-    int32 Index = bRecent ? FMath::Clamp(int32(Elapsed), First, Last) : First;
-    if (bRecent && Match->Seq == Anchor)
+    const int32 Target = bRecent && Match->Input.Held ? MatchOffset + int32(Elapsed) : INDEX_NONE;
+    bool bSteady = History.IsValidIndex(Target);
+    for (int32 I = 0; bSteady && I <= FMath::Max(First, Target); ++I)
+    {
+        const auto& A = History[I].Input;
+        const auto& B = Match->Input;
+        bSteady = A.Held == B.Held && A.Yaw == B.Yaw && A.bRun == B.bRun && A.bCanRun == B.bCanRun;
+    }
+    int32 Index = FMath::Clamp(Target, First, Last);
+    MatchOffset = 0;
+    if (bSteady)
+    {
+        // Retain every unacknowledged sample for a possible replay,
+        // even when its identical input also matched a server tick.
+        Index = FMath::Min(Target, Last);
+        MatchOffset = Target - Index;
+        Match = History[Target];
+        Match->Seq = Anchor;
+    }
+    else if (bRecent && Match->Seq == Anchor)
     {
         FWalkState Held;
         Held.Feet = Match->Feet;
@@ -174,6 +198,7 @@ void FLiveWalk::Reconcile(const FWorldState& World, uint32 Tick)
         }
         // Only inputs newer than the acknowledged sequence may replay.
         Index = Last;
+        MatchOffset = 0;
         Match->Feet = History[Index].Feet = State.Feet = Actual;
         for (int32 I = Index + 1; I < History.Num(); ++I)
         {

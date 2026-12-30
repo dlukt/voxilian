@@ -35,6 +35,7 @@ private:
     TArray<FSample> History;
     TOptional<FSample> Match;
     uint32 MatchTick = 0;
+    int32 MatchOffset = 0; // predicted step relative to the oldest retained sample
     uint32 Rewinds = 0, Transfers = 0;
     FVector Authority = FVector::ZeroVector;
     FWalkState State;
