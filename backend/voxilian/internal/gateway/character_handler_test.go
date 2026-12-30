@@ -7,6 +7,7 @@ import (
 	"runtime"
 	"sync"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/dlukt/voxilian/internal/character"
@@ -832,47 +833,44 @@ func TestLeaveFailureKeepsBinding(t *testing.T) {
 }
 
 func TestLeaveGuarded(t *testing.T) {
-	f := newHandlerFixture(t)
-	f.exit.blockFlush(t)
-	sid := f.authSession(t, 42, 912, session.StateInWorld)
+	synctest.Test(t, func(t *testing.T) {
+		f := newHandlerFixture(t)
+		f.exit.blockFlush(t)
+		sid := f.authSession(t, 42, 912, session.StateInWorld)
+		header, payload, err := proto.DecodeFrame(encodeLeave(t))
+		if err != nil {
+			t.Fatal(err)
+		}
+		done := make(chan error, 1)
+		go func() {
+			done <- f.h.Handle(t.Context(), sid, header, payload, f.sends.send)
+		}()
+		f.exit.waitEntered(t)
 
-	done := make(chan struct{})
-	go func() {
-		defer close(done)
-		_, _, _ = callHandle(t, f.h, sid, proto.OpcodeLeaveWorld, encodeLeave(t), f.sends.send)
-	}()
-	f.exit.waitEntered(t) // handler holds the account guard inside ExitWorld.
-
-	started := make(chan struct{})
-	acquired := make(chan struct{})
-	go func() {
-		close(started)
-		unlock := f.reg.LockAccount(42)
-		defer unlock()
-		close(acquired)
-	}()
-	<-started
-	// Force-schedule the contender: it must block on the guard the
-	// leave holds. An unguarded ExitWorld would let it acquire.
-	for i := 0; i < 1000; i++ {
-		runtime.Gosched()
-	}
-	select {
-	case <-acquired:
-		t.Fatal("second lifecycle op entered while leave holds the guard")
-	default:
-	}
-	f.exit.closeBlock() // release the flush; leave completes.
-	<-done
-	// Yield so the parked contender acquires the released guard.
-	for i := 0; i < 1000; i++ {
-		runtime.Gosched()
-	}
-	select {
-	case <-acquired:
-	default:
-		t.Fatal("guard never released after leave")
-	}
+		// With the flush blocked, the contender must park on this account.
+		// Virtual time bounds a leaked guard without depending on CPU load.
+		ctx, cancel := context.WithTimeout(t.Context(), time.Second)
+		defer cancel()
+		acquired := make(chan error, 1)
+		go func() {
+			unlock, err := f.reg.LockAccountContext(ctx, 42)
+			if unlock != nil {
+				unlock()
+			}
+			acquired <- err
+		}()
+		synctest.Wait()
+		if len(acquired) != 0 {
+			t.Error("second lifecycle op entered while leave holds the guard")
+		}
+		f.exit.closeBlock()
+		if err := <-done; err != nil {
+			t.Errorf("leave failed: %v", err)
+		}
+		if err := <-acquired; err != nil {
+			t.Fatalf("guard never released after leave: %v", err)
+		}
+	})
 }
 
 func TestDeleteVsLeaveSerialization(t *testing.T) {
