@@ -43,7 +43,7 @@ def components():
         "Collar": frame.beam((-215, 0, 0), (215, 0, 0), 16, 18, 76),
         "JambA": masonry.wall(200, 400, 23),
         "JambB": masonry.wall(200, 400, 24),
-        "Sill": masonry.wall(400, 100, 25),
+        "Sill": masonry.wall(400, 100, 25, sill=True),
         "Lintel": masonry.wall(400, 100, 26, lintel=True),
         "Bench": frame.bench_top(),
         "Trestle": frame.trestle(),

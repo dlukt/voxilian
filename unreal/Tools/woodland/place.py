@@ -43,12 +43,14 @@ def check(comp, name, group):
 def woodland(world, site, snapshot, bake):
     draft = json.loads((assets.PROJECT.parent / "worldbuilding/north_gate.json").read_text())
     relief = land.Relief(draft)
-    groups = layout.forest(relief, json.loads(snapshot.read_text()))
+    data = json.loads(snapshot.read_text())
+    groups = layout.forest(relief, data)
+    groups["Street"] = [layout.Pose(0, 0, 0, 0, 1, 1, 1)]
     packages = []
     if bake:
         if (assets.PROJECT / "Content/Woodland").exists() or site.get_editor_property("woodland"):
             raise ValueError("Forest already present. Use a disposable pre-placement copy.")
-        meshes, packages = craft.build(world, relief)
+        meshes, packages = craft.build(world, relief, data)
         if meshes.keys() != groups.keys():
             raise ValueError("Unused or missing forest mesh")
         for key in sorted(groups):

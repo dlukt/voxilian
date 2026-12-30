@@ -68,22 +68,59 @@ def summarize(path):
     return summary
 
 
-def launch(binary, out, low, gpu):
-    quality = 0 if low else 3
-    settings = (
-        "ViewDistance",
-        "AntiAliasing",
-        "Shadow",
-        "GlobalIllumination",
-        "Reflection",
-        "PostProcess",
-        "Texture",
-        "Effects",
-        "Foliage",
-        "Shading",
-        "Landscape",
+def check_presentation(log, greybox):
+    """Keep automatic fallback out of both sides of the comparison."""
+    starts = re.findall(
+        r"LogNorthGate: Display: North Gate presentation: (.+?) \((\d+) placed pieces\)\. Snapshot ([0-9a-fA-F]{40})\.",
+        log,
     )
-    commands = [f"sg.{name}Quality {quality}" for name in settings]
+    expected = "forced greybox" if greybox else "matched site"
+    if len(starts) != 1 or starts[0][0] != expected:
+        raise ValueError(f"Expected a single {expected} launch. Check the package and game.log")
+    presentation, count, snapshot = starts[0]
+    if (int(count) == 0) != greybox:
+        raise ValueError("Unexpected piece count for " + presentation)
+    skies = re.findall(r"LogNorthGateDaylight: Display: North Gate sky: (\w+)", log)
+    if skies != ["AfterRain"]:
+        raise ValueError("Expected fixed After Rain lighting throughout the run")
+    return {"presentation": presentation, "pieces": int(count), "snapshot": snapshot.lower(), "sky": skies[0]}
+
+
+QUALITY_GROUPS = (
+    "ViewDistance", "AntiAliasing", "Shadow", "GlobalIllumination", "Reflection",
+    "PostProcess", "Texture", "Effects", "Foliage", "Shading", "Landscape",
+)
+
+
+def prepare_preset(out, quality):
+    # ExecCmds runs after graphics initialization. A first Low launch would
+    # otherwise allocate Epic resources first, inflating the VRAM peak.
+    config = out / "Saved" / "Config" / "Linux" / "GameUserSettings.ini"
+    config.parent.mkdir(parents=True)
+    with config.open("x", encoding="utf-8") as file:
+        file.write("[ScalabilityGroups]\nsg.ResolutionQuality=100\n")
+        for group in QUALITY_GROUPS:
+            file.write(f"sg.{group}Quality={quality}\n")
+        file.write("\n[/Script/Engine.GameUserSettings]\nVersion=5\n")
+
+
+def check_preset(log, quality):
+    before, marker, _ = log.partition("LogVulkanRHI:")
+    groups = dict(re.findall(r"LogConfig: Applying CVar settings from Section \[(\w+)Quality@(\w+)\]", before))
+    if not marker or any(groups.get(name) != str(quality) for name in QUALITY_GROUPS):
+        raise ValueError(f"Expected preset {quality} before Vulkan startup. Check game.log")
+    values = dict(re.findall(r'\]([\w.]+) = "([^"]+)"', log))
+    expected = {"r.ScreenPercentage": 100, "r.DynamicRes.OperationMode": 0, "r.VSync": 0, "t.MaxFPS": 0}
+    expected.update({f"sg.{name}Quality": quality for name in QUALITY_GROUPS})
+    for key, value in expected.items():
+        if key not in values or float(values[key]) != value:
+            raise ValueError(f"Expected {key} = {value}. Check game.log")
+
+
+def launch(binary, out, low, gpu, greybox):
+    quality = 0 if low else 3
+    prepare_preset(out, quality)
+    commands = [f"sg.{name}Quality {quality}" for name in QUALITY_GROUPS]
     commands.extend(
         [
             "r.VSync 0",
@@ -95,6 +132,10 @@ def launch(binary, out, low, gpu):
             "r.DynamicGlobalIlluminationMethod",
             "r.ReflectionMethod",
             "r.Shadow.Virtual.Enable",
+            "r.ShadowQuality",
+            "r.SkylightIntensityMultiplier",
+            "r.Lumen.DiffuseIndirect.Allow",
+            "r.Lumen.Reflections.Allow",
         ]
     )
     args = [
@@ -114,8 +155,11 @@ def launch(binary, out, low, gpu):
         "-FullStdOutLogOutput",
         "-csvCaptureFrames=-1",
         "-NorthGateRun=Profile",
+        "-NorthGateSky=AfterRain",
         "-ExecCmds=" + ",".join(commands),
     ]
+    if greybox:
+        args.append("-NorthGateGreybox")
 
     # Keep the user's existing shader cache intact. The first run in this
     # directory can still benefit from OS file caches.
@@ -155,6 +199,7 @@ def launch(binary, out, low, gpu):
                 sampler.wait()
 
     log = (out / "game.log").read_text(errors="replace")
+    check_preset(log, quality)
     first = re.search(
         r"^\[([\d.\-:]+)\].*LogNorthGateRun: Display: First view at A, 1920 x 1080\.", log, re.MULTILINE
     )
@@ -164,6 +209,7 @@ def launch(binary, out, low, gpu):
     readings = [int(x) for x in (out / "gpu-mib.txt").read_text().splitlines() if x.isdecimal()]
     (profile,) = (out / "Saved/Profiling/CSV").glob("*.csv")
     return {
+        **check_presentation(log, greybox),
         "quality": "Low" if low else "Epic",
         "launch_seconds": round(stamp.timestamp() - start, 3),
         "peak_rss_kib": peak or None,
@@ -178,6 +224,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("package", type=Path, help="directory containing Voxilian.sh")
     parser.add_argument("--low", action="store_true", help="use Low instead of Epic")
+    parser.add_argument("--greybox", action="store_true", help="show all snapshot boxes with the same lighting")
     parser.add_argument("--gpu", type=int, default=0, help="NVIDIA device number for sampling VRAM")
     parser.add_argument("--out", type=Path, help="new directory for logs and measurements")
     args = parser.parse_args()
@@ -190,7 +237,7 @@ def main():
     else:
         out = Path(tempfile.mkdtemp(prefix="north-gate-", dir=args.package.resolve().parent))
     print(f"Saving measurements in {out}", flush=True)
-    result = json.dumps(launch(binary, out, args.low, args.gpu), indent=2)
+    result = json.dumps(launch(binary, out, args.low, args.gpu, args.greybox), indent=2)
     (out / "summary.json").write_text(result + "\n")
     print(result)
 

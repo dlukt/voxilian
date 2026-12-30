@@ -8,9 +8,12 @@ photorealistic medieval environments where weather changes how the
 materials look and magic stands out against the landscape. Keep Godot
 as the test client and let Go decide gameplay outcomes.
 
-Continue with [U4 · Finish the waystation](unreal-implementation-plan.md#u4-finish-the-waystation)
-using the [forest track](north-gate-forest.md), [waystation kit](waystation-kit.md),
-[selected materials](saltwind-resolution.md) and [reference board](saltwind-materials.md).
+Try the [first visit](north-gate-review.md#first-visit) before looking at
+the [game captures and measurements](north-gate-review.md). That walk and
+the visual review complete [U4](unreal-implementation-plan.md#u4-finish-the-waystation).
+While that review is open, continue with
+[U7 · Replay a Saltwind arrival](unreal-implementation-plan.md#u7-replay-a-saltwind-arrival).
+
 The [World Builder](world-editor.md) already edits drafts. Use the
 [North Gate views](north-gate.md#editor-bookmarks) and [performance
 targets](unreal-budgets.md) for the first playable level.
@@ -36,7 +39,7 @@ has evidence. Pick the first open task whose dependencies are complete.
   - [x] **[U3 · Build the Saltwind materials](unreal-implementation-plan.md#u3-build-the-saltwind-materials)**
     Inspect stone, oak, slate, copper and ground up close in changing light.
   - [ ] **[U4 · Finish the waystation](unreal-implementation-plan.md#u4-finish-the-waystation)**
-    Walk the finished scene in real time and compare the same shots with the concept.
+    Check whether a new player can find the bench and get back without markers.
 
 - [ ] **Phase 2 · Repeat the look at game speed**
   - [ ] **[U5 · Reuse the kit along the road](unreal-implementation-plan.md#u5-reuse-the-kit-along-the-road)**

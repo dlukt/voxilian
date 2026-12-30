@@ -182,8 +182,9 @@ walk near B on the [reference PC](unreal-budgets.md#test-machines).
 The [game mode](../unreal/Source/Voxilian/Private/NorthGateGame.cpp)
 originally drew all 2,734 boxes. The current draft includes tree trunks
 and rock banks. The [saved waystation](north-gate-placement.md#play-the-saved-level)
-and [forest](north-gate-forest.md) replace the drawing of the northern
-part of the atlas in the approved level. The editor preview and its optional
+and [forest](north-gate-forest.md) now extend to the
+[street through the gate](north-gate-review.md) in the saved level.
+The editor preview and its optional
 materials stay out of play. The game checks for a floor and two clear
 metres at A before handing over control.
 
@@ -283,6 +284,12 @@ command. This keeps the stops without requesting screenshots. Reading
 back each PNG can interrupt presentation. Add `-NorthGateSky=Overcast`
 to repeat either pass under the second sky.
 
+Add `-NorthGateGreybox` to see the current draft with every box drawn.
+This Development switch works in the standalone game and with `-game`.
+It leaves the lighting, data and collision unchanged. The log identifies
+`forced greybox` separately from the automatic `full greybox` fallback.
+Use [the paired comparison](north-gate-review.md) for current images.
+
 The [route driver](../unreal/Source/Voxilian/Private/NorthGateRun.cpp)
 feeds walk and turn inputs to the same fixed-step simulation. It checks
 the stops, the failed step into the bench and the return to A. These
@@ -293,6 +300,9 @@ Follow the [separate measurement procedure](unreal-budgets.md#standalone-accepta
 to profile the scene without taking screenshots.
 
 ### Packaged captures
+
+These are the original U2 greybox views. See the [U4 pairs](north-gate-review.md)
+for the same camera stops with the forest and updated gable in both passes.
 
 | A · Looking north from the gate | B · Turning east toward the shelter |
 |---|---|

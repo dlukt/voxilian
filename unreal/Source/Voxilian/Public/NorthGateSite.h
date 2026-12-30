@@ -41,7 +41,7 @@ public:
 #endif
 
     bool HasGeometry() const;
-    static const ANorthGateSite* SelectForPlay(UWorld* World, const FString& Revision);
+    static const ANorthGateSite* SelectForPlay(UWorld* World, const FString& Revision, bool bForceGreybox);
 };
 
 namespace Voxilian

@@ -8,7 +8,7 @@ from waystation.geometry import Mesh
 
 import unreal as ue
 
-from . import library, surfaces, trees, verge
+from . import library, street, surfaces, trees, verge
 
 
 def grit():
@@ -44,9 +44,10 @@ def litter():
     return part
 
 
-def all_parts(relief):
+def all_parts(relief, snapshot):
     yield "Ground", relief.surface()
     yield "GateEdge", verge.approach()
+    yield "Street", street.build(snapshot)
     yield from trees.specimens()
     for role in library.MODELS:
         yield from library.models(role)
@@ -76,15 +77,15 @@ def mesh(name, part, mats):
     return assets.create_asset(f"{surfaces.DEST}/SM_NG_{name}", dynamic, part, mats, options)
 
 
-def build(world, relief):
+def build(world, relief, snapshot):
     materials, packages = surfaces.build(world)
-    for role in ("Limestone", "Cobbles", "Oak", "Slate", "Moss"):
+    for role in ("Limestone", "Cobbles", "Oak", "Slate", "Moss", "Copper", "Soil"):
         materials[role] = assets.load(f"{assets.SURFACES}/MI_SW_{role}")
     materials["Stonework"] = materials["Limestone"]
     for key in ("EndGrain", "Split", "Iron"):
         materials[key] = assets.load(f"{assets.DEST}/M_SW_{key}")
     result = {}
-    for key, part in all_parts(relief):
+    for key, part in all_parts(relief, snapshot):
         result[key] = mesh(key, part, materials)
     ue.SystemLibrary.execute_console_command(world, "Editor.AsyncAssetCompilationFinishAll")
     return result, [*packages, *result.values()]

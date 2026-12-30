@@ -2,8 +2,9 @@
 
 These are engineering targets for the [reference walk](north-gate.md#site-plan).
 The [Linux greybox baseline](#linux-greybox-baseline) covers the first
-standalone build on the reference PC. Repeat the walk with art at U4
-and with weather and streaming at U6.
+standalone build on the reference PC. The [U4 comparison](north-gate-review.md)
+measures the current draft with and without art. Repeat with weather
+and streaming at U6.
 
 Since [U4-T4](north-gate-light.md), the [Low profile](../unreal/Config/DefaultScalability.ini)
 keeps direct shadows and reduces the contribution of the unoccluded sky.
@@ -67,8 +68,21 @@ directory for every launch.
 
 ```sh
 python3 measure_linux.py Linux --out epic
+python3 measure_linux.py Linux --out grey-epic --greybox
 python3 measure_linux.py Linux --out low --low
+python3 measure_linux.py Linux --out grey-low --greybox --low
 ```
+
+The two `--greybox` runs force all the boxes to render. Use the same
+package for all four runs. Compare the `snapshot` values before
+interpreting the differences. The script writes the requested preset
+to a fresh GameUserSettings.ini inside each output directory. It checks
+the scalability groups before Vulkan starts and the settings at run time.
+Setting Low only with `-ExecCmds` would allocate Epic resources first.
+The [first comparison](north-gate-review.md#startup-and-memory) shows
+the impact. The script also rejects automatic fallback, a changed sky
+or a missing revision. For older packages use the matching script from
+their revision.
 
 Each launch drives ten laps and closes automatically. The script checks
 the reported resolution, return to A, elapsed times and CPU/GPU samples.
@@ -168,8 +182,9 @@ disk and the 21 textures use 66.71 MiB with all mips resident on the
 reference PC. Keep source downloads and unselected sizes local.
 
 The [North Gate forest](north-gate-forest.md#sources-and-rebuild)
-adds 59.60 MiB under `unreal/Content/Woodland/`. Its 58 packages include
-24 meshes, 25 textures and nine materials or instances. The largest
+at U4-T3 added 59.60 MiB under `unreal/Content/Woodland/`. Its 58 packages included
+24 meshes, 25 textures and nine materials or instances. U4-T5 adds
+one street mesh and one canvas material. The largest
 package is the 2,048 × 2,048 ground weight map at 6.01 MiB. These
 are checkout sizes. Measure residency in the packaged scene separately.
 

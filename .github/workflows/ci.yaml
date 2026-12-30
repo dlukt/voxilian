@@ -47,6 +47,8 @@ jobs:
           python-version: '3.13'
       - name: Check the waystation meshes against the North Gate draft
         run: python3 -B unreal/Tools/test_waystation.py
+      - name: Check North Gate profiling controls
+        run: python3 -B unreal/Tools/test_measure_linux.py
       - name: Verify the forest footprint and road in the North Gate snapshot
         run: |
           bash tools/world_editor.sh runtime

@@ -7,7 +7,7 @@ import struct
 import sys
 import unittest
 
-from woodland import land, layout, library, trees, verge
+from woodland import land, layout, library, street, trees, verge
 
 DRAFT = json.loads((library.ROOT / "worldbuilding/north_gate.json").read_text())
 WORLD = json.loads((library.ROOT / "unreal/Content/WorldData/NorthGate.vxw").read_text())
@@ -115,7 +115,7 @@ class WoodlandTest(unittest.TestCase):
                                  (3 < abs(i+.5) < 18 and -22 <= j < -20)})
         for material, (points, faces) in verge.approach().sections.items():
             if material == "Cobbles":
-                self.assertEqual(len(faces), 2)
+                self.assertEqual(len(faces), 2*6*5)
                 self.assertEqual({p[2] for p, _, _ in points}, {0})
             else:
                 for face in faces:
@@ -123,6 +123,47 @@ class WoodlandTest(unittest.TestCase):
                     side = [v[1] for v in vertices]
                     if min(side) < 300 and max(side) > -300 and min(v[2] for v in vertices) < 399.99:
                         self.fail(f"{material} in the opening of the north gate")
+
+    def test_street_at_the_gate(self):
+        mesh = street.build(WORLD)
+        def join(part):
+            return {(p, uv) for p, _, uv in part.sections["Cobbles"][0]
+                    if p[0] == 1900 and -300 <= p[1] <= 300}
+
+        edge = join(verge.approach())
+        self.assertEqual(len(edge), 7)
+        self.assertEqual(edge, join(mesh))
+        floor = {}
+        edges = []
+        for material, (points, faces) in mesh.sections.items():
+            for face in faces:
+                tri = [points[index][0] for index in face]
+                if material == "Canvas":
+                    self.assertGreaterEqual(min(p[2] for p in tri), 300)
+                if all(p[2] == 0 for p in tri) and points[face[0]][1][2] > .99:
+                    square = tuple(math.floor(sum(p[j] for p in tri)*sign/300) for j, sign in ((1, 1), (0, -1)))
+                    floor[square] = floor.get(square, 0) + 1
+                # Slice the actual triangles at shin height. Intersect each
+                # row of cell centres with the resulting closed contours.
+                ends = []
+                for a, b in zip(tri, tri[1:] + tri[:1]):
+                    if (a[2] > 20) != (b[2] > 20):
+                        t = (20-a[2]) / (b[2]-a[2])
+                        ends.append(tuple(a[j]+t*(b[j]-a[j]) for j in (0, 1)))
+                if ends:
+                    edges.append(ends)
+        self.assertEqual(floor, {(x, z): 2 for x in range(-50, 50) for z in range(-19, 4)})
+        expected = {(x, z) for _, i, y, j, u, v, w in WORLD["boxes"] if y == 0
+                    for x in range(max(-50, i), min(50, u)) for z in range(max(-19, j), min(4, w))}
+        visible = set()
+        for x in range(-50, 50):
+            y = x*100 + 50
+            crossings = [u+(y-a)*(v-u)/(b-a) for (u, a), (v, b) in edges if (a > y) != (b > y)]
+            self.assertEqual(len(crossings) % 2, 0)
+            for z in range(-19, 4):
+                if sum(d > -100*z-50 for d in crossings) % 2:
+                    visible.add((x, z))
+        self.assertEqual(visible, expected)
 
     def test_repeatable(self):
         self.assertEqual(digest(layout.SEED), digest(layout.SEED))

@@ -19,6 +19,7 @@
 #include "GameFramework/PlayerStart.h"
 #include "Materials/MaterialInterface.h"
 #include "Misc/AutomationTest.h"
+#include "Misc/CommandLine.h"
 
 static UWorld* NorthGateGameWorld()
 {
@@ -83,11 +84,13 @@ bool FNorthGateGameTest::RunTest(const FString& Parameters)
     TestTrue(TEXT("one site"), !Sites);
     TestTrue(TEXT("placed geometry"), Site->HasGeometry() && Site->Pieces.Num() == 113);
     TestEqual(TEXT("matching revision"), Site->SnapshotHash, Mode->GetTerrain().GetRevision());
+    const bool bGreybox = UE_BUILD_DEVELOPMENT && FParse::Param(FCommandLine::Get(), TEXT("NorthGateGreybox"));
+    TestEqual(TEXT("forest hidden only in greybox"), Site->IsHidden(), bGreybox);
     TArray<FBox> Visuals;
     for (const AStaticMeshActor* Piece : Site->Pieces)
     {
         if (!TestNotNull(TEXT("piece"), Piece)) { return false; }
-        TestFalse(TEXT("piece visible in play"), Piece->IsHidden());
+        TestEqual(TEXT("piece hidden only in greybox"), Piece->IsHidden(), bGreybox);
         TestFalse(TEXT("movement belongs to the world"), Piece->GetStaticMeshComponent()->IsCollisionEnabled());
         Visuals.Add(Piece->GetStaticMeshComponent()->Bounds.GetBox());
     }
@@ -111,9 +114,9 @@ bool FNorthGateGameTest::RunTest(const FString& Parameters)
         TestEqual(TEXT("visible blocker at ") + Cell.ToString(), bObstacle, Mode->GetTerrain().MaterialAt(Cell) > 0);
     }
 
-    TestEqual(TEXT("forest minimum"), Site->SiteMin, FIntVector(-50, -1, -96));
-    TestEqual(TEXT("forest maximum"), Site->SiteMax, FIntVector(50, 15, -19));
-    TestEqual(TEXT("saved forest groups"), Site->Woodland.Num(), 24);
+    TestEqual(TEXT("site minimum"), Site->SiteMin, FIntVector(-50, -1, -96));
+    TestEqual(TEXT("site maximum"), Site->SiteMax, FIntVector(50, 15, 4));
+    TestEqual(TEXT("saved landscape groups"), Site->Woodland.Num(), 25);
     const TSet<FName> Trees{TEXT("SM_NG_Oak"), TEXT("SM_NG_Beech"), TEXT("SM_NG_Fir"),
         TEXT("SM_NG_Spruce"), TEXT("SM_NG_Sapling")};
     TSet<FIntPoint> Stems;
@@ -121,7 +124,7 @@ bool FNorthGateGameTest::RunTest(const FString& Parameters)
     {
         if (!TestNotNull(TEXT("saved forest group"), Group)) { return false; }
         TestFalse(TEXT("foliage cannot block a walk"), Group->IsCollisionEnabled());
-        TestTrue(TEXT("visible group"), Group->IsVisible() && !Site->IsHidden());
+        TestTrue(TEXT("group enabled"), Group->IsVisible());
         if (!Trees.Contains(Group->GetFName())) { continue; }
         for (int32 I = 0; I < Group->GetInstanceCount(); ++I)
         {
@@ -137,14 +140,14 @@ bool FNorthGateGameTest::RunTest(const FString& Parameters)
 
     // Measure the surviving volume. A ground box crossing a boundary can
     // produce several instances, so a change in box count is insufficient.
-    const FBox SiteBox(FVector(1900, -5000, -100), FVector(9600, 5000, 1500));
+    const FBox SiteBox(FVector(-400, -5000, -100), FVector(9600, 5000, 1500));
     int64 Expected = 0, Drawn = 0;
     for (const Voxilian::FWorldBox& Box : Mode->GetTerrain().GetBoxes())
     {
         const FIntVector Size = Box.Max - Box.Min;
         const FIntVector Cut = Box.Max.ComponentMin(Site->SiteMax) - Box.Min.ComponentMax(Site->SiteMin);
         Expected += Size.X * Size.Y * Size.Z;
-        if (Cut.GetMin() > 0) { Expected -= Cut.X * Cut.Y * Cut.Z; }
+        if (!bGreybox && Cut.GetMin() > 0) { Expected -= Cut.X * Cut.Y * Cut.Z; }
     }
     for (TActorIterator<AActor> It(World); It; ++It)
     {
@@ -157,7 +160,7 @@ bool FNorthGateGameTest::RunTest(const FString& Parameters)
                 FTransform T;
                 if (!Mesh->GetInstanceTransform(I, T, true)) { return false; }
                 const FBox Box = FBox::BuildAABB(T.GetLocation(), T.GetScale3D() * 50.);
-                if (SiteBox.ExpandBy(-.01).Intersect(Box))
+                if (!bGreybox && SiteBox.ExpandBy(-.01).Intersect(Box))
                 {
                     AddError(FString::Printf(TEXT("Voxel drawn through the site at %s"), *T.GetLocation().ToString()));
                     return false;
