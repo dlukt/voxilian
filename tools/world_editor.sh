@@ -276,8 +276,15 @@ case "$action" in
     fi ;;
   test)
     require_godot
+    python3 -B unreal/Tools/world_v1.py --check
     python3 -B -m unittest discover -s unreal/Tools -p 'test_*.py'
-    go -C backend/voxilian test -count=1 ./tools/worldbuild
+    go -C backend/voxilian test -count=1 ./tools/worldbuild ./internal/world
+    "$VOXILIAN_GODOT" --headless --path "$root" --script res://testdata/world/contract.gd 2>&1 | tee "$out/world-v1.log"
+    if grep -Eq '^[[:space:]]*(SCRIPT ERROR|ERROR|Parse Error):' "$out/world-v1.log" ||
+        ! grep -q '^world manifest, portal, chunk and 88 generated terrain vectors passed' "$out/world-v1.log"; then
+      echo "World v1 checks failed. See $out/world-v1.log." >&2
+      exit 1
+    fi
     verify_walk saltwind world_preview
     verify_walk north_gate north_gate_walk
     report=$(mktemp -d "$out/tests.XXXXXXXX")
@@ -307,6 +314,7 @@ required.update("Voxilian.Runtime." + test for test in ("NorthGateData", "Moveme
 required.update("Voxilian.Runtime.Protocol." + test for test in (
     "ArrivalFrames", "Bounds", "ClientHello", "Entries", "Fixtures", "RuntimeWelcome", "Utf8", "Welcome",
 ))
+required.update("Voxilian.Runtime.WorldV1." + test for test in ("Address", "Classic", "Portals", "Procedural"))
 editor = verify(root / "index.json", required, "automation.log")
 play = {"Voxilian.Runtime.NorthGateStart", "Voxilian.Runtime.NorthGateDaylight"}
 game = verify(root / "game/index.json", play, "game.log")

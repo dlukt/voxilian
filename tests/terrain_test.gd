@@ -132,3 +132,16 @@ static func _matches(terrain: Terrain, key: Vector2i) -> bool:
                     return false
                 expected.erase(face)
     return expected.is_empty()
+
+func test_v1_atlas_exterior_matches_server_stone() -> bool:
+    var terrain := Terrain.new()
+    if not terrain.procedural(-1):
+        return false
+    for origin in [Vector2i(-592, 0), Vector2i(576, 0), Vector2i(0, -272), Vector2i(0, 256)]:
+        if terrain.generator.authored(origin).count(4) != 4096:
+            return false
+        if terrain.generator.generate(origin, -1).count(4) != 4096:
+            return false
+    # The outer row of a valid mainland view can cross the atlas edge.
+    terrain.track_cell(Vector2i(0, -8))
+    return terrain.block_at(Vector3(0, 0, -257)) == 4

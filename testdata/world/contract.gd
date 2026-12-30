@@ -22,13 +22,20 @@ func _init() -> void:
     check(manifest.get_value("format", "version") == 1, "version")
     var portals := ConfigFile.new()
     check(portals.load("res://testdata/world/portal.toml") == OK, "portal table")
-    var key := "portal.west_gate"
-    var low := point(portals.get_value(key, "min"))
-    var high := point(portals.get_value(key, "max"))
-    var gate := AABB(low, high - low)
-    check(contains(gate, low) and contains(gate, Vector3(-17.01, 2, -3)), "inside")
-    check(not contains(gate, Vector3(-17, 0, -2)), "exclusive edge")
-    check(point(portals.get_value(key, "destination")) == Vector3(-306, 0, 7), "destination")
+    var targets := {"portal.west_gate": Vector3(-306, 0, 7), "portal.east_gate": Vector3(-15, 0, -2)}
+    check(portals.get_sections().size() == targets.size(), "portal count")
+    for key in targets:
+        var low := point(portals.get_value(key, "min"))
+        var high := point(portals.get_value(key, "max"))
+        var gate := AABB(low, high - low)
+        check(contains(gate, low) and contains(gate, high - Vector3.ONE * 0.001), "inside")
+        for axis in 3:
+            var sample := low
+            sample[axis] -= 0.001
+            check(not contains(gate, sample), "below minimum")
+            sample[axis] = high[axis]
+            check(not contains(gate, sample), "exclusive edge")
+        check(point(portals.get_value(key, "destination")) == targets[key], "destination")
     check_chunk(manifest)
     check_atlas(manifest)
     var parity := preload("res://testdata/world/procedural.gd").new()
@@ -72,13 +79,8 @@ func check_chunk(manifest: ConfigFile) -> void:
         check(false, "chunk fixture not found")
         return
     check(bytes[0] == manifest.get_value("format", "chunk_encoding"), "encoding")
-    var result := PackedByteArray()
-    for i in range(1, bytes.size(), 3):
-        var count := bytes.decode_u16(i)
-        var material := bytes[i + 2]
-        check(count > 0 and result.size() + count <= 4096, "run length")
-        for _j in count:
-            result.append(material)
+    var terrain := preload("res://world/terrain.gd").new()
+    var result := terrain.decode_chunk(bytes)
     check(result.size() == 4096, "voxel count")
     var cell := Vector2i(-2, 3)
     var idx := 3

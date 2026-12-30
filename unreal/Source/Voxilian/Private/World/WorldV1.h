@@ -1,0 +1,36 @@
+#pragma once
+
+#include "CoreMinimal.h"
+
+namespace Voxilian::WorldV1
+{
+// The wire uses game metres in X,Y,Z order. FIntPoint stores X,Z.
+inline constexpr int32 Edge = 16;
+inline constexpr int32 CellSize = Edge * 2;
+inline constexpr int32 Volume = Edge * Edge * Edge;
+inline constexpr int32 FloorY = -1;
+
+struct FPortal
+{
+    FIntVector Min, Max, Destination;
+    bool Contains(FVector Position) const;
+};
+
+// Destination only. The server decides whether to transfer an actor.
+TOptional<FIntVector> PortalAt(FVector Position);
+
+struct FAddress
+{
+    FIntPoint Cell;
+    uint32 Index;
+    int32 Offset;
+};
+
+TOptional<FAddress> Locate(FVector Position);
+TOptional<FInt64Vector> ChunkOrigin(FIntPoint Cell, uint32 Index);
+
+// A successful chunk has 4,096 material bytes, X fastest, then Z, then Y.
+// An empty array indicates failure. No partially decoded chunk escapes.
+TArray<uint8> DecodeChunk(TConstArrayView<uint8> Bytes);
+TArray<uint8> GenerateChunk(FIntPoint Cell, uint32 Index, uint64 Seed);
+}
