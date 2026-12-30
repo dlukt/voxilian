@@ -1,4 +1,6 @@
-# testdata/protocol — shared Go/Godot golden fixtures (M2 owns the format)
+# Protocol fixtures shared by Go, Godot and Unreal
+
+M2 owns the [wire format](../../docs/backend-spec.md).
 
 `_harness_example.hex` is the M0-T4 harness sentinel ONLY: bytes
 `00 01 7f ff`. It MUST NOT be treated as a Voxilian protocol golden
@@ -63,13 +65,37 @@ Fixtures are the stable cross-language contract. They must NOT be
 regenerated silently when codecs change: any intentional wire change
 requires explicit fixture review and update in the same diff. Go tests
 fail on mismatch and never rewrite fixtures (`UPDATE_GOLDEN`-style
-behavior is forbidden). Godot reads exactly these same files:
+behavior is forbidden). Godot and Unreal read the same files.
 
 ```text
 read text -> remove ASCII whitespace ->
 decode each 2 hex chars to one byte ->
 parse the same little-endian frame
 ```
+
+## Check the readers
+
+From the repository root, run the Go, Godot 4.8 and Unreal 5.9 checks.
+
+```sh
+go -C backend/voxilian test -count=1 ./internal/proto
+bash .github/scripts/client_test.sh
+bash tools/world_editor.sh test
+```
+
+The [Unreal tests](../../unreal/Source/Voxilian/Private/Protocol/VoxilianProtocolTests.cpp)
+check the 50 examples against expected fields, reject every truncation
+and decode the [arrival trace](../replay/README.md) through the runtime
+reader. The [decoder](../../unreal/Source/Voxilian/Private/Protocol/VoxilianProtocol.cpp)
+returns data only. It never loads a level or spawns an actor.
+
+The test reader accepts the example header above. Its hello has sample
+protocol version 0x5566 and its welcome describes an unsupported world.
+In play, use protocol 1 and positive message versions. The known prefix
+of a newer message remains readable. A longer entry stays bounded by
+its own length. The runtime welcome requires a nonzero timestamp,
+16 m chunks, a 96 m radius, the single 20 Hz rate and world version 1.
+Classic mode uses seed 0. Procedural mode retains all 64 bits.
 
 ## Catalog
 
@@ -102,6 +128,7 @@ parse the same little-endian frame
 | 124_enter_world.hex | 124 | slot u8 |
 | 125_ack.hex | 125 | ackSeq u32 |
 | 126_leave_world.hex | 126 | empty (header only) |
+| 127_admin_command.hex | 127 | two entry-framed UTF-8 arguments |
 | 200_welcome.hex | 200 | serverTimeMs u64, chunk u8, aoiRadius u16, tickRates u8-count, world |
 | 201_reauth_ok.hex | 201 | empty (header only) |
 | 202_error.hex | 202 | code u16, message (`oops-é`) |
@@ -123,3 +150,4 @@ parse the same little-endian frame
 | 218_chunk_fragment.hex | 218 | cell, chunkIdx, fragIdx, fragCount, byteLen=3 + 3 bytes |
 | 219_world_ready.hex | 219 | empty (header only) |
 | 220_shop_list.hex | 220 | vendor u32 + 2 framed shop listings |
+| 221_admin_result.hex | 221 | request sequence u32, status u8 |
