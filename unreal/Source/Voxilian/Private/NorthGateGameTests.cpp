@@ -5,6 +5,7 @@
 #include "NorthGateSite.h"
 #include "VoxelGeometry.h"
 #include "Camera/CameraComponent.h"
+#include "Components/DecalComponent.h"
 #include "Components/DirectionalLightComponent.h"
 #include "Components/ExponentialHeightFogComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
@@ -83,7 +84,7 @@ bool FNorthGateGameTest::RunTest(const FString& Parameters)
     const ANorthGateSite* Site = *Sites;
     ++Sites;
     TestTrue(TEXT("one site"), !Sites);
-    TestTrue(TEXT("placed geometry"), Site->HasGeometry() && Site->Pieces.Num() == 113);
+    TestTrue(TEXT("waystation and rest"), Site->HasGeometry() && Site->Pieces.Num() == 113 + 102);
     TestEqual(TEXT("matching revision"), Site->SnapshotHash, Mode->GetTerrain().GetRevision());
     const bool bGreybox = UE_BUILD_DEVELOPMENT && FParse::Param(FCommandLine::Get(), TEXT("NorthGateGreybox"));
     TestEqual(TEXT("forest hidden only in greybox"), Site->IsHidden(), bGreybox);
@@ -103,18 +104,29 @@ bool FNorthGateGameTest::RunTest(const FString& Parameters)
         TestEqual(TEXT("recess in the oak wall"), Mode->GetTerrain().MaterialAt(Room + FIntVector(1, 0, 0)), 9);
     }
     TArray<FBox> Visuals;
+    int32 Inclusions = 0;
     for (const AStaticMeshActor* Piece : Site->Pieces)
     {
         if (!TestNotNull(TEXT("piece"), Piece)) { return false; }
         TestEqual(TEXT("piece hidden only in greybox"), Piece->IsHidden(), bGreybox);
         TestFalse(TEXT("movement belongs to the world"), Piece->GetStaticMeshComponent()->IsCollisionEnabled());
+        if (const UDecalComponent* Decal = Piece->FindComponentByClass<UDecalComponent>())
+        {
+            ++Inclusions;
+            TestEqual(TEXT("socket on the cut face"), Decal->GetAttachSocketName(), FName(TEXT("Fossil")));
+            TestTrue(TEXT("cooked socket"), Piece->GetStaticMeshComponent()->DoesSocketExist(TEXT("Fossil")));
+            TestEqual(TEXT("decal follows the site"), Decal->ShouldRender(), !bGreybox);
+            TestNotNull(TEXT("shell mineral"), Decal->GetDecalMaterial());
+        }
         Visuals.Add(Piece->GetStaticMeshComponent()->Bounds.GetBox());
     }
+    TestEqual(TEXT("one shell inclusion"), Inclusions, 1);
 
     // Broad-phase check of every cell centre. A gap under the bench is
     // intentional. Detect the seat as well as solid walls and post bases.
-    for (int32 X = 0; X < 14; ++X)
-    for (int32 Z = -36; Z < -26; ++Z)
+    for (const FIntRect& Pad : {FIntRect(0, -36, 14, -26), FIntRect(1, -57, 6, -49)})
+    for (int32 X = Pad.Min.X; X < Pad.Max.X; ++X)
+    for (int32 Z = Pad.Min.Y; Z < Pad.Max.Y; ++Z)
     {
         const FVector Centre = Voxilian::ToUnreal(FVector(X + .5, 0, Z + .5));
         bool bGround = false;
@@ -189,6 +201,12 @@ bool FNorthGateGameTest::RunTest(const FString& Parameters)
     TestEqual(TEXT("voxel volume around the forest"), Drawn, Expected);
     TestEqual(TEXT("pass between posts"), Mode->GetTerrain().MaterialAt({4, 0, -31}), 0);
     TestEqual(TEXT("stop at the bench"), Mode->GetTerrain().MaterialAt({10, 0, -31}), 9);
+    TestEqual(TEXT("stop at the covered seat"), Mode->GetTerrain().MaterialAt({5, 0, -53}), 9);
+    for (int32 Z = -58; Z <= -48; ++Z)
+    for (int32 X = 2; X < 5; ++X)
+    {
+        TestEqual(TEXT("walk through from both ends"), Mode->GetTerrain().MaterialAt({X, 0, Z}), 0);
+    }
 
     int32 Starts = 0;
     for (TActorIterator<APlayerStart> It(World); It; ++It)

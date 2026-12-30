@@ -403,7 +403,18 @@
     {"name":"Drapers · 7 NW","material":"timber","min":[1,0,-4],"max":[2,3,-3]},
     {"name":"Drapers · 7 SW","material":"timber","min":[1,0,3],"max":[2,3,4]},
     {"name":"Bank · SW","material":"slate","min":[-7,0,-1],"max":[-6,3,0]},
-    {"name":"Bank · SE","material":"slate","min":[-1,0,-1],"max":[0,3,0]}
+    {"name":"Bank · SE","material":"slate","min":[-1,0,-1],"max":[0,3,0]},
+    {"name":"Rest · apron","material":"limestone","min":[1,-1,-57],"max":[6,0,-49]},
+    {"name":"Rest · deck","material":"planks","min":[2,-1,-56],"max":[5,0,-50]},
+    {"name":"Rest · NW","material":"timber","min":[1,0,-57],"max":[2,3,-56]},
+    {"name":"Rest · NE","material":"timber","min":[5,0,-57],"max":[6,3,-56]},
+    {"name":"Rest · SW","material":"timber","min":[1,0,-50],"max":[2,3,-49]},
+    {"name":"Rest · SE","material":"timber","min":[5,0,-50],"max":[6,3,-49]},
+    {"name":"Rest · west tie","material":"timber","min":[1,3,-57],"max":[2,4,-49]},
+    {"name":"Rest · east tie","material":"timber","min":[5,3,-57],"max":[6,4,-49]},
+    {"name":"Rest · slate","material":"shingle","min":[0,4,-58],"max":[7,5,-48]},
+    {"name":"Rest · cap","material":"copper","min":[3,5,-58],"max":[4,6,-48]},
+    {"name":"Rest · seat","material":"planks","min":[5,0,-55],"max":[6,1,-51]}
   ],
   "pins": [
     {"name":"North gate","position":[0,0,-26],"note":"A · Face north. Follow the east edge of the soil track for 5 m. Keep the track open all the way to the fork."},
@@ -418,6 +429,7 @@
     {"name":"West knoll","position":[-31,0,-53],"note":"Low lookout above the forest track. Leave the fork clear.","radius":22,"rise":7},
     {"name":"West shoulder","position":[-39,0,-60],"note":"A softer spur on the windy side.","radius":16,"rise":4},
     {"name":"Rain hollow","position":[-20,0,-42],"note":"A shallow bowl at the foot of the slope.","radius":10,"rise":-2},
-    {"name":"Far ridge","position":[21,0,-89],"note":"Frame the northern approach beyond the fork.","radius":20,"rise":9}
+    {"name":"Far ridge","position":[21,0,-89],"note":"Frame the northern approach beyond the fork.","radius":20,"rise":9},
+    {"name":"Forest rest","position":[4,0,-53],"note":"Face west from the covered seat. Keep the three-metre aisle open from both ends."}
   ]
 }

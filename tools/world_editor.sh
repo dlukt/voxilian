@@ -195,6 +195,10 @@ case "$action" in
     kit=$(mktemp -d "$out/waystation.XXXXXXXX")
     export VOXILIAN_KIT_OUTPUT="$kit"
     export VOXILIAN_KIT_MODE="${2:---verify}"
+    if [[ $VOXILIAN_KIT_MODE == --rebuild ]]; then
+      command -v rsvg-convert >/dev/null || { echo "Install librsvg to compile the limestone mask." >&2; exit 1; }
+      rsvg-convert -o "$kit/T_SW_Shell.png" unreal/Art/Saltwind/shell-fossils.svg
+    fi
     if [[ $VOXILIAN_KIT_MODE == --turn ]]; then
       command -v ffmpeg >/dev/null || { echo "Install FFmpeg with libx264 to record the orbit." >&2; exit 1; }
     fi

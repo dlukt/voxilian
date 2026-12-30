@@ -1,4 +1,4 @@
-"""Place the first hand-authored site once, or verify its saved transforms."""
+"""Place the two roadside assemblies once, or verify their saved transforms."""
 
 import hashlib
 import math
@@ -10,17 +10,18 @@ import unreal as ue
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).parent))
-from waystation import assets, court
-from waystation.layout import Placement, assembly
-from woodland.land import HIGH, LOW
+from waystation import assets, court, fossil
+from waystation.layout import Placement, assembly, rest
+from woodland.land import HIGH, LOW, REST
 from woodland.place import woodland
 from north_gate_daylight import daylight
 
 MAP = "/Game/Maps/NorthGate"
 DEST = "/Game/NorthGate"
-REVISION = "b127b5dc9b47f8c450702379fe93930736b75892"
+REVISION = "64708a4af21d68db490134f6950fb89a6bdaacd7"
 ORIGIN = (3100, 800, 0)
 FOLDER = "North Gate/Waystation"
+REST_FOLDER = "North Gate/Forest rest"
 KEEP = ue.AttachmentRule.KEEP_WORLD
 
 
@@ -43,6 +44,12 @@ def origin(piece):
     return ue.Vector(*(a + b for a, b in zip(ORIGIN, piece.xyz)))
 
 
+def rest_pieces():
+    west, east, north, south = REST
+    centre = (-50*(north+south), 50*(west+east), 0)
+    return [Placement(p.part, tuple(a+b-c for a, b, c in zip(centre, p.xyz, ORIGIN)), p.yaw) for p in rest()]
+
+
 def place(actors, planned, meshes):
     anchor = actors.spawn_actor_from_class(ue.NorthGateSite, ue.Vector(*ORIGIN))
     anchor.set_actor_label("Waystation")
@@ -51,10 +58,11 @@ def place(actors, planned, meshes):
     anchor.set_editor_property("site_max", ue.IntVector(*HIGH))
     anchor.set_editor_property("snapshot_hash", REVISION)
     pieces = []
+    second = set(rest_pieces())
     for i, piece in enumerate(planned):
         actor = actors.spawn_actor_from_class(ue.StaticMeshActor, origin(piece), ue.Rotator(yaw=piece.yaw))
         actor.set_actor_label(f"{piece.part} {i + 1:03}")
-        actor.set_folder_path(FOLDER)
+        actor.set_folder_path(REST_FOLDER if piece in second else FOLDER)
         actor.set_actor_enable_collision(False)
         comp = actor.static_mesh_component
         comp.set_static_mesh(meshes[piece.part])
@@ -65,6 +73,21 @@ def place(actors, planned, meshes):
         pieces.append(actor)
     anchor.set_editor_property("pieces", pieces)
     return anchor
+
+
+def inclusion(world, anchor, planned, bake):
+    # One cut stone on the southwest corner facing the road.
+    stone = next(item for item in rest_pieces() if item.part == "FootingA" and origin(item).y == 150)
+    pieces = list(anchor.get_editor_property("pieces"))
+    block = pieces[planned.index(stone)]
+    material = fossil.mineral(world)
+    if bake and not anchor.inlay_shell(block, material):
+        raise ValueError("Unable to inlay the shell on the west face")
+    shell, = [c for piece in pieces for c in piece.get_components_by_class(ue.DecalComponent)]
+    if (shell.get_owner() != block or shell.decal_material != material
+            or str(shell.get_attach_socket_name()) != "Fossil" or shell.decal_size != ue.Vector(1, 5, 5)
+            or math.dist(shell.get_world_location().to_tuple(), (4950, 109, 37)) > .01):
+        raise ValueError("Check the shell on the southwest footing")
 
 
 def check(anchor, planned, meshes):
@@ -107,12 +130,13 @@ def main():
         raise FileExistsError("North Gate already contains a site. Refusing to duplicate or replace it")
     if not bake and len(sites) != 1:
         raise ValueError(f"Expected one North Gate site, found {len(sites)}")
-    planned = assembly() + [Placement(key, (0, 0, 0)) for key in court.STRIPS]
+    planned = assembly() + [Placement(key, (0, 0, 0)) for key in court.STRIPS] + rest_pieces()
     meshes = assets.kit(world)
     forecourt = paving(world, bake)
     meshes.update(forecourt)
     anchor = place(actors, planned, meshes) if bake else sites[0]
     check(anchor, planned, meshes)
+    inclusion(world, anchor, planned, bake)
     forest = woodland(world, anchor, snapshot, bake)
     clouds = daylight(actors, anchor, planned, bake)
     if bake:

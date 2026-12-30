@@ -33,6 +33,8 @@ def validate(groups):
                 raise ValueError(f"{key} on the forest road")
             if land.inside((0, 1, -36, -24), p.x, p.z) or land.inside((0, 11, -34, -28), p.x, p.z):
                 raise ValueError(f"{key} on the walk")
+            if land.inside(land.REST, p.x, p.z, .5):
+                raise ValueError(f"{key} in the rest")
     if trees_at != STEMS.keys() or sum(len(groups[k]) for k in TREES) != len(STEMS):
         raise ValueError("Missing or repeated tree")
 
@@ -99,10 +101,34 @@ class WoodlandTest(unittest.TestCase):
             if twice <= 0 or land.inside(land.COURT, (y+s+v)/300, -(x+r+u)/300):
                 self.fail(f"Ground overlap or wrong winding at {a}")
             area += twice / 20000
-        self.assertAlmostEqual(area, 7700-140-30, places=5)
+        self.assertAlmostEqual(area, 7700-140-30-40, places=5)
         for (x, y, h), _, _ in points:
             if abs(y) == 5000 or x in (1900, 9600) or (0 <= y <= 1400 and 2600 <= x <= 3600):
                 self.assertAlmostEqual(h, 0)
+
+    def test_rest_clearance(self):
+        # A triangle may cut an eave even when all three vertices miss it.
+        # Require a separating plane for each face against both volumes.
+        groups = layout.forest(RELIEF, WORLD)
+        for name, mesh in trees.specimens():
+            for p in groups[name]:
+                if not land.inside(land.REST, p.x, p.z, 7):
+                    continue
+                angle = math.radians(p.yaw)
+                c, s = math.cos(angle), math.sin(angle)
+                for vertices, faces in mesh.sections.values():
+                    pad, eaves = [], []
+                    for (u, v, h), _, _ in vertices:
+                        x = u*p.width*c - v*p.depth*s + p.location[0] - 5300
+                        y = u*p.width*s + v*p.depth*c + p.location[1] - 350
+                        z = h*p.tall + p.location[2]
+                        above = (z > 559 - .536*y, z > 559 + .536*y)
+                        pad.append((x > 405, x < -405, y > 255, y < -255, *above))
+                        eaves.append((x > 510, x < -510, y > 340, y < -340, z < 300, *above))
+                    for a, b, d in faces:
+                        for outside in (pad, eaves):
+                            if not any(map(all, zip(outside[a], outside[b], outside[d]))):
+                                self.fail(f"{name} at {(p.x, p.z)} reaches into the rest")
 
     def test_return_to_town(self):
         bases = set()

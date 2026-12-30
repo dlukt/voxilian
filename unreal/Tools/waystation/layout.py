@@ -1,16 +1,10 @@
 """Parts list and dry fit for the entrance gable. All transforms are rigid."""
 
 import json
-from typing import NamedTuple
 
 from . import frame, masonry, roof
 from .frame import EAVE, HALF, RISE
-
-
-class Placement(NamedTuple):
-    part: str
-    xyz: tuple[float, float, float]
-    yaw: int = 0
+from .joints import Placement, SHORT_RISE, SHORT_RUN, sockets
 
 
 def blockout(snapshot):
@@ -55,10 +49,20 @@ def components():
         "RidgeA": roof.ridge(141),
         "RidgeB": roof.ridge(142),
         "Finial": roof.finial(),
+        "ShortRafter": roof.rafter(SHORT_RUN),
+        "ShortDeck": roof.deck(16),
+        "ShortVerge": roof.rake(SHORT_RUN),
+        "ShortKing": frame.beam((0, 0, 0), (0, 0, 58), 29, 29, 96),
         **{f"Slate{i}": roof.courses(i) for i in range(3)},
         **{f"Floor{i}": frame.floor(191 + i) for i in range(3)},
         **{f"Threshold{i}": masonry.threshold(43 + i) for i in range(4)},
     }
+
+
+def seat(front):
+    bench = Placement("Bench", (0, front, 42))
+    legs = [bench.fit(key, "Trestle", "Seat") for key in ("LegA", "LegB", "LegC")]
+    return [bench, legs[1].fit("Rail", "Stretcher"), *legs]
 
 
 def assembly():
@@ -73,8 +77,7 @@ def assembly():
         Placement("Gable", (0, 350, 400)),
         Placement("Finial", (0, -500, EAVE + RISE)),
         Placement("Finial", (0, 500, EAVE + RISE), 180),
-        Placement("Bench", (0, 200, 42)),
-        Placement("Stretcher", (0, 247, 21)),
+        *seat(200),
     ]
     for side, variant, yaw in [(-1, "A", 0), (1, "B", 180)]:
         x = side * 350
@@ -97,12 +100,60 @@ def assembly():
             parts.append(Placement(f"Slate{i}", start, yaw))
     for i, variant in enumerate("ABAAB"):
         parts.append(Placement("Ridge" + variant, (0, -500 + 200 * i, EAVE + RISE)))
-    for x in (-171, 0, 171):
-        parts.append(Placement("Trestle", (x, 247, 0)))
     for i, variant in enumerate([0, 2, 1, 0, 1, 2]):
         parts.append(Placement(f"Floor{variant}", (-250 + i * 100, 0, 0), 180 * (i % 2)))
     for i, x in enumerate(range(-350, 400, 100)):
         for j, y in enumerate(range(-450, 300, 100)):
             if abs(x) > 300 or y < -300:
                 parts.append(Placement(f"Threshold{(j + 3 * i) % 4}", (x, y, 0), 180 * (j % 2)))
+    return parts
+
+
+def rest():
+    """Open on four sides. The ridge runs north, the seat looks west."""
+    parts = seat(150)
+    for side in (-1, 1):
+        bases = [Placement("Footing" + v, (x, side*200, 0))
+                 for x, v in [(-350, "A"), (350, "B")]]
+        posts = [b.fit("Post", "Post" + b.part[-1]) for b in bases]
+        tie = posts[0].fit("Head", "Tie", "EndA")
+        if tie.point("EndB") != posts[1].point("Head"):
+            raise ValueError("Check the spacing of the posts")
+        parts.extend([*bases, *posts, tie, posts[0].fit("KneeA", "Brace"),
+                      posts[1].fit("KneeB", "Brace", yaw=180)])
+        for post in posts:
+            parts.append(post.fit("ReturnA" if side < 0 else "ReturnB", "Brace", yaw=-side*90))
+        if side < 0:
+            for name in ("PlateA", "PlateB"):
+                cross = tie.fit(name, "Collar", "BearingA", yaw=90)
+                king = cross.fit("Crown", "ShortKing", yaw=180 if name == "PlateA" else 0)
+                parts.extend([cross, king, king.fit("Boss", "Sun")])
+                if name == "PlateA":
+                    parts.append(king.fit("Head", "Purlin", "BearingA"))
+
+    # Keep the slate overlaps, pitch and UV scale. Two panels cover this
+    # shorter run. The same copper cap and finials close the full ridge.
+    eave = 360
+    for side in (-1, 1):
+        yaw = 90 if side < 0 else 270
+        edge = (0, side*SHORT_RUN, eave)
+        first = Placement("Slate0", edge, yaw)
+        parts.extend([first, first.fit("Next", "Slate1"), Placement("ShortDeck", edge, yaw)])
+        for x in range(-490, 491, 70):
+            parts.append(Placement("ShortRafter", (x, *edge[1:]), yaw))
+        for x in (-500, 500):
+            parts.append(Placement("ShortVerge", (x, *edge[1:]), yaw))
+    ridge = Placement("RidgeB", (-500, 0, eave + SHORT_RISE), 270)
+    parts.extend([ridge, Placement("Finial", ridge.xyz, ridge.yaw)])
+    for variant in "ABAA":
+        ridge = ridge.fit("Next", "Ridge"+variant)
+        parts.append(ridge)
+    parts.append(ridge.fit("Next", "Finial", yaw=180))
+
+    for j in range(5):
+        if 0 < j < 4:
+            parts.append(Placement(f"Floor{j-1}", (0, j*100-200, 0), 90 if j % 2 else 270))
+        for i in range(8):
+            if j in (0, 4) or i in (0, 7):
+                parts.append(Placement(f"Threshold{(3*i+j)%4}", (i*100-350, j*100-200, 0), 180*(i%2)))
     return parts

@@ -1,5 +1,6 @@
 #include "NorthGateSite.h"
 
+#include "Components/DecalComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/RectLightComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -66,6 +67,29 @@ bool ANorthGateSite::MountLantern(FName Name, FVector Location, float Lumens, fl
     AddInstanceComponent(Light);
     Light->RegisterComponent();
     return Light->IsRegistered();
+}
+
+bool ANorthGateSite::InlayShell(AStaticMeshActor* Stone, UMaterialInterface* Mineral)
+{
+    const FName Socket(TEXT("Fossil"));
+    if (!GetWorld() || GetWorld()->WorldType != EWorldType::Editor ||
+        !IsValid(Stone) || Stone->GetWorld() != GetWorld() || !IsValid(Mineral) ||
+        !Stone->GetStaticMeshComponent()->DoesSocketExist(Socket) ||
+        Stone->FindComponentByClass<UDecalComponent>())
+    {
+        return false;
+    }
+    Stone->Modify();
+    auto* Shell = NewObject<UDecalComponent>(Stone, NAME_None, RF_Transactional);
+    Shell->SetMobility(EComponentMobility::Static);
+    Shell->SetupAttachment(Stone->GetStaticMeshComponent(), Socket);
+    Shell->SetRelativeRotation(FRotator(0., 90., 0.));
+    Shell->DecalSize = FVector(1., 5., 5.);
+    Shell->SetFadeScreenSize(.004f);
+    Shell->SetDecalMaterial(Mineral);
+    Stone->AddInstanceComponent(Shell);
+    Shell->RegisterComponent();
+    return Shell->IsRegistered();
 }
 #endif
 

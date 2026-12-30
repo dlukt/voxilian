@@ -5,13 +5,19 @@ import random
 from collections import defaultdict
 from typing import NamedTuple
 
-from .land import COURT, EAST, GATE, NORTH, SOUTH, WEST, clear, inside
+from .land import COURT, EAST, GATE, NORTH, REST, SOUTH, WEST, clear, inside
 from .library import MODELS
 
 SEED = 45171
 KINDS = {2: "Sapling", 3: "Oak", 4: "Beech", 5: "Fir"}
 BOUNDS = (WEST, EAST, NORTH, SOUTH)
 RIM = ((0, 1), (0, -1), (-1, 0), (1, 0))
+# Select high crowns beside the eaves. Keep each trunk on its draft cell.
+REST_TREES = {
+    (7, -55): ("Oak", .9, 205, 1.15),
+    (2, -47): ("Oak", .85, 140, 1.25),
+    (3, -60): ("Beech", 1., 210, 1.04),
+}
 
 
 class Pose(NamedTuple):
@@ -36,7 +42,7 @@ def ground_truth(snapshot):
             continue
         for i in range(max(x, WEST), min(end_x, EAST)):
             for j in range(max(z, NORTH), min(end_z, GATE[2])):
-                if inside(COURT, i, j):
+                if inside(COURT, i, j) or inside(REST, i, j):
                     continue
                 key = snapshot["materials"][material]
                 if key == "timber" and end_y in KINDS:
@@ -58,6 +64,10 @@ def forest(relief, snapshot, seed=SEED):
     groups["GateEdge"].append(Pose(0, 0, 0, 0, 1, 1, 1))
 
     def put(name, x, z, width, yaw, *, depth=None, tall=None, delta=0):
+        # Cull after drawing the candidate to leave the rest of the
+        # forest's seed sequence intact. Never omit a collision trunk.
+        if name not in KINDS.values() and name != "Spruce" and inside(REST, x, z, 1.65 if name == "Hazel" else .62):
+            return
         height = relief.height(x, z) + delta
         groups[name].append(Pose(x, z, height, yaw, width, depth or width, tall or width))
 
@@ -67,8 +77,9 @@ def forest(relief, snapshot, seed=SEED):
     rng = random.Random(seed)
     for (i, j), n in sorted(trunks.items()):
         role = "Spruce" if n == 5 and rng.random() < .5 else KINDS[n]
-        width = rng.uniform(.86, 1.18)
-        put(role, i+.5, j+.5, width, rng.uniform(-180, 180), tall=rng.uniform(.85, 1.21),
+        variant = role, rng.uniform(.86, 1.18), rng.uniform(-180, 180), rng.uniform(.85, 1.21)
+        role, width, yaw, tall = REST_TREES.get((i, j), variant)
+        put(role, i+.5, j+.5, width, yaw, tall=tall,
             delta=-.18 if (i, j) in slopes else -.025)
 
     rng = random.Random(seed+1)

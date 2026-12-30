@@ -15,6 +15,9 @@ small accent materials for cut ends, checks, iron and mortar and
 109 placements at unit scale. The backdrop and lights exist only in
 the study. These pictures predate placement in the playable level.
 
+The [forest rest](roadside-kit.md) adds four shorter cuts and named
+sockets to this kit. Both assemblies share the same surface instances.
+
 ## Compare the outline
 
 Each pair uses one camera and the same lights. The left column uses
@@ -98,7 +101,8 @@ renders 480 frames at 24 fps. This is an offscreen render, separate
 from the standalone frame-time test.
 
 To regenerate the meshes in a **separate working copy**, omit just
-the kit directory. The build refuses an existing kit.
+the kit directory. Install librsvg for `rsvg-convert`, used to bake the
+shell decal. The build refuses an existing kit.
 
 ```sh
 scratch=$(mktemp -d)
