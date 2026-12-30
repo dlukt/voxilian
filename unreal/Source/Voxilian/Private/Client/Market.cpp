@@ -6,7 +6,7 @@ namespace
 {
 // Keep the session-local palette in step with world/catalog.gd.
 struct FTravelerColor { const TCHAR* Name; uint32 RGB; };
-constexpr FTravelerColor Palette[] = {
+constexpr FTravelerColor TravelerColors[] = {
     {TEXT("Blue"), 0x456cc0}, {TEXT("Teal"), 0x348882}, {TEXT("Red"), 0xb1445e},
     {TEXT("Violet"), 0x8165b1}, {TEXT("Pine"), 0x3e767e}, {TEXT("Copper"), 0xc06837}
 };
@@ -29,8 +29,8 @@ FString FWorldState::Speaker(uint32 Handle) const
     if (Handle == Self) { return TEXT("You"); }
     const auto* Index = VisibleCoat(*this, Handle);
     if (!Index) { return TEXT("Nearby"); }
-    const uint32 Cycle = *Index / UE_ARRAY_COUNT(Palette);
-    FString Label = FString(Palette[*Index % UE_ARRAY_COUNT(Palette)].Name) + TEXT(" traveler");
+    const uint32 Cycle = *Index / UE_ARRAY_COUNT(TravelerColors);
+    FString Label = FString(TravelerColors[*Index % UE_ARRAY_COUNT(TravelerColors)].Name) + TEXT(" traveler");
     if (Cycle) { Label += FString::Printf(TEXT(" %u"), Cycle + 1); }
     return Label;
 }
@@ -38,7 +38,7 @@ FString FWorldState::Speaker(uint32 Handle) const
 uint32 FWorldState::Coat(uint32 Handle) const
 {
     const auto* Index = VisibleCoat(*this, Handle);
-    return Index ? Palette[*Index % UE_ARRAY_COUNT(Palette)].RGB : 0;
+    return Index ? TravelerColors[*Index % UE_ARRAY_COUNT(TravelerColors)].RGB : 0;
 }
 
 FMarketPack FWorldState::Pack() const
