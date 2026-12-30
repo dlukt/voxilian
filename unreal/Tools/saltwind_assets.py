@@ -30,6 +30,8 @@ TEXTURES = DEST + "/Textures"
 
 def validate(world, textures, parent, materials):
     ue.SystemLibrary.execute_console_command(world, "Editor.AsyncAssetCompilationFinishAll")
+    if not parent.get_editor_property("used_with_nanite"):
+        raise ValueError("The Saltwind surface must support the Nanite waystation kit")
     for role, recipe in FINISHES.items():
         images = textures[role]
         check_tile(images, int(recipe["size"][0]) * 1024)
@@ -49,6 +51,7 @@ def build(world):
     textures = {role: import_tile(folder, TEXTURES, specs[role]) for role in FINISHES}
     parent = master(DEST, textures["slate"])
     EDIT.set_base_material_usage(parent, ue.MaterialUsage.MATUSAGE_INSTANCED_STATIC_MESHES)
+    EDIT.set_base_material_usage(parent, ue.MaterialUsage.MATUSAGE_NANITE)
     materials = {role: instance(DEST, role.title(), parent, images,
                                 specs[role]["tile_cm"], specs[role]["wetness"])
                  for role, images in textures.items()}

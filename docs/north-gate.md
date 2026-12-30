@@ -139,6 +139,11 @@ Keep the threshold flush at Y = 0. At C, preserve the draft's broad
 window and bench. At D, leave the six-metre entrance clear of props,
 post bases and foliage.
 
+The [waystation kit](waystation-kit.md#compare-the-outline) now faces
+the gable toward the entrance. The older blockout and packaged baseline
+here show the original transverse ridge. The ground plan and camera
+marks are unchanged.
+
 ## Play in Unreal
 
 On Linux x86-64 with Go and UE 5.9, run this from the repository root.

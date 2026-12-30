@@ -12,6 +12,8 @@ tools/world_editor.sh materials [--turn]   Check seven materials, optionally rec
 tools/world_editor.sh materials --compare  Measure native 1K, 2K and 4K samples
 tools/world_editor.sh materials --verify [--turn]   Load the checked-in Saltwind materials offline
 tools/world_editor.sh materials --rebuild  Author packages in a copy without Content/Surfaces/Saltwind
+tools/world_editor.sh kit [--turn]   Verify the waystation kit and render a dry fit in UE
+tools/world_editor.sh kit --rebuild Author the meshes in a copy without Content/Waystation
 tools/world_editor.sh check [FILE]  Check routes in a draft without UE
 tools/world_editor.sh play [FILE]   Walk the draft in the offline Godot client
 tools/world_editor.sh game          Play the checked North Gate map in Unreal
@@ -31,6 +33,7 @@ case "$action" in
   -h|--help|help) usage; exit 0 ;;
   runtime) if (( $# > 2 )) || { (( $# == 2 )) && [[ $2 != --update ]]; }; then usage >&2; exit 2; fi ;;
   wall) if (( $# > 2 )) || { (( $# == 2 )) && [[ $2 != --pan ]]; }; then usage >&2; exit 2; fi ;;
+  kit) if (( $# > 2 )) || { (( $# == 2 )) && [[ ! $2 =~ ^--(turn|rebuild)$ ]]; }; then usage >&2; exit 2; fi ;;
   materials)
     if (( $# == 3 )) && [[ $2 == --verify && $3 == --turn ]]; then :
     elif (( $# > 2 )) || { (( $# == 2 )) && [[ ! $2 =~ ^--(turn|compare|verify|rebuild)$ ]]; }; then
@@ -107,7 +110,7 @@ verify_walk() {
 
 case "$action" in
   runtime) runtime_snapshot "${2:-}"; exit ;;
-  build|test|game|package) runtime_snapshot ;;
+  build|test|game|package|kit) runtime_snapshot ;;
   open)
     if ! runtime_snapshot; then
       echo "Opening World Builder without a fresh runtime export. Draft editing remains available." >&2
@@ -151,6 +154,21 @@ case "$action" in
   open) exec "$binaries/UnrealEditor" "$project" -VoxilianWorld -NoLiveCoding ;;
   game) exec "$binaries/UnrealEditor" "$project" -game -windowed -ResX=1280 -ResY=720 -NoLiveCoding ;;
   package) exec bash unreal/Tools/package_linux.sh "$engine" "$project" "$out" ;;
+  kit)
+    kit=$(mktemp -d "$out/waystation.XXXXXXXX")
+    export VOXILIAN_KIT_OUTPUT="$kit"
+    export VOXILIAN_KIT_MODE="${2:---verify}"
+    if [[ $VOXILIAN_KIT_MODE == --turn ]]; then
+      command -v ffmpeg >/dev/null || { echo "Install FFmpeg with libx264 to record the orbit." >&2; exit 1; }
+    fi
+    run_unreal "$kit/kit.log" -RenderOffscreen -AllowCommandletRendering -vulkan \
+      -run=pythonscript -script="$root/unreal/Tools/waystation_kit.py"
+    grep -q "Waystation kit complete" "$kit/kit.log" || { echo "Check $kit/kit.log" >&2; exit 1; }
+    if [[ $VOXILIAN_KIT_MODE == --turn ]]; then
+      ffmpeg -v error -xerror -nostdin -framerate 24 -i "$kit/turn-%03d.png" \
+        -an -c:v libx264 -crf 15 -pix_fmt yuv420p -movflags +faststart "$kit/turn.mp4"
+    fi
+    echo "Waystation kit output: $kit" ;;
   materials)
     materials=$(mktemp -d "$out/materials.XXXXXXXX")
     export VOXILIAN_MATERIAL_OUTPUT="$materials"
