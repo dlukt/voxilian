@@ -269,9 +269,11 @@ Pass the agreed budgets on each target machine without obscuring the road.
 
 **Needs U2. Can start during the art pass.** Use the shipped v1 fixtures.
 
-- [ ] **U7-T1** Decode the [protocol fixtures](../testdata/protocol/README.md)
+- [x] **U7-T1** Decode the [protocol fixtures](../testdata/protocol/README.md)
   in an Unreal automation test. Separate fixture headers from live versions.
   Reject malformed lengths and unsupported worlds before spawning actors.
+  ([Reader checks](../testdata/protocol/README.md#check-the-readers) cover
+  50 examples, 1,173 truncations and all 303 runtime frames on Linux.)
 - [ ] **U7-T2** Compare the [chunk, portal and procedural vectors](../testdata/world/)
   across Go, Godot and Unreal, including signed coordinates and all seed
   bits. Test classic chunk decoding and procedural generation separately.

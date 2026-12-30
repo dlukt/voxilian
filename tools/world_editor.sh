@@ -304,6 +304,9 @@ def verify(path, required, log):
 root = Path(sys.argv[1])
 required = {"Voxilian.Atlas." + test for test in ("Coordinates", "Draft", "Plan", "Scene", "Relief", "Bookmarks", "Site")}
 required.update("Voxilian.Runtime." + test for test in ("NorthGateData", "MovementV1", "WalkTiming"))
+required.update("Voxilian.Runtime.Protocol." + test for test in (
+    "ArrivalFrames", "Bounds", "ClientHello", "Entries", "Fixtures", "RuntimeWelcome", "Utf8", "Welcome",
+))
 editor = verify(root / "index.json", required, "automation.log")
 play = {"Voxilian.Runtime.NorthGateStart", "Voxilian.Runtime.NorthGateDaylight"}
 game = verify(root / "game/index.json", play, "game.log")
