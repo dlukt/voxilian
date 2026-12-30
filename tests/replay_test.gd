@@ -2,6 +2,22 @@ extends RefCounted
 
 const Replay := preload("res://net/replay.gd")
 
+func test_replay_drops_pending_chunks_at_every_loading_tick() -> bool:
+    var replay := Replay.new()
+    for cut in 49:
+        replay.start()
+        for tick in cut:
+            replay.advance()
+        if (replay.status != Replay.Status.RUNNING or replay.session.world != null
+                or replay.session.expected_chunks() != 196 or replay.session.loaded_chunks() != cut * 4):
+            return false
+        replay.stop()
+        replay.advance()
+        if (replay.status != Replay.Status.STOPPED or replay.session.world != null
+                or replay.session.expected_chunks() or replay.session.loaded_chunks() or replay.session.server_tick):
+            return false
+    return true
+
 func test_replay_can_interrupt_then_repeat_the_same_timeline() -> bool:
     var replay := Replay.new()
     replay.start()

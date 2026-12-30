@@ -284,13 +284,20 @@ Pass the agreed budgets on each target machine without obscuring the road.
   then display the player, fletcher, visitor and private inventory.
   ([Play in Unreal](../testdata/replay/README.md#play-in-unreal) from
   source or the independent Linux build, with optional single steps.)
-- [ ] **U7-T4** Interrupt before readiness and restart. Compare the order
+- [x] **U7-T4** Interrupt before readiness and restart. Compare the order
   of introductions, movement, removals and final inventory with Godot.
   Detect any stale actor, duplicate item or leftover cell.
+  ([Recovery checks](../testdata/replay/README.md#compare-the-two-clients)
+  cover all 49 loading ticks and compare 452 observations.)
 
 **Demo.** With no network, play the same trace in both clients. Interrupt
 once, finish once and compare the final state. The local waystation draft
 must stay out of this replay.
+
+**Result.** With networking disabled, the Linux clients interrupted and
+restarted the recorded arrival. Both ended with Mira, the fletcher, one
+mace and 500 coins. The visitor left at tick 4344. The launchers still
+open their own copies of the public recording.
 
 ### U8 Meet across clients
 

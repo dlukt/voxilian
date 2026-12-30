@@ -2,6 +2,7 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 #include "SaltwindFigure.h"
+#include "ArrivalAudit.h"
 #include "NorthGateSite.h"
 #include "VoxelGeometry.h"
 #include "Engine/Engine.h"
@@ -26,11 +27,47 @@ bool FSaltwindSceneTest::RunTest(const FString& Parameters)
     TestFalse(TEXT("no local site"), !!TActorIterator<ANorthGateSite>(World));
     const auto* Player = World->GetFirstPlayerController();
     TestTrue(TEXT("arrival HUD"), Player && Cast<ASaltwindHUD>(Player->GetHUD()));
-    if (!TestTrue(TEXT("use -ArrivalPaused for the scene test"), Mode->IsStopped())) { return false; }
+    if (!TestTrue(TEXT("use -ArrivalPaused for the scene test"), Mode->IsReplayPaused())) { return false; }
+
+    const Voxilian::Client::FArrivalAudit Audit;
+    if (!TestTrue(TEXT("arrival packets"), Audit.ReadPackets())) { return false; }
+    // Interrupt during the load, then restart once while the visitor is
+    // present. Restart must tear down the old scene before it starts a clock.
+    auto EmptyScene = [&]()
+    {
+        return !Mode->Recording().Session().Visible() && !Mode->Terrain()
+            && !TActorIterator<ASaltwindFigure>(World) && !Mode->Figure(1) && !Mode->Figure(2) && !Mode->Figure(3);
+    };
+    for (int32 I = 0; I < 20; ++I) { Mode->Step(); }
+    TestEqual(TEXT("partial load"), Mode->Recording().Session().StagedChunks(), 80);
+    Audit.Observe(TEXT("partial"), Mode->Recording().Session());
+    Mode->InterruptReplay();
+    Mode->TogglePlayback();
+    Mode->Step();
+    Audit.Observe(TEXT("stopped"), Mode->Recording().Session());
+    if (!TestTrue(TEXT("stopped with empty scene"), EmptyScene() && Mode->IsReplayPaused()
+        && Mode->Recording().Status() == Voxilian::Client::EPlayback::Stopped
+        && !Mode->Recording().Session().StagedCells() && !Mode->Recording().Session().StagedChunks()))
+    {
+        return false;
+    }
+    Mode->RestartReplay();
+    for (int32 I = 0; I < 95; ++I) { Mode->Step(); }
+    Audit.Observe(TEXT("visit"), Mode->Recording().Session());
+    TWeakObjectPtr<const AActor> OldTerrain = Mode->Terrain();
+    TWeakObjectPtr<ASaltwindFigure> OldVisitor = Mode->Figure(3);
+    TestTrue(TEXT("populated before restart"), OldTerrain.IsValid() && OldVisitor.IsValid());
+    Mode->RestartReplay();
+    if (!TestTrue(TEXT("no stale actors or ground"), EmptyScene() && !OldTerrain.IsValid() && !OldVisitor.IsValid()
+        && Mode->Recording().Tick() == 4200 && Mode->Recording().Session().StagedChunks() == 0))
+    {
+        return false;
+    }
 
     for (int32 I = 0; I <= 144; ++I)
     {
         if (I) { Mode->Step(); }
+        Audit.Observe(FString::Printf(TEXT("T%d"), I), Mode->Recording().Session());
         const auto* State = Mode->Recording().Session().Visible();
         if (I < 49)
         {
@@ -72,6 +109,12 @@ bool FSaltwindSceneTest::RunTest(const FString& Parameters)
         TestEqual(TEXT("items are private"), State->Inventory.Num(), I >= 69 ? 2 : 0);
     }
     TestTrue(TEXT("finished"), Mode->Recording().Status() == Voxilian::Client::EPlayback::Complete);
+    Mode->InterruptReplay();
+    Audit.Observe(TEXT("left"), Mode->Recording().Session());
+    TestTrue(TEXT("can leave a completed scene"), EmptyScene());
+    Mode->RestartReplay();
+    TestTrue(TEXT("can start again"), EmptyScene() && Mode->Recording().Tick() == 4200
+        && Mode->Recording().Consumed() == 55 && Mode->Recording().Session().StagedChunks() == 0);
     return true;
 }
 #endif

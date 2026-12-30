@@ -301,8 +301,11 @@ case "$action" in
       -ReportExportPath="$report/game"
     run_unreal "$out/greybox.log" -game -nullrhi -NorthGateGreybox \
       '-ExecCmds=Automation RunTests Voxilian.Runtime.;SoftQuit' -ReportExportPath="$report/greybox"
-    run_unreal "$out/replay.log" '/Engine/Maps/Entry?game=Saltwind' -game -nullrhi -ArrivalPaused \
+    "$VOXILIAN_GODOT" --headless --path "$root" --script res://tools/check_arrival.gd \
+      > "$report/arrival.godot.log" 2>&1 || { tail -12 "$report/arrival.godot.log" >&2; exit 1; }
+    run_unreal "$out/replay.log" '/Engine/Maps/Entry?game=Saltwind' -game -nullrhi -ArrivalPaused -SaltwindAudit \
       '-ExecCmds=Automation RunTests Voxilian.Saltwind.;SoftQuit' -ReportExportPath="$report/replay"
+    python3 -B unreal/Tools/compare_arrival.py "$report/arrival.godot.log" "$out/replay.log"
     python3 - "$report" <<'PY'
 import json
 import sys
@@ -324,7 +327,7 @@ required.update("Voxilian.Runtime.Protocol." + test for test in (
     "ArrivalFrames", "Bounds", "ClientHello", "Entries", "Fixtures", "RuntimeWelcome", "Utf8", "Welcome",
 ))
 required.update("Voxilian.Runtime.WorldV1." + test for test in ("Address", "Classic", "Portals", "Procedural"))
-required.update("Voxilian.Runtime.Arrival." + test for test in ("Baseline", "Playback", "Reject", "Coverage"))
+required.update("Voxilian.Runtime.Arrival." + test for test in ("Baseline", "Playback", "Reject", "Coverage", "Recovery"))
 editor = verify(root / "index.json", required, "automation.log")
 play = {"Voxilian.Runtime.NorthGateStart", "Voxilian.Runtime.NorthGateDaylight"}
 game = verify(root / "game/index.json", play, "game.log")

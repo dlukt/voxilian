@@ -65,6 +65,10 @@ jobs:
         run: |
           go -C backend/voxilian run -overlay ../../testdata/replay/overlay.json offline_arrival.go \
             | cmp - testdata/replay/saltwind.hex
+      - name: Verify the recorded arrival and recovery in Godot
+        run: |
+          godot --headless --path . --script res://tools/check_arrival.gd > "$RUNNER_TEMP/arrival.log"
+          python3 -B unreal/Tools/compare_arrival.py "$RUNNER_TEMP/arrival.log"
 
   go:
     name: go build/vet/fmt/test

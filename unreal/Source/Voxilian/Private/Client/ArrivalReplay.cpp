@@ -50,6 +50,12 @@ bool FArrivalReplay::Start()
     return Advance();
 }
 
+void FArrivalReplay::Stop()
+{
+    *this = FArrivalReplay();
+    Client.Close();
+}
+
 bool FArrivalReplay::Advance()
 {
     if (Playback != EPlayback::Running) { return false; }

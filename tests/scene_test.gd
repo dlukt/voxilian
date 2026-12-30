@@ -238,6 +238,23 @@ func _exercise_replay(tree: SceneTree, main: Node) -> bool:
         await tree.physics_frame
     if actors.get_child_count() != 1 or actors.has_node("Actor3"):
         return false
+    var hud = main.get_node("HUD")
+    _press(tree, "show_pack")
+    if not hud.pack.visible or "500" not in hud.get_node("%Items").text:
+        return false
+    _press(tree, "interrupt")
+    if (player.terrain != null or actors.get_child_count() or main.get_node("World/Ground").get_child_count()
+            or hud.pack.visible or hud.vitals.visible or hud.get_node("%Items").text != ""
+            or hud.get_node("%Learned").text != ""):
+        return false
+    _press(tree, "restart")
+    if player.terrain != null or actors.get_child_count() or hud.pack.visible:
+        return false
+    for tick in 75:
+        await tree.physics_frame
+    if (player.terrain == null or actors.get_child_count() != 2 or not actors.has_node("Actor2")
+            or not actors.has_node("Actor3") or hud.pack.visible):
+        return false
     _press(tree, "practice")
     return (actors.get_child_count() == 0 and player.position == start
         and main.get_node("World/Ground").get_child_count() == 1)
