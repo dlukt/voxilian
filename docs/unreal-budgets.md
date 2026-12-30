@@ -3,8 +3,8 @@
 These are engineering targets for the [reference walk](north-gate.md#site-plan).
 The [Linux greybox baseline](#linux-greybox-baseline) covers the first
 standalone build on the reference PC. The [U4 comparison](north-gate-review.md)
-measures the current draft with and without art. Repeat with weather
-and streaming at U6.
+measures the waystation with and without art. The [U5 comparison](roadside-geometry.md#frame-cost-in-motion)
+covers the second shelter and the forest. Repeat with weather and streaming at U6.
 
 Since [U4-T4](north-gate-light.md), the [Low profile](../unreal/Config/DefaultScalability.ini)
 keeps direct shadows and reduces the contribution of the unoccluded sky.
@@ -84,13 +84,18 @@ the impact. The script also rejects automatic fallback, a changed sky
 or a missing revision. For older packages use the matching script from
 their revision.
 
-Each launch drives ten laps and closes automatically. The script checks
+Each launch above drives ten laps and closes automatically. The script checks
 the reported resolution, return to A, elapsed times and CPU/GPU samples.
 Find the measurements in `summary.json`, the engine log in `game.log`
 and the original Unreal CSV in `Saved/Profiling/CSV` under each output
 directory. Group 0 includes startup and one lap. Groups 1–3 each cover
 three laps. `GateStep` is the step within a 400-tick lap, `GateX` and
 `GateZ` are the walking position in metres.
+
+For the [additional forest test](roadside-geometry.md#compare-the-same-walk),
+append `--forest` and choose a new output directory. This uses one
+1,200-tick lap per group, four laps in total. Check `route` in the
+summary before comparing results. Keep the two routes separate.
 
 The script polls Linux `VmHWM` and samples total GPU memory with
 `nvidia-smi` every 100 ms. Select the rendering device with `--gpu`

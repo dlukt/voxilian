@@ -1,12 +1,46 @@
 #include "NorthGateWorld.h"
 
 #if WITH_DEV_AUTOMATION_TESTS && WITH_EDITOR
+#if UE_BUILD_DEVELOPMENT
+#include "NorthGateForestRun.h"
+#endif
 #include "Misc/AutomationTest.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 
 namespace Voxilian
 {
+#if UE_BUILD_DEVELOPMENT
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FNorthGateForestRunTest, "Voxilian.Runtime.ForestTrack",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FNorthGateForestRunTest::RunTest(const FString& Parameters)
+{
+    FNorthGateWorld Map;
+    FString Error;
+    if (!Map.Load(Error)) { AddError(Error); return false; }
+    FWalkState Walker;
+    Walker.Feet = {.5, 0., -25.5};
+    int32 Blocked = 0;
+    for (int32 T = 0; T < ForestRun::Lap; ++T)
+    {
+        if (!ForestRun::OnCourse(T, Walker) || !Walker.Step(Map, ForestRun::Input(T)))
+        {
+            AddError(FString::Printf(TEXT("Forest tick %d at %s"), T, *Walker.Feet.ToString()));
+            return false;
+        }
+        Blocked += Walker.bBlocked;
+        if (T == 206) { TestTrue(TEXT("under cover"), Walker.Feet.Equals({3.125, 0., -53.15}, 1.e-6)); }
+        if (T == 550) { TestTrue(TEXT("fork"), Walker.Feet.Equals({-2.475, 0., -80.975}, 1.e-6)); }
+    }
+    TestEqual(TEXT("one minute at walking speed"), ForestRun::Lap, 60 * FWalkState::Rate);
+    TestEqual(TEXT("two blocked inputs at the seat"), Blocked, 2);
+    TestTrue(TEXT("returned to A"), Walker.Feet.Equals({.5, 0., -25.5}, 1.e-6));
+    TestTrue(TEXT("facing north"), ForestRun::View(ForestRun::Lap).IsNearlyZero());
+    return true;
+}
+#endif
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FNorthGateDataTest, "Voxilian.Runtime.NorthGateData",
     EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 

@@ -5,10 +5,26 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from measure_linux import QUALITY_GROUPS, check_presentation, check_preset, prepare_preset, summarize
+from measure_linux import (
+    QUALITY_GROUPS,
+    check_presentation,
+    check_preset,
+    check_route,
+    prepare_preset,
+    summarize,
+)
 
 
 class MeasurementTests(unittest.TestCase):
+    def test_require_the_selected_round_trip(self):
+        bench = "Route complete. Back at A after 4000 ticks."
+        forest = "Forest route complete. Back at A after 4800 ticks."
+        check_route(bench, False)
+        check_route(forest, True)
+        for log, route in ((bench, True), (forest, False), (forest.replace("4800", "1200"), True)):
+            with self.assertRaisesRegex(ValueError, "route"):
+                check_route(log, route)
+
     def setUp(self):
         output = tempfile.TemporaryDirectory()
         self.addCleanup(output.cleanup)

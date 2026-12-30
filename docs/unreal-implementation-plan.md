@@ -238,13 +238,20 @@ corner supports and dark interiors in town.
   and exclusion areas for roads, spawns, interaction points and portals.
   Preserve hand edits and reproduce the same layout after a reload.
   [Replant the forest](roadside-forest.md).
-- [ ] **U5-T4** Compare Nanite, conventional mesh LODs and instancing
+- [x] **U5-T4** Compare Nanite, conventional mesh LODs and instancing
   on representative assets. Inspect silhouettes, masked foliage, shadows
   and frame cost in motion. Choose per asset class from the captures.
+  [Compare the forest walk](roadside-geometry.md).
 
 **Demo.** Walk north from B toward **Far ridge**. Rebuild the area twice.
 The road stays open, the second assembly is recognizable and manual
 sculpting and prop placement survive both rebuilds.
+
+**Result.** Both [rebuilds](roadside-geometry.md#rebuild-check) kept the
+sculpted ground and the hand-placed trestle. The route reaches the bench
+from the south, exits to the north and returns from the fork to A.
+The [timed walk](roadside-geometry.md#frame-cost-in-motion) covers the
+full round trip on the reference PC.
 
 ### U6 Change weather within budget
 

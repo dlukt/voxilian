@@ -61,17 +61,17 @@ def mesh(name, part, mats):
     if dynamic.get_triangle_count() != sum(len(f) for v, f in part.sections.values()):
         raise ValueError(f"{name} lost triangles during conversion")
     options = ue.GeometryScriptCreateNewStaticMeshAssetOptions()
-    options.enable_nanite = name not in ("Litter", "Grit", "Ground") and not name.startswith(("Tuft", "Fern"))
+    options.enable_nanite = name not in ("Litter", "Grit", "Ground")
     if options.enable_nanite:
         settings = options.nanite_settings
         settings.enabled = True
         # A single view in the editor can be captured before the streamer
-        # ticks. Keep the first MiB of each shared tree and rock resident.
+        # ticks. Keep the first MiB of each shared mesh resident.
         settings.set_editor_property("target_minimum_residency_in_kb", 1024)
         settings.fallback_target = ue.NaniteFallbackTarget.PERCENT_TRIANGLES
         settings.fallback_percent_triangles = 1.0
         settings.fallback_relative_error = 0.0
-        if "Bark" in part.sections:
+        if "Bark" in part.sections or name.startswith(("Tuft", "Fern")):
             settings.shape_preservation = ue.NaniteShapePreservation.PRESERVE_AREA
         options.nanite_settings = settings
     return assets.create_asset(f"{surfaces.DEST}/SM_NG_{name}", dynamic, part, mats, options)

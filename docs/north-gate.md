@@ -286,6 +286,10 @@ command. This keeps the stops without requesting screenshots. Reading
 back each PNG can interrupt presentation. Add `-NorthGateSky=Overcast`
 to repeat either pass under the second sky.
 
+Add `-NorthGateForest` to **Tour** or **Capture** to visit the second
+bench and continue to the fork. The [forest walk](roadside-geometry.md#compare-the-same-walk)
+returns to A after 16 views. Omit the flag for the original four stops.
+
 Add `-NorthGateGreybox` to see the current draft with every box drawn.
 This Development switch works in the standalone game and with `-game`.
 Both presentations share daylight, exposure, data and collision. The
