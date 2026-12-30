@@ -8,9 +8,11 @@ photorealistic medieval environments where weather changes how the
 materials look and magic stands out against the landscape. Keep Godot
 as the test client and let Go decide gameplay outcomes.
 
-Try the [first visit](north-gate-review.md#first-visit) before looking at
-the [game captures and measurements](north-gate-review.md). That walk and
-the visual review complete [U4](unreal-implementation-plan.md#u4-finish-the-waystation).
+The waystation passed its [visual review and first visit](north-gate-review.md#u4-review).
+A new player found the wooden bench and returned to the gate without
+markers. See [U4](unreal-implementation-plan.md#u4-finish-the-waystation)
+for the [game captures and measurements](north-gate-review.md#measurements).
+
 Both clients now [replay the same arrival](../testdata/replay/README.md#compare-the-two-clients)
 offline. [Sign in to Unreal](unreal-online.md),
 [meet a Godot player at the fletcher](unreal-market.md) and take
@@ -34,14 +36,14 @@ has evidence. Pick the first open task whose dependencies are complete.
   - [x] **[U0 · World Builder](unreal-implementation-plan.md#u0-world-builder)**
     Edit Saltwind in UE, check routes and walk the draft in Godot.
 
-- [ ] **Phase 1 · Make one place convincing**
+- [x] **Phase 1 · Make one place convincing**
   - [x] **[U1 · Frame the reference walk](unreal-implementation-plan.md#u1-frame-the-reference-walk)**
     Reproduce the same views, scale and collision checks before and after the art pass.
   - [x] **[U2 · Walk the draft in Unreal](unreal-implementation-plan.md#u2-walk-the-draft-in-unreal)**
     Reach the bench in a standalone greybox build with the editor closed.
   - [x] **[U3 · Build the Saltwind materials](unreal-implementation-plan.md#u3-build-the-saltwind-materials)**
     Inspect stone, oak, slate, copper and ground up close in changing light.
-  - [ ] **[U4 · Finish the waystation](unreal-implementation-plan.md#u4-finish-the-waystation)**
+  - [x] **[U4 · Finish the waystation](unreal-implementation-plan.md#u4-finish-the-waystation)**
     Check whether a new player can find the bench and get back without markers.
 
 - [ ] **Phase 2 · Repeat the look at game speed**

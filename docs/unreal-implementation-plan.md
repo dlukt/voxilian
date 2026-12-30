@@ -213,10 +213,11 @@ matched in ten distance shots and eight assembly views on the reference PC.
 the bench and walk back without markers. Review the real-time recording
 and the frame-time change from the greybox before expanding the kit.
 
-**Demo pending.** The automated route checks movement and collision.
-Keep U4 open until a new player has tried the unmarked walk and the
-[visual review](north-gate-review.md#first-visit) is complete. U7 can
-proceed independently.
+**Result.** The [visual review and first visit](north-gate-review.md#u4-review)
+passed on 30 December 2026. A player new to the route saw the entrance,
+found the wooden bench and walked back without help. The
+[market follow-up](north-gate-review.md#market-follow-up) covers missing
+corner supports and dark interiors in town.
 
 ## Phase 2 · Repeat the look at game speed
 
