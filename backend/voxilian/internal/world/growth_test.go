@@ -90,6 +90,22 @@ func TestGeneratedCollisionAndProtectedBorders(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// An outer row of a valid view can extend past the published atlas.
+	for _, c := range []CellCoord{{-19, 0}, {18, 0}, {0, 8}, {0, -9}, {math.MinInt32, math.MaxInt32}} {
+		for _, source := range []WorldSource{a, b} {
+			for i := range uint32(ChunksPerCell) {
+				chunk, ok := source.Chunk(c, i)
+				if !ok {
+					t.Fatal("missing boundary", c, i)
+				}
+				for _, m := range chunk {
+					if m != MatStone {
+						t.Fatal("atlas exterior", c, i, m)
+					}
+				}
+			}
+		}
+	}
 	var changes int
 	for x := -18; x < 18; x++ {
 		for z := -8; z < 8; z++ {

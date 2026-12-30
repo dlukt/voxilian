@@ -7,6 +7,7 @@ const MASK := 0xffffffff
 var manifest: ConfigFile
 var atlas := ConfigFile.new()
 var growth := ConfigFile.new()
+var extent: Rect2i
 var brushes: Array = []
 var fixed: Array[Rect2i] = []
 var seen := 0
@@ -20,6 +21,7 @@ func read_layout(constants: ConfigFile) -> bool:
         return false
     if atlas.get_value("atlas", "version") != 1 or growth.get_value("growth", "version") != 1:
         return false
+    extent = xz_rect(atlas.get_value("atlas", "min"), atlas.get_value("atlas", "max"))
     for layer_name in atlas.get_value("atlas", "layers"):
         var layer := ConfigFile.new()
         if layer.load(ROOT + layer_name + ".toml") != OK:
@@ -54,6 +56,11 @@ func xz_rect(a: Array, b: Array) -> Rect2i:
 func authored(origin: Vector2i) -> PackedByteArray:
     var voxels := PackedByteArray()
     voxels.resize(4096)
+    # Coverage can reach past the atlas. Go supplies solid stone there
+    # in both modes. A stone floor also prevents procedural growth.
+    if not extent.has_point(origin):
+        voxels.fill(material("stone"))
+        return voxels
     var floor_id := material(atlas.get_value("atlas", "floor"))
     for i in 256:
         voxels[i] = floor_id

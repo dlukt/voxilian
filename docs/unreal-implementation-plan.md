@@ -274,9 +274,11 @@ Pass the agreed budgets on each target machine without obscuring the road.
   Reject malformed lengths and unsupported worlds before spawning actors.
   ([Reader checks](../testdata/protocol/README.md#check-the-readers) cover
   50 examples, 1,173 truncations and all 303 runtime frames on Linux.)
-- [ ] **U7-T2** Compare the [chunk, portal and procedural vectors](../testdata/world/)
+- [x] **U7-T2** Compare the [chunk, portal and procedural vectors](../testdata/world/)
   across Go, Godot and Unreal, including signed coordinates and all seed
   bits. Test classic chunk decoding and procedural generation separately.
+  ([World checks](../testdata/world/README.md) include all 88 examples,
+  both test gates and the solid outer edge of the published atlas.)
 - [ ] **U7-T3** Feed the [recorded arrival](../testdata/replay/README.md)
   into the runtime session. Stage cells and actors until world ready,
   then display the player, fletcher, visitor and private inventory.

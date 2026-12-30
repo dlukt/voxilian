@@ -49,6 +49,23 @@ func TestPortalContract(t *testing.T) {
 	if err != nil || len(portals) != 2 || portals[1].Name != "west_gate" {
 		t.Fatal(portals, err)
 	}
+	if portals[0].Name != "east_gate" || portals[0].Destination != (Vec3{-15, 0, -2}) {
+		t.Fatal(portals[0])
+	}
+	for _, gate := range portals {
+		a, b := gate.Box.Min, gate.Box.Max
+		if !gate.Box.Contains(a) || !gate.Box.Contains(Vec3{b.X - .001, b.Y - .001, b.Z - .001}) {
+			t.Fatal("inside", gate)
+		}
+		for _, point := range []Vec3{
+			{a.X - .001, a.Y, a.Z}, {a.X, a.Y - .001, a.Z}, {a.X, a.Y, a.Z - .001},
+			{b.X, a.Y, a.Z}, {a.X, b.Y, a.Z}, {a.X, a.Y, b.Z},
+		} {
+			if gate.Box.Contains(point) {
+				t.Fatal("outside", gate, point)
+			}
+		}
+	}
 	p := portals[1]
 	if p.Destination != (Vec3{-306, 0, 7}) || !p.Box.Contains(Vec3{-19, 0, -4}) || !p.Box.Contains(Vec3{-17.01, 2, -3}) {
 		t.Fatal(p)

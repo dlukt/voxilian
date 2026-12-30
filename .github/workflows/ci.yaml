@@ -49,6 +49,8 @@ jobs:
         run: python3 -B unreal/Tools/test_waystation.py
       - name: Check North Gate profiling controls
         run: python3 -B unreal/Tools/test_measure_linux.py
+      - name: Verify the Unreal v1 atlas against the published layout
+        run: python3 -B unreal/Tools/world_v1.py --check
       - name: Verify the forest footprint and road in the North Gate snapshot
         run: |
           bash tools/world_editor.sh runtime
