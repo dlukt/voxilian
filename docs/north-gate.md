@@ -286,8 +286,10 @@ to repeat either pass under the second sky.
 
 Add `-NorthGateGreybox` to see the current draft with every box drawn.
 This Development switch works in the standalone game and with `-game`.
-It leaves the lighting, data and collision unchanged. The log identifies
-`forced greybox` separately from the automatic `full greybox` fallback.
+Both presentations share daylight, exposure, data and collision. The
+greybox hides the inn lanterns along with the walls that hold them.
+The log identifies `forced greybox` separately from the automatic
+`full greybox` fallback.
 Use [the paired comparison](north-gate-review.md) for current images.
 
 The [route driver](../unreal/Source/Voxilian/Private/NorthGateRun.cpp)

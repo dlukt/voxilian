@@ -68,6 +68,23 @@ return lerp(float3(.51,.38,.22),float3(.12,.18,.18),stripe)*fade;
     return g.finish((dye, "", PROP.MP_BASE_COLOR), (rough, "", PROP.MP_ROUGHNESS))
 
 
+def lantern_glass():
+    # Frosted panes with a warm centre and darker edges behind the sash.
+    # The separate rectangular lights illuminate the rooms on every preset.
+    g = Graph("LanternGlass")
+    g.mat.set_editor_property("shading_model", ue.MaterialShadingModel.MSM_UNLIT)
+    uv = g.node(ue.MaterialExpressionTextureCoordinate, -760, -80)
+    glow = g.custom("Frosted lantern glass", 3, -470, -80, """
+float2 p = UV - .5;
+float grain = .04*sin(68*UV.x + 3*sin(13*UV.y)) + .025*sin(117*UV.y + 6*UV.x);
+float edge = 1 - smoothstep(.35, .50, max(abs(p.x), abs(p.y)));
+float core = exp2(-dot(p, p) * 10);
+float3 amber = lerp(float3(1.,.34,.08), float3(1.,.68,.30), core);
+return amber * (.35 + edge + 4*core) * (1 + grain);
+""", UV=uv)
+    return g.finish((glow, "", PROP.MP_EMISSIVE_COLOR))
+
+
 def plant(defaults):
     g = Graph("Foliage")
     g.mat.set_editor_property("blend_mode", ue.BlendMode.BLEND_MASKED)
@@ -219,6 +236,7 @@ def build(world):
     result["Ground"] = ground(images, mask)
     result["Paving"] = ground(images, mask, paving=True)
     result["Canvas"] = canvas()
+    result["LanternGlass"] = lantern_glass()
     ue.SystemLibrary.execute_console_command(world, "Editor.AsyncAssetCompilationFinishAll")
     packages = [image for role in MANIFEST for image in images[role].values()]
     return result, [*packages, mask, foliage, *result.values()]

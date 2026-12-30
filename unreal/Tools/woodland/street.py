@@ -5,6 +5,7 @@ import math
 from waystation.geometry import Mesh
 
 from .land import EAST, HIGH, SOUTH, WEST
+from .lanterns import DEPTH, LAMPS, facing
 
 WALL = {
     "stone": "Stonework", "brick": "Stonework", "limestone": "Stonework",
@@ -89,6 +90,7 @@ def canopy(mesh, lo, hi):
 
 def build(snapshot):
     mesh = Mesh(5322)
+    walls = []
     for name, lo, hi in boxes(snapshot):
         if hi[2] == 0:
             paving(mesh, FLOOR[name], lo, hi)
@@ -97,5 +99,16 @@ def build(snapshot):
         elif name == "timber" and tuple(b-a for a, b in zip(lo, hi)) == (100, 100, 300):
             post(mesh, lo, hi)
         else:
-            mesh.box(lo, hi, WALL[name], 2.7, wear=.37)
+            if name == "planks":
+                lamps = [lamp for lamp in LAMPS if 100*lamp.x == lo[1] and lo[0] < lamp.location[0] < hi[0]
+                         and lo[2] < lamp.location[2] < hi[2]]
+                if lamps:
+                    walls.append((lo, hi, lamps))
+                    lo = (lo[0], lo[1]+DEPTH, lo[2])
+            mesh.box(lo, hi, WALL[name], 2.7, wear=.37, end_grain=name != "planks")
+    # Keep the seeded wear and grain on the rest of the street unchanged.
+    if sum(len(group) for _, _, group in walls) != len(LAMPS):
+        raise ValueError("Check lantern positions against the inn walls")
+    for lo, hi, lamps in walls:
+        facing(mesh, lo, hi, lamps)
     return mesh

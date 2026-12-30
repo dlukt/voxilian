@@ -25,8 +25,8 @@ explore comfortably. Check both fixes in the local North Gate build.
 
 - [x] Support [all four corners](#corner-posts) of each market roof. Check
   the posts from below and walk through the aisles and entrances.
-- [ ] Add warm lights inside the inns. Check that the floor, back wall
-  and way out are visible from inside each room.
+- [x] Add [warm lights](north-gate-light.md#inn-lanterns) inside the inns.
+  Check that the floor, back wall and way out are visible from inside each room.
 
 ### Corner posts
 

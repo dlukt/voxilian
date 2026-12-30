@@ -158,6 +158,34 @@ class WoodlandTest(unittest.TestCase):
             for j in range(-17, 17):
                 self.assertIsNone(cells.get((i, 0, j)), (i, j))
 
+    def test_inn_lanterns(self):
+        # Check the luminous panels in the actual mesh. Keep them inside
+        # the timber, including in the two rooms with two-metre ceilings.
+        mesh = street.build(WORLD)
+        self.assertIn("LanternGlass", list(mesh.sections))
+        panes = {p for p, _, _ in mesh.sections["LanternGlass"][0]}
+        for wall, start, end, ceiling, count in ((17, -16, -5, 3, 2), (17, 6, 16, 3, 2),
+                                                (-13, -17, -11, 2, 1), (-13, 11, 17, 2, 1)):
+            lamps = [lamp for lamp in street.LAMPS if lamp.x == wall and start < lamp.z < end]
+            self.assertEqual(len(lamps), count)
+            for lamp in lamps:
+                u, v, h = lamp.location
+                glass = {p for p in panes if abs(p[0]-u) < 30 and abs(p[1]-v) < 40}
+                self.assertTrue(glass)
+                self.assertTrue(all(y > 100*wall and 0 < height < 100*ceiling for _, y, height in glass))
+                self.assertLess(min(p[2] for p in glass), h)
+                self.assertGreater(max(p[2] for p in glass), h)
+                panes -= glass
+        self.assertFalse(panes)
+        # Inside the plaza, keep growth rings on individual timbers.
+        # Lighting the back of an inn must not reveal a room-sized log.
+        vertices, faces = mesh.sections["EndGrain"]
+        for face in faces:
+            if abs(vertices[face[0]][0][1]) > 1900:
+                continue
+            heights = [vertices[i][0][2] for i in face]
+            self.assertLess(max(heights)-min(heights), 100)
+
     def test_street_at_the_gate(self):
         mesh = street.build(WORLD)
         def join(part):

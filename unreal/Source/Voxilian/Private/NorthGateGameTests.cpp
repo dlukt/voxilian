@@ -8,6 +8,7 @@
 #include "Components/DirectionalLightComponent.h"
 #include "Components/ExponentialHeightFogComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
+#include "Components/RectLightComponent.h"
 #include "Components/SkyLightComponent.h"
 #include "Components/VolumetricCloudComponent.h"
 #include "Engine/Engine.h"
@@ -86,6 +87,21 @@ bool FNorthGateGameTest::RunTest(const FString& Parameters)
     TestEqual(TEXT("matching revision"), Site->SnapshotHash, Mode->GetTerrain().GetRevision());
     const bool bGreybox = UE_BUILD_DEVELOPMENT && FParse::Param(FCommandLine::Get(), TEXT("NorthGateGreybox"));
     TestEqual(TEXT("forest hidden only in greybox"), Site->IsHidden(), bGreybox);
+    TInlineComponentArray<URectLightComponent*> Lanterns(Site);
+    TestEqual(TEXT("inn lanterns"), Lanterns.Num(), 6);
+    for (const URectLightComponent* Light : Lanterns)
+    {
+        TestEqual(TEXT("only light the matching site"), Light->ShouldRender(), !bGreybox);
+        TestTrue(TEXT("warm, shadowed light"), Light->CastShadows && Light->Intensity > 0.f
+            && Light->bUseTemperature && Light->Temperature >= 2300.f && Light->Temperature <= 3200.f);
+        const FVector P = Light->GetComponentLocation();
+        const FIntVector Room(FMath::FloorToInt32(P.Y / 100.), FMath::FloorToInt32(P.Z / 100.),
+            FMath::FloorToInt32(-P.X / 100.));
+        const FVector Direction = Light->GetForwardVector();
+        TestTrue(TEXT("faces west and down into the room"), Direction.Y < -.9 && Direction.Z < 0.);
+        TestEqual(TEXT("lamp faces air"), Mode->GetTerrain().MaterialAt(Room), 0);
+        TestEqual(TEXT("recess in the oak wall"), Mode->GetTerrain().MaterialAt(Room + FIntVector(1, 0, 0)), 9);
+    }
     TArray<FBox> Visuals;
     for (const AStaticMeshActor* Piece : Site->Pieces)
     {

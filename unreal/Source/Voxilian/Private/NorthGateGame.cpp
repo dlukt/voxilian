@@ -75,7 +75,8 @@ void ANorthGateGameMode::InitGame(const FString& MapName, const FString& Options
         return;
     }
     Voxilian::AddWorldRoot(Geometry);
-    // Keep the map, lighting, snapshot and pawn the same on both passes.
+    // Both passes share the map, daylight, snapshot and pawn. The inn
+    // lights belong to the finished site along with their fixtures.
     bool bForceGreybox = false;
 #if UE_BUILD_DEVELOPMENT
     bForceGreybox = !GIsEditor && FParse::Param(FCommandLine::Get(), TEXT("NorthGateGreybox"));

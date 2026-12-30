@@ -79,7 +79,7 @@ class Mesh:
             u, v, su, sv = u + w * su, v + h * sv, -su, -sv
         return [(u + (x - min(us)) * su, v + (y - min(vs)) * sv) for x, y in face_uv]
 
-    def bar(self, a, b, width, height, bevel, material="Oak", *, wear=0, side_axis=None):
+    def bar(self, a, b, width, height, bevel, material="Oak", *, wear=0, side_axis=None, end_grain=True):
         """Chamfer both ends and all four long edges. The local U axis follows the timber."""
         length, axis, side, up = basis(a, b)
         if side_axis:
@@ -108,7 +108,7 @@ class Mesh:
             ring = [add(add(centre, scale(side, u)), scale(up, v)) for u, v in corners]
             rings.append(ring)
             if tip:
-                cap = "EndGrain" if material == "Oak" else material
+                cap = "EndGrain" if material == "Oak" and end_grain else material
                 tex = self.stone(corners) if material == "Limestone" else corners
                 direction = 1 if i else -1
                 self.face(cap, ring[::direction], tex[::direction])
@@ -127,11 +127,11 @@ class Mesh:
                 self.face(material, [start[j], start[k], end[k], end[j]], uv)
                 v += width
 
-    def box(self, lo, hi, material, bevel, *, wear=0):
+    def box(self, lo, hi, material, bevel, *, wear=0, end_grain=True):
         x, y, z = lo
         w, d, h = sub(hi, lo)
         self.bar((x, y + d / 2, z + h / 2), (x + w, y + d / 2, z + h / 2),
-                 d, h, bevel, material, wear=wear)
+                 d, h, bevel, material, wear=wear, end_grain=end_grain)
 
     def pin(self, centre, axis, radius, length, material="Iron", sides=12):
         """Turned washer or peg, with a small chamfer on the exposed end."""
