@@ -18,7 +18,7 @@ from north_gate_daylight import daylight
 
 MAP = "/Game/Maps/NorthGate"
 DEST = "/Game/NorthGate"
-REVISION = "f26abed5c70e8e6c3f4dedcc852f04bc7f041ece"
+REVISION = "b127b5dc9b47f8c450702379fe93930736b75892"
 ORIGIN = (3100, 800, 0)
 FOLDER = "North Gate/Waystation"
 KEEP = ue.AttachmentRule.KEEP_WORLD
