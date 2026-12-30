@@ -52,6 +52,7 @@ at the same four stops, with frame times for Epic and Low.
 Drafts, Unreal art and the published server world stay separate.
 Use `bash tools/world_editor.sh online` to
 [sign in and enter Saltwind](docs/unreal-online.md) on a development server.
+Try the [two-player market visit](docs/unreal-market.md) with one Godot player.
 
 ## Play on a second computer
 
