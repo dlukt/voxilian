@@ -11,8 +11,8 @@
     {"name":"Shelter · right post","material":"timber","min":[4,0,-28],"max":[5,4,-27]},
     {"name":"Shelter · crossbeam","material":"timber","min":[4,3,-35],"max":[5,4,-27]},
     {"name":"Shelter · eaves","material":"shingle","min":[3,4,-36],"max":[13,5,-26]},
-    {"name":"Shelter · roof","material":"shingle","min":[5,5,-36],"max":[11,6,-26]},
-    {"name":"Shelter · ridge","material":"copper","min":[7,6,-36],"max":[9,7,-26]},
+    {"name":"Shelter · roof","material":"shingle","min":[3,5,-34],"max":[13,6,-28]},
+    {"name":"Shelter · ridge","material":"copper","min":[3,6,-32],"max":[13,7,-30]},
     {"name":"Shelter · bench","material":"planks","min":[10,0,-33],"max":[11,1,-29]}
   ],
   "pins": [

@@ -188,9 +188,10 @@ matched in ten distance shots and eight assembly views on the reference PC.
 
 **Needs U2 and U3.** This is the first visual sign-off.
 
-- [ ] **U4-T1** Model reusable posts, braces, footings, the wall opening,
+- [x] **U4-T1** Model reusable posts, braces, footings, the wall opening,
   bench, slate roof edge and copper ridge in Blender or Unreal. Check
   metre scale, pivots, bevels, UVs and silhouettes against the blockout.
+  ([Kit dimensions, captures and checks](waystation-kit.md))
 - [ ] **U4-T2** Place the meshes over the draft. Inspect the route with
   the atlas visible, then hide it. Remove apparent obstacles on open
   squares, invisible blockers and gaps under posts or at the threshold.
