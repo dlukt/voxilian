@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Client/ClientSession.h"
+#include "Client/LiveWalk.h"
 
 namespace Voxilian::Client
 {
@@ -35,7 +36,7 @@ class FOnlineClient
 public:
     FOnlineClient(IChannel& InAuth, IChannel& InWorld) : Auth(InAuth), World(InWorld) {}
     void SignIn(const FEndpoints& Target, double Seconds);
-    void Tick(double Seconds);
+    void Tick(double Seconds, TOptional<FWalkInput> Control = {});
     void SignOut();
     void RefreshRoster();
     void EditName() { if (Page == EScreen::Roster) { Status.Reset(); } }
@@ -43,6 +44,7 @@ public:
     void Enter(uint8 Slot);
     void Leave();
 
+    const FLiveWalk& Walk() const { return Prediction; }
     EScreen Screen() const { return Page; }
     const FString& Notice() const;
     const FClientSession& Session() const { return Client; }
@@ -59,6 +61,7 @@ private:
     void RetryRenewal();
     void Handle(const Wire::FMessage& Frame);
     void Acknowledge();
+    void ClearMotion();
     bool Playing() const { return Page == EScreen::Playing; }
     bool Free(uint8 Slot) const;
     bool SendFrame(Wire::FMessage& Frame);
@@ -73,6 +76,8 @@ private:
     IChannel& Auth;
     IChannel& World;
     FClientSession Client;
+    FLiveWalk Prediction;
+    bool bLeaveRequested = false;
     EScreen Page = EScreen::Home;
     ECommand Pending = ECommand::None;
     FString Status, Server, ReturnNotice;

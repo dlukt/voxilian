@@ -166,3 +166,32 @@ func TestWorldInputEOF(t *testing.T) {
 		t.Error("input EOF did not stop socket")
 	}
 }
+
+func TestUnansweredWorldPing(t *testing.T) {
+	// A broken route can leave both pipes open indefinitely. Accept the
+	// connection and answer one ping, then silently drop the next pong.
+	var pings atomic.Int32
+	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+	defer cancel()
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		conn, err := websocket.Accept(w, r, &websocket.AcceptOptions{
+			OnPingReceived: func(context.Context, []byte) bool {
+				return pings.Add(1) == 1
+			},
+		})
+		if err != nil {
+			t.Error(err)
+			return
+		}
+		defer conn.CloseNow()
+		_, _, _ = conn.Read(ctx)
+	}))
+	defer server.Close()
+	in, send := io.Pipe()
+	defer send.Close()
+	var out bytes.Buffer
+	relayWorld(ctx, "ws"+strings.TrimPrefix(server.URL, "http")+"/ws", in, &out, 20*time.Millisecond, time.Second)
+	if ctx.Err() != nil || pings.Load() != 2 || out.Len() != 0 {
+		t.Errorf("idle connection did not retire after missing pong (%d pings)", pings.Load())
+	}
+}

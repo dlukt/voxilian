@@ -163,16 +163,16 @@ void AMarketGameMode::PresentMarket(const Voxilian::Client::FWorldState* State, 
     }
     if (!State)
     {
-        if (Floor) { Floor->Destroy(); Floor = nullptr; }
+        if (Floor) { Floor->Destroy(); Floor = nullptr; Ground = {}; }
         return;
     }
     if (!Floor)
     {
         Floor = GetWorld()->SpawnActor<AActor>();
-        Voxilian::Client::BuildMarket(*Floor, *State, Plain);
         UE_LOG(LogSaltwind, Display, TEXT("World ready at %u with %d cells and %d chunks."),
             Stamp, State->Cells.Num(), State->Chunks.Num());
     }
+    Ground.Sync(*Floor, *State, Plain);
     for (const auto& Row : State->Entities)
     {
         ASaltwindFigure* Person = Figure(Row.Key);

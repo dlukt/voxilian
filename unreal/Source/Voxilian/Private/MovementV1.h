@@ -5,6 +5,7 @@
 namespace Voxilian
 {
 class FNorthGateWorld;
+using FBlockedTile = TFunctionRef<bool(FIntVector)>;
 
 struct FWalkInput
 {
@@ -28,8 +29,12 @@ struct FWalkState
     bool bBlocked = false;
 
     bool Step(const FNorthGateWorld& World, FWalkInput Input);
+    bool Step(FBlockedTile Solid, FWalkInput Input);
+    FVector ViewEye(FBlockedTile Solid, FVector ViewFeet, double Height) const;
     FIntPoint Cell() const;
 };
+
+int32 WalkTicks(double& Fraction, double Seconds);
 
 class FWalkClock
 {

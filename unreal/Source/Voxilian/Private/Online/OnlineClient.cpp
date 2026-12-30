@@ -1,5 +1,7 @@
 #include "OnlineClient.h"
 
+DEFINE_LOG_CATEGORY_STATIC(LogOnlineMovement, Log, All);
+
 namespace Voxilian::Client
 {
 namespace
@@ -28,12 +30,19 @@ const TCHAR* Declined(uint16 Code)
 bool FOnlineClient::SendFrame(Wire::FMessage& Frame)
 {
     Frame.Seq = Client.NextClientSeq();
-    Frame.Tick = Client.ServerTick() + uint32(uint64(FMath::Max(0., Now - Sample) * 20.));
+    Frame.Tick = Client.ServerTick() + uint32(uint64(FMath::Max(0., Now - Sample) * FWalkState::Rate + 1.e-7));
     const auto Bytes = Wire::EncodeRequest(Frame);
     if (Bytes.IsEmpty() || !Client.Accept(Bytes, Wire::EDirection::ClientToServer) || !World.Write(Bytes))
     {
         Finish(TEXT("Could not send game data. Sign in again."));
         return false;
+    }
+    if (Frame.Op == Wire::EOp::Move)
+    {
+        const auto& Move = Frame.Payload.Get<Wire::FMove>();
+        UE_LOG(LogOnlineMovement, Verbose, TEXT("input=%u tick=%u held=%u run=%u yaw=%u"),
+            Move.InputSeq, Frame.Tick, Move.HeldDirs, Move.RunFlag, Move.Yaw);
+        return true;
     }
     if (Frame.Op == Wire::EOp::Reauth) { ReauthLimit = Now + 15.; }
     else if (Frame.Op != Wire::EOp::Ack) { ResponseLimit = Now + 15.; }
@@ -88,6 +97,7 @@ void FOnlineClient::Handle(const Wire::FMessage& Frame)
         break;
     }
     case EOp::CharacterListResult:
+        ClearMotion();
         ++Lists;
         Page = EScreen::Roster;
         Status.Reset();
@@ -106,11 +116,29 @@ void FOnlineClient::Handle(const Wire::FMessage& Frame)
         else { ResponseLimit = Now + 15.; }
         break;
     }
-    case EOp::CellSnapshot:
     case EOp::ChunkFragment:
         if (Client.Phase() == EPhase::Staging) { ResponseLimit = Now + 15.; }
         break;
+    case EOp::EntityMove:
+        if (Frame.Payload.Get<Wire::FEntityMove>().Entity == FWorldState::Self && Playing())
+        {
+            Prediction.Reconcile(*Client.Visible(), Frame.Tick);
+            const auto& Move = Frame.Payload.Get<Wire::FEntityMove>();
+            const auto& Step = Prediction.Current();
+            UE_LOG(LogOnlineMovement, Verbose,
+                TEXT("ack=%u tick=%u server=%d,%d yaw=%u speed=%u local=%.3f,%.3f blocked=%d corrections=%u portals=%u"),
+                Move.LastInput, Frame.Tick, Move.Pos.X, Move.Pos.Z, Move.Angle, Move.Speed,
+                Step.Feet.X, Step.Feet.Z, int(Step.bBlocked), Prediction.Corrections(), Prediction.Portals());
+        }
+        break;
+    case EOp::CellSnapshot:
+        if (Client.Phase() == EPhase::Staging) { ResponseLimit = Now + 15.; }
+        else if (Playing()) { Prediction.Snapshot(*Client.Visible()); }
+        break;
     case EOp::WorldReady:
+        Prediction.Start(*Client.Visible(), Now);
+        UE_LOG(LogOnlineMovement, Verbose, TEXT("entry=%.3f,%.3f yaw=%u"),
+            Prediction.Current().Feet.X, Prediction.Current().Feet.Z, Prediction.Current().Yaw);
         Page = EScreen::Playing;
         Status.Reset();
         ResponseLimit = 0;
@@ -154,9 +182,16 @@ void FOnlineClient::Enter(uint8 Slot)
     Send(Wire::EOp::EnterWorld, Wire::FSlot{Slot});
 }
 
+void FOnlineClient::ClearMotion()
+{
+    Prediction = FLiveWalk();
+    bLeaveRequested = false;
+}
+
 void FOnlineClient::Leave()
 {
     if (!Playing()) { return; }
+    if (Prediction.Moving()) { bLeaveRequested = true; return; }
     Acknowledge();
     if (!Playing()) { return; }
     Page = EScreen::Leaving;

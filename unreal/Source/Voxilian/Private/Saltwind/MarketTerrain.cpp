@@ -61,7 +61,7 @@ UMaterialInterface* Finish(AActor* Owner, UMaterialInterface* Plain, int32 Id)
 }
 }
 
-static void BuildCell(AActor& Actor, const FWorldState& World, FIntPoint Cell,
+void FMarketTerrain::Build(FPatch& Patch, AActor& Actor, const FWorldState& World, FIntPoint Cell,
     UMaterialInterface* Plain, TArrayView<UMaterialInterface*> Finishes)
 {
     using namespace WorldV1;
@@ -115,6 +115,7 @@ static void BuildCell(AActor& Actor, const FWorldState& World, FIntPoint Cell,
         Mesh->SetMaterial(Section, Finishes[Id]);
     }
     Mesh->RegisterComponent();
+    Patch.Mesh = Mesh;
 
     // Every visible face above the level floor is opaque. Draw that same
     // surface once per cell for shadows, independent of the finish count.
@@ -131,15 +132,46 @@ static void BuildCell(AActor& Actor, const FWorldState& World, FIntPoint Cell,
         Shadow->CreateMeshSection(0, Blockers.Positions, Blockers.Triangles, Blockers.Normals, {}, {}, {}, false);
         Shadow->SetMaterial(0, Plain);
         Shadow->RegisterComponent();
+        Patch.Shadow = Shadow;
     }
 }
 
-void BuildMarket(AActor& Actor, const FWorldState& World, UMaterialInterface* Plain)
+void FMarketTerrain::Sync(AActor& Actor, const FWorldState& World, UMaterialInterface* Plain)
 {
-    // One procedural mesh for the entire view gives every section the
-    // shadow bounds of all 49 cells. Keep the sections local to each cell.
-    AddWorldRoot(&Actor);
+    if (Revision && *Revision == World.TerrainRevision) { return; }
+    if (!Revision) { AddWorldRoot(&Actor); }
+    Revision = World.TerrainRevision;
+
+    // V1 terrain is immutable during a visit. Four presence bits per
+    // cell tell us when to expose new geometry or cover a shared face.
+    TMap<FIntPoint, uint32> Loaded;
+    for (const auto& Pair : World.Chunks)
+    {
+        const FIntPoint K = Pair.Key;
+        Loaded.FindOrAdd({K.X >> 1, K.Y >> 1}) |= 1u << ((K.X & 1) + 2 * (K.Y & 1));
+    }
+    auto Mask = [&](FIntPoint Cell)
+    {
+        return Loaded.FindRef(Cell)
+            | Loaded.FindRef(Cell + FIntPoint(-1, 0)) << 4
+            | Loaded.FindRef(Cell + FIntPoint(1, 0)) << 8
+            | Loaded.FindRef(Cell + FIntPoint(0, -1)) << 12
+            | Loaded.FindRef(Cell + FIntPoint(0, 1)) << 16;
+    };
+    for (auto It = Patches.CreateIterator(); It; ++It)
+    {
+        if (It.Value().Mask == Mask(It.Key())) { continue; }
+        if (auto* Mesh = It.Value().Mesh.Get()) { Mesh->DestroyComponent(); }
+        if (auto* Shadow = It.Value().Shadow.Get()) { Shadow->DestroyComponent(); }
+        It.RemoveCurrent();
+    }
     UMaterialInterface* Finishes[32] = {};
-    for (const auto& Cell : World.Cells) { BuildCell(Actor, World, Cell, Plain, Finishes); }
+    for (FIntPoint Cell : World.Cells)
+    {
+        if (!Loaded.Contains(Cell) || Patches.Contains(Cell)) { continue; }
+        auto& Patch = Patches.Add(Cell);
+        Patch.Mask = Mask(Cell);
+        Build(Patch, Actor, World, Cell, Plain, Finishes);
+    }
 }
 }

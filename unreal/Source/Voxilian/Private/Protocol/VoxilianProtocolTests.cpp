@@ -300,6 +300,7 @@ bool FOnlineRequestsTest::RunTest(const FString& Parameters)
             Bytes[17] = 0;
             break;
         case EOp::Reauth:
+        case EOp::Move:
         case EOp::CharacterList:
         case EOp::CharacterCreate:
         case EOp::EnterWorld:
@@ -313,7 +314,12 @@ bool FOnlineRequestsTest::RunTest(const FString& Parameters)
         Bytes[2] = 1;
         TestTrue(*Name, EncodeRequest(*M) == Bytes);
     }
-    TestEqual(TEXT("account and flow requests"), Count, 7);
+    TestEqual(TEXT("outgoing requests"), Count, 8);
+    FMessage Movement{EOp::Move, 1, 21, 503, {}};
+    Movement.Payload.Emplace<FMove>(FMove{9, 1, 0, 4096});
+    TestTrue(TEXT("yaw must fit 12 bits"), EncodeRequest(Movement).IsEmpty());
+    Movement.Payload.Get<FMove>().Yaw = 4095;
+    TestEqual(TEXT("four intent fields and header only"), EncodeRequest(Movement).Num(), 20);
     FMessage Invalid{EOp::Hello, 1, 1, 0, {}};
     TestTrue(TEXT("wrong payload"), EncodeRequest(Invalid).IsEmpty());
     Invalid.Payload.Emplace<FHello>(FHello{1, 1, FString::ChrN(8193, 'a')});

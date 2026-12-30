@@ -1,9 +1,8 @@
 # Enter Saltwind online
 
-Use the Linux x86-64 Development game to create a character, visit the
-live market and change characters on one account. The camera currently
-stays at the arrival point. The people are temporary figures and the
-server supplies the terrain. The [local waystation](north-gate-review.md)
+Use the Linux x86-64 Development game to create a character,
+[walk through the market](#walk-through-saltwind) and switch characters
+on one account. The figures are temporary and the server supplies the terrain. The [local waystation](north-gate-review.md)
 appears as concept art on the sign-in screen only.
 
 ![The Unreal sign-in screen showing the world address](media/online/login.webp)
@@ -28,8 +27,9 @@ appears as concept art on the sign-in screen only.
    starter. Use **Create character** or press **Enter** in the name
    field. Choose **Enter as …** when the updated list arrives.
 5. The market appears once the server confirms the full arrival. A new
-   character starts with 500 coins. Use **Characters** to return to the
-   list and **Sign out** to end the game session. On a shared computer,
+   character starts with 500 coins. Open the menu with **Tab** or
+   **Esc**. Select **Characters** to return to the list or **Sign out**
+   to end the game session. On a shared computer,
    sign out separately in the browser.
 
 Use the mouse or **Tab**, **Shift+Tab** and **Enter**. In the creation
@@ -50,6 +50,29 @@ and abilities.
 | Creating a Warden | Entering the market |
 | --- | --- |
 | ![Name and training selection](media/online/create.webp) | ![Fenn at the market with 500 coins](media/online/world.webp) |
+
+## Walk through Saltwind
+
+| Control | Action |
+| --- | --- |
+| **W A S D** | Walk forward, left, back and right. |
+| **Shift** | Request a run. At less than 10 vigor the server switches to walking. |
+| Mouse or arrow keys | Turn or look up and down, including while standing still. |
+| **Tab** or **Esc** | Stop and open the menu. The rest of the world keeps moving. |
+| **Resume** or **Esc** in the menu | Capture the pointer and return to the game. |
+| **F3** while walking | Show or hide position, heading and movement counters. |
+
+Switching windows releases the pointer and stops movement. Return to
+the game, select **Resume** and press the movement key again. A key held
+in the menu cannot start a walk.
+
+If the connection drops, the game clears the world. Sign in again and
+select the character. The new connection starts with the server's saved
+position and heading. The v1 character used here faced north on re-entry.
+
+[Movement checks](unreal-movement.md) explain how to test the stop at
+the arcade post, compare positions and distinguish an ordinary
+correction from a portal transfer.
 
 ## Choose the development server
 
