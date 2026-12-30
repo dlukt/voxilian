@@ -25,7 +25,9 @@ public:
 
     void TogglePlayback();
     void Step();
-    bool IsStopped() const { return bStopped; }
+    void InterruptReplay();
+    void RestartReplay();
+    bool IsReplayPaused() const { return bReplayPaused; }
     const Voxilian::Client::FArrivalReplay& Recording() const { return Replay; }
     const AActor* Terrain() const { return Floor; }
     ASaltwindFigure* Figure(uint32 Handle) const;
@@ -40,7 +42,7 @@ private:
     UPROPERTY()
     TObjectPtr<USkyLightComponent> MarketSky;
     Voxilian::Client::FArrivalReplay Replay;
-    bool bStopped = false;
+    bool bReplayPaused = false;
     double Accumulator = 0;
     UPROPERTY()
     TObjectPtr<AActor> Floor;
@@ -59,6 +61,8 @@ public:
 private:
     void PauseReplay();
     void StepReplay();
+    void InterruptReplay();
+    void RestartReplay();
 };
 
 UCLASS()

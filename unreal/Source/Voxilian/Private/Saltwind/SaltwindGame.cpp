@@ -58,8 +58,8 @@ void ASaltwindGameMode::StartPlay()
         Sky->Sun->SetTemperature(4900.f);
         MarketSky = Sky->Sky;
     }
-    bStopped = FParse::Param(FCommandLine::Get(), TEXT("ArrivalPaused"));
-    if (!Replay.Start()) { UE_LOG(LogSaltwind, Error, TEXT("Cannot load the Saltwind arrival.")); }
+    bReplayPaused = FParse::Param(FCommandLine::Get(), TEXT("ArrivalPaused"));
+    RestartReplay();
 }
 
 void ASaltwindGameMode::Tick(float DeltaSeconds)
@@ -77,7 +77,7 @@ void ASaltwindGameMode::Tick(float DeltaSeconds)
         const float Wider = H > 0 ? FMath::Max(1.f, (W * 9.f) / (H * 16.f)) : 1.f;
         MarketLens->FieldOfView = FMath::RadiansToDegrees(2.f * FMath::Atan(Wider * FMath::Tan(FMath::DegreesToRadians(36.f))));
     }
-    if (bStopped || Replay.Status() != Voxilian::Client::EPlayback::Running) { return; }
+    if (bReplayPaused || Replay.Status() != Voxilian::Client::EPlayback::Running) { return; }
     Accumulator += DeltaSeconds;
     constexpr double Interval = 1. / 20.;
     while (Accumulator >= Interval && Replay.Status() == Voxilian::Client::EPlayback::Running)
@@ -89,12 +89,26 @@ void ASaltwindGameMode::Tick(float DeltaSeconds)
 
 void ASaltwindGameMode::TogglePlayback()
 {
-    bStopped = !bStopped;
+    if (Replay.Status() == Voxilian::Client::EPlayback::Running) { bReplayPaused = !bReplayPaused; }
+}
+
+void ASaltwindGameMode::InterruptReplay()
+{
+    Accumulator = 0.;
+    Replay.Stop();
+    Present();
+}
+
+void ASaltwindGameMode::RestartReplay()
+{
+    InterruptReplay();
+    if (!Replay.Start()) { UE_LOG(LogSaltwind, Error, TEXT("Cannot load the Saltwind arrival.")); }
+    Present();
 }
 
 void ASaltwindGameMode::Step()
 {
-    if (bStopped && Replay.Status() == Voxilian::Client::EPlayback::Running)
+    if (bReplayPaused && Replay.Status() == Voxilian::Client::EPlayback::Running)
     {
         Accumulator = 0.;
         Advance();
@@ -169,6 +183,14 @@ void ASaltwindController::SetupInputComponent()
     {
         InputComponent->BindKey(Key, IE_Pressed, this, &ASaltwindController::StepReplay);
     }
+    for (const FKey& Key : {EKeys::X, EKeys::Gamepad_FaceButton_Right})
+    {
+        InputComponent->BindKey(Key, IE_Pressed, this, &ASaltwindController::InterruptReplay);
+    }
+    for (const FKey& Key : {EKeys::R, EKeys::Gamepad_FaceButton_Left})
+    {
+        InputComponent->BindKey(Key, IE_Pressed, this, &ASaltwindController::RestartReplay);
+    }
 }
 
 void ASaltwindController::PauseReplay()
@@ -179,4 +201,14 @@ void ASaltwindController::PauseReplay()
 void ASaltwindController::StepReplay()
 {
     if (auto* Game = GetWorld()->GetAuthGameMode<ASaltwindGameMode>()) { Game->Step(); }
+}
+
+void ASaltwindController::InterruptReplay()
+{
+    if (auto* Game = GetWorld()->GetAuthGameMode<ASaltwindGameMode>()) { Game->InterruptReplay(); }
+}
+
+void ASaltwindController::RestartReplay()
+{
+    if (auto* Game = GetWorld()->GetAuthGameMode<ASaltwindGameMode>()) { Game->RestartReplay(); }
 }

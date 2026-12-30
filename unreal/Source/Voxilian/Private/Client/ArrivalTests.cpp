@@ -183,5 +183,48 @@ bool FArrivalPlaybackTest::RunTest(const FString& Parameters)
     TestEqual(TEXT("all frames applied"), Replay.Consumed(), 303);
     return true;
 }
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FArrivalRecoveryTest, "Voxilian.Runtime.Arrival.Recovery",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FArrivalRecoveryTest::RunTest(const FString& Parameters)
+{
+    FArrivalReplay Replay;
+    for (int32 Cut = 0; Cut < 49; ++Cut)
+    {
+        if (!Replay.Start() || Replay.Consumed() != 55 || Replay.Tick() != 4200 || Replay.Session().Visible())
+        {
+            AddError(FString::Printf(TEXT("dirty start on attempt %d"), Cut));
+            return false;
+        }
+        for (int32 Step = 0; Step < Cut; ++Step)
+        {
+            if (!Replay.Advance()) { return false; }
+        }
+        TestEqual(TEXT("staged before interruption"), Replay.Session().StagedChunks(), Cut * 4);
+        Replay.Stop();
+        if (Replay.Advance() || Replay.Status() != EPlayback::Stopped || Replay.Tick() || Replay.Consumed()
+            || Replay.Session().Visible() || Replay.Session().Phase() != EPhase::Closed
+            || Replay.Session().StagedCells() || Replay.Session().StagedChunks() || Replay.Session().ServerTick())
+        {
+            AddError(FString::Printf(TEXT("retained session after interruption at tick %d"), 4200 + Cut));
+            return false;
+        }
+    }
+    for (int32 Pass = 0; Pass < 2; ++Pass)
+    {
+        if (!Replay.Start()) { return false; }
+        for (int32 Tick = 1; Tick <= 144; ++Tick)
+        {
+            if (!Replay.Advance()) { return false; }
+        }
+        const auto* World = Replay.Session().Visible();
+        TestTrue(TEXT("fresh completed session"), Replay.Status() == EPlayback::Complete
+            && Replay.Consumed() == 303 && World && World->Cells.Num() == 49 && World->Chunks.Num() == 196
+            && World->Entities.Num() == 2 && !World->Entities.Contains(3) && World->Inventory.Num() == 2
+            && World->Inventory.Contains(4) && World->Inventory.Contains(5) && World->Inventory[5].Qty == 500);
+    }
+    return true;
+}
 }
 #endif

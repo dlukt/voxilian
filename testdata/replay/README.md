@@ -13,10 +13,15 @@ Add `--paused` to inspect the first tick. After
 **Voxilian.sh**. The first launcher opens the bundled recording, the
 second still starts the North Gate walk. No account or network is needed.
 
-Press **Space** to pause or resume and **.** to advance one 50 ms tick
-while paused. The corresponding controller bindings are the bottom face
-button and right shoulder. For a paused start and larger labels in the
-packaged game, run `./Saltwind.sh -ArrivalPaused -ArrivalUIScale=2`.
+| Action | Key | Controller binding |
+|---|---|---|
+| Pause or resume | **Space** | Bottom face button |
+| Step 50 ms while paused | **.** | Right shoulder |
+| Interrupt the replay | **X** | Right face button |
+| Restart from tick 4200 | **R** | Left face button |
+
+Restart keeps your pause setting. For a paused start and larger labels
+in the packaged game, run `./Saltwind.sh -ArrivalPaused -ArrivalUIScale=2`.
 
 The loading screen counts chunks. At tick 4249 the market, Mira and the
 fletcher appear together. Watch for the visitor in red, Mira's mace
@@ -26,6 +31,41 @@ The figures are temporary and the blocks come directly from the trace.
 The local North Gate draft never supplies terrain for this view.
 
 ![Mira, the visiting player and the fletcher in the Linux replay](../../docs/media/saltwind-arrival.webp)
+
+## Compare the two clients
+
+Disconnect from the network and start the recording in each client.
+During loading, press **X**. Wait past the usual arrival time and check
+that the market stays hidden. Press **R** and let the recording finish.
+Use **Tab** to open the pack in Godot. Unreal keeps the inventory visible.
+
+| Server tick | What to look for |
+|---|---|
+| 4200–4248 | Loading starts at zero. No figures or inventory appear. |
+| 4249 | All 196 chunks are staged by packet 251. Packet 252 reveals Mira and the fletcher. |
+| 4269 | A visitor enters. The next packet fills the hand and pack. |
+| 4279–4323 | The visitor crosses the square from X = −3.85 m to +3.85 m and stops. |
+| 4344 | Only Mira and the fletcher remain. Mira has one mace, 500 coins and 19/20 mana. |
+
+Godot looks through Mira's eyes and calls the visitor “Blue traveler”.
+Unreal shows Mira from behind and gives the visitor a red coat. Both
+use handle 3 for the visitor. The colours and names are local choices.
+
+![Godot after the visitor leaves, with the pack open](../../docs/media/saltwind-godot-pack.webp)
+![Unreal after the same removal, with Mira's private inventory](../../docs/media/saltwind-unreal-pack.webp)
+
+Run `bash tools/world_editor.sh test` to repeat the comparison on Linux.
+Both clients interrupt at each of the 49 loading ticks in their test
+suites. The [Godot recorder](../../tools/check_arrival.gd) and
+[Unreal scene test](../../unreal/Source/Voxilian/Private/Saltwind/SaltwindTests.cpp)
+also stop after 80 chunks, restart while the visitor is present, play
+to the end and leave. The [comparison](../../unreal/Tools/compare_arrival.py)
+checks 303 packet boundaries, 145 displayed ticks and four recovery
+observations in order. Each visible state includes the actors, offers,
+stats, abilities, inventory and a checksum of the sorted cell addresses,
+chunk addresses and all 802,816 material bytes. The two logs cover only
+the public recording. GitHub CI checks Godot against the recording's
+schedule. The comparison with Unreal runs locally.
 
 ## What is in the trace
 

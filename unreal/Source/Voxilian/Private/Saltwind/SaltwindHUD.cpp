@@ -83,6 +83,11 @@ struct FDisplay
         Box(X - 236, Y - 144, 472, 288, PanelInk);
         Rose(X, Y - 82, 36);
         Text(X, Y - 8, TEXT("Saltwind"), 50, Paper, true, .5);
+        if (Recording.Status() == Voxilian::Client::EPlayback::Stopped)
+        {
+            Text(X, Y + 56, TEXT("Replay stopped"), 25, Mist, true, .5);
+            return;
+        }
         if (Recording.Status() == Voxilian::Client::EPlayback::Failed)
         {
             Text(X, Y + 56, TEXT("Could not read the recorded arrival."), 22, Gilt, false, .5);
@@ -162,7 +167,8 @@ void ASaltwindHUD::DrawHUD()
     const float Right = D.W - Edge;
     const FString Status = bFinished ? TEXT("Complete") :
         Replay.Status() == Voxilian::Client::EPlayback::Failed ? TEXT("Unavailable") :
-        Mode->IsStopped() ? TEXT("Paused") : TEXT("Playing");
+        Replay.Status() == Voxilian::Client::EPlayback::Stopped ? TEXT("Stopped") :
+        Mode->IsReplayPaused() ? TEXT("Paused") : TEXT("Playing");
     if (bCompact)
     {
         D.Box(Edge, Edge, 193, 46);
@@ -234,12 +240,18 @@ void ASaltwindHUD::DrawHUD()
             D.Text(X, Y, Pair.Value, 20, Pair.Key == 1 ? Sea : Paper, true, .5f, Span - 16);
         }
     }
+    const float X = D.W / 2;
+    const float Y = bCompact && bPlaying ? Edge + 23 : D.H - 50;
     if (Replay.Status() == Voxilian::Client::EPlayback::Running)
     {
-        const float X = D.W / 2;
-        const float Y = bCompact && bPlaying ? Edge + 23 : D.H - 50;
-        D.Box(X - 170, Y - 23, 340, 46);
-        const TCHAR* Play = Mode->IsStopped() ? TEXT("Resume") : TEXT("Pause");
-        D.Text(X, Y, FString::Printf(TEXT("Space   %s       /       .   Step"), Play), 19, Mist, true, .5f);
+        const TCHAR* Play = Mode->IsReplayPaused() ? TEXT("Resume") : TEXT("Pause");
+        const auto Help = FString::Printf(TEXT("Space  %s      .  Step      X  Stop      R  Restart"), Play);
+        D.Box(X - 200, Y - 23, 400, 46);
+        D.Text(X, Y, Help, 19, Mist, true, .5f, 372);
+    }
+    else
+    {
+        D.Box(X - 88, Y - 23, 176, 46);
+        D.Text(X, Y, TEXT("R   Restart"), 20, Gilt, true, .5f);
     }
 }
