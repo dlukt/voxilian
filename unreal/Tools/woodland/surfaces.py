@@ -20,7 +20,10 @@ TINTS = {
 
 
 class Graph:
-    def __init__(self, name, dest=DEST):
+    def __init__(self, name, dest=DEST, parent=None):
+        if parent:
+            self.mat = TOOLS.duplicate_asset("M_NG_" + name, dest, parent)
+            return
         self.mat = TOOLS.create_asset("M_NG_" + name, dest, ue.Material, ue.MaterialFactoryNew())
         EDIT.set_base_material_usage(self.mat, ue.MaterialUsage.MATUSAGE_INSTANCED_STATIC_MESHES)
         EDIT.set_base_material_usage(self.mat, ue.MaterialUsage.MATUSAGE_NANITE)
@@ -107,8 +110,9 @@ return saturate(Leaf * Tone.rgb * float3(1+warm*.74,1+warm*.35,1-warm*.21));
                     (orm, "R", PROP.MP_AMBIENT_OCCLUSION), (normal, "RGB", PROP.MP_NORMAL))
 
 
-def ground(images, mask, paving=False):
-    g = Graph("Paving" if paving else "Ground")
+def ground(images, mask, paving=False, *, weather=None):
+    name = "Paving" if paving else "Ground"
+    g = Graph("Wet" + name, weather.DEST) if weather else Graph(name)
     local = g.node(ue.MaterialExpressionTextureCoordinate, -2200, 35)
     pos = g.node(ue.MaterialExpressionWorldPosition, -2200, -535)
     if paving:
@@ -128,8 +132,11 @@ def ground(images, mask, paving=False):
         return expr
 
     coverage = sample(mask, "ORM", weights, -1320, -920)
-    rain = g.node(ue.MaterialExpressionScalarParameter, -905, -840, parameter_name="Rain",
-                  default_value=.90, slider_min=0., slider_max=1.)
+    if weather:
+        rain, standing, storm = weather.water(g, pos)
+    else:
+        rain = standing = g.node(ue.MaterialExpressionScalarParameter, -905, -840, parameter_name="Rain",
+                                 default_value=.90, slider_min=0., slider_max=1.)
     # Slight shared distortion keeps the normals registered to the colour.
     warp = g.custom("Break regular courses", 2, -1650, 40, """
 return UV + .12*sin(UV.yx*1.12+UV*.24)+.19*sin(UV.yx*.47);
@@ -158,9 +165,9 @@ return smoothstep(.015,.205,edge-wear*.84);
 float wet = saturate(M.b*RainAmount);
 float hollow = smoothstep(.18,1.9,-P.z);
 float edge = saturate(1.12-Gravel.g*1.95);
-float pool = smoothstep(.49,.74,wet*(.32+.71*hollow+.3*Macro)*edge);
+float pool = smoothstep(.49,.74,saturate(M.b*Standing)*(.32+.71*hollow+.3*Macro)*edge);
 return float2(wet,pool);
-""", M=(coverage, "RGB"), Macro=(coverage, "A"), RainAmount=rain, P=pos,
+""", M=(coverage, "RGB"), Macro=(coverage, "A"), RainAmount=rain, Standing=standing, P=pos,
                     Gravel=(samples["Track", "BC"], "RGB"))
 
     def mix(kind, size, y, code):
@@ -185,10 +192,12 @@ v = lerp(v,float3(0,0,1),lerp(.13+.33*wet,.964,pool));
 """ + ("""
 v = lerp(float3(-v.y,-v.x,v.z),lerp(Stone,float3(0,0,1),.17*wet),Cover);
 """ if paving else "") + "return normalize(v);")
+    if weather:
+        normal = weather.ripples(g, normal, film, rain, storm, pos, paving)
     packed = mix("ORM", 3, 340, """
 v.g = lerp(lerp(v.g,.24,wet),.079,pool);
 """ + ("""
-Stone.g = lerp(Stone.g,.115,saturate(.71*RainAmount+.37*wet+.34*(.5-Macro)));
+Stone.g = lerp(Stone.g,.115,saturate(.71*RainAmount+.37*wet+.34*(.5-Macro)*saturate(RainAmount*4.)));
 v = lerp(v,Stone,Cover);
 """ if paving else "") + "return float3(v.rg,0);")
     rough = g.node(ue.MaterialExpressionComponentMask, 271, 303, r=False, g=True)

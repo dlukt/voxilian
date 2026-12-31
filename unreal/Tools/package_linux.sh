@@ -59,6 +59,12 @@ if [[ ! -x "$game/Voxilian.sh" || ! -x "$game/Voxilian/Binaries/Linux/Voxilian" 
   echo "Missing Linux executable, map or runtime data in $game." >&2
   exit 1
 fi
+for material in WetGround WetPaving Outside Crown Bough Shower; do
+  if ! grep -Fq "Voxilian/Content/Weather/M_NG_$material.uasset" "$manifest"; then
+    echo "Missing North Gate weather material M_NG_$material in $game." >&2
+    exit 1
+  fi
+done
 if grep -Eiq 'Voxilian/Content/(PreviewSurfaces/|Maps/Saltwind\.umap)' "$manifest"; then
   echo "Unexpected editor content in $manifest." >&2
   exit 1
