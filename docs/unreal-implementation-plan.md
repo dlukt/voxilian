@@ -257,9 +257,10 @@ full round trip on the reference PC.
 
 **Needs U5.** Establish the cost of the repeatable outdoor scene.
 
-- [ ] **U6-T1** Add controllable time, sky, fog and exposure presets.
+- [x] **U6-T1** Add controllable time, sky, fog and exposure presets.
   Replay the same dawn, midday and night passes. Check the doorway,
   path and silhouettes during transitions and from inside the shelter.
+  [Compare the light at both shelters and at the fork](north-gate-time.md).
 - [ ] **U6-T2** Drive rain, wind, puddles, wetness and drying from one
   weather state. Mask the roof correctly. Record a dry to wet to dry cycle
   with no rain inside, abrupt material changes or synchronized tree motion.
