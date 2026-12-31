@@ -179,6 +179,9 @@ void ANorthGatePawn::SetupPlayerInputComponent(UInputComponent* Input)
     auto* Light = Action(TEXT("ToggleDaylight"), EInputActionValueType::Boolean);
     Mapping->MapKey(Light, EKeys::L);
     Controls->BindAction(Light, ETriggerEvent::Started, this, &ANorthGatePawn::ToggleDaylight);
+    auto* Time = Action(TEXT("NextTime"), EInputActionValueType::Boolean);
+    Mapping->MapKey(Time, EKeys::T);
+    Controls->BindAction(Time, ETriggerEvent::Started, this, &ANorthGatePawn::AdvanceTime);
     auto* Release = Action(TEXT("ReleasePointer"), EInputActionValueType::Boolean);
     Mapping->MapKey(Release, EKeys::Escape);
     Mapping->MapKey(Release, EKeys::Tab);
@@ -197,6 +200,8 @@ void ANorthGatePawn::PawnClientRestart()
     InputOwner = PC->GetLocalPlayer()->GetSubsystem<UEnhancedInputLocalPlayerSubsystem>();
     if (!InputOwner.IsValid()) { return; }
     InputOwner->AddMappingContext(Mapping, 0);
+    TActorIterator<ANorthGateDaylight> Rig(GetWorld());
+    Daylight = Rig ? *Rig : nullptr;
     CapturePointer();
     ResetAtGate();
 #if UE_BUILD_DEVELOPMENT
@@ -242,11 +247,28 @@ void ANorthGatePawn::ReleasePointer()
     }
 }
 
+bool ANorthGatePawn::CanChangeSky() const
+{
+#if UE_BUILD_DEVELOPMENT
+    if (Route) { return false; }
+#endif
+    const auto* PC = Cast<APlayerController>(GetController());
+    return PC && !PC->bShowMouseCursor && Daylight.IsValid();
+}
+
 void ANorthGatePawn::ToggleDaylight()
 {
-    const auto* PC = Cast<APlayerController>(GetController());
-    if (!PC || PC->bShowMouseCursor) { return; }
-    for (TActorIterator<ANorthGateDaylight> Light(GetWorld()); Light; ++Light) { Light->Toggle(); }
+    if (CanChangeSky()) { Daylight->ChangeSky(); }
+}
+
+void ANorthGatePawn::AdvanceTime()
+{
+    if (CanChangeSky()) { Daylight->AdvanceTime(); }
+}
+
+const TCHAR* ANorthGatePawn::TimeName() const
+{
+    return Daylight.IsValid() ? Daylight->TimeName() : TEXT("");
 }
 
 void ANorthGatePawn::ResetAtGate()
@@ -296,6 +318,24 @@ void ANorthGatePawn::Tick(float DeltaSeconds)
 void ANorthGatePawn::CalcCamera(float DeltaTime, FMinimalViewInfo& OutResult)
 {
     Super::CalcCamera(DeltaTime, OutResult);
+    if (Daylight.IsValid())
+    {
+        FPostProcessSettings& Settings = OutResult.PostProcessSettings;
+        Settings.AutoExposureBias = Daylight->ExposureBias();
+        if (Daylight->RefreshLighting())
+        {
+            Settings.bOverride_LumenFinalGatherLightingUpdateSpeed = true;
+            Settings.LumenFinalGatherLightingUpdateSpeed = 4.f;
+        }
+        const float Moon = Daylight->Moonlight();
+        if (Moon > 0.f)
+        {
+            Settings.bOverride_ColorGammaShadows = true;
+            Settings.ColorGammaShadows = FVector4(1., 1., 1., 1. + .105 * Moon);
+            Settings.bOverride_ColorOffsetShadows = true;
+            Settings.ColorOffsetShadows = FVector4(.001, .0016, .0025, 0.) * Moon;
+        }
+    }
     if (const auto* Mode = GetWorld()->GetAuthGameMode<ANorthGateGameMode>())
     {
         OutResult.Location = Voxilian::ToUnreal(Walk.ViewEye(Mode->GetTerrain(), EyeHeight / 100.));
@@ -317,12 +357,13 @@ void ANorthGateHUD::DrawHUD()
         DrawText(Mode->GetLoadError(), FLinearColor::White, 30, 78, GEngine->GetMediumFont(), Scale);
         return;
     }
-    if (!PlayerOwner->GetPawn()) { return; }
-    const FVector Point = Voxilian::FromUnreal(PlayerOwner->GetPawn()->GetActorLocation());
-    const FString Location = FString::Printf(TEXT("NORTH GATE     /     X %d    Z %d"),
-        FMath::FloorToInt32(Point.X), FMath::FloorToInt32(Point.Z));
+    const auto* Walker = Cast<ANorthGatePawn>(PlayerOwner->GetPawn());
+    if (!Walker) { return; }
+    const FVector Point = Voxilian::FromUnreal(Walker->GetActorLocation());
+    const FString Location = FString::Printf(TEXT("NORTH GATE     /     X %d    Z %d     /     %s"),
+        FMath::FloorToInt32(Point.X), FMath::FloorToInt32(Point.Z), Walker->TimeName());
     const bool bFree = PlayerOwner->bShowMouseCursor;
-    const FString Controls = bFree ? TEXT("Click to resume") : TEXT("WASD walk    Shift run    R reset    L sky    Tab cursor");
+    const FString Controls = bFree ? TEXT("Click to resume") : TEXT("WASD walk    Shift run    R reset    T time    L sky    Tab cursor");
     UFont* Font = GEngine->GetMediumFont();
     float W, H, LabelWidth, LabelHeight;
     GetTextSize(Controls, W, H, Font, Scale);

@@ -169,7 +169,8 @@ Gate snapshot. To walk unsaved edits, use **Walk in Godot**.
 | Walk or strafe | W A S D |
 | Run | Hold either Shift key while moving |
 | Look | Move the mouse |
-| Switch between [After Rain and Overcast](north-gate-light.md) | L |
+| Advance the [time of day](north-gate-time.md) from afternoon to night, dawn and midday | T |
+| Change the [sky](north-gate-light.md) between After Rain and Overcast | L |
 | Return to A facing north | R |
 | Free the pointer and stop walking | Tab |
 | Resume | Click inside the view |
@@ -284,7 +285,9 @@ echo "$out"
 For a real-time screen recording, use `-NorthGateRun=Tour` in the same
 command. This keeps the stops without requesting screenshots. Reading
 back each PNG can interrupt presentation. Add `-NorthGateSky=Overcast`
-to repeat either pass under the second sky.
+to repeat either pass under the second sky. Use `-NorthGateTime=Night` for
+the [moonlit walk](north-gate-time.md#repeat-the-walk) or `-NorthGateCycle`
+to see the light change during the walk.
 
 Add `-NorthGateForest` to **Tour** or **Capture** to visit the second
 bench and continue to the fork. The [forest walk](roadside-geometry.md#compare-the-same-walk)
@@ -293,7 +296,7 @@ returns to A after 16 views. Omit the flag for the original four stops.
 Add `-NorthGateGreybox` to see the current draft with every box drawn.
 This Development switch works in the standalone game and with `-game`.
 Both presentations share daylight, exposure, data and collision. The
-greybox hides the inn lanterns along with the walls that hold them.
+greybox hides the inn and shelter lanterns along with their supports.
 The log identifies `forced greybox` separately from the automatic
 `full greybox` fallback.
 Use [the paired comparison](north-gate-review.md) for current images.

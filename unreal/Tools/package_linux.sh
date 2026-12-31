@@ -50,6 +50,8 @@ game="$archive/Linux"
 manifest="$game/Manifest_UFSFiles_Linux.txt"
 if [[ ! -x "$game/Voxilian.sh" || ! -x "$game/Voxilian/Binaries/Linux/Voxilian" ]] ||
     ! grep -Fq 'Voxilian/Content/Maps/NorthGate.umap' "$manifest" ||
+    ! grep -Fq 'Voxilian/Content/Weather/SM_SW_RoadLamp.uasset' "$manifest" ||
+    ! grep -Fq 'Voxilian/Content/Weather/M_NG_Opal.uasset' "$manifest" ||
     ! grep -Fq 'Voxilian/Content/WorldData/NorthGate.vxw' "$manifest" ||
     ! grep -Fq 'Engine/Content/Maps/Entry.umap' "$manifest" ||
     ! grep -Fq 'Voxilian/Content/WorldData/Waystation.png' "$manifest" ||

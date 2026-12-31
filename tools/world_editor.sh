@@ -368,7 +368,7 @@ required.update("Voxilian.Runtime.Online." + test for test in ("Requests", "Acco
 required.update("Voxilian.Runtime.Online.Market." + test for test in ("Company", "Purchase", "Reach", "Renewal"))
 required.add("Voxilian.Runtime.Online.Gate.Journey")
 editor = verify(root / "index.json", required, "automation.log")
-play = {"Voxilian.Runtime.NorthGateStart", "Voxilian.Runtime.NorthGateDaylight"}
+play = {"Voxilian.Runtime.NorthGateStart", "Voxilian.Runtime.NorthGateDaylight", "Voxilian.Runtime.NorthGateTime"}
 game = verify(root / "game/index.json", play, "game.log")
 greybox = verify(root / "greybox/index.json", play, "greybox.log")
 replay = verify(root / "replay/index.json", {"Voxilian.Saltwind.Scene"}, "replay.log")

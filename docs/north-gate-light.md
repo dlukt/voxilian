@@ -7,6 +7,7 @@ and follow the dry boards inside. Press **L** with the mouse captured
 to switch between **After Rain** and **Overcast**. Both keep the wet
 ground, sun direction and exposure. Give the skylight a moment to update.
 
+Press **T** to change the [time of day](north-gate-time.md) independently.
 These U4-T4 captures precede the changes to the window and street.
 See the [standalone comparison](north-gate-review.md) for the updated walk.
 
