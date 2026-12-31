@@ -102,6 +102,23 @@ bool FNorthGateWeatherTest::RunTest(const FString& Parameters)
     auto* Shower = Storm->FindComponentByClass<UProceduralMeshComponent>();
     if (!TestNotNull(TEXT("shower"), Shower)) { return false; }
     TestFalse(TEXT("rain cannot block the player"), Shower->IsCollisionEnabled());
+    const auto* Section = Shower->GetProcMeshSection(0);
+    if (!TestNotNull(TEXT("rain volume"), Section)) { return false; }
+    // A speed derived from starting height collapsed the entire shower
+    // into the same metre five seconds in. Check the actual per-drop data.
+    int32 Layers[14]{};
+    const auto& Vertices = Section->ProcVertexBuffer;
+    for (int32 I = 0; I < Vertices.Num(); I += 4)
+    {
+        const FVector2D Flight = Vertices[I].UV2;
+        const double Z = Flight.X - Flight.Y * (5. / 256.);
+        ++Layers[FMath::FloorToInt(14. * (Z - FMath::FloorToDouble(Z)))];
+    }
+    const int32 Mean = Vertices.Num() / (4 * 14);
+    for (int32 Count : Layers)
+    {
+        TestTrue(TEXT("drops throughout the air column"), Count > Mean / 2 && Count < Mean * 2);
+    }
     auto* Drops = Cast<UMaterialInstanceDynamic>(Shower->GetMaterial(0));
     if (!TestNotNull(TEXT("drop material"), Drops)) { return false; }
     const UMaterial* Shader = Drops->GetMaterial();

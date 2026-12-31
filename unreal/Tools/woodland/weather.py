@@ -147,8 +147,8 @@ def shower():
     g.mat.set_editor_property("translucency_pass", ue.MaterialTranslucencyPass.MTP_AFTER_DOF)
     g.mat.set_editor_property("enable_responsive_aa", True)
     state = storm(g)
-    uv, start, seed = [g.node(ue.MaterialExpressionTextureCoordinate, -2360, 290*i,
-                               coordinate_index=i) for i in range(3)]
+    uv, start, flight, seed = [g.node(ue.MaterialExpressionTextureCoordinate, -2360, 250*i,
+                                       coordinate_index=i) for i in range(4)]
     eye = g.node(ue.MaterialExpressionCameraPositionWS, -2380, 960)
     # A repeating volume in world space. Only recycle streaks beyond the
     # fade radius. Each speed completes whole turns in the 256 s clock.
@@ -156,8 +156,8 @@ def shower():
 float turns = State.x / 256.;
 float2 drift = float2(2.,7.)*turns;
 float2 xy = (frac(Start + drift - Eye.xy/4400.) - .5) * 4400. + Eye.xy;
-float speed = 146. + floor(Seed.x*51.);
-float z = frac(Seed.x-speed*turns)*1400.;
+float speed = Flight.y;
+float z = frac(Flight.x-speed*turns)*1400.;
 float3 centre = float3(xy,z);
 float3 along = float3(8800.,30800.,-1400.*speed)/256.;
 float3 delta = centre - Eye;
@@ -165,12 +165,12 @@ float3 crosswise = normalize(cross(along,delta) + .0001);
 float width = max(.14,length(delta)*.00132)*(.68+.55*Seed.y);
 float shutter = .011+.017*Seed.y;
 return centre-P + along*((UV.y-.5)*shutter) + crosswise*((UV.x-.5)*width);
-""", UV=uv, Start=start, Seed=seed, P=absolute(g), Eye=eye, State=state)
+""", UV=uv, Start=start, Flight=flight, Seed=seed, P=absolute(g), Eye=eye, State=state)
     pos = g.node(ue.MaterialExpressionWorldPosition, -2510, -1760)
     alpha = g.custom("Shelter and forest", 1, -700, 160, """
 float d = distance(P,Eye);
 float fade = smoothstep(48.,175.,d)*(1.-smoothstep(1100.,2150.,d));
-float wet = smoothstep(0.,.16,State.y-.83*frac(Seed.y*79.13));
+float wet = smoothstep(0.,.16,State.y-.83*Seed.x);
 float core = 1.-abs(UV.x*2.-1.);
 float streak = 4.*UV.y*(1.-UV.y);
 float uncovered = (1.-step(.001,Map.r)) + step(.001,Map.r)*step(Map.r*25500.,P.z);

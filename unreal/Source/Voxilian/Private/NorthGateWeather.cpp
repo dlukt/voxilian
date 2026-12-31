@@ -29,28 +29,32 @@ void BuildShower(UProceduralMeshComponent& Mesh)
     constexpr int32 Count = 10400;
     TArray<FVector> Vertices;
     TArray<int32> Indices;
-    TArray<FVector2D> Corners, Locations, Seeds;
+    TArray<FVector2D> Corners, Locations, Flights, Seeds;
     Vertices.Reserve(4 * Count);
     Indices.Reserve(6 * Count);
-    for (auto* UV : {&Corners, &Locations, &Seeds}) { UV->Reserve(4 * Count); }
+    for (auto* UV : {&Corners, &Locations, &Flights, &Seeds}) { UV->Reserve(4 * Count); }
     FRandomStream Random(45171);
     for (int32 I = 0; I < Count; ++I)
     {
         const FVector2D Place{Random.FRand(), Random.FRand()};
+        // Never derive speed from height. Faster drops would catch up into
+        // a single sheet. Integer turns keep the 256 s wrap continuous.
+        const FVector2D Flight{Random.FRand(), double(Random.RandRange(146, 196))};
         const FVector2D Seed{Random.FRand(), Random.FRand()};
-        const FVector Centre((Place.X - .5) * 4400., (Place.Y - .5) * 4400., Seed.X * 1400.);
+        const FVector Centre((Place.X - .5) * 4400., (Place.Y - .5) * 4400., Flight.X * 1400.);
         const int32 V = Vertices.Num();
         for (const FVector2D UV : {FVector2D(0, 0), FVector2D(1, 0), FVector2D(1, 1), FVector2D(0, 1)})
         {
             Vertices.Add(Centre + FVector(0., .2 * (UV.X - .5), 12. * (UV.Y - .5)));
             Corners.Add(UV);
             Locations.Add(Place);
+            Flights.Add(Flight);
             Seeds.Add(Seed);
         }
         Indices.Append({V, V+1, V+2, V, V+2, V+3});
     }
     Mesh.SetBoundsScale(1.2f);
-    Mesh.CreateMeshSection(0, Vertices, Indices, {}, Corners, Locations, Seeds, {}, {}, {}, false);
+    Mesh.CreateMeshSection(0, Vertices, Indices, {}, Corners, Locations, Flights, Seeds, {}, {}, false);
 }
 
 void BindCover(UMaterialInstanceDynamic* Material, UTexture2D* Map, FLinearColor Grid)
