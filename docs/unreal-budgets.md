@@ -4,7 +4,9 @@ These are engineering targets for the [reference walk](north-gate.md#site-plan).
 The [Linux greybox baseline](#linux-greybox-baseline) covers the first
 standalone build on the reference PC. The [U4 comparison](north-gate-review.md)
 measures the waystation with and without art. The [U5 comparison](roadside-geometry.md#frame-cost-in-motion)
-covers the second shelter and the forest. Repeat with weather and streaming at U6.
+covers the second shelter and the forest. The [weather tests](north-gate-profile.md)
+measure day, rain and night in the same game and isolate the cost of
+five rendering features.
 
 Since [U4-T4](north-gate-light.md), the [Low profile](../unreal/Config/DefaultScalability.ini)
 keeps direct shadows and reduces the contribution of the unoccluded sky.
@@ -96,6 +98,13 @@ For the [additional forest test](roadside-geometry.md#compare-the-same-walk),
 append `--forest` and choose a new output directory. This uses one
 1,200-tick lap per group, four laps in total. Check `route` in the
 summary before comparing results. Keep the two routes separate.
+
+For the [weather passes](north-gate-profile.md#reproduce-a-pass), append
+`--scene day`, `--scene day-rain` or `--scene night-rain`. With no scene
+option the game uses damp afternoon light. The measurement script
+records the selected time, sky, weather, feature control, cache state
+and worst frame of the first tagged lap. Use a matching package and
+an empty cache for each side of a feature comparison.
 
 The script polls Linux `VmHWM` and samples total GPU memory with
 `nvidia-smi` every 100 ms. Select the rendering device with `--gpu`

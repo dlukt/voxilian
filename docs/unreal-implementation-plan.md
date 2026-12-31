@@ -265,9 +265,10 @@ full round trip on the reference PC.
   weather state. Mask the roof correctly. Record a dry to wet to dry cycle
   with no rain inside, abrupt material changes or synchronized tree motion.
   [Watch the ruts fill and drain and check both roof lines](north-gate-weather.md).
-- [ ] **U6-T3** Profile a packaged build using the [review conditions](#proposed-review-conditions).
+- [x] **U6-T3** Profile a packaged build using the [review conditions](#proposed-review-conditions).
   Isolate the costs of shadows, global illumination, foliage, texture
   streaming and rain. Record cold shader or loading hitches separately.
+  [Compare 43 launches and the two first-use stalls](north-gate-profile.md).
 - [ ] **U6-T4** Build quality presets for the agreed hardware. Repeat the
   worst pass under each preset after tuning. Keep navigation, interactions
   and collision unchanged and publish the measurements with the captures.

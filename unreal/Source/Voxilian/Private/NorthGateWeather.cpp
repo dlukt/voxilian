@@ -124,6 +124,14 @@ void ANorthGateWeather::Configure(const Voxilian::FNorthGateWorld& World, const 
         Shower->SetMaterial(0, Drops);
         BuildShower(*Shower);
         Animated.Add(Drops);
+#if UE_BUILD_DEVELOPMENT
+        if (!GIsEditor && FParse::Param(FCommandLine::Get(), TEXT("NorthGateNoStreaks")))
+        {
+            // Keep the same wind, wetness, cover and clock in both passes.
+            Shower->SetHiddenInGame(true);
+            UE_LOG(LogNorthGateWeather, Display, TEXT("Hidden rain streaks."));
+        }
+#endif
     }
     UpdateWeather();
     UE_LOG(LogNorthGateWeather, Display, TEXT("North Gate weather: %s (%d animated, %d surfaces, %d x %d cover)."),
@@ -136,6 +144,7 @@ void ANorthGateWeather::SetMaterials(const ANorthGateSite& Site, FLinearColor Gr
     TMap<TPair<UMaterialInterface*, FName>, UMaterialInstanceDynamic*> Used;
     auto Apply = [&](UStaticMeshComponent* Component)
     {
+        bool bPlant = false;
         for (int32 I = 0; I < Component->GetNumMaterials(); ++I)
         {
             UMaterialInterface* Source = Component->GetMaterial(I);
@@ -171,13 +180,32 @@ void ANorthGateWeather::SetMaterials(const ANorthGateSite& Site, FLinearColor Gr
                 }
             }
             Component->SetMaterial(I, MID);
-            if (bWind) { Component->SetEvaluateWorldPositionOffset(true); }
+            if (bWind)
+            {
+                bPlant = true;
+                Component->SetEvaluateWorldPositionOffset(true);
+            }
         }
+        return bPlant;
     };
+    bool bHidePlants = false;
+#if UE_BUILD_DEVELOPMENT
+    bHidePlants = !GIsEditor && FParse::Param(FCommandLine::Get(), TEXT("NorthGateNoFoliage"));
+#endif
+    int32 Hidden = 0;
     for (UInstancedStaticMeshComponent* Group : Site.Woodland)
     {
-        if (IsValid(Group)) { Apply(Group); }
+        if (!IsValid(Group)) { continue; }
+        // These are custom instance groups. foliage.DensityScale misses
+        // them. Leave rocks, paving and the v1 collision grid alone.
+        const bool bPlant = Apply(Group);
+        if (bHidePlants && bPlant)
+        {
+            Group->SetHiddenInGame(true);
+            Hidden += Group->GetInstanceCount();
+        }
     }
+    if (bHidePlants) { UE_LOG(LogNorthGateWeather, Display, TEXT("Hidden plant instances: %d."), Hidden); }
     for (AStaticMeshActor* Piece : Site.Pieces)
     {
         if (IsValid(Piece)) { Apply(Piece->GetStaticMeshComponent()); }
@@ -208,7 +236,7 @@ void ANorthGateWeather::UpdateWeather()
     }
     if (!Drops) { return; }
     Shower->SetVisibility(Water.Drops > 0.f);
-    if (!Shower->IsVisible()) { return; }
+    if (!Shower->GetVisibleFlag()) { return; }
     if (Daylight.IsValid())
     {
         const FLinearColor Light(Daylight->Moonlight(), RestX, Daylight->LampIntensity(), 0.f);
