@@ -29,6 +29,11 @@ def summarize(path):
         rows = csv.reader(stream)
         header = next(rows)
         group = header.index("GateRun")
+        # UE omits counters which never fire, e.g. on a cached launch.
+        hitches = ("PSO/GraphicsPSOHitch", "PSO/ComputePSOHitch")
+        mips = "TextureStreaming/WantedMips"
+        optional = (*hitches, "PSO/GraphicsPSOHitchTime", "PSO/ComputePSOHitchTime", mips)
+        fields += tuple(name for name in optional if name in header)
         columns = [header.index(name) for name in fields]
         previous = 0
         for row in rows:
@@ -65,10 +70,21 @@ def summarize(path):
             "worst_frame": worst,
             "worst": dict(zip(fields, samples[worst])),
         }
+        if not run:
+            # Loading frames precede the first tagged view. Both routes
+            # stay entirely north of Z = 0, even while turning at A.
+            lap = [s for s in samples if s[fields.index("GateZ")] < 0]
+            if lap:
+                summary[run]["first_lap_worst"] = dict(zip(fields, max(lap, key=lambda s: s[0])))
+        counts = [fields.index(name) for name in hitches if name in fields]
+        if counts:
+            summary[run]["pso_hitches"] = sum(s[i] for s in samples for i in counts)
+        if mips in fields:
+            summary[run]["peak_wanted_mips_mib"] = max(s[fields.index(mips)] for s in samples)
     return summary
 
 
-def check_presentation(log, greybox):
+def check_presentation(log, greybox, sky="AfterRain"):
     """Keep automatic fallback out of both sides of the comparison."""
     starts = re.findall(
         r"LogNorthGate: Display: North Gate presentation: (.+?) \((\d+) placed pieces\)\. Snapshot ([0-9a-fA-F]{40})\.",
@@ -81,9 +97,71 @@ def check_presentation(log, greybox):
     if (int(count) == 0) != greybox:
         raise ValueError("Unexpected piece count for " + presentation)
     skies = re.findall(r"LogNorthGateDaylight: Display: North Gate sky: (\w+)", log)
-    if skies != ["AfterRain"]:
-        raise ValueError("Expected fixed After Rain lighting throughout the run")
+    if skies != [sky]:
+        raise ValueError(f"Expected fixed {sky} lighting throughout the run")
     return {"presentation": presentation, "pieces": int(count), "snapshot": snapshot.lower(), "sky": skies[0]}
+
+
+# Preserve the original damp daylight run for historical comparisons.
+# Each counterfactual holds the same sun angle, sky, fog and exposure.
+SCENES = {
+    "after-rain": ("Afternoon", "AfterRain", "AfterRain"),
+    "day": ("Afternoon", "AfterRain", "Dry"),
+    "day-rain": ("Afternoon", "Overcast", "Rain"),
+    "night-rain": ("Night", "Overcast", "Rain"),
+}
+OMIT_FLAGS = {
+    "foliage": "-NorthGateNoFoliage",
+    "streaks": "-NorthGateNoStreaks",
+    "streaming": "-NoTextureStreaming",
+}
+OMIT_COMMANDS = {"gi": "r.Lumen.DiffuseIndirect.Allow 0", "shadows": "r.ShadowQuality 0"}
+
+
+def scene_arguments(scene, without, low, greybox):
+    clock, sky, weather = SCENES[scene]
+    if without in ("rain", "streaks") and weather != "Rain":
+        raise ValueError("Select day-rain or night-rain for a rain control")
+    if without == "gi" and low:
+        raise ValueError("Low already disables Lumen diffuse GI")
+    if without == "foliage" and greybox:
+        raise ValueError("The greybox has no forest instances")
+    if without == "rain":
+        weather = "Dry"
+    flags = [f"-NorthGateTime={clock}", f"-NorthGateSky={sky}", f"-NorthGateWeather={weather}"]
+    if without in OMIT_FLAGS:
+        flags.append(OMIT_FLAGS[without])
+    return flags, [OMIT_COMMANDS[without]] if without in OMIT_COMMANDS else []
+
+
+def check_conditions(log, scene, without, low, greybox):
+    clock, sky, weather = SCENES[scene]
+    if without == "rain":
+        weather = "Dry"
+    site = check_presentation(log, greybox, sky)
+    times = re.findall(r"LogNorthGateDaylight: Display: North Gate time: (.+)", log)
+    states = re.findall(r"LogNorthGateWeather: Display: (?:North Gate weather|Weather change): (\w+)", log)
+    if times != [f"{clock}, haze x1.00, exposure offset +0.00."] or states != [weather]:
+        raise ValueError(f"Expected fixed {clock}, {sky}, {weather} at the default fog and exposure")
+    plants = re.findall(r"LogNorthGateWeather: Display: Hidden plant instances: (\d+)\.", log)
+    streaks = log.count("LogNorthGateWeather: Display: Hidden rain streaks.")
+    if (len(plants) != int(without == "foliage") or (plants and not int(plants[0]))
+            or streaks != int(without == "streaks")):
+        raise ValueError("Unexpected plant or rain visibility. Check game.log")
+    streaming = "Disabled" if without == "streaming" else "Enabled"
+    if re.findall(r"LogInit: Texture streaming: (\w+)", log) != [streaming]:
+        raise ValueError(f"Expected texture streaming {streaming} at startup")
+    settings = {
+        "r.TextureStreaming": int(without != "streaming"),
+        "r.ShadowQuality": 0 if without == "shadows" else (2 if low else 5),
+        "r.Lumen.DiffuseIndirect.Allow": int(not low and without != "gi"),
+        "r.Lumen.Reflections.Allow": int(not low),
+    }
+    check_values(log, settings)
+    return {
+        **site, "time": clock, "weather": weather, "scene": scene, "without": without,
+        "hidden_plants": int(plants[0]) if plants else 0, "renderer": settings,
+    }
 
 
 QUALITY_GROUPS = (
@@ -109,9 +187,13 @@ def check_preset(log, quality):
     groups = dict(re.findall(r"LogConfig: Applying CVar settings from Section \[(\w+)Quality@(\w+)\]", before))
     if not marker or any(groups.get(name) != str(quality) for name in QUALITY_GROUPS):
         raise ValueError(f"Expected preset {quality} before Vulkan startup. Check game.log")
-    values = dict(re.findall(r'\]([\w.]+) = "([^"]+)"', log))
     expected = {"r.ScreenPercentage": 100, "r.DynamicRes.OperationMode": 0, "r.VSync": 0, "t.MaxFPS": 0}
     expected.update({f"sg.{name}Quality": quality for name in QUALITY_GROUPS})
+    check_values(log, expected)
+
+
+def check_values(log, expected):
+    values = dict(re.findall(r'\]([\w.]+) = "([^"]+)"', log))
     for key, value in expected.items():
         if key not in values or float(values[key]) != value:
             raise ValueError(f"Expected {key} = {value}. Check game.log")
@@ -124,7 +206,8 @@ def check_route(log, forest):
         raise ValueError(f"Missing completed route. Expected {expected}")
 
 
-def launch(binary, out, low, gpu, greybox, forest=False):
+def launch(binary, out, low, gpu, greybox, forest=False, scene="after-rain", without=None, cache_from=None):
+    flags, controls = scene_arguments(scene, without, low, greybox)
     quality = 0 if low else 3
     prepare_preset(out, quality)
     commands = [f"sg.{name}Quality {quality}" for name in QUALITY_GROUPS]
@@ -134,6 +217,9 @@ def launch(binary, out, low, gpu, greybox, forest=False):
             "t.MaxFPS 0",
             "r.DynamicRes.OperationMode 0",
             "r.ScreenPercentage 100",
+            *controls,
+            "r.TextureStreaming",
+            "r.Streaming.PoolSize",
             "r.AntiAliasingMethod",
             "r.RayTracing",
             "r.DynamicGlobalIlluminationMethod",
@@ -162,7 +248,7 @@ def launch(binary, out, low, gpu, greybox, forest=False):
         "-FullStdOutLogOutput",
         "-csvCaptureFrames=-1",
         "-NorthGateRun=Profile",
-        "-NorthGateSky=AfterRain",
+        *flags,
         "-ExecCmds=" + ",".join(commands),
     ]
     if greybox:
@@ -173,7 +259,13 @@ def launch(binary, out, low, gpu, greybox, forest=False):
     # Keep the user's existing shader cache intact. The first run in this
     # directory can still benefit from OS file caches.
     env = dict(os.environ, XDG_CACHE_HOME=str(out / "cache"), __GL_SHADER_DISK_CACHE_PATH=str(out / "cache"))
-    (out / "cache").mkdir()
+    if cache_from:
+        previous = cache_from.resolve() / "cache"
+        if previous in out.parents or not (previous.parent / "summary.json").is_file():
+            raise ValueError("Use a separate, completed measurement directory for --cache-from")
+        shutil.copytree(previous, out / "cache")
+    else:
+        (out / "cache").mkdir()
     query = ["nvidia-smi", f"--id={gpu}", "--query-gpu=memory.used", "--format=csv,noheader,nounits"]
     idle = int(subprocess.check_output(query)) if shutil.which("nvidia-smi") else None
     peak = 0
@@ -219,7 +311,8 @@ def launch(binary, out, low, gpu, greybox, forest=False):
     readings = [int(x) for x in (out / "gpu-mib.txt").read_text().splitlines() if x.isdecimal()]
     (profile,) = (out / "Saved/Profiling/CSV").glob("*.csv")
     return {
-        **check_presentation(log, greybox),
+        **check_conditions(log, scene, without, low, greybox),
+        "driver_cache": "copied" if cache_from else "fresh",
         "route": "forest" if forest else "forecourt",
         "quality": "Low" if low else "Epic",
         "launch_seconds": round(stamp.timestamp() - start, 3),
@@ -237,6 +330,10 @@ def main():
     parser.add_argument("--low", action="store_true", help="use Low instead of Epic")
     parser.add_argument("--greybox", action="store_true", help="show all snapshot boxes with the same lighting")
     parser.add_argument("--forest", action="store_true", help="walk through the forest rest to the fork and back")
+    parser.add_argument("--scene", choices=SCENES, default="after-rain", help="fixed time, sky and weather")
+    parser.add_argument("--without", choices=[*OMIT_FLAGS, *OMIT_COMMANDS, "rain"],
+                        help="omit one feature for cost comparisons")
+    parser.add_argument("--cache-from", type=Path, help="copy only the driver cache from a previous output")
     parser.add_argument("--gpu", type=int, default=0, help="NVIDIA device number for sampling VRAM")
     parser.add_argument("--out", type=Path, help="new directory for logs and measurements")
     args = parser.parse_args()
@@ -249,7 +346,12 @@ def main():
     else:
         out = Path(tempfile.mkdtemp(prefix="north-gate-", dir=args.package.resolve().parent))
     print(f"Saving measurements in {out}", flush=True)
-    result = json.dumps(launch(binary, out, args.low, args.gpu, args.greybox, args.forest), indent=2)
+    try:
+        run = launch(binary, out, args.low, args.gpu, args.greybox, args.forest,
+                     args.scene, args.without, args.cache_from)
+    except ValueError as error:
+        parser.error(str(error))
+    result = json.dumps(run, indent=2)
     (out / "summary.json").write_text(result + "\n")
     print(result)
 

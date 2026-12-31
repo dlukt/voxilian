@@ -7,10 +7,12 @@ from pathlib import Path
 
 from measure_linux import (
     QUALITY_GROUPS,
+    check_conditions,
     check_presentation,
     check_preset,
     check_route,
     prepare_preset,
+    scene_arguments,
     summarize,
 )
 
@@ -57,6 +59,22 @@ class MeasurementTests(unittest.TestCase):
         self.assertEqual(report[1]["worst"]["FrameTime"], 170)
         self.assertEqual(report[1]["game_render_gpu_p95_ms"], [1, 2, 3])
         self.assertEqual(report[2]["seconds"], 60)
+
+    def test_separate_loading_first_lap_and_warm_pipeline_work(self):
+        self.header.extend(["PSO/GraphicsPSOHitch", "PSO/ComputePSOHitch", "TextureStreaming/WantedMips"])
+        self.rows[0].extend([6, 40, 0])
+        for row in self.rows[1:]:
+            row.extend([0, 0, 12.5])
+        self.rows.insert(1, ["", 0, 580, 2, 1, 2, 722, -2.475, -80.975, 1, 2, 33])
+        self.rows[2][-2] = 3
+        report = self.read_report()
+        self.assertEqual(report[0]["worst"]["FrameTime"], 1300)
+        self.assertEqual(report[0]["first_lap_worst"]["GateStep"], 722)
+        self.assertEqual(report[0]["first_lap_worst"]["PSO/ComputePSOHitch"], 2)
+        self.assertEqual(report[0]["pso_hitches"], 49)
+        self.assertEqual(report[1]["pso_hitches"], 3)
+        self.assertEqual(report[1]["peak_wanted_mips_mib"], 12.5)
+        self.assertEqual(report[2]["pso_hitches"], 0)
 
     def test_nearest_rank(self):
         for i in range(570, 600):
@@ -120,6 +138,54 @@ class PresetTests(unittest.TestCase):
             ):
                 with self.assertRaises(ValueError):
                     check_preset(log, quality)
+
+
+RAIN = (
+    record(pieces=215) + SKY.replace("AfterRain", "Overcast")
+    + "LogNorthGateDaylight: Display: North Gate time: Night, haze x1.00, exposure offset +0.00.\n"
+    + "LogNorthGateWeather: Display: North Gate weather: Rain (25 animated, 13 surfaces, 1152 x 512 cover).\n"
+    + 'LogInit: Texture streaming: Enabled\n[  0]r.TextureStreaming = "1"\n'
+    + '[  0]r.ShadowQuality = "5"\n[  0]r.Lumen.DiffuseIndirect.Allow = "1"\n'
+    + '[  0]r.Lumen.Reflections.Allow = "1"\n'
+)
+
+
+class SceneTests(unittest.TestCase):
+    def test_night_rain_holds_all_three_controls(self):
+        config = check_conditions(RAIN, "night-rain", None, False, False)
+        self.assertEqual((config["time"], config["sky"], config["weather"]), ("Night", "Overcast", "Rain"))
+        for bad in (RAIN.replace("Night", "Dawn"), RAIN.replace("x1.00", "x1.20"),
+                    RAIN.replace("+0.00", "+0.25"), RAIN.replace("Rain", "Dry"),
+                    RAIN + "LogNorthGateWeather: Display: Weather change: Clearing.\n"):
+            with self.assertRaises(ValueError):
+                check_conditions(bad, "night-rain", None, False, False)
+
+    def test_controls_require_evidence(self):
+        for control, changed in (
+            ("foliage", RAIN + "LogNorthGateWeather: Display: Hidden plant instances: 18518.\n"),
+            ("streaks", RAIN + "LogNorthGateWeather: Display: Hidden rain streaks.\n"),
+            ("rain", RAIN.replace("Rain", "Dry")),
+            ("shadows", RAIN + '[  0]r.ShadowQuality = "0"\n'),
+            ("gi", RAIN + '[  0]r.Lumen.DiffuseIndirect.Allow = "0"\n'),
+            ("streaming", RAIN.replace("Enabled", "Disabled") + '[  0]r.TextureStreaming = "0"\n'),
+        ):
+            with self.subTest(control=control):
+                data = check_conditions(changed, "night-rain", control, False, False)
+                self.assertEqual(data["without"], control)
+                with self.assertRaises(ValueError):
+                    check_conditions(RAIN, "night-rain", control, False, False)
+                with self.assertRaises(ValueError):
+                    check_conditions(changed, "night-rain", None, False, False)
+
+    def test_do_not_profile_an_absent_feature(self):
+        for scene, control, low, grey in (("day", "rain", False, False), ("after-rain", "streaks", True, False),
+                                          ("night-rain", "gi", True, False), ("day", "foliage", False, True)):
+            with self.assertRaises(ValueError):
+                scene_arguments(scene, control, low, grey)
+        flags, commands = scene_arguments("night-rain", "rain", True, False)
+        self.assertIn("-NorthGateWeather=Dry", flags)
+        self.assertIn("-NorthGateSky=Overcast", flags)
+        self.assertEqual(commands, [])
 
 
 class PresentationTests(unittest.TestCase):

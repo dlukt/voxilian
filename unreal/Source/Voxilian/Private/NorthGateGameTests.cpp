@@ -102,6 +102,10 @@ bool FNorthGateWeatherTest::RunTest(const FString& Parameters)
     auto* Shower = Storm->FindComponentByClass<UProceduralMeshComponent>();
     if (!TestNotNull(TEXT("shower"), Shower)) { return false; }
     TestFalse(TEXT("rain cannot block the player"), Shower->IsCollisionEnabled());
+#if UE_BUILD_DEVELOPMENT
+    TestEqual(TEXT("profile can hide just the streaks"), bool(Shower->bHiddenInGame),
+        FParse::Param(FCommandLine::Get(), TEXT("NorthGateNoStreaks")));
+#endif
     const auto* Section = Shower->GetProcMeshSection(0);
     if (!TestNotNull(TEXT("rain volume"), Section)) { return false; }
     // A speed derived from starting height collapsed the entire shower
@@ -131,7 +135,8 @@ bool FNorthGateWeatherTest::RunTest(const FString& Parameters)
     TestTrue(TEXT("dry air after rain"), !Shower->IsVisible());
     Storm->Toggle();
     Storm->Tick(7.f);
-    TestTrue(TEXT("rain on"), Shower->IsVisible() && Shower->GetNumSections() == 1);
+    TestTrue(TEXT("rain on"), Shower->GetVisibleFlag() && Shower->GetNumSections() == 1);
+    TestEqual(TEXT("falling streaks visible outside the control"), Shower->IsVisible(), !Shower->bHiddenInGame);
     FLinearColor State = Drops->K2_GetVectorParameterValue(TEXT("Storm"));
     TestTrue(TEXT("fully wet"), State.G == 1.f && State.B == 1.f && State.A == 1.f);
     Storm->Toggle();
@@ -360,7 +365,14 @@ bool FNorthGateGameTest::RunTest(const FString& Parameters)
     {
         if (!TestNotNull(TEXT("saved forest group"), Group)) { return false; }
         TestFalse(TEXT("foliage cannot block a walk"), Group->IsCollisionEnabled());
-        TestTrue(TEXT("group enabled"), Group->IsVisible());
+        bool bHide = false;
+#if UE_BUILD_DEVELOPMENT
+        const FString Name = Group->GetName();
+        const bool bPlant = Trees.Contains(Group->GetFName()) || Name == TEXT("SM_NG_Hazel")
+            || Name.StartsWith(TEXT("SM_NG_Fern")) || Name.StartsWith(TEXT("SM_NG_Tuft"));
+        bHide = !bGreybox && bPlant && FParse::Param(FCommandLine::Get(), TEXT("NorthGateNoFoliage"));
+#endif
+        TestEqual(Group->GetName(), Group->IsVisible(), !bHide);
         if (!Trees.Contains(Group->GetFName())) { continue; }
         for (int32 I = 0; I < Group->GetInstanceCount(); ++I)
         {
