@@ -322,6 +322,11 @@ void ANorthGatePawn::CalcCamera(float DeltaTime, FMinimalViewInfo& OutResult)
     {
         FPostProcessSettings& Settings = OutResult.PostProcessSettings;
         Settings.AutoExposureBias = Daylight->ExposureBias();
+        if (Daylight->RefreshLighting())
+        {
+            Settings.bOverride_LumenFinalGatherLightingUpdateSpeed = true;
+            Settings.LumenFinalGatherLightingUpdateSpeed = 4.f;
+        }
         const float Moon = Daylight->Moonlight();
         if (Moon > 0.f)
         {

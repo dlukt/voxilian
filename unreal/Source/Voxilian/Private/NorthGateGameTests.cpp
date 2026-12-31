@@ -111,9 +111,17 @@ bool FNorthGateTimeTest::RunTest(const FString& Parameters)
     Light->AdvanceTime();
     Light->Tick(6.f);
     TestEqual(TEXT("afternoon reference"), Light->Sun->Intensity, 11.f);
+    TestTrue(TEXT("resolve the last lighting samples"), Light->RefreshLighting());
+    Light->Tick(2.f);
+    TestFalse(TEXT("release extra work after the hold"), Light->RefreshLighting());
     Light->AdvanceTime();
     Light->Tick(3.f);
     const float Dusk = Light->Sun->Intensity;
+    PC->GetPawn()->CalcCamera(0.f, View);
+    TestTrue(TEXT("refresh indirect light while the sun moves"),
+        View.PostProcessSettings.bOverride_LumenFinalGatherLightingUpdateSpeed
+        && View.PostProcessSettings.LumenFinalGatherLightingUpdateSpeed > 1.f);
+    TestTrue(TEXT("let the sun dim before raising exposure"), View.PostProcessSettings.AutoExposureBias < .5f);
     Light->ChangeSky();
     TestEqual(TEXT("retarget without jump"), Light->Sun->Intensity, Dusk);
     Light->Tick(3.f);
@@ -138,6 +146,8 @@ bool FNorthGateTimeTest::RunTest(const FString& Parameters)
     Light->FogScale = 1.f;
     Light->ExposureOffset = 0.f;
     Light->Afternoon();
+    PC->GetPawn()->CalcCamera(0.f, View);
+    TestFalse(TEXT("no extra tracing for a still pass"), View.PostProcessSettings.bOverride_LumenFinalGatherLightingUpdateSpeed);
     return true;
 }
 

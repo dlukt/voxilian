@@ -49,14 +49,21 @@ FLightFrame Preset(ETime Time, bool bCloudy)
 FLightFrame Blend(const FLightFrame& A, const FLightFrame& B, float T)
 {
     auto Mix = [T](float X, float Y) { return FMath::Lerp(X, Y, T); };
+    // The indirect light on a shaded surface follows the sky several frames
+    // later. Let the sun change first so the moon exposure cannot brighten
+    // the previous afternoon. At dawn let the sky recover before stopping down.
+    const float Dusk = FMath::SmoothStep(.75f, 1.f, B.Bias - A.Bias);
+    const float Twilight = FMath::SmoothStep(.75f, 1.f, FMath::Abs(B.Bias - A.Bias));
+    const float Adapt = T - Twilight * T * (1.f - T);
     // Ease illumination in stops to keep the last part of dusk gradual.
-    const float Lux = FMath::Exp2(Mix(FMath::Log2(A.Lux), FMath::Log2(B.Lux)));
+    const float Sun = T + Dusk * T * (1.f - T);
+    const float Lux = FMath::Exp2(FMath::Lerp(FMath::Log2(A.Lux), FMath::Log2(B.Lux), Sun));
     return {
         Mix(A.Pitch, B.Pitch), FRotator3f::NormalizeAxis(A.Yaw + T * FMath::FindDeltaAngleDegrees(A.Yaw, B.Yaw)),
         Mix(A.Kelvin, B.Kelvin), Lux, Mix(A.Angle, B.Angle),
-        Mix(A.Skylight, B.Skylight), Mix(A.SkyLuminance, B.SkyLuminance),
+        FMath::Lerp(A.Skylight, B.Skylight, Adapt), Mix(A.SkyLuminance, B.SkyLuminance),
         Mix(A.Mie, B.Mie), Mix(A.Anisotropy, B.Anisotropy), Mix(A.Fog, B.Fog),
-        Mix(A.Bias, B.Bias), Mix(A.Flame, B.Flame), Mix(A.Cloud, B.Cloud), FMath::Lerp(A.Tint, B.Tint, T)
+        FMath::Lerp(A.Bias, B.Bias, Adapt), Mix(A.Flame, B.Flame), Mix(A.Cloud, B.Cloud), FMath::Lerp(A.Tint, B.Tint, T)
     };
 }
 
@@ -175,6 +182,7 @@ void ANorthGateDaylight::Select(ETime NewTime, bool bCloudy, bool bFade)
     Time = NewTime;
     bUsingOvercast = bCloudy;
     bFading = bFade;
+    Settle = 0.f;
     Elapsed = 0.f;
     if (!bFading)
     {
@@ -197,14 +205,19 @@ void ANorthGateDaylight::Tick(float Seconds)
         AdvanceTime();
         Elapsed = Remainder;
     }
-    if (!bFading) { return; }
+    if (!bFading)
+    {
+        Settle = FMath::Max(0.f, Settle - Seconds);
+        if (!bCycling && Settle == 0.f) { SetActorTickEnabled(false); }
+        return;
+    }
     const FLightFrame Target = Preset(Time, bUsingOvercast);
     if (Elapsed >= FadeSeconds)
     {
         Current = Target;
         bFading = false;
         Elapsed -= FadeSeconds;
-        SetActorTickEnabled(bCycling);
+        Settle = HoldSeconds;
     }
     else { Current = Blend(Start, Target, FMath::SmoothStep(0.f, FadeSeconds, Elapsed)); }
     Apply();
