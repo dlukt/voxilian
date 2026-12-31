@@ -311,7 +311,9 @@ frames use the actual walk stops. For example, the bench blocks the
 walker at X = 9.95 m, while bookmark D is centred at X = 9.5 m.
 Both sets use a 90° field of view, eye height 1.65 m and fixed EV100 0.
 Follow the [separate measurement procedure](unreal-budgets.md#standalone-acceptance)
-to profile the scene without taking screenshots.
+to profile the scene without taking screenshots. The
+[weather comparison](north-gate-profile.md) covers the same two routes
+in dry weather, rain and at night.
 
 ### Packaged captures
 
