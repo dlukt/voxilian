@@ -58,6 +58,7 @@ public:
     void ChangeSky();
     float ExposureBias() const { return Current.Bias + ExposureOffset; }
     float Moonlight() const { return FMath::SmoothStep(6700.f, 10200.f, Current.Kelvin); }
+    float LampIntensity() const { return Lamps.IsEmpty() ? 0.f : Current.Flame; }
     bool RefreshLighting() const { return bFading || Settle > 0.f; }
     const TCHAR* TimeName() const;
 

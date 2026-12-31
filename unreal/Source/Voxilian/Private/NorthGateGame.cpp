@@ -3,6 +3,7 @@
 #include "NorthGateDaylight.h"
 #include "NorthGateRun.h"
 #include "NorthGateSite.h"
+#include "NorthGateWeather.h"
 #include "VoxelGeometry.h"
 #include "Camera/CameraComponent.h"
 #include "Engine/Canvas.h"
@@ -82,6 +83,8 @@ void ANorthGateGameMode::InitGame(const FString& MapName, const FString& Options
     bForceGreybox = !GIsEditor && FParse::Param(FCommandLine::Get(), TEXT("NorthGateGreybox"));
 #endif
     const ANorthGateSite* Site = ANorthGateSite::SelectForPlay(GetWorld(), Terrain.GetRevision(), bForceGreybox);
+    Weather = GetWorld()->SpawnActor<ANorthGateWeather>();
+    if (Weather) { Weather->Configure(Terrain, Site); }
     TArray<FTransform> Instances[32];
     for (const Voxilian::FWorldBox& Box : Terrain.GetBoxes())
     {
@@ -182,6 +185,9 @@ void ANorthGatePawn::SetupPlayerInputComponent(UInputComponent* Input)
     auto* Time = Action(TEXT("NextTime"), EInputActionValueType::Boolean);
     Mapping->MapKey(Time, EKeys::T);
     Controls->BindAction(Time, ETriggerEvent::Started, this, &ANorthGatePawn::AdvanceTime);
+    auto* Rain = Action(TEXT("ToggleRain"), EInputActionValueType::Boolean);
+    Mapping->MapKey(Rain, EKeys::P);
+    Controls->BindAction(Rain, ETriggerEvent::Started, this, &ANorthGatePawn::ToggleRain);
     auto* Release = Action(TEXT("ReleasePointer"), EInputActionValueType::Boolean);
     Mapping->MapKey(Release, EKeys::Escape);
     Mapping->MapKey(Release, EKeys::Tab);
@@ -264,6 +270,12 @@ void ANorthGatePawn::ToggleDaylight()
 void ANorthGatePawn::AdvanceTime()
 {
     if (CanChangeSky()) { Daylight->AdvanceTime(); }
+}
+
+void ANorthGatePawn::ToggleRain()
+{
+    const auto* Mode = GetWorld()->GetAuthGameMode<ANorthGateGameMode>();
+    if (CanChangeSky() && Mode && Mode->GetWeather()) { Mode->GetWeather()->Toggle(); }
 }
 
 const TCHAR* ANorthGatePawn::TimeName() const
@@ -360,10 +372,11 @@ void ANorthGateHUD::DrawHUD()
     const auto* Walker = Cast<ANorthGatePawn>(PlayerOwner->GetPawn());
     if (!Walker) { return; }
     const FVector Point = Voxilian::FromUnreal(Walker->GetActorLocation());
-    const FString Location = FString::Printf(TEXT("NORTH GATE     /     X %d    Z %d     /     %s"),
-        FMath::FloorToInt32(Point.X), FMath::FloorToInt32(Point.Z), Walker->TimeName());
+    const FString Location = FString::Printf(TEXT("NORTH GATE     /     X %d    Z %d     /     %s    ·    %s"),
+        FMath::FloorToInt32(Point.X), FMath::FloorToInt32(Point.Z), Walker->TimeName(),
+        Mode->GetWeather() ? Mode->GetWeather()->WeatherName() : TEXT(""));
     const bool bFree = PlayerOwner->bShowMouseCursor;
-    const FString Controls = bFree ? TEXT("Click to resume") : TEXT("WASD walk    Shift run    R reset    T time    L sky    Tab cursor");
+    const FString Controls = bFree ? TEXT("Click to resume") : TEXT("WASD walk    Shift run    R reset    T time    L sky    P rain    Tab cursor");
     UFont* Font = GEngine->GetMediumFont();
     float W, H, LabelWidth, LabelHeight;
     GetTextSize(Controls, W, H, Font, Scale);

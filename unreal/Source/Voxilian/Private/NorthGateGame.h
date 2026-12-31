@@ -24,6 +24,7 @@ public:
     virtual void InitGame(const FString& MapName, const FString& Options, FString& ErrorMessage) override;
     virtual void HandleStartingNewPlayer_Implementation(APlayerController* NewPlayer) override;
     const Voxilian::FNorthGateWorld& GetTerrain() const { return Terrain; }
+    class ANorthGateWeather* GetWeather() const { return Weather; }
     const FString& GetLoadError() const { return LoadError; }
 
 private:
@@ -31,6 +32,8 @@ private:
     TObjectPtr<UStaticMesh> Cube;
     UPROPERTY()
     TObjectPtr<UMaterialInterface> Plain;
+    UPROPERTY(Transient)
+    TObjectPtr<class ANorthGateWeather> Weather;
     Voxilian::FNorthGateWorld Terrain;
     FString LoadError;
 };
@@ -67,6 +70,7 @@ private:
     void Look(const FInputActionValue& Value);
     void ToggleDaylight();
     void AdvanceTime();
+    void ToggleRain();
     bool CanChangeSky() const;
     void ResetAtGate();
     void ReleasePointer();

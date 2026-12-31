@@ -3,6 +3,9 @@
 #if WITH_DEV_AUTOMATION_TESTS
 #include "NorthGateDaylight.h"
 #include "NorthGateSite.h"
+#include "NorthGateWeather.h"
+#include "ProceduralMeshComponent.h"
+#include "Engine/Texture2D.h"
 #include "VoxelGeometry.h"
 #include "Camera/CameraComponent.h"
 #include "Components/DecalComponent.h"
@@ -20,6 +23,7 @@
 #include "EnhancedInputComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/PlayerStart.h"
+#include "Materials/Material.h"
 #include "Materials/MaterialInterface.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Misc/AutomationTest.h"
@@ -65,6 +69,110 @@ bool FNorthGateDaylightTest::RunTest(const FString& Parameters)
     Check(true);
     Light->Toggle();
     Check(false);
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FNorthGateWeatherTest, "Voxilian.Runtime.NorthGateWeather",
+    EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter)
+
+bool FNorthGateWeatherTest::RunTest(const FString& Parameters)
+{
+    UWorld* World = NorthGateGameWorld();
+    if (!TestNotNull(TEXT("game world"), World)) { return false; }
+    TActorIterator<ANorthGateWeather> Storm(World);
+    TActorIterator<ANorthGateSite> Site(World);
+    if (!TestTrue(TEXT("weather on the playable map"), Storm && Site)) { return false; }
+    const auto* Mode = World->GetAuthGameMode<ANorthGateGameMode>();
+    if (!Mode) { return false; }
+    const Voxilian::FNorthGateCover Cover(Mode->GetTerrain());
+    for (int32 X = 0; X < 7; ++X)
+    {
+        for (int32 Z = Site->RestNorth - 1; Z < Site->RestNorth + 9; ++Z)
+        {
+            TestTrue(TEXT("full span of the fitted rest roof"), Cover.At(X, Z).R >= 4);
+        }
+    }
+    for (int32 X = 3; X < 13; ++X)
+    {
+        for (int32 Z = -36; Z < -26; ++Z)
+        {
+            TestTrue(TEXT("full span of the station roof"), Cover.At(X, Z).R >= 4);
+        }
+    }
+    auto* Shower = Storm->FindComponentByClass<UProceduralMeshComponent>();
+    if (!TestNotNull(TEXT("shower"), Shower)) { return false; }
+    TestFalse(TEXT("rain cannot block the player"), Shower->IsCollisionEnabled());
+    const auto* Section = Shower->GetProcMeshSection(0);
+    if (!TestNotNull(TEXT("rain volume"), Section)) { return false; }
+    // A speed derived from starting height collapsed the entire shower
+    // into the same metre five seconds in. Check the actual per-drop data.
+    int32 Layers[14]{};
+    const auto& Vertices = Section->ProcVertexBuffer;
+    for (int32 I = 0; I < Vertices.Num(); I += 4)
+    {
+        const FVector2D Flight = Vertices[I].UV2;
+        const double Z = Flight.X - Flight.Y * (5. / 256.);
+        ++Layers[FMath::FloorToInt(14. * (Z - FMath::FloorToDouble(Z)))];
+    }
+    const int32 Mean = Vertices.Num() / (4 * 14);
+    for (int32 Count : Layers)
+    {
+        TestTrue(TEXT("drops throughout the air column"), Count > Mean / 2 && Count < Mean * 2);
+    }
+    auto* Drops = Cast<UMaterialInstanceDynamic>(Shower->GetMaterial(0));
+    if (!TestNotNull(TEXT("drop material"), Drops)) { return false; }
+    const UMaterial* Shader = Drops->GetMaterial();
+    TestTrue(TEXT("drops above the ridge stay behind the roof"),
+        Shader && !Shader->bDisableDepthTest && Shader->TranslucencyPass != MTP_AfterMotionBlur);
+    auto* Map = Cast<UTexture2D>(Drops->K2_GetTextureParameterValue(TEXT("SkyCover")));
+    if (!TestNotNull(TEXT("mask"), Map)) { return false; }
+    TestTrue(TEXT("one unfiltered texel per column"), Map->Filter == TF_Nearest && !Map->SRGB &&
+        Map->GetSizeX() == Cover.Extent.Width() && Map->GetSizeY() == Cover.Extent.Height());
+    TestTrue(TEXT("dry air after rain"), !Shower->IsVisible());
+    Storm->Toggle();
+    Storm->Tick(7.f);
+    TestTrue(TEXT("rain on"), Shower->IsVisible() && Shower->GetNumSections() == 1);
+    FLinearColor State = Drops->K2_GetVectorParameterValue(TEXT("Storm"));
+    TestTrue(TEXT("fully wet"), State.G == 1.f && State.B == 1.f && State.A == 1.f);
+    Storm->Toggle();
+    Storm->Tick(3.f);
+    TestFalse(TEXT("rain off"), Shower->IsVisible());
+    State = Drops->K2_GetVectorParameterValue(TEXT("Storm"));
+    TestTrue(TEXT("still drying"), State.G == 0.f && State.B > .9f && State.A > .9f);
+    if (!Site->IsHidden())
+    {
+        TSet<FName> Found;
+        auto CheckGroup = [&](const UStaticMeshComponent* Group)
+        {
+            if (!Group) { return; }
+            for (UMaterialInterface* Material : Group->GetMaterials())
+            {
+                auto* Dynamic = Cast<UMaterialInstanceDynamic>(Material);
+                if (!Dynamic) { continue; }
+                const FName Name = Dynamic->GetMaterial()->GetFName();
+                Found.Add(Name);
+                if (Name == TEXT("M_NG_WetGround") || Name == TEXT("M_NG_WetPaving"))
+                {
+                    TestTrue(TEXT("same cover on the road"), Dynamic->K2_GetTextureParameterValue(TEXT("SkyCover")) == Map);
+                }
+                else if (Name != TEXT("M_NG_Crown") && Name != TEXT("M_NG_Bough")) { continue; }
+                TestEqual(TEXT("one clock for rain, puddles and wind"),
+                    Dynamic->K2_GetVectorParameterValue(TEXT("Storm")), State);
+            }
+        };
+        for (const auto& Group : Site->Woodland) { CheckGroup(Group); }
+        for (const AStaticMeshActor* Piece : Site->Pieces)
+        {
+            if (Piece) { CheckGroup(Piece->GetStaticMeshComponent()); }
+        }
+        for (const FName Name : {FName("M_NG_WetGround"), FName("M_NG_WetPaving"), FName("M_NG_Crown"),
+                                 FName("M_NG_Bough"), FName("M_NG_Outside")})
+        {
+            TestTrue(Name.ToString(), Found.Contains(Name));
+        }
+    }
+    Storm->Tick(13.f);
+    TestEqual(TEXT("dry again"), FString(Storm->WeatherName()), FString(TEXT("Dry")));
     return true;
 }
 
