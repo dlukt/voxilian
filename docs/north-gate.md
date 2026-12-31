@@ -171,6 +171,7 @@ Gate snapshot. To walk unsaved edits, use **Walk in Godot**.
 | Look | Move the mouse |
 | Advance the [time of day](north-gate-time.md) from afternoon to night, dawn and midday | T |
 | Change the [sky](north-gate-light.md) between After Rain and Overcast | L |
+| Start or stop [rain](north-gate-weather.md) | P |
 | Return to A facing north | R |
 | Free the pointer and stop walking | Tab |
 | Resume | Click inside the view |
@@ -287,7 +288,9 @@ command. This keeps the stops without requesting screenshots. Reading
 back each PNG can interrupt presentation. Add `-NorthGateSky=Overcast`
 to repeat either pass under the second sky. Use `-NorthGateTime=Night` for
 the [moonlit walk](north-gate-time.md#repeat-the-walk) or `-NorthGateCycle`
-to see the light change during the walk.
+to see the light change during the walk. Add `-NorthGateWeather=Rain`
+for a steady shower or `-NorthGateWeather=Cycle` for the
+[wetting and drying sequence](north-gate-weather.md#repeat-a-shower).
 
 Add `-NorthGateForest` to **Tour** or **Capture** to visit the second
 bench and continue to the fork. The [forest walk](roadside-geometry.md#compare-the-same-walk)
