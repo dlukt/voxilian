@@ -20,8 +20,8 @@ TINTS = {
 
 
 class Graph:
-    def __init__(self, name):
-        self.mat = TOOLS.create_asset("M_NG_" + name, DEST, ue.Material, ue.MaterialFactoryNew())
+    def __init__(self, name, dest=DEST):
+        self.mat = TOOLS.create_asset("M_NG_" + name, dest, ue.Material, ue.MaterialFactoryNew())
         EDIT.set_base_material_usage(self.mat, ue.MaterialUsage.MATUSAGE_INSTANCED_STATIC_MESHES)
         EDIT.set_base_material_usage(self.mat, ue.MaterialUsage.MATUSAGE_NANITE)
 

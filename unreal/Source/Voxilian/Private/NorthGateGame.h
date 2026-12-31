@@ -48,6 +48,7 @@ public:
     virtual void CalcCamera(float DeltaTime, FMinimalViewInfo& OutResult) override;
     virtual void UnPossessed() override;
     virtual void EndPlay(const EEndPlayReason::Type Reason) override;
+    const TCHAR* TimeName() const;
 
 private:
     UPROPERTY(Transient)
@@ -57,6 +58,7 @@ private:
     UPROPERTY(Transient)
     TObjectPtr<UInputAction> Run;
     TWeakObjectPtr<UEnhancedInputLocalPlayerSubsystem> InputOwner;
+    TWeakObjectPtr<class ANorthGateDaylight> Daylight;
     Voxilian::FWalkClock Walk;
 #if UE_BUILD_DEVELOPMENT
     TSharedPtr<class FNorthGateRun> Route;
@@ -64,6 +66,8 @@ private:
 
     void Look(const FInputActionValue& Value);
     void ToggleDaylight();
+    void AdvanceTime();
+    bool CanChangeSky() const;
     void ResetAtGate();
     void ReleasePointer();
     void CapturePointer();

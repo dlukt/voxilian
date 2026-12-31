@@ -9,6 +9,7 @@
 #include "Components/DirectionalLightComponent.h"
 #include "Components/ExponentialHeightFogComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
+#include "Components/PointLightComponent.h"
 #include "Components/RectLightComponent.h"
 #include "Components/SkyLightComponent.h"
 #include "Components/VolumetricCloudComponent.h"
@@ -20,6 +21,7 @@
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/PlayerStart.h"
 #include "Materials/MaterialInterface.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "Misc/AutomationTest.h"
 #include "Misc/CommandLine.h"
 
@@ -63,6 +65,79 @@ bool FNorthGateDaylightTest::RunTest(const FString& Parameters)
     Check(true);
     Light->Toggle();
     Check(false);
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FNorthGateTimeTest, "Voxilian.Runtime.NorthGateTime",
+    EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter)
+
+bool FNorthGateTimeTest::RunTest(const FString& Parameters)
+{
+    UWorld* World = NorthGateGameWorld();
+    if (!TestNotNull(TEXT("game world"), World)) { return false; }
+    TActorIterator<ANorthGateDaylight> Light(World);
+    TActorIterator<ANorthGateSite> Site(World);
+    auto* PC = World->GetFirstPlayerController();
+    if (!Light || !Site || !PC || !PC->GetPawn()) { return false; }
+    TInlineComponentArray<UPointLightComponent*> Lamps(*Light);
+    TestEqual(TEXT("lamps only on the matching site"), Lamps.Num(), Site->IsHidden() ? 0 : 2);
+    const FVector Rest(-100. * (Site->RestNorth + 4), 150, 350);
+    TArray<FVector> Mounts{FVector(3100, 450, 350), Rest};
+    for (const auto* Lamp : Lamps)
+    {
+        const auto* Cage = Cast<UStaticMeshComponent>(Lamp->GetAttachParent());
+        if (!TestNotNull(TEXT("lantern mesh"), Cage)) { return false; }
+        TestTrue(TEXT("each tie once"), Mounts.Remove(Cage->GetComponentLocation()) == 1);
+        TestTrue(TEXT("head clearance"), !Cage->IsCollisionEnabled() && Cage->Bounds.GetBox().Min.Z > 220.);
+        TestTrue(TEXT("daytime"), Lamp->Intensity == 0.f && Lamp->Temperature < 3000.f);
+    }
+
+    Light->Dawn();
+    const float DawnLux = Light->Sun->Intensity;
+    const float DawnFog = Light->Haze->FogDensity;
+    FMinimalViewInfo View;
+    PC->GetPawn()->CalcCamera(0.f, View);
+    const float DawnBias = View.PostProcessSettings.AutoExposureBias;
+    Light->AdvanceTime();
+    TestEqual(TEXT("first frame continuous"), Light->Sun->Intensity, DawnLux);
+    Light->Tick(3.f);
+    const float Half = Light->Sun->Intensity;
+    Light->Tick(3.f);
+    TestTrue(TEXT("sun rises smoothly"), DawnLux < Half && Half < Light->Sun->Intensity);
+    TestTrue(TEXT("mist clears"), DawnFog > Light->Haze->FogDensity);
+    PC->GetPawn()->CalcCamera(0.f, View);
+    TestTrue(TEXT("manual camera follows preset"), View.PostProcessSettings.AutoExposureMethod == AEM_Manual
+        && DawnBias > View.PostProcessSettings.AutoExposureBias);
+    Light->AdvanceTime();
+    Light->Tick(6.f);
+    TestEqual(TEXT("afternoon reference"), Light->Sun->Intensity, 11.f);
+    Light->AdvanceTime();
+    Light->Tick(3.f);
+    const float Dusk = Light->Sun->Intensity;
+    Light->ChangeSky();
+    TestEqual(TEXT("retarget without jump"), Light->Sun->Intensity, Dusk);
+    Light->Tick(3.f);
+    TestNotNull(TEXT("clouds interpolate"), Cast<UMaterialInstanceDynamic>(Light->Clouds->GetMaterial()));
+    Light->Tick(3.f);
+    TestTrue(TEXT("moon behind cloud"), Light->Sun->Intensity < DawnLux &&
+        Light->Sun->Temperature > 8000.f && Light->Clouds->GetMaterial() == Light->LowCloud);
+    for (const auto* Lamp : Lamps)
+    {
+        TestTrue(TEXT("lit at night"), Lamp->Intensity > 0.f && Lamp->CastShadows);
+    }
+    Light->AdvanceTime();
+    Light->Tick(6.f);
+    Light->AfterRain();
+    TestEqual(TEXT("wrap to dawn and retain time when clearing sky"), Light->Sun->Intensity, DawnLux);
+    Light->FogScale = .5f;
+    Light->ExposureOffset = -.75f;
+    Light->Dawn();
+    PC->GetPawn()->CalcCamera(0.f, View);
+    TestEqual(TEXT("haze control"), Light->Haze->FogDensity, .5f * DawnFog);
+    TestEqual(TEXT("manual trim"), View.PostProcessSettings.AutoExposureBias, DawnBias - .75f);
+    Light->FogScale = 1.f;
+    Light->ExposureOffset = 0.f;
+    Light->Afternoon();
     return true;
 }
 
