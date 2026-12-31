@@ -1,0 +1,54 @@
+VOXILIAN   /   NORTH GATE                               Linux x86-64
+UE Development build                                    Local draft
+
+Explore
+-------
+Extract the entire archive onto a writable drive. Open a terminal in
+the Linux folder. Use ./Play-Low.sh or ./Play-Epic.sh to start at the
+gate. Try the forest with moonlight and both lanterns in the rain.
+
+  ./Play-Low.sh -NorthGateTime=Night -NorthGateSky=Overcast -NorthGateWeather=Rain
+
+Walk with WASD, turn with the mouse, hold Shift to run and press R
+to return to the gate. T changes time, L changes the sky and P changes
+the rain. Tab releases the mouse. Close the window to quit.
+
+For the visual check, look for the waystation door, the seat inside
+and the road back to the gate. Walk north to the covered seat by the
+trees. Check both approaches, the fork and the way home in daylight
+and night rain. Note hard-to-see steps, objects or sudden changes.
+
+Measure on a physical PC
+------------------------
+Use a Linux desktop with Vulkan SM6 and room for a 1920 x 1080 window.
+The game runs locally. No editor, account or server is needed. The test
+also needs Python 3.9+ (standard library) and about 2 GiB free for logs,
+traces and caches. Close heavy applications and leave the window visible.
+For the 6 GB VRAM / 16 GB RAM test, run
+
+  ./Test-Low.sh
+
+On a 1920 x 1080 desktop, ./Test-Low.sh --fullscreen avoids the window
+borders. Put --fullscreen first after the launcher when playing as
+well. Both tests stop if the viewport differs from 1920 x 1080.
+
+Use ./Test-Epic.sh for the reference PC. Allow about 24 minutes per
+preset. Each of six launches follows the same steps automatically and
+then closes. Keep the keyboard and mouse idle. Both the forecourt and
+forest runs cover dry afternoon, daytime rain and night rain. Each
+launch uses a fresh cache, a warm-up lap and three timed minutes.
+
+Look in Results for results.txt and results.json. The latter contains
+the CPU, RAM, GPU, driver, build, world and measurements. Share just
+that file with the visual notes and the PC's installed RAM and VRAM.
+Logs and raw CSVs in the subfolders can contain local paths. Nothing
+is uploaded. Completion counts trips. Confirm hardware and visibility
+separately, even when every timing and memory limit is met.
+
+Use --out /path/to/new-folder for a different destination. For NVIDIA,
+--gpu 1 samples the second card instead of index 0. Check nvidia-smi.
+On Linux DRM the test can read a single device with VRAM counters.
+Missing or ambiguous readings leave the memory check open. Use the
+vendor monitor to record idle and peak total VRAM at 100 ms intervals
+if needed. If a launch stops early, keep its game.log for diagnosis
+and use a fresh folder on the next attempt.

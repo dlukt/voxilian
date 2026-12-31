@@ -6,5 +6,6 @@
 *.uasset binary !eol
 *.ubulk  binary !eol
 *.uexp   binary !eol
+*.spc    binary !eol
 
 unreal/Source/Voxilian/Private/World/AtlasV1.inl linguist-generated=true
