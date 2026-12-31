@@ -177,6 +177,28 @@ class SceneTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     check_conditions(changed, "night-rain", None, False, False)
 
+    def test_diagnostics_are_opt_in(self):
+        for enabled in (False, True):
+            flags, commands = scene_arguments("day", None, True, False, diagnostics=enabled)
+            self.assertEqual("-LogCmds=LogPSOHitching Verbose" in flags, enabled)
+            self.assertEqual("r.GPUCsvStatsEnabled 1" in commands, enabled)
+            self.assertIn("-NorthGateWeather=Dry", flags)
+
+    def test_distinguish_the_two_single_controls_from_their_overlap(self):
+        both = "foliage+shadows"
+        flags, commands = scene_arguments("night-rain", both, False, False)
+        self.assertIn("-NorthGateNoFoliage", flags)
+        self.assertEqual(commands, ["r.ShadowQuality 0"])
+        plants = "LogNorthGateWeather: Display: Hidden plant instances: 18518.\n"
+        shadows = '[  0]r.ShadowQuality = "0"\n'
+        data = check_conditions(RAIN + plants + shadows, "night-rain", both, False, False)
+        self.assertEqual(data["hidden_plants"], 18518)
+        for incomplete in (RAIN, RAIN + plants, RAIN + shadows):
+            with self.assertRaises(ValueError):
+                check_conditions(incomplete, "night-rain", both, False, False)
+        with self.assertRaises(ValueError):
+            scene_arguments("night-rain", both, False, True)
+
     def test_do_not_profile_an_absent_feature(self):
         for scene, control, low, grey in (("day", "rain", False, False), ("after-rain", "streaks", True, False),
                                           ("night-rain", "gi", True, False), ("day", "foliage", False, True)):
