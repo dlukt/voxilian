@@ -18,6 +18,10 @@ The same kit now supports a second covered bench with entrances at both
 ends. [Walk to the fork](roadside-geometry.md#compare-the-same-walk)
 or [replant the forest](roadside-forest.md) around the road.
 
+[Compare the Linux presets](north-gate-quality.md) under the canopy
+and in the rain. U6 still needs the [Low test on a physical PC](north-gate-quality.md#run-the-kit-on-a-second-pc)
+with 6 GB VRAM and 16 GB RAM.
+
 Both clients now [replay the same arrival](../testdata/replay/README.md#compare-the-two-clients)
 offline. [Sign in to Unreal](unreal-online.md),
 [meet a Godot player at the fletcher](unreal-market.md) and take
@@ -55,7 +59,7 @@ has evidence. Pick the first open task whose dependencies are complete.
   - [x] **[U5 · Reuse the kit along the road](unreal-implementation-plan.md#u5-reuse-the-kit-along-the-road)**
     Build a second stretch from reusable architecture, terrain and vegetation.
   - [ ] **[U6 · Change weather within budget](unreal-implementation-plan.md#u6-change-weather-within-budget)**
-    Watch rain begin and clear through a day and night cycle on measured hardware.
+    Check visibility and frame times on both walks. The minimum PC test is open.
 
 - [ ] **Phase 3 · Play the same world in both clients**
   - [x] **[U7 · Replay a Saltwind arrival](unreal-implementation-plan.md#u7-replay-a-saltwind-arrival)**

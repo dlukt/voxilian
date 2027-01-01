@@ -269,12 +269,17 @@ full round trip on the reference PC.
   Isolate the costs of shadows, global illumination, foliage, texture
   streaming and rain. Record cold shader or loading hitches separately.
   [Compare 43 launches and the two first-use stalls](north-gate-profile.md).
-- [ ] **U6-T4** Build quality presets for the agreed hardware. Repeat the
+- [x] **U6-T4** Build quality presets for the agreed hardware. Repeat the
   worst pass under each preset after tuning. Keep navigation, interactions
   and collision unchanged and publish the measurements with the captures.
+  [Compare the two presets and run the test kit](north-gate-quality.md).
 
 **Demo.** Repeat A–D and the forest extension in daylight and night rain.
 Pass the agreed budgets on each target machine without obscuring the road.
+
+**Demo pending.** Both presets were tested on the RTX 5080. Repeat
+[the six Low trips and the visibility check](north-gate-quality.md#run-the-kit-on-a-second-pc)
+on a physical Linux PC with 6 GB VRAM and 16 GB RAM before closing U6.
 
 ## Phase 3 · Play the same world in both clients
 

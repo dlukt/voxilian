@@ -6,12 +6,14 @@ standalone build on the reference PC. The [U4 comparison](north-gate-review.md)
 measures the waystation with and without art. The [U5 comparison](roadside-geometry.md#frame-cost-in-motion)
 covers the second shelter and the forest. The [weather tests](north-gate-profile.md)
 measure day, rain and night in the same game and isolate the cost of
-five rendering features.
+five rendering features. The [preset comparison](north-gate-quality.md)
+repeats those walks after tuning.
 
-Since [U4-T4](north-gate-light.md), the [Low profile](../unreal/Config/DefaultScalability.ini)
-keeps direct shadows and reduces the contribution of the unoccluded sky.
-Use that same configuration for the lit scene and its greybox control.
-The historical U2 measurements below used the original engine defaults.
+The [current profiles](../unreal/Config/DefaultScalability.ini) reduce the
+resolution of the moving canopy's shadows. Low uses distance field
+occlusion to keep the roof and the open road distinct. Use the same
+profile for the lit scene and its greybox control. The historical U2
+measurements below used the original engine defaults.
 
 ## Test machines
 
@@ -31,6 +33,21 @@ NVIDIA driver 620.85.02. The [four editor captures](north-gate.md#blockout-captu
 use this PC. Record the CPU and GPU model of a physical 16 GB / 6 GB test
 machine before claiming minimum support. A Low run on the reference PC
 can check settings but cannot establish performance on that machine.
+
+## When to profile
+
+Use focused tests while building the world. Check a movement rule
+against the shared fixtures and inspect a visual change from the
+affected stops with a frame cap. For a new hitch, start with the one
+scene and turn that reproduce it.
+
+Reserve the uncapped suite for a performance review. It occupies the
+GPU for about 24 minutes per preset. The U6 results describe this
+stretch of road on the tested machine. Revisit the limits on the
+busiest route as the world fills in and again on release hardware.
+The extra cache, feature and diagnostic comparisons in U6 answer
+specific questions about this scene. Most changes need only the
+short check.
 
 ## Standalone acceptance
 
@@ -62,8 +79,9 @@ alongside the preset. Keep screenshots and profiling runs separate.
 
 ### Repeat the measurement
 
-Copy the [Linux package](north-gate.md#standalone-linux-walkthrough) and
-[measurement script](../unreal/Tools/measure_linux.py) to an empty directory
+For all six trips use [the test kit](north-gate-quality.md#run-the-kit-on-a-second-pc).
+For individual trials, copy the [Linux package](north-gate.md#standalone-linux-walkthrough)
+and [measurement script](../unreal/Tools/measure_linux.py) to an empty directory
 outside the checkout. Use Python 3 and a graphical session that can fit a
 1920 × 1080 window with borders. Run each command once, with a new output
 directory for every launch.
@@ -109,8 +127,11 @@ an empty cache for each side of a feature comparison.
 The script polls Linux `VmHWM` and samples total GPU memory with
 `nvidia-smi` every 100 ms. Select the rendering device with `--gpu`
 if it differs from NVIDIA device 0. Check `gpu-mib.txt` for sampling gaps.
-Without that utility, use the device vendor's monitor and record the
-interval and idle reading separately. A missing reading is not a pass.
+The kit can also read a single Linux DRM device that exports total
+and used VRAM. Check the vendor and device IDs against the Vulkan
+renderer. For missing or ambiguous readings, use the device vendor's
+monitor and record the interval, idle reading and peak separately.
+Leave the memory check open until the readings are available.
 Keep raw traces under `build/` or the project's `Saved/` folder.
 
 ## Linux greybox baseline
@@ -172,7 +193,7 @@ the RTX 5080. **The 16 GB / 6 GB machine remains untested.**
 | Keep in the repository | Recreate locally |
 |---|---|
 | Draft JSON, world definitions, conversion tools, schema versions and checksums | Walkthrough snapshots, temporary exports and cooked data |
-| Hand-edited maps, Blueprints, materials, meshes and other project assets needed by a clean build | Derived Data Cache, shader caches, `Binaries/`, `Intermediate/`, `Saved/` and packaged builds |
+| Hand-edited maps, Blueprints, materials, meshes and the selected Linux pipeline recipe needed by a clean build | Derived Data Cache, compiled shaders, driver caches, `Binaries/`, `Intermediate/`, `Saved/` and packaged builds |
 | Approved source art we can redistribute, editable masters and any hand-edited masks | Unchanged downloads from a pinned, verified source and deterministic conversions with a documented recipe |
 | Source, creator, permission record, scale, import settings, generator version and prompts | Contact sheets, rejected variants, local previews and raw captures |
 | Selected comparison images and concise measurements | Full-resolution capture sequences, logs and profiler traces |
