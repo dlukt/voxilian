@@ -266,6 +266,18 @@ driver and a graphical session. Use the [same controls](#play-in-unreal)
 as in the editor. This is a local Development build. It reads its own
 world data with no login, server, engine installation or build tools.
 
+Use `./Play-Low.sh` or `./Play-Epic.sh` to select a 1080p preset
+without changing saved preferences. For a rainy night at the gate, run
+
+```sh
+./Play-Low.sh -NorthGateTime=Night -NorthGateSky=Overcast -NorthGateWeather=Rain -ExecCmds="t.MaxFPS 30"
+```
+
+This example caps the visit at 30 FPS. Omit the last argument to use
+the game's usual frame rate. The [test kit](north-gate-quality.md#run-the-kit-on-a-second-pc) in
+the same package includes `./Test-Low.sh` and `./Test-Epic.sh` for
+a hands-off comparison of both routes.
+
 ### Capture the route
 
 From the copied `Linux` directory, use a display with enough room for a
@@ -312,8 +324,8 @@ walker at X = 9.95 m, while bookmark D is centred at X = 9.5 m.
 Both sets use a 90° field of view, eye height 1.65 m and fixed EV100 0.
 Follow the [separate measurement procedure](unreal-budgets.md#standalone-acceptance)
 to profile the scene without taking screenshots. The
-[weather comparison](north-gate-profile.md) covers the same two routes
-in dry weather, rain and at night.
+[weather comparison](north-gate-profile.md) and [tuned presets](north-gate-quality.md)
+cover the same two routes in dry weather, rain and at night.
 
 ### Packaged captures
 

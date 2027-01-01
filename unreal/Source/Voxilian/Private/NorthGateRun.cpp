@@ -71,13 +71,23 @@ void FNorthGateRun::Tick(APlayerController& PC, const Voxilian::FNorthGateWorld&
         }
         return;
     }
-    if (!bReady)
+    if (!bReady || Mode == EMode::Profile)
     {
         if (GFrameCounter < 2) { return; }
         int32 Width, Height;
         PC.GetViewportSize(Width, Height);
-        UE_LOG(LogNorthGateRun, Display, TEXT("First view at A, %d x %d."), Width, Height);
-        bReady = true;
+        // A window manager can resize the game even with -ForceRes.
+        if (Mode == EMode::Profile && (Width != 1920 || Height != 1080))
+        {
+            UE_LOG(LogNorthGateRun, Error, TEXT("Profile needs 1920 x 1080, got %d x %d."), Width, Height);
+            FPlatformMisc::RequestExitWithStatus(false, 1, TEXT("North Gate profile size"));
+            return;
+        }
+        if (!bReady)
+        {
+            UE_LOG(LogNorthGateRun, Display, TEXT("First view at A, %d x %d."), Width, Height);
+            bReady = true;
+        }
     }
     const int32 Lap = bForest ? Voxilian::ForestRun::Lap : GateLap;
     const TConstArrayView<int32> Shots = bForest ? MakeArrayView(Voxilian::ForestRun::Shots) : MakeArrayView(GateShots);

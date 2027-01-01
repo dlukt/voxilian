@@ -1,5 +1,6 @@
 """Check frame accounting without running Unreal or requiring an NVIDIA card."""
 
+import configparser
 import csv
 import tempfile
 import unittest
@@ -10,11 +11,41 @@ from measure_linux import (
     check_conditions,
     check_presentation,
     check_preset,
+    profile_settings,
     check_route,
     prepare_preset,
+    drm_meter,
+    nvidia_meter,
     scene_arguments,
     summarize,
 )
+
+
+class MeterTests(unittest.TestCase):
+    def test_selected_nvidia_adapter(self):
+        rows = "0, 0x2C0210DE, 16303, 1756\n1, 0x218210DE, 6144, 800\n"
+        meter, used = nvidia_meter(rows, 1)
+        self.assertEqual(used, 800)
+        self.assertEqual((meter["vendor"], meter["device"], meter["total_mib"]), ("10de", "2182", 6144))
+        for bad in (rows.replace("2182", "2C02"), rows.replace("800", "[N/A]"), rows + "garbage\n", ""):
+            with self.assertRaises(ValueError):
+                nvidia_meter(bad, 1)
+
+    def test_sysfs_counters_are_total_device_bytes(self):
+        with tempfile.TemporaryDirectory() as root:
+            dev = Path(root) / "card1/device"
+            dev.mkdir(parents=True)
+            for name, value in (("vendor", "0x1002"), ("device", "0xaaaa"),
+                                ("mem_info_vram_total", 6 * 1024**3), ("mem_info_vram_used", 500 * 1024**2 + 1)):
+                (dev / name).write_text(str(value) + "\n")
+            meter, used, source = drm_meter(Path(root))
+            self.assertEqual(used, 501)
+            self.assertEqual(meter["total_mib"], 6144)
+            self.assertEqual(meter["vendor"], "1002")
+            self.assertEqual(source, dev / "mem_info_vram_used")
+            (Path(root) / "card2").symlink_to(dev.parent)
+            with self.assertRaises(ValueError):
+                drm_meter(Path(root))
 
 
 class MeasurementTests(unittest.TestCase):
@@ -105,6 +136,16 @@ def record(mode="matched site", pieces=113):
 
 
 class PresetTests(unittest.TestCase):
+    def test_profile_requires_actual_shadow_and_texture_settings(self):
+        for quality in (0, 3):
+            values = profile_settings(quality)
+            self.assertEqual(values["r.Streaming.PoolSize"], 400 if quality == 0 else 1000)
+            self.assertEqual(values["r.SkylightIntensityMultiplier"], 0.45 if quality == 0 else 1)
+            self.assertEqual(values["r.Shadow.Virtual.ResolutionLodBiasDirectional"],
+                             values["r.Shadow.Virtual.ResolutionLodBiasDirectionalMoving"])
+            self.assertEqual(values["r.AntiAliasingMethod"], 4)
+            self.assertEqual(values["r.RayTracing"], 0)
+
     def test_preset_in_private_user_directory(self):
         for quality in (0, 3):
             with self.subTest(quality=quality), tempfile.TemporaryDirectory() as tmp:
@@ -120,21 +161,49 @@ class PresetTests(unittest.TestCase):
                     prepare_preset(out, 3 - quality)
                 self.assertEqual(f.read_text(), data)
 
+    def test_profile_matches_the_shipped_overrides(self):
+        config = configparser.ConfigParser()
+        config.optionxform = str
+        config.read(Path(__file__).resolve().parents[1] / "Config" / "DefaultScalability.ini")
+        for quality in (0, 3):
+            values = {**profile_settings(quality), "r.ShadowQuality": 2 if not quality else 5}
+            overrides = {}
+            for group in QUALITY_GROUPS:
+                section = f"{group}Quality@{quality}"
+                if section in config:
+                    overrides.update({name: float(value) for name, value in config[section].items()})
+            self.assertIn("r.Shadow.Virtual.ResolutionLodBiasDirectional", overrides)
+            for name, value in overrides.items():
+                self.assertEqual(value, values[name])
+
     def test_verify_boot_and_run(self):
         for quality in (0, 3):
             boot = "".join(
                 f"LogConfig: Applying CVar settings from Section [{name}Quality@{quality}] File [Scalability]\n"
                 for name in QUALITY_GROUPS
             )
-            renderer = "LogVulkanRHI: Starting Vulkan Profile check\n"
+            renderer = (
+                "LogVulkanRHI: Starting Vulkan Profile check\n"
+                "LogRHI: Display: FShaderPipelineCache starting pipeline cache 'Voxilian' and enqueued "
+                "98 tasks for precompile. (cache contains 100, 98 eligible, 0 had missing shaders. 2 already compiled).\n"
+            )
             values = {"r.ScreenPercentage": 100, "r.VSync": 0, "t.MaxFPS": 0, "r.DynamicRes.OperationMode": 0}
             values.update({f"sg.{name}Quality": quality for name in QUALITY_GROUPS})
+            values.update(profile_settings(quality))
             run = "".join(f'[  0]{key} = "{value}"\n' for key, value in values.items())
-            check_preset(boot + renderer + run, quality)
+            self.assertEqual(check_preset(boot + renderer + run, quality), {"entries": 100, "enqueued": 98})
             for log in (
                 renderer + boot + run, boot + run, boot + renderer, boot + renderer + run.replace("100", "75"),
+                boot + renderer.replace("'Voxilian'", "'Other'") + run,
+                boot + renderer.replace("0 had missing", "10 had missing") + run,
+                boot + renderer.replace("cache contains 100", "cache contains 0") + run,
+                boot + renderer + run + '[  1]r.PSOPrecache.GlobalShaders = "-1"\n',
+                boot + renderer + run + '[  1]r.LightGridInjection.UseSpecializationConstants = "1"\n',
                 boot.replace(f"ShadowQuality@{quality}", "ShadowQuality@1") + renderer + run,
                 boot + renderer + run + '[  1]sg.TextureQuality = "2"\n',
+                boot + renderer + run + '[  1]r.Shadow.Virtual.ResolutionLodBiasDirectional = "-1.5"\n',
+                boot + renderer + run + '[  1]r.SkylightIntensityMultiplier = "0.125"\n',
+                boot + renderer + run + '[  1]r.Streaming.Boost = "0.3"\n',
             ):
                 with self.assertRaises(ValueError):
                     check_preset(log, quality)

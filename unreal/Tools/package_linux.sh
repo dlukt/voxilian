@@ -50,6 +50,7 @@ game="$archive/Linux"
 manifest="$game/Manifest_UFSFiles_Linux.txt"
 if [[ ! -x "$game/Voxilian.sh" || ! -x "$game/Voxilian/Binaries/Linux/Voxilian" ]] ||
     ! grep -Fq 'Voxilian/Content/Maps/NorthGate.umap' "$manifest" ||
+    ! grep -Fq 'Voxilian/Content/PipelineCaches/Linux/Voxilian_SF_VULKAN_SM6.stable.upipelinecache' "$manifest" ||
     ! grep -Fq 'Voxilian/Content/Weather/SM_SW_RoadLamp.uasset' "$manifest" ||
     ! grep -Fq 'Voxilian/Content/Weather/M_NG_Opal.uasset' "$manifest" ||
     ! grep -Fq 'Voxilian/Content/WorldData/NorthGate.vxw' "$manifest" ||
@@ -86,4 +87,20 @@ exec "$(dirname "$(realpath "$0")")/Voxilian.sh" '/Engine/Maps/Entry?game=Saltwi
 REPLAY
 chmod +x "$game/Saltwind.sh"
 echo "Recorded Saltwind arrival: $game/Saltwind.sh"
+tools=$(dirname "$project")/Tools
+kit="$game/NorthGate"
+install -d "$kit"
+install -m 644 "$tools"/{measure_linux.py,review_linux.py} "$kit/"
+install -m 644 "$tools/north_gate_linux.txt" "$game/NorthGate-README.txt"
+revision=$(git -C "$tools" rev-parse --verify HEAD 2>/dev/null || echo unknown)
+if [[ "$revision" != unknown && -n $(git -C "$tools" status --porcelain) ]]; then
+  revision+=-modified
+fi
+printf '%s\n' "$revision" > "$kit/revision.txt"
+for action in Play Test; do
+  for quality in Low Epic; do
+    install -m 755 "$tools/north_gate_linux.sh" "$game/$action-$quality.sh"
+  done
+done
+echo "North Gate presets and offline tests: $game/NorthGate-README.txt"
 echo "Standalone Linux game: $game/Voxilian.sh"

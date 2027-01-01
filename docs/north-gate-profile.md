@@ -11,7 +11,8 @@ Keep both wet runs for tuning.
 Low on this PC met both timing limits in all 18 minutes. The slowest
 p95 was 8.41 ms in the forest at night. **The physical 6 GB VRAM,
 16 GB RAM test is open.** See the [budgets](unreal-budgets.md#test-machines)
-and [results for each minute](media/north-gate/weather-runs.csv).
+and [results for each minute](media/north-gate/weather-runs.csv). Compare
+these measurements with [the tuned build](north-gate-quality.md).
 
 ## Two walks in three kinds of weather
 

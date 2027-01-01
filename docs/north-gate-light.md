@@ -91,10 +91,11 @@ values from 0 to 255. The repeat shows how much the picture can vary.
 
 The same roof patch measured 14.3 in Overcast. With both
 `ShowFlag.GlobalIllumination 0` and `ShowFlag.SkyLighting 0` it fell
-to 0.0. On [Low](../unreal/Config/DefaultScalability.ini), direct
-shadows stay enabled at quality 2 and the sky multiplier is 0.125
-to compensate for the missing occlusion. These overrides apply to
-the project's Low settings. The Low check used the reference GPU.
+to 0.0. The U4 Low check used direct shadows at quality 2 and
+a sky multiplier of 0.125 to compensate for the missing occlusion.
+The [current Low preset](north-gate-quality.md#what-changed) uses
+distance field occlusion and a brighter sky. Both tests used the
+reference GPU.
 Testing the 6 GB target still requires the smaller machine.
 
 ## Watch the turn
